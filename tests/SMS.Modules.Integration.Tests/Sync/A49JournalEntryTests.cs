@@ -198,7 +198,7 @@ public class A49JournalEntryTests : IAsyncLifetime
     {
         var id = Guid.NewGuid();
         (await PostAsync(Payroll(id, type))).Status.Should().Be(TargetPostingStatus.Queued);
-        var map = await _h.MapAsync(SyncKind.JournalEntry, id.ToString());
+        var map = await _h.MapAsync(SyncKind.JournalEntry, JournalEntryKeys.Root(id, type)); // QA49C-1: payments keyed apart
         SyncHolds.TypeOf(map).Should().Be(type.ToString());
     }
 
@@ -658,5 +658,63 @@ public class A49JournalEntryTests : IAsyncLifetime
         SyncPayloads.KindOf(payload).Should().Be(SyncKind.JournalEntry);
         SyncPayloads.DependenciesOf(SyncKind.JournalEntry, payload).Should().BeEmpty();
         SyncPayloads.IsVoidable(SyncKind.JournalEntry).Should().BeFalse();
+    }
+
+    // ── QA49C-1: a payment shares its document's uuid ───────────────────────
+
+    [Theory]
+    [InlineData(FinDocType.PayrollRun, FinDocType.PayrollPayment)]
+    [InlineData(FinDocType.FinalSettlement, FinDocType.PayrollPayment)]
+    [InlineData(FinDocType.Expense, FinDocType.ExpensePayment)]
+    public async Task QA49C_1_paying_a_document_adds_its_own_entry_and_never_overwrites_the_documents(FinDocType document, FinDocType payment)
+    {
+        var id = Guid.NewGuid();
+        await PostAsync(Payroll(id, document));
+        await PostAsync(Payroll(id, payment, lines: [(Payable, 1400m, 0m, null), (Bank, 0m, 1400m, null)]));
+        await _h.DrainAsync();
+
+        _h.Provider.Calls.Where(c => c.Kind == SyncKind.JournalEntry).Select(c => c.Operation).Should().Equal("Create", "Create");
+        Sent.Select(e => e.DocNumber).Should().Equal("PAY-2026-10", "PAY-2026-10-P");
+        Sent.First().Lines.Should().HaveCount(4, "the document's entry keeps its own lines");
+
+        (await _h.MapAsync(SyncKind.JournalEntry, id.ToString())).State.Should().Be(SyncState.Synced);
+        (await _h.MapAsync(SyncKind.JournalEntry, $"{id}:{payment}")).State.Should().Be(SyncState.Synced);
+        var original = (JournalEntryPayload)SyncPayloads.Deserialize(SyncKind.JournalEntry, (await _h.MapAsync(SyncKind.JournalEntry, id.ToString())).PayloadJson!);
+        original.SourceType.Should().Be(document.ToString(), "the stored payload is still the document's");
+    }
+
+    [Fact]
+    public async Task QA49C_1_reversing_the_payment_reverses_only_the_payment_and_the_run_only_the_run()
+    {
+        var id = Guid.NewGuid();
+        await PostAsync(Payroll(id));
+        await PostAsync(Payroll(id, FinDocType.PayrollPayment, lines: [(Payable, 1400m, 0m, null), (Bank, 0m, 1400m, null)]));
+        await _h.DrainAsync();
+
+        await _h.Scoped(sp => sp.GetServices<IFinancialPostingTarget>().Single(t => t.TargetCode == PostingTargetCodes.QuickBooks)
+            .ReverseAsync(new VoidRequest { SourceDocumentId = id, SourceModule = PostingSourceModules.Hrm, DocumentType = FinDocType.PayrollPayment, SourceDocumentNumber = "PAY-2026-10" }));
+        await _h.DrainAsync();
+        var paymentReversal = Sent.Last();
+        paymentReversal.DocNumber.Should().Be("PAY-2026-10-P-R");
+        paymentReversal.Lines.Should().HaveCount(2).And.OnlyContain(l => l.Amount == 1400m);
+        (await _h.MapAsync(SyncKind.JournalEntry, $"{id}:PayrollPayment:void")).State.Should().Be(SyncState.Synced);
+
+        await VoidAsync(id);
+        await _h.DrainAsync();
+        var runReversal = Sent.Last();
+        runReversal.DocNumber.Should().Be("PAY-2026-10-R");
+        runReversal.Lines.Should().HaveCount(4);
+        Sent.Should().HaveCount(4);
+    }
+
+    [Fact]
+    public void QA49C_1_only_the_payment_types_change_key_so_existing_maps_stay_valid()
+    {
+        var id = Guid.NewGuid();
+        foreach (var t in new[] { FinDocType.PayrollRun, FinDocType.Expense, FinDocType.FinalSettlement, FinDocType.LoanDisbursement, FinDocType.StatutoryRemittance, FinDocType.PayrollProvision })
+            JournalEntryKeys.Root(id, t).Should().Be(id.ToString());
+        JournalEntryKeys.Root(id, FinDocType.PayrollPayment).Should().Be($"{id}:PayrollPayment");
+        JournalEntryKeys.Root(id, nameof(FinDocType.ExpensePayment)).Should().Be($"{id}:ExpensePayment");
+        JournalEntryKeys.Root(id, "NotAType").Should().Be(id.ToString());
     }
 }

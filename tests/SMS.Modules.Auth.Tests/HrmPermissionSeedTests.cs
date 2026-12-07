@@ -99,4 +99,62 @@ public sealed class HrmPermissionSeedTests
         (await db.RolePermissions.IgnoreQueryFilters().CountAsync()).Should().Be(before);
         (await GrantsAsync(db, "FINANCE_OFFICER")).Should().NotContain(PermissionCodes.HRM_SETTINGS_MANAGE);
     }
+
+    // ── A50 D-97 / D-98 ─────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task D97_the_finance_manager_may_approve_expense_claims_and_no_other_finance_role_gains_it()
+    {
+        await using var db = NewDb();
+        await SeedAsync(db);
+        (await GrantsAsync(db, "FINANCE_MANAGER")).Should().Contain(PermissionCodes.HRM_EXPENSE_APPROVE);
+        (await GrantsAsync(db, "FINANCE_OFFICER")).Should().NotContain(PermissionCodes.HRM_EXPENSE_APPROVE);
+        (await GrantsAsync(db, "AUDITOR")).Should().NotContain(PermissionCodes.HRM_EXPENSE_APPROVE);
+    }
+
+    [Fact]
+    public async Task D97_an_existing_database_gets_the_grant_once_without_losing_anything_and_off_stays_off()
+    {
+        await using var db = NewDb();
+        await SeedAsync(db);
+        var role = await db.Roles.IgnoreQueryFilters().SingleAsync(r => r.RoleCode == "FINANCE_MANAGER");
+        var perm = await db.Permissions.SingleAsync(p => p.Code == PermissionCodes.HRM_EXPENSE_APPROVE);
+        // An organization that predates D-97: the grant is missing.
+        db.RolePermissions.Remove(await db.RolePermissions.IgnoreQueryFilters().SingleAsync(rp => rp.RoleID == role.RoleID && rp.PermissionID == perm.PermissionID));
+        await db.SaveChangesAsync();
+        var others = await GrantsAsync(db, "FINANCE_MANAGER");
+
+        await SeedAsync(db);
+        await SeedAsync(db);
+
+        (await db.RolePermissions.IgnoreQueryFilters().CountAsync(rp => rp.RoleID == role.RoleID && rp.PermissionID == perm.PermissionID)).Should().Be(1, "no duplicate row");
+        (await GrantsAsync(db, "FINANCE_MANAGER")).Should().BeEquivalentTo([.. others, PermissionCodes.HRM_EXPENSE_APPROVE]);
+
+        // A grant an administrator switched off stays off.
+        (await db.RolePermissions.IgnoreQueryFilters().SingleAsync(rp => rp.RoleID == role.RoleID && rp.PermissionID == perm.PermissionID)).IsAllowed = false;
+        await db.SaveChangesAsync();
+        await SeedAsync(db);
+        (await GrantsAsync(db, "FINANCE_MANAGER")).Should().NotContain(PermissionCodes.HRM_EXPENSE_APPROVE);
+    }
+
+    [Fact]
+    public async Task D98_the_bulk_payslip_permission_exists_and_only_hr_manager_org_admin_hold_it()
+    {
+        await using var db = NewDb();
+        await SeedAsync(db);
+        var perm = await db.Permissions.SingleAsync(p => p.Code == "HRM_PAYSLIP_EMAIL");
+        perm.ModuleCode.Should().Be(ModuleCodes.Hrm);
+        PermissionCodes.HrmCodes.Should().Contain("HRM_PAYSLIP_EMAIL");
+        PermissionCodes.HrmSensitiveCodes.Should().Contain("HRM_PAYSLIP_EMAIL", "the System Admin must not get it");
+
+        (await GrantsAsync(db, "HR_MANAGER")).Should().Contain("HRM_PAYSLIP_EMAIL");
+        (await GrantsAsync(db, "ORG_ADMIN")).Should().Contain("HRM_PAYSLIP_EMAIL");
+        (await GrantsAsync(db, "HR_OFFICER")).Should().NotContain("HRM_PAYSLIP_EMAIL");
+        (await GrantsAsync(db, "SYSTEM_ADMIN")).Should().NotContain("HRM_PAYSLIP_EMAIL");
+        (await GrantsAsync(db, "FINANCE_MANAGER")).Should().NotContain("HRM_PAYSLIP_EMAIL");
+
+        var before = await db.RolePermissions.IgnoreQueryFilters().CountAsync();
+        await SeedAsync(db);
+        (await db.RolePermissions.IgnoreQueryFilters().CountAsync()).Should().Be(before, "idempotent");
+    }
 }

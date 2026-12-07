@@ -318,7 +318,7 @@ public sealed class HrmPostE2ETests : IClassFixture<SapWebApplicationFactory>
 
         // The one good row still imports, decrypted for the target only.
         await k.ExecuteOk(id);
-        var imported = await k.Ok(k.Get($"/api/hrm/employees?cnic={Cnic}"), "search by CNIC");
+        var imported = await k.Ok(k.Post("/api/hrm/employees/search", new { cnic = Cnic }), "search by CNIC");
         imported.A("data").Should().ContainSingle().Which.S("fullName").Should().Be("Sara Khan");
     }
 

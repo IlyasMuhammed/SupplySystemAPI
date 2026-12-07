@@ -12,18 +12,19 @@ namespace SMS.Modules.Accounting.Tests;
 public class TemplateTests
 {
     [Fact]
-    public async Task Seeder_creates_the_16_headers_and_the_three_authored_charts_idempotently()
+    public async Task Seeder_creates_the_16_headers_and_the_five_authored_charts_idempotently()
     {
         using var h = new AccountingHarness();
         await h.SeedTemplatesAsync();
 
         var templates = await h.Db.CoaTemplates.IgnoreQueryFilters().ToListAsync();
         templates.Should().HaveCount(16).And.OnlyContain(t => t.IsGlobal && t.OrganizationId == null && t.IsActive && t.Version == "1.0");
+        // A50 D-12 — AE_GENERAL / SA_GENERAL items authored by DATA-50.
         templates.Where(t => t.AccountCount > 0).Select(t => (t.TemplateCode, t.AccountCount)).Should().BeEquivalentTo(
-            [("GLOBAL_GENERAL", 104), ("US_GENERAL", 110), ("PK_GENERAL", 110)]);
+            [("GLOBAL_GENERAL", 104), ("US_GENERAL", 110), ("PK_GENERAL", 110), ("AE_GENERAL", 52), ("SA_GENERAL", 53)]);
         templates.Single(t => t.TemplateCode == "US_GENERAL").Should().Match<CoaTemplate>(t =>
             t.CountryCode == "USA" && t.CurrencyCode == "USD" && t.BusinessType == "General" && t.TemplateName == "United States — General Business");
-        (await h.Db.CoaTemplateItems.CountAsync()).Should().Be(324);
+        (await h.Db.CoaTemplateItems.CountAsync()).Should().Be(324 + 52 + 53);
         var itemIds = await h.Db.CoaTemplateItems.Select(i => i.Id).OrderBy(i => i).ToListAsync();
 
         h.NewScope();

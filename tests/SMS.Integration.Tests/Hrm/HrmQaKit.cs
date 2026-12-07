@@ -37,13 +37,13 @@ internal static class HrQa
     public static readonly DateOnly PeriodStart = new(2026, 10, 1), PeriodEnd = new(2026, 10, 31);
 
     /// <summary>HRM on with every sub-feature; a branch, an OPS cost center + department, a designation; PAYROLL is the payroll cost center.</summary>
-    public static async Task<HrOrg> ReadyOrgAsync(this SapKit root, string prefix, bool gl = true, bool mapRoles = true, bool verifyStatutory = true)
+    public static async Task<HrOrg> ReadyOrgAsync(this SapKit root, string prefix, bool gl = true, bool mapRoles = true, bool verifyStatutory = true, bool taxTable = true)
     {
         var fp = await root.NewOrgAsync(prefix);
-        return await fp.ReadyAsync(root, gl, mapRoles, verifyStatutory);
+        return await fp.ReadyAsync(root, gl, mapRoles, verifyStatutory, taxTable);
     }
 
-    public static async Task<HrOrg> ReadyAsync(this FpOrg fp, SapKit root, bool gl = true, bool mapRoles = true, bool verifyStatutory = true)
+    public static async Task<HrOrg> ReadyAsync(this FpOrg fp, SapKit root, bool gl = true, bool mapRoles = true, bool verifyStatutory = true, bool taxTable = true)
     {
         var k = fp.K;
         await root.EnableHrmAsync(fp.O, AllFeatures);
@@ -59,7 +59,7 @@ internal static class HrQa
             if (mapRoles) await o.MapHrRolesAsync();
         }
 
-        await o.TaxTableForThisYearAsync();
+        if (taxTable) await o.TaxTableForThisYearAsync();
         if (verifyStatutory) await o.VerifyStatutoryAsync();
         await o.LoadStructureAsync();
         // D-9: with no line manager the approver is the first OTHER holder of the permission, so a one-admin organization has none (HRM_NO_APPROVER, by design).

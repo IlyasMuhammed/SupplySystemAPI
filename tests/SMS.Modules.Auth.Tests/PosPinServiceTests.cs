@@ -227,6 +227,21 @@ public class PosPinServiceTests
         (await b.Pins.SearchUsersAsync(OrgA, "bob", 50)).Should().BeEmpty("another organization");
     }
 
+    [Fact]
+    public async Task FindUsersByPermission_looks_past_the_first_page_and_stays_in_the_org()
+    {
+        var b = New();
+        // 450 more cashiers (no VOID/REPORTS), then the only holder of POS_REPORTS_VIEW far beyond the first 200 and the search cap.
+        b.Db.UserAccounts.AddRange(Enumerable.Range(100, 450).Select(i => User(i, "Cashier" + i, null, $"c{i}@a.test", roleId: 1)));
+        b.Db.UserAccounts.Add(User(700, "Late", "Manager", "late@a.test", roleId: 2));
+        b.Db.SaveChanges();
+
+        (await b.Pins.FindUsersByPermissionAsync(OrgA, "POS_REPORTS_VIEW", 5)).Select(u => u.UserId).Should().Equal(700);
+        (await b.Pins.FindUsersByPermissionAsync(OrgA, "POS_ORDER_VOID", 5)).Select(u => u.UserId).Should().Equal(10);
+        (await b.Pins.FindUsersByPermissionAsync(OrgA, "POS_ORDER_CREATE", 3)).Select(u => u.UserId).Should().Equal(10, 11, 100);
+        (await b.Pins.FindUsersByPermissionAsync(OrgA, "NO_SUCH_CODE", 5)).Should().BeEmpty();
+    }
+
     // ── Lockout independence ─────────────────────────────────────────────────
 
     [Fact]

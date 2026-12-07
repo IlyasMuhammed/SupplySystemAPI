@@ -99,8 +99,9 @@ public class ModeAndMatchingTests
 
         ex.Message.Should().StartWith("Live cannot be switched on yet.")
           .And.Contain("Default accounts")
-          .And.Contain("Company country")
-          .And.Contain("confirm matching");
+          .And.Contain("confirm matching")
+          // A US company is only a Warn since 2026-11-01, so it is not one of the failing checks.
+          .And.NotContain("Company country");
         (await h.ReloadConnectionAsync(c.Id)).Status.Should().Be(ConnectionStatus.NeedsSetup);
         await using var check = h.OpenAs(Org);
         (await check.Settings.SingleAsync()).Mode.Should().Be(SyncMode.DryRun);

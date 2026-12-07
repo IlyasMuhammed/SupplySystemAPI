@@ -538,6 +538,27 @@ public sealed class PostingGlAndLogTests
     }
 
     [Fact]
+    public async Task REV50_3_an_observing_target_never_changes_what_the_real_target_answered()
+    {
+        var tenant = new ScopeTenant { Current = Guid.NewGuid() };
+        var onboarding = new FakeEntityTarget("onboarding", _ => new EntitySyncResult { Success = true, Outcome = EntitySyncOutcome.NoTargetConfigured });
+        var duplicate = new FakeEntityTarget("quickbooks", _ => new EntitySyncResult { Success = true, Outcome = EntitySyncOutcome.DuplicateSkipped });
+
+        (await new EntitySyncGateway(tenant, [duplicate, onboarding]).PushAsync(Customer(Guid.NewGuid()))).Outcome
+            .Should().Be(EntitySyncOutcome.DuplicateSkipped);
+        (await new EntitySyncGateway(tenant, [onboarding, duplicate]).PushAsync(Customer(Guid.NewGuid()))).Outcome
+            .Should().Be(EntitySyncOutcome.DuplicateSkipped, "in either registration order");
+
+        var failing = new FakeEntityTarget("quickbooks", _ => new EntitySyncResult { Success = false, Outcome = EntitySyncOutcome.Failed, ErrorMessage = "token expired" });
+        var single = await new EntitySyncGateway(tenant, [onboarding, failing]).PushAsync(Customer(Guid.NewGuid()));
+        (single.Success, single.Outcome).Should().Be((false, EntitySyncOutcome.Failed));
+        single.ErrorMessage.Should().Be("token expired", "a single real target's error is not prefixed");
+
+        (await new EntitySyncGateway(tenant, [onboarding]).PushAsync(Customer(Guid.NewGuid()))).Outcome
+            .Should().Be(EntitySyncOutcome.NoTargetConfigured, "only observers: their answer stands");
+    }
+
+    [Fact]
     public async Task Entity_sync_batch_counts_queued_duplicates_and_errors()
     {
         var tenant = new ScopeTenant { Current = Guid.NewGuid() };

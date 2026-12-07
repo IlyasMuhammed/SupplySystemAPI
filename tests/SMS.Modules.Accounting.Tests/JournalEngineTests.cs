@@ -637,5 +637,39 @@ public sealed class JournalEngineTests : IDisposable
         (await BalanceAsync("3111")).Should().Be(30, "credit-normal: credit − debit, grouped per account");
     }
 
+    // ── QA49C-2: a gateway entry is never split, so the 500-line cap is a person's ──────────────────────────────────────
+
+    private static List<JournalDraftLine> ManyLines(int debitLines, int debitId, int creditId) =>
+        [.. Enumerable.Range(0, debitLines).Select(_ => new JournalDraftLine { AccountId = debitId, Debit = 10 }),
+         new JournalDraftLine { AccountId = creditId, Credit = 10m * debitLines }];
+
+    [Fact]
+    public async Task QA49C_2_a_gateway_entry_over_500_lines_posts_as_one_journal()
+    {
+        await SetupAsync();
+        var type = await _h.Db.JournalTypes.IgnoreQueryFilters().SingleAsync(t => t.OrganizationId == _h.Org && t.Code == "MISC");
+        var result = await _h.Get<JournalEntryWriter>().CreateAsync(new JournalDraft
+        {
+            OrganizationId = _h.Org, JournalTypeId = type.Id, EntryDate = new DateOnly(2026, 10, 31), EntryType = "PAYROLL_RUN",
+            SourceModule = "hrm", SourceDocumentUuid = Guid.NewGuid(), IdempotencyKey = "hrm:PayrollRun:qa49c2", AmountsInBase = true,
+            Lines = ManyLines(1199, _chart["5111"].Id, _chart["1111"].Id),
+        }, post: true);
+        await _h.Db.SaveChangesAsync();
+        result.Entry.Lines.Should().HaveCount(1200);
+        (await BalanceAsync("5111")).Should().Be(11_990m);
+    }
+
+    [Fact]
+    public async Task QA49C_2_a_manual_entry_keeps_the_500_line_cap()
+    {
+        await SetupAsync();
+        var lines = Enumerable.Range(0, 500).Select(_ => L("5111", 10, 0)).Append(L("1111", 0, 5000)).ToArray();
+        var ex = await Refused(async () => await Entries.CreateAsync(Clerk, await RequestAsync(lines: lines)));
+        ex.Message.Should().Contain(JournalMessages.TooManyLines);
+        JournalLimits.MaxLinesFor(isManual: true, sourceModule: "hrm").Should().Be(JournalLimits.MaxLines);
+        JournalLimits.MaxLinesFor(isManual: false, sourceModule: null).Should().Be(JournalLimits.MaxLines, "the year-end close splits itself at 500");
+        JournalLimits.MaxLinesFor(isManual: false, sourceModule: "hrm").Should().Be(JournalLimits.MaxSourceLines);
+    }
+
     public void Dispose() => _h.Dispose();
 }

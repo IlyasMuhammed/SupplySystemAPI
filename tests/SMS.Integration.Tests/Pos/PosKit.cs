@@ -46,6 +46,9 @@ internal static class PosKit
     public static async Task<PosWorld> PosWorldAsync(this SapKit root, string prefix, bool inclusive = false, decimal variance = 5m,
         decimal tolerance = 10m, bool stock = true)
     {
+        // A51 P4: POS reaches the organization from its ENTERPRISE plan, but the platform seeds it ComingSoon + hidden and the
+        // guard enforces that: the world opens POS the way the super admin would (see ModuleRegistryKit.LicenceAsync).
+        await root.OpenFeatureAsync(Module);
         var o = await root.OrgAsync(prefix);
         var k = o.K;
         await k.EnsureTaxCodeAsync("GST17", 17m, "SALES", isDefault: true);

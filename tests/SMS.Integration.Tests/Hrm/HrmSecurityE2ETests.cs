@@ -258,8 +258,10 @@ public sealed class HrmSecurityE2ETests : IClassFixture<SapWebApplicationFactory
             api.Status.Should().Be(HttpStatusCode.OK);
             api.Raw.Should().NotContain(CnicDigits).And.NotContain(Cnic).And.NotContain(Ntn).And.Contain("*****-*******-1");
         }
-        (await k.Get("/api/hrm/employees?cnic=" + Cnic, noCode)).ShouldBeForbidden("exact CNIC search needs SENSITIVE_VIEW");
-        (await k.Ok(k.Get("/api/hrm/employees?cnic=" + CnicDigits, revealer), "search")).A("data").Should().ContainSingle();
+        // REV49-12: the CNIC travels in a POST body; a query-string CNIC is refused.
+        (await k.Post("/api/hrm/employees/search", new { cnic = Cnic }, noCode)).ShouldBeForbidden("exact CNIC search needs SENSITIVE_VIEW");
+        (await k.Ok(k.Post("/api/hrm/employees/search", new { cnic = CnicDigits }, revealer), "search")).A("data").Should().ContainSingle();
+        (await k.Get("/api/hrm/employees?cnic=" + CnicDigits, revealer)).Status.Should().Be(HttpStatusCode.BadRequest);
         (await k.Get($"/api/hrm/employees/{e}/sensitive", noCode)).ShouldBeForbidden("no code");
         (await k.Get($"/api/hrm/employees/{e}/bank-accounts", noCode)).ShouldBeForbidden("no code");
 
@@ -442,9 +444,9 @@ internal static class HrUpload
         form.Add(bytes, "file", "qa.pdf");
         form.Add(new StringContent(interfaceCode), "interfaceCode");
         form.Add(new StringContent(documentId.ToString()), "documentId");
-        using var resp = await client.PostAsync("/api/attachments", form);
+        using var resp = await client.PostAsync("/api/attachments/upload", form); // the controller's route (POST api/attachments is 405)
         var raw = await resp.Content.ReadAsStringAsync();
-        resp.IsSuccessStatusCode.Should().BeTrue(raw);
+        resp.IsSuccessStatusCode.Should().BeTrue($"POST /api/attachments {interfaceCode} answered {(int)resp.StatusCode} {resp.StatusCode}: {raw}");
         var result = JsonDocument.Parse(raw).RootElement.GetProperty("result");
         return result.ValueKind == JsonValueKind.Object ? result.GetProperty("uuid").GetGuid() : result.GetGuid();
     }

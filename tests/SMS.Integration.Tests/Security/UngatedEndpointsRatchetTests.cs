@@ -42,7 +42,10 @@ public sealed class UngatedEndpointsRatchetTests : IClassFixture<SapWebApplicati
         new("AuthController", "UploadProfilePicture", "the caller's own picture"),
         new("AuthController", "DeleteProfilePicture", "the caller's own picture"),
         new("TenantController", "GetCurrent",         "the caller's own organization, its enabled features and the caller's own permissions — what the menu is built from"),
-        new("ModulesController", "GetEnabled",        "any signed-in user (A37 API-CONTRACT §1.1 #2): the caller's own organization's usable module/feature codes — what the frontend ModuleService gates the UI with, the same facts GetCurrent already returns"),
+        new("SetupController", "Status",              "A50 D-7: the caller's own organization's setup status, which the first-login guard reads for every signed-in user; every wizard action itself requires SETUP_WIZARD_RUN"),
+        new("SampleDataController", "Refs",           "A50: the caller's own organization's demo-record ids by entity type (the 'Sample' badge on list pages); tenant-scoped and reveals no record content"),
+        new("IndustriesController", "List",          "A51 P1: the industries offered in a country (active industries with an active link) — a lookup list any signed-in user needs for the create / wizard forms; the master CRUD is super-admin only"),
+        new("ModulesController", "GetEnabled",       "any signed-in user (A37 API-CONTRACT §1.1 #2): the caller's own organization's usable module/feature codes — what the frontend ModuleService gates the UI with, the same facts GetCurrent already returns"),
         new("DashboardController", "GetSummary",      "the home dashboard: every section is left out unless the caller holds that area's own view permission (DashboardService checks each one), so it reveals nothing the caller's list pages would not"),
         // ── A user's own notifications (the repository filters every query by the token's user) ──
         new("NotificationsController", "GetList",        "the caller's own notifications"),

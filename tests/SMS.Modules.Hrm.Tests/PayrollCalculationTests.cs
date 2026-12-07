@@ -245,7 +245,7 @@ public sealed class PayrollCalculationTests
         await h.Db.SaveChangesAsync();
         await runs.CalculateAsync(h.Admin, run.Uuid);
         var again = await h.LineAsync(runs, run.Uuid, owed.Uuid);
-        again.BlockReason.Should().Contain("No tax table").And.Contain("No EOBI rate");
+        again.BlockReason.Should().Contain("No income tax table covers").And.Contain("No EOBI rate"); // QA49-1 wording
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public sealed class PayrollCalculationTests
         var runs = h.Runs();
         var run = await h.NewRunAsync(runs);
         await runs.CalculateAsync(h.Admin, run.Uuid);
-        (await h.LineAsync(runs, run.Uuid, e.Uuid)).BlockReason.Should().Contain("No tax table");
+        (await h.LineAsync(runs, run.Uuid, e.Uuid)).BlockReason.Should().Contain("No income tax table covers").And.Contain("Tax tables"); // QA49-1
     }
 
     [Fact]

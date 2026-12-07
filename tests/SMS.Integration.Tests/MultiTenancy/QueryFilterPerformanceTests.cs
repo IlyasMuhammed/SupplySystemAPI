@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -19,12 +19,14 @@ namespace SMS.Integration.Tests.MultiTenancy;
 //      guarantee the ticket is asking to verify).
 //   2. A smoke-level timing sanity check against a real representative query, as a coarse
 //      regression guard rather than a rigorous benchmark.
-public class QueryFilterPerformanceTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
+// A51 P5: runs on SapWebApplicationFactory (throwaway LocalDB, dropped on dispose). It used the plain WebApplicationFactory<Program>,
+// which reads Data:mainOrg from appsettings.json = the shared Azure SMSGlobal database and migrated/seeded it on every run.
+public class QueryFilterPerformanceTests : IClassFixture<SMS.Integration.Tests.SapAlignment.SapWebApplicationFactory>, IAsyncLifetime
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly SMS.Integration.Tests.SapAlignment.SapWebApplicationFactory _factory;
     private string _connectionString = null!;
 
-    public QueryFilterPerformanceTests(WebApplicationFactory<Program> factory) => _factory = factory;
+    public QueryFilterPerformanceTests(SMS.Integration.Tests.SapAlignment.SapWebApplicationFactory factory) => _factory = factory;
 
     public Task InitializeAsync()
     {
@@ -37,7 +39,7 @@ public class QueryFilterPerformanceTests : IClassFixture<WebApplicationFactory<P
 
     [Theory]
     [InlineData("inventory", "Products")]
-    [InlineData("suppliers", "Suppliers")]
+    [InlineData("suppliers", "BusinessPartners")]
     [InlineData("demand", "purchase_orders")]
     [InlineData("finance", "invoices")]
     [InlineData("workflow_schema", "workflow_definitions")]
@@ -75,7 +77,7 @@ public class QueryFilterPerformanceTests : IClassFixture<WebApplicationFactory<P
         await using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync();
 
-        var scmDemoOrgId = await GetScmDemoOrgIdAsync(conn);
+        var scmDemoOrgId = _factory.OrganizationId;
 
         // Not a rigorous benchmark (shared dev DB, tiny data volume) — a coarse smoke check that
         // the additional WHERE organization_id = @org clause hasn't introduced anything
@@ -92,11 +94,5 @@ public class QueryFilterPerformanceTests : IClassFixture<WebApplicationFactory<P
         sw.ElapsedMilliseconds.Should().BeLessThan(1000,
             "a single indexed-column filter on a small table should never take anywhere near this long");
     }
-
-    private static async Task<Guid> GetScmDemoOrgIdAsync(SqlConnection conn)
-    {
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id FROM tenant.Organizations WHERE OrgCode = 'SCM-DEMO'";
-        return (Guid)(await cmd.ExecuteScalarAsync())!;
-    }
 }
+

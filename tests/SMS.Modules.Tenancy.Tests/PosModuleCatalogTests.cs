@@ -174,6 +174,7 @@ public class PosModuleCatalogTests
         await using (var db = new TenancyDbContext(options))
         {
             await Seeder(db).SeedAsync();
+            OpenPos(db); // A51 P4: a new installation seeds POS as ComingSoon + hidden; this test is about the plan, not the status
             var provisioning = new Mock<IOrgUserProvisioningService>();
             var repo = new TenancyRepository(db, provisioning.Object, Mock.Of<IWorkflowSeedingService>());
             orgId = (await new TenancyService(repo, provisioning.Object, Mock.Of<ITenantSnapshotProvider>())
@@ -195,6 +196,16 @@ public class PosModuleCatalogTests
         if (expected) snapshot.EnabledFeatureCodes.Should().Contain(Core).And.Contain(Toggleable).And.NotContain(ComingSoon);
     }
 
+    /// <summary>A51 P4 — POS is seeded ComingSoon + hidden on a new installation and the snapshot now honours that; these
+    /// catalog tests are about licensing, so they open it the way the super admin would (Live + visible).</summary>
+    private static void OpenPos(TenancyDbContext db)
+    {
+        var def = db.FeatureDefinitions.Single(f => f.FeatureCode == Pos);
+        def.Status = "Live";
+        def.IsVisible = true;
+        db.SaveChanges();
+    }
+
     // ── A39: store credit and cross-store returns ────────────────────────────
 
     [Fact]
@@ -213,6 +224,7 @@ public class PosModuleCatalogTests
         var db = NewInMemoryDb();
         var seeder = Seeder(db);
         await seeder.SeedAsync();
+        OpenPos(db); // A51 P4: see A_new_org_gets_pos_from_its_plan
 
         // Three organizations as they stand when A39 ships: POS licensed + on, POS licensed but switched off, no POS.
         Organization Org(string code) => new() { Id = Guid.NewGuid(), OrgCode = code, OrgName = code, Plan = TenancyFeatureCatalog.PlanEnterprise, IsActive = true, CreatedDate = DateTime.UtcNow };

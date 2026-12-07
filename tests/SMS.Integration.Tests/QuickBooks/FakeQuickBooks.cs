@@ -49,6 +49,18 @@ internal sealed class FakeQuickBooksCompany : IAccountingProvider
     /// <summary>Tax codes the company has besides NON and STD (SAP alignment S-11 mapping by code vs by rate).</summary>
     public List<RemoteTaxCode> ExtraTaxCodes { get; } = [];
 
+    /// <summary>
+    /// A49 (QA-49C): accounts the company has besides the eight above, so a test can map each HR role to an account of its own and prove
+    /// which role a journal line came from. Empty by default.
+    /// </summary>
+    public List<RemoteAccount> ExtraAccounts { get; } = [];
+
+    /// <summary>A49 (QA-49C): the next create whose document number is this really creates the record, then reports a timeout (one batch of a split entry).</summary>
+    public string? TimeOutAfterCreateOfDocNumber { get; set; }
+
+    /// <summary>A49 (QA-49C): the next create whose document number is this is refused as transient, and nothing is created.</summary>
+    public string? FailNextCreateOfDocNumber { get; set; }
+
     public IReadOnlyList<Call> Calls { get { lock (_gate) return _calls.ToList(); } }
 
     public IReadOnlyList<Call> Writes => Calls.Where(c => c.Operation is "Create" or "Update" or "Void").ToList();
@@ -91,7 +103,8 @@ internal sealed class FakeQuickBooksCompany : IAccountingProvider
                 new RemoteAccount("5", "Checking",          "Bank",                 "Checking",        "Asset", null, true),
                 new RemoteAccount("6", "Savings",           "Bank",                 "Savings",         "Asset", null, true),
                 new RemoteAccount("7", "Undeposited Funds", "Other Current Asset",  "UndepositedFunds", "Asset", null, true),
-                new RemoteAccount("8", "Company Visa",      "Credit Card",          "CreditCard",      "Liability", null, true)
+                new RemoteAccount("8", "Company Visa",      "Credit Card",          "CreditCard",      "Liability", null, true),
+                .. ExtraAccounts
             ],
             TaxCodes =
             [
@@ -114,6 +127,12 @@ internal sealed class FakeQuickBooksCompany : IAccountingProvider
 
             if (TakeRevoke()) return Task.FromResult(Fail<RemoteRecord>(ProviderOutcomeKind.AuthRevoked, "3200", "AuthenticationFailed"));
 
+            if (FailNextCreateOfDocNumber is not null && string.Equals(FailNextCreateOfDocNumber, name, StringComparison.OrdinalIgnoreCase))
+            {
+                FailNextCreateOfDocNumber = null;
+                return Task.FromResult(Fail<RemoteRecord>(ProviderOutcomeKind.Transient, "ServiceUnavailable", "QuickBooks is not answering."));
+            }
+
             if (_records.Any(r => SameKindFamily(r.Kind, entity.Kind) && string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)))
                 return Task.FromResult(Fail<RemoteRecord>(ProviderOutcomeKind.Duplicate,
                     IsDocument(entity.Kind) ? "6140" : "6240", "Duplicate Name Exists Error"));
@@ -124,6 +143,11 @@ internal sealed class FakeQuickBooksCompany : IAccountingProvider
             if (TimeOutAfterNextCreateOf == entity.Kind)
             {
                 TimeOutAfterNextCreateOf = null;
+                return Task.FromResult(Fail<RemoteRecord>(ProviderOutcomeKind.Transient, "Timeout", "The operation has timed out."));
+            }
+            if (TimeOutAfterCreateOfDocNumber is not null && string.Equals(TimeOutAfterCreateOfDocNumber, name, StringComparison.OrdinalIgnoreCase))
+            {
+                TimeOutAfterCreateOfDocNumber = null;
                 return Task.FromResult(Fail<RemoteRecord>(ProviderOutcomeKind.Transient, "Timeout", "The operation has timed out."));
             }
 

@@ -1,4 +1,4 @@
-using System.Net.Http.Headers;
+﻿using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
@@ -14,13 +14,19 @@ using Xunit;
 
 namespace SMS.Integration.Tests.MultiTenancy;
 
-// MT-008 — real end-to-end fixture for cross-org isolation tests. Uses the plain, non-Docker
-// WebApplicationFactory<Program> pattern already established by AuthIntegrationTests (hits the
-// real dev LocalDB via the app's own appsettings.json connection string), since Docker/Testcontainers
-// is unavailable in this environment. Creates two throwaway organizations via the real
-// POST /api/system/organizations flow and cleans up everything it created in DisposeAsync.
-public sealed class MultiTenancyIsolationFixture : WebApplicationFactory<Program>, IAsyncLifetime
+// MT-008 — real end-to-end fixture for cross-org isolation tests. A51 P4: it used to boot the plain
+// WebApplicationFactory<Program>, which reads Data:mainOrg from appsettings.json — the shared Azure SMSGlobal
+// database (startup migrations, seeding, leaked throwaway organizations when cleanup failed). It now runs on
+// SapWebApplicationFactory's throwaway LocalDB database (created on start, dropped on dispose), so nothing it
+// creates survives and nothing touches a shared database. Creates two throwaway organizations via the real
+// POST /api/system/organizations flow.
+public sealed class MultiTenancyIsolationFixture : IAsyncLifetime
 {
+    private readonly SMS.Integration.Tests.SapAlignment.SapWebApplicationFactory _host = new();
+
+    internal IServiceProvider Services => _host.Services;
+    internal HttpClient CreateClient() => _host.CreateClient();
+
     internal static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     private const string TestUserPassword = "MtEight@12345";
     private const string SuperAdminEmail = "admin@sms.local";
@@ -44,6 +50,7 @@ public sealed class MultiTenancyIsolationFixture : WebApplicationFactory<Program
 
     public async Task InitializeAsync()
     {
+        await _host.InitializeAsync();
         SuperAdminClient = CreateClient();
         var superAdminToken = await LoginAsync(SuperAdminClient, SuperAdminEmail, SuperAdminPassword);
         SuperAdminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", superAdminToken);
@@ -67,33 +74,8 @@ public sealed class MultiTenancyIsolationFixture : WebApplicationFactory<Program
         await ActivateInvitedAdminAsync(OrgCAdminEmail);
     }
 
-    public new async Task DisposeAsync()
-    {
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
-        var conn = db.Database.GetDbConnection();
-        await conn.OpenAsync();
-
-        // The one dedicated Org A test user — never touch any other SCM-DEMO row.
-        await ExecAsync(conn, $"DELETE FROM auth.UserPermissions WHERE UserID = {_orgAUserId}");
-        await ExecAsync(conn, $"DELETE FROM auth.UserAccounts WHERE UserID = {_orgAUserId}");
-
-        foreach (var orgId in new[] { OrgBId, OrgCId })
-        {
-            await ExecAsync(conn, $"DELETE FROM auth.UserPermissions WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM auth.UserAccounts WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM workflow_schema.workflow_steps WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM workflow_schema.workflow_definitions WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM demand.purchase_order_lines WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM demand.purchase_orders WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM inventory.Products WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM suppliers.Suppliers WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM tenant.OrganizationFeatures WHERE OrganizationId = '{orgId}'");
-            await ExecAsync(conn, $"DELETE FROM tenant.Organizations WHERE Id = '{orgId}'");
-        }
-
-        Dispose();
-    }
+    // The whole database is dropped with the host: no row-by-row cleanup (the old one targeted a shared database).
+    public async Task DisposeAsync() => await _host.DisposeAsync();
 
     private static async Task ExecAsync(System.Data.Common.DbConnection conn, string sql)
     {

@@ -17,11 +17,13 @@ namespace SMS.Integration.Tests;
 // criterion. Permission claims are baked into the JWT at issuance (see TokenService), so the
 // authorization handler never touches the database — no Testcontainers/seeding needed here,
 // matching the plain-factory style already used by AuthIntegrationTests.cs.
-public class SystemAdminAuthorizationTests : IClassFixture<WebApplicationFactory<Program>>
+// A51 P4: runs on SapWebApplicationFactory (throwaway LocalDB). The plain WebApplicationFactory<Program> it used before
+// reads Data:mainOrg from appsettings.json = the shared Azure SMSGlobal database, and booting it migrates and seeds that DB.
+public class SystemAdminAuthorizationTests : IClassFixture<SMS.Integration.Tests.SapAlignment.SapWebApplicationFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly SMS.Integration.Tests.SapAlignment.SapWebApplicationFactory _factory;
 
-    public SystemAdminAuthorizationTests(WebApplicationFactory<Program> factory) => _factory = factory;
+    public SystemAdminAuthorizationTests(SMS.Integration.Tests.SapAlignment.SapWebApplicationFactory factory) => _factory = factory;
 
     private string BuildToken(params string[] permissions) => BuildToken(superAdmin: false, permissions);
 

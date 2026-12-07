@@ -190,16 +190,26 @@ public sealed class HrmPayrollCycleE2ETests : IClassFixture<SapWebApplicationFac
     }
 
     [Fact]
-    public async Task G21_the_seeded_tax_table_covers_the_current_period()
+    public async Task G21_with_no_tax_table_for_the_period_every_line_is_blocked_with_a_clear_reason_and_approve_needs_exclude()
     {
-        // No QA table here: what a fresh organization has when it runs payroll today.
-        var fp = await _root.NewOrgAsync("G21B");
-        var k = fp.K;
-        await _root.EnableHrmAsync(fp.O, HrQa.AllFeatures);
-        var tables = (await k.Ok(k.Get("/api/hrm/tax-tables"), "tables")).Items();
+        // QA49-1, held user item (G-21): the seed ends 2026-06-30 and nobody seeds 2026-27 values. No QA table here, so this is what a
+        // fresh organization gets for this month's payroll: a blocked line with a message naming the fix, never zero tax.
+        var o = await _root.ReadyOrgAsync("G21B", taxTable: false);
+        var k = o.K;
+        await o.PaidStaffAsync("Hina", 100_000m);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        tables.Should().Contain(t => DateOnly.Parse(t.S("effectiveFrom")!) <= today && (t.S("effectiveTo") == null || DateOnly.Parse(t.S("effectiveTo")!) >= today),
-            "a fresh organization's first payroll this month must not be blocked by 'No tax table is in force': " + string.Join(", ", tables.Select(t => $"{t.S("code")} {t.S("effectiveFrom")}..{t.S("effectiveTo")}")));
+        var start = new DateOnly(today.Year, today.Month, 1);
+        var run = (await o.NewRunAsync(start, start.AddMonths(1).AddDays(-1))).G("uuid");
+
+        var calc = await k.Ok(k.Post($"{Runs}/{run}/calculate"), "calculate");
+        calc.I("blockedEmployees").Should().Be(1, calc.GetRawText());
+        var line = (await o.LinesAsync(run)).Single();
+        line.B("isBlocked").Should().BeTrue(line.GetRawText());
+        line.S("blockReason").Should().StartWith("No income tax table covers", line.GetRawText());
+
+        await k.Ok(k.Post($"{Runs}/{run}/review"), "review");
+        var refused = await k.Post($"{Runs}/{run}/approve", new { });
+        refused.Status.Should().Be(HttpStatusCode.Conflict, "a blocked line needs excludeBlocked: " + refused);
     }
 
     [Fact]

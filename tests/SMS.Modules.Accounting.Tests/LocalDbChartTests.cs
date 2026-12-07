@@ -82,7 +82,7 @@ public sealed class LocalDbChartTests : IDisposable
             await scope.ServiceProvider.GetRequiredService<ITemplateSeeder>().SeedAsync();
         }
         (await ScalarAsync<int>("SELECT COUNT(*) FROM finance.CoaTemplates")).Should().Be(16);
-        (await ScalarAsync<int>("SELECT COUNT(*) FROM finance.CoaTemplateItems")).Should().Be(324);
+        (await ScalarAsync<int>("SELECT COUNT(*) FROM finance.CoaTemplateItems")).Should().Be(324 + 52 + 53); // A50: + AE_GENERAL, SA_GENERAL
 
         Guid account1112;
         using (var scope = sp.CreateScope())

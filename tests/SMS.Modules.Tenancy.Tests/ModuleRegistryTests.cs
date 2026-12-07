@@ -141,6 +141,55 @@ public class ModuleRegistryTests
         Row(b, Bom).Should().Match<OrganizationFeature>(r => r.IsEnabled && r.IsLicensed && r.IsSystemManaged);
     }
 
+    private static async Task<HashSet<string>> LicensedAtCreationAsync(List<string>? moduleCodes)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var options = new DbContextOptionsBuilder<TenancyDbContext>().UseSqlite(connection).Options;
+        using (var init = new TenancyDbContext(options)) init.Database.EnsureCreated();
+
+        await using var db = new TenancyDbContext(options);
+        await new TenancyDataSeeder(db, Mock.Of<IUserQueryService>()).SeedAsync();
+        var provisioning = new Mock<IOrgUserProvisioningService>();
+        var repo = new TenancyRepository(db, provisioning.Object, Mock.Of<IWorkflowSeedingService>());
+        var orgId = (await new TenancyService(repo, provisioning.Object, Mock.Of<ITenantSnapshotProvider>())
+            .CreateOrganizationWithAdminAsync(new CreateOrganizationRequest
+            {
+                OrgCode = "PICK", OrgName = "Pick", Plan = TenancyFeatureCatalog.PlanEnterprise,
+                AdminFirstName = "A", AdminEmail = "a@pick.test", ModuleCodes = moduleCodes
+            }, 1)).OrganizationId;
+
+        var licensed = await db.OrganizationFeatures.Where(f => f.OrganizationId == orgId && f.IsLicensed && f.IsEnabled)
+            .Join(db.FeatureDefinitions, f => f.FeatureDefinitionId, d => d.Id, (f, d) => d.FeatureCode).ToListAsync();
+        return licensed.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task An_org_created_with_no_modules_keeps_only_the_core_entries_so_its_admin_can_only_manage_users()
+    {
+        var licensed = await LicensedAtCreationAsync([]);
+
+        licensed.Should().Contain(["SCREEN_USER_MANAGEMENT", "SCREEN_ROLE_MANAGEMENT", "MODULE_MASTER_DATA"]);
+        licensed.Should().NotContain([ModuleCodes.Customers, ModuleCodes.Inventory, ModuleCodes.Finance, ModuleCodes.Crm, ModuleCodes.Suppliers]);
+    }
+
+    [Fact]
+    public async Task An_org_created_with_chosen_modules_gets_those_and_what_they_depend_on_only()
+    {
+        var licensed = await LicensedAtCreationAsync([Mfg]);
+
+        licensed.Should().Contain([Mfg, ModuleCodes.Inventory, "SCREEN_USER_MANAGEMENT"]);
+        licensed.Should().NotContain([ModuleCodes.Finance, ModuleCodes.Crm]);
+    }
+
+    [Fact]
+    public async Task An_org_created_without_a_module_list_still_follows_its_plan()
+    {
+        var licensed = await LicensedAtCreationAsync(null);
+
+        licensed.Should().Contain([ModuleCodes.Finance, ModuleCodes.Crm, Mfg]);
+    }
+
     private static readonly string[] EnforcedSubFeatures =
     [
         Bom, ModuleCodes.QualityInspection, ModuleCodes.RfqManagement, PickLists, ModuleCodes.ShipmentTracking,
@@ -361,6 +410,22 @@ public class ModuleRegistryTests
 
         await act.Should().ThrowAsync<ConflictException>();
         Row(b, Logistics).IsEnabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A51_P6_a_card_of_a_feature_the_guard_refuses_is_coming_soon_not_active_until_grandfathered()
+    {
+        var b = await NewAsync();
+        (await b.Modules.GetModulesAsync(b.OrgId)).Single(c => c.Code == Logistics).Status.Should().Be("ACTIVE");
+
+        var def = await b.Db.FeatureDefinitions.SingleAsync(f => f.FeatureCode == Logistics);
+        def.Status = "ComingSoon";
+        await b.Db.SaveChangesAsync();
+        (await b.Modules.GetModulesAsync(b.OrgId)).Single(c => c.Code == Logistics).Status.Should().Be("COMING_SOON");
+
+        (await b.Db.OrganizationFeatures.SingleAsync(r => r.OrganizationId == b.OrgId && r.FeatureDefinitionId == def.Id)).IsGrandfathered = true;
+        await b.Db.SaveChangesAsync();
+        (await b.Modules.GetModulesAsync(b.OrgId)).Single(c => c.Code == Logistics).Status.Should().Be("ACTIVE");
     }
 
     [Fact]

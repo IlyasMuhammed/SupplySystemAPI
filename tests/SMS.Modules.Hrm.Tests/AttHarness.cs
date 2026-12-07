@@ -35,9 +35,12 @@ internal sealed class FakeWorkflow : IWorkflowActionService
     public IDocumentStatusHandler? Handler { get; set; }
     public SubmitDocumentCommand? LastSubmit { get; private set; }
     public Exception? RefuseSubmitWith { get; set; }
+    /// <summary>Runs when the engine is asked to submit (a test cancels the caller's token here, as a disconnecting browser would).</summary>
+    public Action? OnSubmit { get; set; }
 
     public async Task<Guid> SubmitAsync(SubmitDocumentCommand command)
     {
+        OnSubmit?.Invoke();
         if (RefuseSubmitWith is not null) throw RefuseSubmitWith;
         LastSubmit = command;
         var id = Guid.NewGuid();

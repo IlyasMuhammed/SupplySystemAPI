@@ -91,9 +91,24 @@ internal static class Mods
 
     // ── Super admin: the licence ───────────────────────────────────────────────
 
-    public static async Task LicenceAsync(this SapKit root, Guid orgId, params (string Code, bool On)[] items) =>
+    public static async Task LicenceAsync(this SapKit root, Guid orgId, params (string Code, bool On)[] items)
+    {
+        // A51 P4: a new installation seeds MODULE_HRM / MODULE_POS as ComingSoon + hidden, and the feature guard enforces that for
+        // every organization that is not grandfathered. A test that licenses either one is the super admin selling it, so it opens
+        // it first (Live + visible), exactly as the platform Features page would.
+        foreach (var code in items.Where(i => i.On && (i.Code == "MODULE_HRM" || i.Code == "MODULE_POS")).Select(i => i.Code))
+            await root.OpenFeatureAsync(code);
+
         await root.Ok(root.Put($"/api/system/organizations/{orgId}/features",
             new { features = items.Select(i => new { featureCode = i.Code, isEnabled = i.On }).ToArray() }), "licence change");
+    }
+
+    /// <summary>A51 P4: the super admin makes a feature Live and visible (platform Features page).</summary>
+    public static async Task OpenFeatureAsync(this SapKit root, string code)
+    {
+        await root.Ok(root.Put($"/api/system/features/{code}/status", new { status = "Live" }), $"{code} Live");
+        await root.Ok(root.Put($"/api/system/features/{code}/visibility", new { isVisible = true }), $"{code} visible");
+    }
 
     public static async Task<List<JsonElement>> SuperHistoryAsync(this SapKit root, Guid orgId) =>
         (await root.Ok(root.Get($"/api/system/organizations/{orgId}/features/history"), "super-admin feature history")).Items();

@@ -315,12 +315,13 @@ public class PreflightServiceTests
     }
 
     [Theory]
-    [InlineData("US", "Fail")]
-    [InlineData("usa", "Fail")]
-    [InlineData("United States", "Fail")]
+    [InlineData("US", "Warn")]
+    [InlineData("usa", "Warn")]
+    [InlineData("United States", "Warn")]
     [InlineData("PK", "Pass")]
     [InlineData("GB", "Pass")]
-    public async Task US_companies_are_refused(string country, string status)
+    // Since 2026-11-01 a US company is a Warn (QuickBooks calculates sales tax itself), not a Fail: it never blocks Live.
+    public async Task US_companies_are_warned_about_not_refused(string country, string status)
     {
         await using var h = Harness(baseCode: "PKR");
         await ReadyAsync(h, new RemoteReferenceDataOverrides(Country: country));
@@ -333,7 +334,7 @@ public class PreflightServiceTests
         var result = await RunAsync(h);
 
         Check(result, "COUNTRY").Status.Should().Be(status);
-        result.Passed.Should().Be(status == "Pass");
+        result.Passed.Should().BeTrue("a Pass or a Warn on the country never blocks Live");
     }
 
     [Fact]

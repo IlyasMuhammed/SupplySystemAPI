@@ -25,7 +25,7 @@ public class MultiTenancyIsolationTests : IClassFixture<MultiTenancyIsolationFix
     {
         var productName = $"MT008-OrgB-Product-{Guid.NewGuid():N}";
 
-        var createResp = await _fx.OrgBClient.PostAsJsonAsync("/api/products", new { name = productName });
+        var createResp = await _fx.OrgBClient.PostAsJsonAsync("/api/products", new { name = productName, purchasePrice = 10m });
         createResp.StatusCode.Should().Be(HttpStatusCode.OK, await createResp.Content.ReadAsStringAsync());
 
         // Confirm Org B itself can see the product it just created.
@@ -81,6 +81,15 @@ public class MultiTenancyIsolationTests : IClassFixture<MultiTenancyIsolationFix
 
     // ── Feature gating ─────────────────────────────────────────────────────────
 
+    // A37 D-3 / A38: MODULE_INTEGRATION (QuickBooks) and MODULE_POS depend on MODULE_FINANCE, and a module cannot be switched
+    // off while a dependent stays on — so the dependents go off and on in the same request as Finance itself.
+    private static object[] FinanceAndItsDependents(bool enabled) => new object[]
+    {
+        new { featureCode = "MODULE_FINANCE", isEnabled = enabled },
+        new { featureCode = "MODULE_INTEGRATION", isEnabled = enabled },
+        new { featureCode = "MODULE_POS", isEnabled = enabled }
+    };
+
     [Fact]
     public async Task DisablingModuleFinance_ForOrgB_Returns403OnSupplierPayments()
     {
@@ -90,7 +99,7 @@ public class MultiTenancyIsolationTests : IClassFixture<MultiTenancyIsolationFix
 
         var toggleOff = await _fx.SuperAdminClient.PutAsJsonAsync(
             $"/api/system/organizations/{_fx.OrgBId}/features",
-            new { features = new[] { new { featureCode = "MODULE_FINANCE", isEnabled = false } } });
+            new { features = FinanceAndItsDependents(false) });
         toggleOff.StatusCode.Should().Be(HttpStatusCode.OK, await toggleOff.Content.ReadAsStringAsync());
 
         try
@@ -107,7 +116,7 @@ public class MultiTenancyIsolationTests : IClassFixture<MultiTenancyIsolationFix
             // Restore so no other test in this class is affected by execution order.
             await _fx.SuperAdminClient.PutAsJsonAsync(
                 $"/api/system/organizations/{_fx.OrgBId}/features",
-                new { features = new[] { new { featureCode = "MODULE_FINANCE", isEnabled = true } } });
+                new { features = FinanceAndItsDependents(true) });
         }
 
         var after = await _fx.OrgBClient.GetAsync("/api/supplier-payments");
@@ -223,14 +232,14 @@ public class MultiTenancyIsolationTests : IClassFixture<MultiTenancyIsolationFix
         // Org B (who created it) sees its own custom role.
         var orgBRoles = await _fx.OrgBClient.GetFromJsonAsync<JsonElement>("/api/roles", MultiTenancyIsolationFixture.Json);
         orgBRoles.GetProperty("result").EnumerateArray()
-            .Should().Contain(r => r.GetProperty("roleCode").GetString() == roleCode);
+            .Should().Contain(r => string.Equals(r.GetProperty("roleCode").GetString(), roleCode, StringComparison.OrdinalIgnoreCase));
 
         // Org A must never see Org B's custom role, but the shared global catalog remains visible.
         var orgARoles = await _fx.OrgAClient.GetFromJsonAsync<JsonElement>("/api/roles", MultiTenancyIsolationFixture.Json);
         var orgARoleCodes = orgARoles.GetProperty("result").EnumerateArray()
             .Select(r => r.GetProperty("roleCode").GetString()).ToList();
 
-        orgARoleCodes.Should().NotContain(roleCode);
+        orgARoleCodes.Should().NotContain(c => string.Equals(c, roleCode, StringComparison.OrdinalIgnoreCase));
         orgARoleCodes.Should().Contain("PROCUREMENT_MANAGER");
     }
 

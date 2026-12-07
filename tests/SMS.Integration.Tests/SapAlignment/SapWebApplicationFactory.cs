@@ -276,6 +276,8 @@ public sealed class SapWebApplicationFactory : WebApplicationFactory<Program>, I
         public System.Collections.Concurrent.ConcurrentQueue<Sent> Items { get; } = new();
         /// <summary>True: sends succeed (nothing goes out). False (default): the disarmed real sender runs and fails.</summary>
         public bool Accept { get; set; }
+        /// <summary>A51 P8: every checked send waits this long first (a slow SMTP host); zero by default.</summary>
+        public TimeSpan Delay { get; set; }
         public List<Sent> To(string address) => Items.Where(i => string.Equals(i.To, address, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
@@ -289,12 +291,13 @@ public sealed class SapWebApplicationFactory : WebApplicationFactory<Program>, I
         }
 
         /// <summary>A48 REV-1 — recorded like SendAsync; Accept → sent, else the disarmed real sender's outcome (a failure).</summary>
-        public Task<SMS.Shared.Common.EmailSendResult> SendWithResultAsync(string to, string subject, string htmlBody,
+        public async Task<SMS.Shared.Common.EmailSendResult> SendWithResultAsync(string to, string subject, string htmlBody,
             IReadOnlyList<SMS.Shared.Common.EmailAttachment>? attachments = null, CancellationToken ct = default)
         {
             mail.Items.Enqueue(new MailCapture.Sent(to, subject, htmlBody, attachments?.Select(a => a.FileName).ToList() ?? []));
-            if (mail.Accept || inner is null) return Task.FromResult(SMS.Shared.Common.EmailSendResult.Sent);
-            return inner.SendWithResultAsync(to, subject, htmlBody, attachments, ct);
+            if (mail.Delay > TimeSpan.Zero) await Task.Delay(mail.Delay); // A51 P8: a slow / dead mail host, simulated
+            if (mail.Accept || inner is null) return SMS.Shared.Common.EmailSendResult.Sent;
+            return await inner.SendWithResultAsync(to, subject, htmlBody, attachments, ct);
         }
     }
 

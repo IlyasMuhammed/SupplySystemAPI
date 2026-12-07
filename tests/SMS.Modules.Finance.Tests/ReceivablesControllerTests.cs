@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using FluentAssertions;
@@ -43,7 +43,7 @@ public class ReceivablesControllerTests
     public void The_controllers_and_their_actions_are_actually_found()
     {
         // Guards the guard: a reflection query that silently matches nothing passes every assertion below.
-        Controllers.SelectMany(ActionsOf).Should().HaveCount(15, "A44 QA-6 added POST customer-payments/{uuid}/bounce");
+        Controllers.SelectMany(ActionsOf).Should().HaveCount(17, "A44 QA-6 added POST customer-payments/{uuid}/bounce; A50 TPL added email + receipt pdf");
     }
 
     [Fact]
@@ -79,6 +79,9 @@ public class ReceivablesControllerTests
     [InlineData(typeof(SalesInvoicesController), nameof(SalesInvoicesController.GetById),     "SALES_INVOICE_VIEW")]
     [InlineData(typeof(SalesInvoicesController), nameof(SalesInvoicesController.DownloadPdf), "SALES_INVOICE_VIEW")]
     [InlineData(typeof(SalesInvoicesController), nameof(SalesInvoicesController.Create),      "SALES_INVOICE_MANAGE")]
+    // A50 TPL — emailing the invoice is a change-side action; the receipt PDF is reading a payment.
+    [InlineData(typeof(SalesInvoicesController), nameof(SalesInvoicesController.Email),       "SALES_INVOICE_MANAGE")]
+    [InlineData(typeof(CustomerPaymentsController), nameof(CustomerPaymentsController.DownloadReceipt), "CUSTOMER_PAYMENT_VIEW")]
     [InlineData(typeof(SalesInvoicesController), nameof(SalesInvoicesController.Update),      "SALES_INVOICE_MANAGE")]
     [InlineData(typeof(SalesInvoicesController), nameof(SalesInvoicesController.Delete),      "SALES_INVOICE_MANAGE")]
     [InlineData(typeof(SalesInvoicesController), nameof(SalesInvoicesController.Issue),       "SALES_INVOICE_MANAGE")]
@@ -134,9 +137,11 @@ public class ReceivablesControllerTests
             "POST api/sales-invoices/{uuid:guid}/attach-pdf",
             "POST api/sales-invoices/{uuid:guid}/cancel",
             "GET api/sales-invoices/{uuid:guid}/pdf",
+            "POST api/sales-invoices/{uuid:guid}/email",
             "POST api/customer-payments",
             "GET api/customer-payments",
             "GET api/customer-payments/{uuid:guid}",
+            "GET api/customer-payments/{uuid:guid}/pdf",
             "POST api/customer-payments/{uuid:guid}/allocate",
             "POST api/customer-payments/{uuid:guid}/bounce",
             "GET api/partners/{partnerId:guid}/ledger",

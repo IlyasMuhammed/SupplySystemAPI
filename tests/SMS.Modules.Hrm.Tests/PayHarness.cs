@@ -47,8 +47,10 @@ internal sealed class PayGateway : IFinancialPostingGateway
 internal sealed class PayApprovals : IHrmApprovalGateway
 {
     public int Submitted { get; private set; }
+    public Action? OnSubmit { get; set; }
     public Task<Guid> SubmitAsync(HrmCaller caller, string interfaceCode, Guid documentUuid, string documentNumber, int? employeeId, string fallbackPermission, decimal? conditionValue = null, CancellationToken ct = default)
     {
+        OnSubmit?.Invoke();
         Submitted++;
         return Task.FromResult(Guid.NewGuid());
     }

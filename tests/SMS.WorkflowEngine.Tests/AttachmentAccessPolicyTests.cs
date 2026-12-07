@@ -26,6 +26,7 @@ public class AttachmentAccessPolicyTests
         "RFQ_RESPONSE",                // quotation-detail (read-only); RfqPortalController files a vendor's uploads
         "PO",                          // po-create, po-detail
         "PO_TEMPLATE_LOGO",            // po-document-template
+        "DOC_TEMPLATE_LOGO",           // A50 — settings/organization/document-templates (logo upload)
         "HRM_EMPLOYEE", "HRM_LEAVE_REQUEST", "HRM_EXPENSE_CLAIM", "HRM_CANDIDATE", "HRM_ENROLLMENT", // A49
         "GRN",                         // grn-create, grn-detail
         "DELIVERY",                    // delivery-detail; GatePassArchive files gate passes
@@ -62,6 +63,7 @@ public class AttachmentAccessPolicyTests
     [InlineData("RFQ_RESPONSE",     "RFQ_VIEW RFQ_CREATE RFQ_MANAGE",                                                   "RFQ_MANAGE",                             "RFQ_MANAGE",          "")]
     [InlineData("PO",               "PO_VIEW PO_CREATE PO_EDIT PO_APPROVE",                                             "PO_CREATE PO_EDIT",                      "PO_EDIT",             "PO_CREATE")]
     [InlineData("PO_TEMPLATE_LOGO", "PO_TEMPLATE_MANAGE",                                                               "PO_TEMPLATE_MANAGE",                     "PO_TEMPLATE_MANAGE",  "")]
+    [InlineData("DOC_TEMPLATE_LOGO", "DOC_TEMPLATE_MANAGE",                                                             "DOC_TEMPLATE_MANAGE",                    "DOC_TEMPLATE_MANAGE", "")]
     [InlineData("GRN",              "GOODS_RECEIVE GRN_APPROVE GRN_FINANCE_APPROVE GRN_QC_CONFIRM",                     "GOODS_RECEIVE GRN_APPROVE",              "GRN_APPROVE",         "GOODS_RECEIVE")]
     [InlineData("DELIVERY",         "DELIVERY_VIEW DELIVERY_EDIT",                                                      "DELIVERY_EDIT",                          "DELIVERY_EDIT",       "")]
     [InlineData("INVOICE",          "INVOICE_VIEW INVOICE_PROCESS",                                                     "INVOICE_PROCESS",                        "INVOICE_PROCESS",     "")]
@@ -154,6 +156,7 @@ public class AttachmentAccessPolicyTests
     [Theory]
     [InlineData("PRODUCT_IMAGE", true)]
     [InlineData("PO_TEMPLATE_LOGO", true)]
+    [InlineData("DOC_TEMPLATE_LOGO", true)]
     [InlineData("PO", false)]
     [InlineData("DELIVERY", false)]
     public void Only_the_kinds_shown_straight_in_an_img_take_pictures_only(string code, bool picturesOnly)
@@ -222,6 +225,7 @@ public class AttachmentAccessPolicyTests
         ["RFQ_RESPONSE"]     = ["RFQ_VIEW", "RFQ_CREATE", "RFQ_MANAGE"],                                                    // quotation-detail
         ["PO"]               = ["PO_VIEW", "PO_CREATE", "PO_EDIT", "PO_APPROVE"],                                           // po-detail; po-create is PO_CREATE
         ["PO_TEMPLATE_LOGO"] = ["PO_TEMPLATE_MANAGE"],                                                                      // po-document-template
+        ["DOC_TEMPLATE_LOGO"] = ["DOC_TEMPLATE_MANAGE"],                                                                    // A50 document-templates editor
         ["GRN"]              = ["GOODS_RECEIVE", "GRN_APPROVE", "GRN_FINANCE_APPROVE", "GRN_QC_CONFIRM"],                   // grn-detail; grn-create is GOODS_RECEIVE
         ["DELIVERY"]         = ["DELIVERY_VIEW"],                                                                           // delivery-detail
         ["INVOICE"]          = ["INVOICE_VIEW", "INVOICE_PROCESS"],                                                         // invoice-detail (VIEW), invoice-create (PROCESS)
@@ -253,6 +257,7 @@ public class AttachmentAccessPolicyTests
         ["RFQ_RESPONSE"]     = ["RFQ_MANAGE"],                        // QuotationsController: recording a response is RFQ_MANAGE
         ["PO"]               = ["PO_CREATE", "PO_EDIT"],
         ["PO_TEMPLATE_LOGO"] = ["PO_TEMPLATE_MANAGE"],                // PoDocumentTemplateController
+        ["DOC_TEMPLATE_LOGO"] = ["DOC_TEMPLATE_MANAGE"],              // A50 DocumentTemplatesController
         ["GRN"]              = ["GOODS_RECEIVE", "GRN_APPROVE"],      // grn-create, grn-edit
         ["DELIVERY"]         = ["DELIVERY_EDIT"],                     // DeliveriesController: PATCH, gate-pass/attach
         ["INVOICE"]          = ["INVOICE_PROCESS"],                   // InvoicesController: every write

@@ -46,8 +46,10 @@ internal sealed class LifeStore : IHrmDocumentStore
 internal sealed class LifeApprovals : IHrmApprovalGateway
 {
     public bool NoApprover { get; set; }
+    public Action? OnSubmit { get; set; }
     public Task<Guid> SubmitAsync(HrmCaller caller, string interfaceCode, Guid documentUuid, string documentNumber, int? employeeId, string fallbackPermission, decimal? conditionValue = null, CancellationToken ct = default)
     {
+        OnSubmit?.Invoke();
         if (NoApprover) throw HrmErrors.Conflict("HRM_NO_APPROVER", "nobody");
         return Task.FromResult(Guid.NewGuid());
     }

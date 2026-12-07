@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.Json;
 using FluentAssertions;
 using SMS.Integration.Tests.DataImport;
@@ -202,19 +202,21 @@ public sealed class HrmHireToRetireE2ETests : IClassFixture<SapWebApplicationFac
 
         // ── Increment. ──
         var inc = await k.Ok(k.Post("/api/hrm/increments", new { employeeUuid = uuid, percent = 10m, effectiveDate = "2026-11-01", reviewUuid = review.G("uuid"), reason = "Rating 4" }), "increment");
-        inc.D("newBasic").Should().Be(110_000m, inc.GetRawText());
+        // A percent increment has no newBasic until apply (contract §11 `newBasic?`; IncrementService computes it from the basic in force then).
+        (inc.D("currentBasic"), inc.D("percent")).Should().Be((100_000m, 10m), inc.GetRawText());
         await k.Ok(k.Post($"/api/hrm/increments/{inc.G("uuid")}/approve"), "approve increment");
         var applied = await k.Ok(k.Post($"/api/hrm/increments/{inc.G("uuid")}/apply"), "apply increment");
         applied.S("status").Should().Be("Applied");
+        applied.D("newBasic").Should().Be(110_000m, applied.GetRawText());
         var current = await k.Ok(k.Get($"/api/hrm/employees/{uuid}/salary"), "history");
         current.Items().Should().Contain(a => a.S("effectiveFrom") == "2026-11-01" && a.S("approvalStatus") == "Approved" && a.D("gross") == 110_000m, current.GetRawText());
 
-        // ── Tax certificate through its own routes. ──
-        var cert = (await k.Ok(k.Post("/api/hrm/tax-certificates/generate", new { employeeUuid = uuid, taxYear = 2027 }), "certificate")).Items().Single();
+        // ── Tax certificate through its own routes. taxYear is the start year: 2026 = Jul 2026..Jun 2027 (LetterServices.Year). ──
+        var cert = (await k.Ok(k.Post("/api/hrm/tax-certificates/generate", new { employeeUuid = uuid, taxYear = 2026 }), "certificate")).Items().Single();
         cert.D("totalTax").Should().BeGreaterThan(0m, cert.GetRawText());
         cert.D("totalIncome").Should().BeGreaterThanOrEqualTo(100_000m);
-        (await k.Ok(k.Post("/api/hrm/tax-certificates/generate", new { employeeUuid = uuid, taxYear = 2027 }), "again")).Items().Single().G("uuid").Should().Be(cert.G("uuid"), "idempotent");
-        (await k.Ok(k.Get("/api/hrm/tax-certificates?taxYear=2027"), "list")).Items().Should().Contain(c => c.G("uuid") == cert.G("uuid"));
+        (await k.Ok(k.Post("/api/hrm/tax-certificates/generate", new { employeeUuid = uuid, taxYear = 2026 }), "again")).Items().Single().G("uuid").Should().Be(cert.G("uuid"), "idempotent");
+        (await k.Ok(k.Get("/api/hrm/tax-certificates?taxYear=2026"), "list")).Items().Should().Contain(c => c.G("uuid") == cert.G("uuid"));
         (await k.Ok(k.Get("/api/hrm/tax-certificates/me", staffLogin), "own")).Items().Should().ContainSingle();
         var certPdf = await k.DownloadAsync($"/api/hrm/tax-certificates/{cert.G("uuid")}/pdf", staffLogin);
         certPdf.Status.Should().Be(HttpStatusCode.OK);

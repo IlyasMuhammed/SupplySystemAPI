@@ -101,6 +101,8 @@ public class SaleQuotationsControllerPermissionTests
     [InlineData("Reject",                 PermissionCodes.SALE_QUOTATION_EDIT)]
     [InlineData("Send",                   PermissionCodes.SALE_QUOTATION_SEND)]
     [InlineData("ConvertToOrder",         PermissionCodes.SALE_ORDER_CREATE)]
+    [InlineData("DownloadPdf",            PermissionCodes.SALE_QUOTATION_VIEW)]   // A50 TPL
+    [InlineData("Email",                  PermissionCodes.SALE_QUOTATION_SEND)]   // A50 TPL
     public void Each_action_requires_exactly_its_contract_permission(string action, string code)
     {
         var method = typeof(SaleQuotationsController).GetMethod(action)!;
@@ -113,7 +115,7 @@ public class SaleQuotationsControllerPermissionTests
     public void Every_public_action_is_gated_and_none_is_anonymous()
     {
         var actions = typeof(SaleQuotationsController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        actions.Should().HaveCount(14);
+        actions.Should().HaveCount(16, "A50 TPL added GET {uuid}/pdf and POST {uuid}/email");
         actions.Should().OnlyContain(m => m.GetCustomAttributes<RequirePermissionAttribute>().Any());
         actions.Should().NotContain(m => m.GetCustomAttributes<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>().Any());
         typeof(SaleQuotationsController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("api/sale-quotations");
