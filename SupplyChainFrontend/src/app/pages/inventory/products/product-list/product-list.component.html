@@ -8,6 +8,31 @@
       icon="pi pi-plus"
       (onClick)="createProduct()">
     </p-button>
+    <p-button
+      *ngIf="canImportFromCatalog"
+      label="Import from Catalog"
+      icon="pi pi-download"
+      [text]="true"
+      (onClick)="openCatalog()"
+      data-testid="import-from-catalog">
+    </p-button>
+    <p-button
+      *ngIf="canImportFromExcel"
+      label="Import from Excel"
+      icon="pi pi-upload"
+      [text]="true"
+      (onClick)="openExcelImport()"
+      data-testid="import-from-excel">
+    </p-button>
+    <p-button
+      *ngIf="canImportFromExcel"
+      label="Download template"
+      icon="pi pi-file-excel"
+      [text]="true"
+      [loading]="templateDownloading"
+      (onClick)="downloadTemplate()"
+      data-testid="download-product-template">
+    </p-button>
     <span class="sf-sep"></span>
     <p-button
       label="Reset filters"
@@ -130,6 +155,8 @@
           </td>
           <td>
             <a class="product-name" href="javascript:void(0)" (click)="viewProduct(product.id)">{{ product.name }}</a> <app-demo-badge entityType="Product" [entityRef]="product.uuid"></app-demo-badge>
+            <span *ngIf="product.isCatalogImport" class="sf-pill vi" data-testid="catalog-badge">Catalog</span>
+            <span *ngIf="product.suggestedToCatalog" class="sf-pill" data-testid="suggested-badge">Suggested</span>
             <span *ngIf="product.brand" class="product-brand">{{ product.brand }}</span>
           </td>
           <td>
@@ -147,8 +174,8 @@
             <ng-template #noUom><span class="text-secondary">—</span></ng-template>
           </td>
           <td class="cost-cell">
-            <span *ngIf="product.unitCost != null; else noCost">
-              {{ product.unitCost | number:'1.2-2' }}
+            <span *ngIf="product.defaultVariantPurchasePrice != null; else noCost">
+              {{ product.defaultVariantPurchasePrice | number:'1.2-2' }}
             </span>
             <ng-template #noCost><span class="text-secondary">—</span></ng-template>
           </td>

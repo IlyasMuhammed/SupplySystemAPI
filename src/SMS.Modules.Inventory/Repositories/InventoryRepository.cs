@@ -92,6 +92,8 @@ internal sealed class InventoryRepository : IInventoryRepository
             Code        = req.Code,
             Description = req.Description,
             IsActive    = true,
+            CatalogCategoryId = req.CatalogCategoryId is { } standard && await _db.CatalogCategories.AnyAsync(c => c.Id == standard && c.IsActive)
+                ? standard : null,
             CreatedDate = DateTime.UtcNow
         };
         _db.ProductCategories.Add(entity);
@@ -353,6 +355,9 @@ internal sealed class InventoryRepository : IInventoryRepository
                 CreatedDate     = p.CreatedDate,
                 VariantCount    = p.Variants.Count,
                 ImageUrl        = p.ImageUrl,
+                IndustryCode    = p.IndustryCode,
+                IsCatalogImport = p.IsCatalogImport,
+                SuggestedToCatalog = p.SuggestedToCatalog,
                 DefaultVariantPurchasePrice = p.Variants
                     .Where(v => v.IsDefault)
                     .Select(v => (decimal?)v.PurchasePrice)
@@ -420,6 +425,7 @@ internal sealed class InventoryRepository : IInventoryRepository
                 OrganizationId         = p.OrganizationId,
                 Notes               = p.Notes,
                 ImageUrl            = p.ImageUrl,
+                IndustryCode        = p.IndustryCode,
                 Status              = p.Status,
                 CreatedDate         = p.CreatedDate,
                 UpdatedDate         = p.UpdatedDate,
@@ -626,50 +632,128 @@ internal sealed class InventoryRepository : IInventoryRepository
             req.ServiceInvoicingPolicy, req.ServiceBillingModel, req.EstimatedDurationHours,
             req.HasServiceBom, req.IsSubcontractable, req.ServiceCategory, req.RequiresSiteVisit);
 
-        var entity = new Product
-        {
-            Sku                 = sku,
-            Name                = req.Name.Trim(),
-            ShortName           = req.ShortName,
-            Description         = req.Description,
-            CategoryId          = req.CategoryId,
-            SubCategoryId       = req.SubCategoryId,
-            Brand               = req.Brand,
-            UomCode             = req.UomCode,
-            WeightKg            = req.WeightKg,
-            Dimensions          = req.Dimensions,
-            ShelfLifeDays       = req.ShelfLifeDays,
-            IsBatchTracked      = req.IsBatchTracked,
-            IsSerialTracked     = req.IsSerialTracked,
-            ReorderPoint        = req.ReorderPoint,
-            ReorderQty          = req.ReorderQty,
-            MinStockLevel       = req.MinStockLevel,
-            MaxStockLevel       = req.MaxStockLevel,
-            LeadTimeDays        = req.LeadTimeDays,
-            PreferredSupplierId = req.PreferredSupplierId,
-            ProductType         = classification.ProductType,
-            SupplyMethod        = classification.SupplyMethod,
-            IsSaleable          = classification.IsSaleable,
-            IsPurchasable       = classification.IsPurchasable,
-            IsStockable         = classification.IsStockable,
-            IsManufacturable    = classification.SupplyMethod == SupplyMethod.Manufacture,
-            DefaultProductionWarehouseId = classification.DefaultProductionWarehouseId,
-            Notes               = req.Notes,
-            ImageUrl            = req.ImageUrl,
-            Status              = "ACTIVE",
-            IsActive            = true,
-            CreatedDate         = DateTime.UtcNow,
-            CreatedBy           = userId
-        };
+        var entity = NewProduct(req, sku, userId, classification);
 
         entity.Variants = await BuildVariantsAsync(req, sku, userId, classification.ProductType);
 
         service.ApplyTo(entity);
         ServiceProductRules.EnsureHourlyRate(service, entity.Variants.FirstOrDefault(v => v.IsDefault)?.SellingPrice);
 
+        if (req.CatalogImport is { } origin) MarkAsCatalogCopy(entity, origin);
+
         _db.Products.Add(entity);
         await _db.SaveChangesAsync();
         return (entity.Id, entity.Sku);
+    }
+
+    /// <summary>
+    /// A51 — many catalog copies in one save, so the cost does not grow with a round trip per product. The caller has
+    /// already left out names the organization uses. All or nothing: on a failure the caller can retry one at a time.
+    /// </summary>
+    public async Task<List<(int id, string sku)>> CreateCatalogProductsAsync(IReadOnlyList<CreateProductRequest> requests, int userId)
+    {
+        if (requests.Count == 0) return [];
+        var skus = await NextSkusAsync(requests.Count);
+        var entities = new List<Product>(requests.Count);
+        for (var i = 0; i < requests.Count; i++)
+        {
+            var req = requests[i];
+            var origin = req.CatalogImport ?? throw new InvalidOperationException("Only catalog copies are created in a batch.");
+            var classification = await ResolveClassificationAsync(null, null, null, null, null, null, current: null, redefaultFlags: true);
+            var entity = NewProduct(req, skus[i], userId, classification);
+            entity.Variants = [DefaultVariant(req, skus[i], userId)];
+            MarkAsCatalogCopy(entity, origin);
+            entities.Add(entity);
+        }
+        _db.Products.AddRange(entities);
+        await _db.SaveChangesAsync();
+        return entities.Select(e => (e.Id, e.Sku)).ToList();
+    }
+
+    private static Product NewProduct(CreateProductRequest req, string sku, int userId, Classification classification) => new()
+    {
+        Sku                 = sku,
+        Name                = req.Name.Trim(),
+        ShortName           = req.ShortName,
+        Description         = req.Description,
+        CategoryId          = req.CategoryId,
+        SubCategoryId       = req.SubCategoryId,
+        Brand               = req.Brand,
+        UomCode             = req.UomCode,
+        WeightKg            = req.WeightKg,
+        Dimensions          = req.Dimensions,
+        ShelfLifeDays       = req.ShelfLifeDays,
+        IsBatchTracked      = req.IsBatchTracked,
+        IsSerialTracked     = req.IsSerialTracked,
+        ReorderPoint        = req.ReorderPoint,
+        ReorderQty          = req.ReorderQty,
+        MinStockLevel       = req.MinStockLevel,
+        MaxStockLevel       = req.MaxStockLevel,
+        LeadTimeDays        = req.LeadTimeDays,
+        PreferredSupplierId = req.PreferredSupplierId,
+        ProductType         = classification.ProductType,
+        SupplyMethod        = classification.SupplyMethod,
+        IsSaleable          = classification.IsSaleable,
+        IsPurchasable       = classification.IsPurchasable,
+        IsStockable         = classification.IsStockable,
+        IsManufacturable    = classification.SupplyMethod == SupplyMethod.Manufacture,
+        DefaultProductionWarehouseId = classification.DefaultProductionWarehouseId,
+        Notes               = req.Notes,
+        ImageUrl            = req.ImageUrl,
+        IndustryCode        = IndustryCodeOf(req.IndustryCode),
+        Status              = "ACTIVE",
+        IsActive            = true,
+        CreatedDate         = DateTime.UtcNow,
+        CreatedBy           = userId
+    };
+
+    private static ProductVariant DefaultVariant(CreateProductRequest req, string productSku, int userId) => new()
+    {
+        Sku           = $"{productSku}-DEFAULT",
+        VariantName   = req.Name.Trim(),
+        Barcode       = req.Barcode,
+        PurchasePrice = req.PurchasePrice ?? throw new BadRequestException("PurchasePrice is required when no variants are specified."),
+        SellingPrice  = req.SellingPrice,
+        WeightKg      = req.WeightKg,
+        Dimensions    = req.Dimensions,
+        IsDefault     = true,
+        IsActive      = true,
+        SortOrder     = 0,
+        CreatedDate   = DateTime.UtcNow,
+        CreatedBy     = userId
+    };
+
+    // A51 — a catalog copy and its import record are saved together; a second copy for the same organization
+    // fails on UQ_CPI_OrgCatalog and takes the product with it. D-8: sellable at retail straight away.
+    private void MarkAsCatalogCopy(Product entity, CatalogImportOrigin origin)
+    {
+        entity.CatalogProductId = origin.CatalogProductId;
+        entity.IsCatalogImport  = true;
+        foreach (var variant in entity.Variants) variant.IsAvailableForRetail = true;
+        _db.CatalogProductImports.Add(new CatalogProductImport
+        {
+            CatalogProductId = origin.CatalogProductId,
+            TenantProduct    = entity,
+            ImportedBy       = origin.ImportedBy
+        });
+    }
+
+    /// <summary><see cref="GenerateSkuAsync"/> for several products at once, in two queries.</summary>
+    private async Task<List<string>> NextSkusAsync(int count)
+    {
+        var prefix = $"PRD-{DateTime.UtcNow.Year}-";
+        var products = (await _db.Products.Where(p => p.Sku.StartsWith(prefix)).Select(p => p.Sku).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var variants = (await _db.ProductVariants.Where(v => v.Sku.StartsWith(prefix)).Select(v => v.Sku).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var result = new List<string>(count);
+        for (var number = products.Count + 1; result.Count < count; number++)
+        {
+            var candidate = $"{prefix}{number:D5}";
+            if (!products.Contains(candidate) && !variants.Contains($"{candidate}-DEFAULT")) result.Add(candidate);
+        }
+        return result;
     }
 
     // ── Manufacturing classification (A30 §6) ─────────────────────────────────
@@ -838,24 +922,15 @@ internal sealed class InventoryRepository : IInventoryRepository
         if (!string.IsNullOrWhiteSpace(req.Barcode) && await _db.ProductVariants.AnyAsync(x => x.Barcode == req.Barcode))
             throw new ConflictException($"A variant with barcode '{req.Barcode}' already exists.");
 
-        return
-        [
-            new ProductVariant
-            {
-                Sku           = defaultSku,
-                VariantName   = req.Name.Trim(),
-                Barcode       = req.Barcode,
-                PurchasePrice = req.PurchasePrice.Value,
-                SellingPrice  = req.SellingPrice,
-                WeightKg      = req.WeightKg,
-                Dimensions    = req.Dimensions,
-                IsDefault     = true,
-                IsActive      = true,
-                SortOrder     = 0,
-                CreatedDate   = now,
-                CreatedBy     = userId
-            }
-        ];
+        return [DefaultVariant(req, productSku, userId)];
+    }
+
+    /// <summary>As the Industries master writes its codes; blank means none.</summary>
+    private static string? IndustryCodeOf(string? value)
+    {
+        var code = value?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(code)) return null;
+        return code.Length <= 30 ? code : throw new BadRequestException("The industry code can be at most 30 characters.");
     }
 
     public async Task<bool> PatchProductAsync(int id, PatchProductRequest req)
@@ -890,6 +965,7 @@ internal sealed class InventoryRepository : IInventoryRepository
         if (req.Notes             is not null) entity.Notes             = req.Notes;
         if (req.ImageUrl          is not null) entity.ImageUrl          = req.ImageUrl;
         if (req.Status            is not null) entity.Status            = req.Status;
+        if (req.IndustryCode      is not null) entity.IndustryCode      = IndustryCodeOf(req.IndustryCode);
 
         if (req.ProductType is not null || req.SupplyMethod is not null ||
             req.IsSaleable.HasValue || req.IsPurchasable.HasValue || req.IsStockable.HasValue ||
@@ -931,6 +1007,10 @@ internal sealed class InventoryRepository : IInventoryRepository
         entity.IsActive    = false;
         entity.Status      = "INACTIVE";
         entity.UpdatedDate = DateTime.UtcNow;
+        // A51 D-12 — forget the import so the organization can import the catalog product again.
+        if (entity.IsCatalogImport)
+            _db.CatalogProductImports.RemoveRange(
+                await _db.CatalogProductImports.Where(i => i.TenantProductId == entity.Id).ToListAsync());
         await _db.SaveChangesAsync();
         return true;
     }

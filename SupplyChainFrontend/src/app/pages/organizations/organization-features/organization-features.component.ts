@@ -25,6 +25,12 @@ export interface FeatureRowVm {
   alwaysOn: boolean;
   /** A51 P7: not licensed because the platform marks it Coming Soon (and this organization is not grandfathered for it). */
   platformComingSoon: boolean;
+  /** Module rows only: the module's own toggleable features (Coming Soon ones cannot be licensed, so they do not count). */
+  children?: FeatureRowVm[];
+  /** Module rows only: the checkbox state - the module and every one of its features are licensed. */
+  allOn?: boolean;
+  /** Module rows only: some, but not all, of the module and its features are licensed. */
+  partial?: boolean;
 }
 
 /** A module with the screens and features that belong to it (parentModuleCode). `module` is null for "Other". */
@@ -214,13 +220,11 @@ export class OrganizationFeaturesComponent implements OnInit {
     const groups: FeatureGroupVm[] = [];
     if (hasParents) {
       for (const m of modules) {
-        groups.push({
-          key: m.featureCode,
-          title: m.featureName,
-          module: OrganizationFeaturesComponent.row(m),
-          items: features.filter(f => f.category !== 'MODULE' && f.parentModuleCode === m.featureCode).sort(byOrder)
-                         .map(f => OrganizationFeaturesComponent.row(f))
-        });
+        const items = features.filter(f => f.category !== 'MODULE' && f.parentModuleCode === m.featureCode).sort(byOrder)
+                              .map(f => OrganizationFeaturesComponent.row(f));
+        const module = OrganizationFeaturesComponent.row(m);
+        OrganizationFeaturesComponent.setModuleState(module, items);
+        groups.push({ key: m.featureCode, title: m.featureName, module, items });
       }
     }
     const rest = features.filter(f => hasParents
@@ -231,6 +235,15 @@ export class OrganizationFeaturesComponent implements OnInit {
       if (items.length) groups.push({ key: 'cat-' + category, title: OrganizationFeaturesComponent.categoryTitle(category, hasParents), module: null, items });
     }
     return groups;
+  }
+
+  /** A module is ticked only when it and all its (licensable) features are; some of them gives the half-ticked state. */
+  static setModuleState(module: FeatureRowVm, items: FeatureRowVm[]) {
+    const children = items.filter(r => !r.comingSoon);
+    const on = (module.f.isEnabled ? 1 : 0) + children.filter(r => r.f.isEnabled).length;
+    module.children = children;
+    module.allOn = on === children.length + 1;
+    module.partial = on > 0 && !module.allOn;
   }
 
   static row(f: OrganizationFeatureModel): FeatureRowVm {
@@ -258,6 +271,46 @@ export class OrganizationFeaturesComponent implements OnInit {
 
   trackGroup = (_: number, g: FeatureGroupVm) => g.key;
   trackRow = (_: number, r: FeatureRowVm) => r.f.featureCode;
+
+  /**
+   * The module's checkbox: ticking it licenses the module and every feature under it that is still off; unticking it removes
+   * the licence of the module and of all its features (core ones stay, they can never be disabled).
+   */
+  onModuleToggle(row: FeatureRowVm, checked: boolean) {
+    const module = row.f;
+    const revert = () => { row.allOn = !checked; this.applyFilter(); };
+    if (!checked && module.isCore) {
+      row.allOn = true;
+      this.messageService.add({ severity: 'warn', summary: 'Core Feature', detail: `"${module.featureName}" is a core feature and cannot be disabled.` });
+      return;
+    }
+    const targets = [module, ...(row.children ?? []).map(c => c.f)]
+      .filter(f => f.isEnabled !== checked && !(f.isCore && !checked));
+    if (!targets.length) { this.loadFeatures(); return; }
+
+    this.savingCode = module.featureCode;
+    this.orgsService.updateFeatures(this.orgId, targets.map(f => ({ featureCode: f.featureCode, isEnabled: checked }))).subscribe({
+      next: (res) => {
+        this.savingCode = null;
+        if (!res.success || !res.result) {
+          revert();
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to update features' });
+          return;
+        }
+        const deps = res.result.autoEnabledDependencies ?? [];
+        this.messageService.add(deps.length
+          ? { severity: 'info', summary: 'Dependency Licensed', detail: `${deps.join(', ')} was also licensed - required by "${module.featureName}".` }
+          : { severity: 'success', summary: 'Updated', detail: `"${module.featureName}" and its features ${checked ? 'licensed' : 'unlicensed'}.` });
+        this.historyLoaded = false;
+        this.loadFeatures();
+      },
+      error: (err) => {
+        this.savingCode = null;
+        revert();
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to update features' });
+      }
+    });
+  }
 
   onToggle(feature: OrganizationFeatureModel, checked: boolean) {
     if (feature.isCore && !checked) {

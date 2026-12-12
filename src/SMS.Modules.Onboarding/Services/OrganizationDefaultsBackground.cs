@@ -254,3 +254,14 @@ internal sealed class OrganizationSetupSummaries : IOrganizationSetupSummaries
         return rows.ToDictionary(r => r.OrganizationId, r => new OrganizationSetupSummary(r.CountryCode, r.IndustryType, r.SetupStatus));
     }
 }
+
+/// <summary>The industry choices other modules show (A51 Product Catalog's product form).</summary>
+internal sealed class IndustryOptions : IIndustryOptions
+{
+    private readonly IIndustryService _industries;
+
+    public IndustryOptions(IIndustryService industries) => _industries = industries;
+
+    public async Task<List<IndustryOption>> GetActiveAsync(CancellationToken ct = default) =>
+        (await _industries.ListAsync(ct)).Where(i => i.IsActive).Select(i => new IndustryOption(i.Code, i.Name)).ToList();
+}

@@ -1,0 +1,41 @@
+{
+  "categories": [
+    {
+      "code": "SED",
+      "name": "Seeds",
+      "description": "Crop seeds and seedlings."
+    },
+    {
+      "code": "FRT",
+      "name": "Fertilizer",
+      "description": "Fertilizer and soil nutrients."
+    },
+    {
+      "code": "PST",
+      "name": "Pesticides",
+      "description": "Crop protection."
+    },
+    {
+      "code": "FED",
+      "name": "Animal Feed",
+      "description": "Feed and supplements."
+    },
+    {
+      "code": "PRD",
+      "name": "Farm Produce",
+      "description": "Harvested crops."
+    },
+    {
+      "code": "EQP",
+      "name": "Farm Equipment",
+      "description": "Tools and machinery parts."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Agriculture product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

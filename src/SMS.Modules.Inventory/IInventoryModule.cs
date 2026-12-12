@@ -53,6 +53,7 @@ public static class InventoryModuleExtensions
 
         services.AddScoped<IInventoryRepository, InventoryRepository>();
         services.AddScoped<IInventoryService, InventoryService>();
+        services.AddScoped<SMS.Modules.Inventory.ProductCatalog.ICatalogImportFollowUp, SMS.Modules.Inventory.ProductCatalog.CatalogImportFollowUp>();
         services.AddScoped<IInventoryLedgerService, InventoryLedgerService>();
         services.AddScoped<IStockAvailabilityService, StockAvailabilityService>();
         // Shared contract — lets other modules bridge product-scoped lines (supplier returns) to
@@ -140,6 +141,26 @@ public static class InventoryModuleExtensions
         services.AddScoped<SMS.Shared.Onboarding.ISampleDataContributor, Onboarding.InventorySampleDataContributor>();
         services.AddScoped<SMS.Shared.Onboarding.IOnboardingSignal, Onboarding.InventoryOnboardingSignal>();
         services.AddScoped<InventoryDataSeeder>();
+        // A51 — the product catalog: the super admin's master list and each organization's imports from it. The
+        // industry (Onboarding) and base currency (Suppliers/Finance) lookups are optional.
+        services.AddScoped<ProductCatalog.CatalogService>();
+        services.AddScoped<ProductCatalog.ICatalogService>(sp => sp.GetRequiredService<ProductCatalog.CatalogService>());
+        services.AddScoped<ProductCatalog.ICatalogExcelService>(sp => new ProductCatalog.CatalogExcelService(
+            sp.GetRequiredService<InventoryDbContext>(), sp.GetRequiredService<ProductCatalog.CatalogService>()));
+        services.AddScoped<ProductCatalog.ICatalogSuggestionService>(sp => new ProductCatalog.CatalogSuggestionService(
+            sp.GetRequiredService<InventoryDbContext>(), sp.GetRequiredService<ProductCatalog.CatalogService>()));
+        services.AddScoped<ProductCatalog.ICatalogSuggestionAutoService>(sp => new ProductCatalog.CatalogSuggestionAutoService(
+            sp.GetRequiredService<InventoryDbContext>(), sp.GetRequiredService<ITenantContext>(),
+            sp.GetService<IOrganizationNameLookup>(), sp.GetService<SMS.Shared.Onboarding.IOrganizationSetupSummaries>()));
+        services.AddScoped<ProductCatalog.ITenantCatalogService>(sp => new ProductCatalog.TenantCatalogService(
+            sp.GetRequiredService<InventoryDbContext>(),
+            sp.GetRequiredService<ITenantContext>(),
+            sp.GetRequiredService<IInventoryService>(),
+            sp.GetService<SMS.Shared.Onboarding.IOrganizationSetupSummaries>(),
+            sp.GetService<ICustomerBalanceLookup>(),
+            sp.GetService<SMS.Shared.Onboarding.IIndustryOptions>()));
+        services.AddScoped<SMS.Shared.Onboarding.IIndustryProductLoader>(sp =>
+            (ProductCatalog.TenantCatalogService)sp.GetRequiredService<ProductCatalog.ITenantCatalogService>());
         services.AddScoped<StaleRateAlertJob>();
         services.AddScoped<RateExpiryNotificationJob>();
 

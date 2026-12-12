@@ -30,6 +30,8 @@ public class CreateCategoryRequest
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string? Description { get; set; }
+    /// <summary>Make the category from a standard one of the product catalog; the link keeps its suggestions in the right place.</summary>
+    public int? CatalogCategoryId { get; set; }
 }
 
 public class CreateSubCategoryRequest
@@ -110,6 +112,10 @@ public class ProductListItemModel
     public string SupplyMethod { get; set; } = string.Empty;
     public DateTime CreatedDate { get; set; }
     public int VariantCount { get; set; }
+    public string? IndustryCode { get; set; }
+    // A51 Product Catalog — badges on the product list.
+    public bool IsCatalogImport { get; set; }
+    public bool SuggestedToCatalog { get; set; }
     // Convenience rollup for pickers elsewhere in the app (PO/PR/MIR/SRO line entry, stock
     // adjustments) that need a price to pre-fill as soon as a product is selected — sourced from
     // the product's default variant, since Product itself no longer carries its own price (PV-001).
@@ -387,8 +393,18 @@ public class ProductListFilter
 
 // ── Product requests ──────────────────────────────────────────────────────────
 
+/// <summary>A51 — the catalog product a new product is a copy of.</summary>
+internal sealed record CatalogImportOrigin(int CatalogProductId, string ImportedBy);
+
 public class CreateProductRequest
 {
+    /// <summary>A51 — set by the catalog import only; internal, so no request body can claim it.</summary>
+    internal CatalogImportOrigin? CatalogImport { get; set; }
+    /// <summary>A51 BR-51-015 / 019 — demo products are never offered to the catalog.</summary>
+    internal bool SkipCatalogSuggestion { get; set; }
+
+    /// <summary>Industries master code.</summary>
+    public string? IndustryCode { get; set; }
     public string? Sku { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? ShortName { get; set; }
@@ -444,6 +460,8 @@ public class CreateProductRequest
 
 public class PatchProductRequest
 {
+    /// <summary>Null leaves it as it is.</summary>
+    public string? IndustryCode { get; set; }
     public string? Name { get; set; }
     public string? ShortName { get; set; }
     public string? Description { get; set; }

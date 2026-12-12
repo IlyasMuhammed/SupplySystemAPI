@@ -55,11 +55,13 @@ internal sealed class TenantSetupService : ITenantSetupService
     private readonly IOnboardingProgress? _progress;
     private readonly IOrganizationNameLookup? _names;
     private readonly ILogger<TenantSetupService>? _logger;
+    private readonly IIndustryProductLoader? _products;
 
     public TenantSetupService(OnboardingDbContext db, ISetupDefaultsService defaults, SetupPayloadValidator validator, ITenantContext tenant,
         ISetupUserInviter inviter, IModuleGate? gate = null, IOnboardingProgress? progress = null, IOrganizationNameLookup? names = null,
-        ILogger<TenantSetupService>? logger = null)
+        ILogger<TenantSetupService>? logger = null, IIndustryProductLoader? products = null)
     {
+        _products = products;
         _db = db;
         _defaults = defaults;
         _validator = validator;
@@ -324,6 +326,11 @@ internal sealed class TenantSetupService : ITenantSetupService
         var allOk = results.All(r => r.Ok);
         var invites = new List<SetupInviteResult>();
 
+        // A51 Product Catalog — after the categories, so the currency the prices depend on is in place.
+        if (allOk && !skipping && !skip.Contains(ProductCatalogCategory)
+            && await LoadIndustryProductsAsync(org, country, industry, userId, ct) is { } loaded)
+            results.Add(loaded);
+
         if (allOk)
         {
             invites = await InviteAsync(org, request.Invites, userId, ct);
@@ -346,6 +353,41 @@ internal sealed class TenantSetupService : ITenantSetupService
         }
 
         return new SetupApplyResponse { SetupStatus = setup.SetupStatus, Completed = allOk, Results = results, Invites = invites };
+    }
+
+    internal const string ProductCatalogCategory = "PRODUCT_CATALOG";
+
+    /// <summary>
+    /// Copies the standard products of the chosen industry into the organization. Null when there is nothing to copy or
+    /// Inventory is off. A failure is reported in the results but does not undo or block the setup.
+    /// </summary>
+    private async Task<SetupCategoryResult?> LoadIndustryProductsAsync(Guid org, string country, string industry, int? userId, CancellationToken ct)
+    {
+        if (_products is null || industry.Equals(SetupCodes.Global, StringComparison.OrdinalIgnoreCase)) return null;
+        if (_gate is not null && !await _gate.IsEnabledAsync(org, "MODULE_INVENTORY", ct)) return null;
+
+        var result = new SetupCategoryResult { Category = ProductCatalogCategory };
+        try
+        {
+            if (await _products.LoadAsync(org, industry, userId ?? 0, ct) is not { } load) return null;
+            result.Status = SetupCategoryOutcomes.Applied;
+            result.Action = SetupLogActions.Seed;
+            result.Created = load.Imported;
+            result.Skipped = load.Skipped;
+            result.Warnings = load.Warnings.ToList();
+            Log(org, country, industry, ProductCatalogCategory, null, load.Imported, SetupLogActions.Seed,
+                $"{load.Imported} standard product(s) added, {load.Skipped} skipped.", userId);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Loading the standard products of {Industry} failed for organization {Org}.", industry, org);
+            result.Status = SetupCategoryOutcomes.Failed;
+            result.Action = SetupLogActions.Failed;
+            result.Message = "The standard products could not be added. Add them from Inventory > Products > Import from Catalog.";
+            Log(org, country, industry, ProductCatalogCategory, null, 0, SetupLogActions.Failed, ex.Message, userId);
+        }
+        await SaveAsync(ct);
+        return result;
     }
 
     private async Task<List<SetupInviteResult>> InviteAsync(Guid org, List<SetupInviteInput>? invites, int? userId, CancellationToken ct)

@@ -23,6 +23,7 @@ internal interface IInventoryRepository
     Task<PaginatedResponse<ProductListItemModel>> GetProductsAsync(ProductListFilter filter);
     Task<ProductDetailModel?> GetProductByIdAsync(int id);
     Task<(int id, string sku)> CreateProductAsync(CreateProductRequest req, int userId);
+    Task<List<(int id, string sku)>> CreateCatalogProductsAsync(IReadOnlyList<CreateProductRequest> requests, int userId);
     Task<bool> PatchProductAsync(int id, PatchProductRequest req);
     Task<bool> SetManufacturingConfigAsync(int id, ManufacturingConfigRequest req);
     Task<bool> SoftDeleteProductAsync(int id);

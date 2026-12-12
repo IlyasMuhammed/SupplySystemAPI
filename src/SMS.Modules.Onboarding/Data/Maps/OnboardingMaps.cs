@@ -164,6 +164,7 @@ internal sealed class IndustryMap : IEntityTypeConfiguration<Industry>
         b.Property(x => x.Code).HasMaxLength(30).IsRequired();
         b.Property(x => x.Name).HasMaxLength(100).IsRequired();
         b.Property(x => x.Description).HasMaxLength(500);
+        b.Property(x => x.DefaultModuleCodes).HasMaxLength(1000);
         b.HasIndex(x => x.Code).IsUnique().HasDatabaseName("UQ_Industries_Code");
     }
 }

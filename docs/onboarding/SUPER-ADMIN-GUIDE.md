@@ -105,3 +105,11 @@ The list shows `appliedCount`, the number of organizations whose setup log refer
 - `requiresModule`, the module that must be on for the category to apply. Otherwise the wizard skips the category for that organization and logs the skip.
 
 The HRM category (leave types, salary components, tax slabs, D-90) exists for Pakistan only (`PK_GLOBAL`). Its payload must say `"verified": false`; saving `true` is refused, because seeding never marks statutory data verified. Only a person with the HR statutory-verify permission does that, inside HR.
+
+## 7. Creating an organization and what happens next (A51 P7)
+
+- **Default data runs in the background.** Creating an organization with a country and an industry returns at once. The dialog shows "Applying default data..." with one line per category and ticks them off as each finishes (it polls `GET api/system/organizations/{id}/defaults-status` every 3 seconds). You can close the dialog; the work continues. If the API is restarted before it finishes, the organization stays "In progress" (or "Not started" if the job never ran): its admin finishes in the setup wizard, which opens pre-filled, and nothing is duplicated.
+- **Invitation e-mail.** The dialog says "Invitation email sent" or "Invitation email could NOT be sent - copy invite link". The link is shown only when the mail failed or e-mail is not configured, and only to you. "Resend invitation" (View / Change Admin) issues a fresh link and tells you the same. `GET api/system/email/status` shows whether e-mail is configured and how the last send went, without any credential.
+- **Plans.** After you save a plan whose features changed, the page offers to apply the change to the organizations already on it: "Add only" (licenses what is new, removes nothing) or "Full reset" (same as each organization's Reset to Plan Defaults; core, grandfathered and hand-licensed features are kept). The preview lists every organization before anything is written.
+- **Coming Soon features** are not licensed to new organizations by a plan; the create dialog and the organization's features page say which were left out. You can still license one by hand.
+- The organization list shows country, industry and setup status. Changing the country or industry later does not re-run default data; use the organization's Default Data page.

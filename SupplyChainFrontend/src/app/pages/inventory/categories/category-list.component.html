@@ -152,6 +152,14 @@
     </ng-template>
     <div class="sdlg-body">
       <form [formGroup]="categoryForm">
+        <div class="sdlg-field" *ngIf="standardOptions.length" data-testid="standard-field">
+          <label>Use a standard category <span class="sdlg-optional">optional</span></label>
+          <p-dropdown [options]="standardOptions" optionLabel="label" optionValue="value" [ngModel]="standardId"
+                      [ngModelOptions]="{standalone: true}" (ngModelChange)="pickStandard($event)" [showClear]="true"
+                      placeholder="Start from a category of your industry" appendTo="body" styleClass="w-full"
+                      data-testid="standard-select"></p-dropdown>
+          <span class="sdlg-hint">Picking one fills in the name and code, and keeps your products matched to the shared catalog.</span>
+        </div>
         <div class="sdlg-field">
           <label>Name <span class="sdlg-required">*</span></label>
           <input pInputText formControlName="name" placeholder="e.g. Office Supplies" maxlength="100" class="w-full"

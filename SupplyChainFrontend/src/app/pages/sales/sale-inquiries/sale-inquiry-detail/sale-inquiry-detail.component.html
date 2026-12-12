@@ -114,7 +114,7 @@
             <ng-container *ngIf="i.sourceOpportunityUuid as opp">
               <span>Opportunity</span>
               <span data-testid="source-opportunity">
-                <a [routerLink]="['/portal/pages/crm/opportunities', opp]" data-testid="source-opportunity-link">Open in CRM</a>
+                <a [routerLink]="['/portal/pages/crm/opportunities', opp]" data-testid="source-opportunity-link">Open in Lead Management</a>
               </span>
             </ng-container>
             <span>Reference date</span><span>{{ displayDate(i.customerReferenceDate) }}</span>

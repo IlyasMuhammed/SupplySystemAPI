@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { IndustriesListComponent } from './industries-list.component';
 import { CountriesAdminService, CountryAdmin } from '../../../services/countries-admin.service';
 import { Industry, IndustriesService } from '../../../services/industries.service';
+import { FeaturesAdminService } from '../../../services/features-admin.service';
 
 /** A51 P1 - super admin Industries page. */
 describe('IndustriesListComponent', () => {
@@ -13,6 +14,7 @@ describe('IndustriesListComponent', () => {
   let c: IndustriesListComponent;
   let api: jasmine.SpyObj<IndustriesService>;
   let countriesApi: jasmine.SpyObj<CountriesAdminService>;
+  let featuresApi: jasmine.SpyObj<FeaturesAdminService>;
   const q = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
 
   const industry = (id: number, code: string, name: string, countryCodes: string[], extra: Partial<Industry> = {}): Industry =>
@@ -26,12 +28,19 @@ describe('IndustriesListComponent', () => {
   async function setup(listResult: any = ok(rows())) {
     api = jasmine.createSpyObj<IndustriesService>('IndustriesService', ['list', 'create', 'update', 'byCountry', 'assignToCountry', 'removeFromCountry', 'get']);
     api.list.and.returnValue(listResult);
+    featuresApi = jasmine.createSpyObj<FeaturesAdminService>('FeaturesAdminService', ['listFeatures']);
+    featuresApi.listFeatures.and.returnValue(ok([
+      { id: '1', featureCode: 'MODULE_INVENTORY', featureName: 'Inventory', category: 'MODULE', description: null, isCore: false, displayOrder: 50, isAvailable: true, status: 'Live', isVisible: true, icon: null },
+      { id: '2', featureCode: 'MODULE_POS', featureName: 'Point of Sale', category: 'MODULE', description: null, isCore: false, displayOrder: 135, isAvailable: true, status: 'Live', isVisible: true, icon: null },
+      { id: '3', featureCode: 'SCREEN_AUDIT_LOG', featureName: 'Audit Log', category: 'SCREEN', description: null, isCore: false, displayOrder: 240, isAvailable: true, status: 'Live', isVisible: true, icon: null }
+    ]) as any);
     countriesApi = jasmine.createSpyObj<CountriesAdminService>('CountriesAdminService', ['list']);
     countriesApi.list.and.returnValue(ok([country('PK', 'Pakistan'), country('AE', 'United Arab Emirates'), country('SA', 'Saudi Arabia')]));
     await TestBed.configureTestingModule({
       imports: [IndustriesListComponent],
       providers: [provideRouter([]), provideNoopAnimations(), MessageService,
-        { provide: IndustriesService, useValue: api }, { provide: CountriesAdminService, useValue: countriesApi }]
+        { provide: IndustriesService, useValue: api }, { provide: CountriesAdminService, useValue: countriesApi },
+        { provide: FeaturesAdminService, useValue: featuresApi }]
     }).compileComponents();
     fixture = TestBed.createComponent(IndustriesListComponent);
     c = fixture.componentInstance;
@@ -91,6 +100,17 @@ describe('IndustriesListComponent', () => {
     expect(body.querySelector('[data-testid="country-PK"]')).toBeTruthy();
     expect(body.querySelector('[data-testid="country-AE"]')).toBeTruthy();
     expect(body.querySelector('[data-testid="country-SA"]')).toBeTruthy();
+  });
+
+  it('default modules: offers only modules, starts from the saved preset and sends the full list', async () => {
+    await setup();
+    expect(c.moduleOptions.map(m => m.featureCode)).toEqual(['MODULE_INVENTORY', 'MODULE_POS']);
+    c.openEdit({ ...c.rows[0], defaultModuleCodes: ['MODULE_POS'] });
+    expect(c.form.defaultModuleCodes).toEqual(['MODULE_POS']);
+    c.form.defaultModuleCodes = ['MODULE_POS', 'MODULE_INVENTORY'];
+    api.update.and.returnValue(ok(industry(1, 'TRADING', 'Trading', ['AE', 'PK'])));
+    c.save();
+    expect(api.update).toHaveBeenCalledWith(1, jasmine.objectContaining({ defaultModuleCodes: ['MODULE_POS', 'MODULE_INVENTORY'] }));
   });
 
   it('a save failure keeps the dialog open with the server message', async () => {

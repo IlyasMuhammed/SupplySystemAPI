@@ -11,6 +11,7 @@ describe('onboarding.shared', () => {
     expect(CATEGORY_INFO['COA'].viewRoute).toBe('/portal/pages/finance/gl/accounts');
     expect(CATEGORY_INFO['PAYMENT_TERMS'].viewRoute).toBe('/portal/pages/finance/ap/settings');
     expect(categoryLabel('TAX')).toBe('Tax codes');
+    expect(categoryLabel('PRODUCT_CATALOG')).toBe('Standard products');
     expect(categoryLabel('SOMETHING_NEW')).toBe('Something new');
     expect(setupStatusLabel('NotStarted')).toBe('Not started');
     expect(resultTone('Failed')).toBe('er');

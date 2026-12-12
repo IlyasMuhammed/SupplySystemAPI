@@ -38,7 +38,11 @@ export interface CategoryModel {
   subCategories: SubCategoryModel[];
 }
 
-export interface CreateCategoryRequest { name: string; code: string; description?: string; }
+export interface CreateCategoryRequest {
+  name: string; code: string; description?: string;
+  /** A standard category of the product catalog this one is made from. */
+  catalogCategoryId?: number;
+}
 export interface UpdateCategoryRequest { name: string; description?: string; isActive: boolean; }
 export interface CreateSubCategoryRequest { name: string; code: string; description?: string; }
 export interface UpdateSubCategoryRequest {
@@ -77,6 +81,11 @@ export interface SubCategoryListDto {
 
 // ── Products ──────────────────────────────────────────────────────────────────
 export interface ProductListItemModel {
+  /** A51 — copied from the standard catalog / offered to it. */
+  isCatalogImport?: boolean;
+  suggestedToCatalog?: boolean;
+  /** The industry the product belongs to (Industries master code). */
+  industryCode?: string;
   id: number;
   uuid: string;
   sku: string;
@@ -256,6 +265,7 @@ export interface ProductListFilter {
 }
 
 export interface CreateProductRequest {
+  industryCode?: string;
   sku?: string;
   name: string;
   shortName?: string;
@@ -306,6 +316,7 @@ export interface CreateProductRequest {
 }
 
 export interface PatchProductRequest {
+  industryCode?: string;
   name?: string;
   shortName?: string;
   description?: string;

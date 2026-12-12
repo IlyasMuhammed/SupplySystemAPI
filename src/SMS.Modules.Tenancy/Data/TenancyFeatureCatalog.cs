@@ -1,4 +1,4 @@
-﻿using SMS.Modules.Tenancy.Domain;
+using SMS.Modules.Tenancy.Domain;
 using SMS.Shared.Common;
 
 namespace SMS.Modules.Tenancy.Data;
@@ -146,6 +146,9 @@ internal static class TenancyFeatureCatalog
         new("SCREEN_ROLE_MANAGEMENT",       "Role Management",          CategoryScreen, "Define roles and assign permissions.",                      true,  220, Parent: "MODULE_MASTER_DATA"),
         // A37 §1.3 — the spec's SUPPLIER_EVALUATION.
         new("SCREEN_SUPPLIER_SCORECARD",    "Supplier Scorecard",       CategoryScreen, "Supplier performance scoring dashboard.",                   false, 230, Parent: "MODULE_SUPPLIERS"),
+        // Supplier Management sub-features - each gates its own menu entries and routes (the module itself gates the supplier list).
+        new("FEATURE_SUPPLIER_PRICE_LISTS", "Supplier Price Lists",     CategoryFeature, "Purchase prices agreed per supplier (rate cards).",         false, 231, Parent: "MODULE_SUPPLIERS"),
+        new("FEATURE_BUSINESS_PARTNERS",    "Business Partners",        CategoryFeature, "Partners that are both supplier and customer, or other partner types.", false, 232, Parent: "MODULE_SUPPLIERS"),
         new("SCREEN_AUDIT_LOG",             "Audit Log",                CategoryScreen, "System-wide audit trail viewer.",                           false, 240, Parent: "MODULE_MASTER_DATA"),
         new("SCREEN_PO_DOCUMENT_TEMPLATE",  "PO Document Template",     CategoryScreen, "Purchase order letterhead/branding editor.",                false, 250, Parent: "MODULE_DEMAND"),
         new("SCREEN_WORKFLOW_CONFIG",       "Workflow Configuration",   CategoryScreen, "Approval workflow definition editor.",                      false, 260, Parent: "MODULE_WORKFLOW_ENGINE"),

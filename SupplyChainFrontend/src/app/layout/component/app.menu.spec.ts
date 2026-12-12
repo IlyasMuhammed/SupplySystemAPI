@@ -1,4 +1,4 @@
-﻿import { signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { Routes } from '@angular/router';
 import { AppMenu } from './app.menu';
 import { CurrentTenant } from '../../pages/service/tenant.service';
@@ -92,14 +92,14 @@ describe('AppMenu filtering (MT-005)', () => {
 
     it('shows System Administration only to Super Admin, not to a regular Admin', () => {
         tenantService.tenant.set(baseTenant({ isSuperAdmin: true, enabledFeatureCodes: [] }));
-        expect(allLabels(menu.model())).toContain('System Administration');
+        expect(allLabels(menu.model())).toContain('Master data');
 
         tenantService.tenant.set(baseTenant({
             isSuperAdmin: false,
             roleName: 'Organization Admin',
             enabledFeatureCodes: ['MODULE_MASTER_DATA']
         }));
-        expect(allLabels(menu.model())).not.toContain('System Administration');
+        expect(allLabels(menu.model())).not.toContain('Master data');
     });
 
     /** An organization user who holds every feature and permission — the way to read the whole menu tree. */
@@ -115,7 +115,7 @@ describe('AppMenu filtering (MT-005)', () => {
         tenantService.tenant.set(baseTenant({ isSuperAdmin: true, enabledFeatureCodes: [] }));
 
         const labels = allLabels(menu.model());
-        expect(labels).toEqual(['System Administration', 'Organizations', 'Countries', 'Industries', 'Features', 'Plans', 'QuickBooks App', 'Setup Defaults']);
+        expect(labels).toEqual(['Organization', 'Organizations', 'Setup Defaults', 'Master data', 'Countries', 'Industries', 'Product Catalog', 'Dashboard', 'Categories', 'Products', 'Suggestions', 'Features/Plans', 'Features', 'Plans']);
     });
 
     it('a Requester with no procurement permissions sees no Procurement menu, even with the feature enabled', () => {
@@ -253,7 +253,7 @@ describe('AppMenu filtering (MT-005)', () => {
         showWholeTree();
 
         expect(menu.model().map((g: any) => g.label)).toEqual([
-            'Home', 'Sales', 'CRM', 'Manufacturing', 'Services', 'Point of Sale', 'Procurement', 'Warehouse & Inventory', 'Material Management',
+            'Home', 'Sales', 'Lead Management', 'Manufacturing', 'Services', 'Point of Sale', 'Procurement', 'Warehouse & Inventory', 'Material Management',
             'Logistics', 'Finance', 'HR & Payroll', 'Reports & Analytics', 'Administration'
         ]);
     });
@@ -410,6 +410,6 @@ describe('AppMenu filtering (MT-005)', () => {
         expect(labels).toContain('Users');
         expect(labels).not.toContain('Finance');
         expect(labels).not.toContain('Procurement');
-        expect(labels).not.toContain('System Administration'); // still not Super Admin
+        expect(labels).not.toContain('Master data'); // still not Super Admin
     });
 });

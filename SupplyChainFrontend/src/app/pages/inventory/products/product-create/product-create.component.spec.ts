@@ -7,6 +7,7 @@ import { ProductCreateComponent } from './product-create.component';
 import { InventoryService } from '../../../../services/inventory.service';
 import { SupplierService } from '../../../../services/supplier.service';
 import { AttachmentService } from '../../../../services/attachment.service';
+import { ProductCatalogService } from '../../../../services/product-catalog.service';
 
 /** A36-P1-05 — the Service settings card on the product create page. */
 describe('ProductCreateComponent — A36 service settings', () => {
@@ -31,6 +32,8 @@ describe('ProductCreateComponent — A36 service settings', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => null } } } },
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
         { provide: InventoryService, useValue: inventory },
+        { provide: ProductCatalogService, useValue: { industries: () => ok({
+          industries: [{ code: 'TRADING', name: 'Trading' }, { code: 'SERVICES', name: 'Services' }], defaultIndustryCode: 'TRADING' }) } },
         { provide: SupplierService, useValue: { getSuppliers: () => ok({ data: [] }) } },
         { provide: AttachmentService, useValue: { resolveUrl: (u: string) => u } }
       ]
@@ -50,6 +53,19 @@ describe('ProductCreateComponent — A36 service settings', () => {
   function fillRequired() {
     component.productForm.patchValue({ name: 'Pump repair', purchasePrice: 0, sellingPrice: 50 });
   }
+
+  it('asks the industry, starting on the organization\'s own, and will not save without one', () => {
+    expect(el.querySelector('[data-testid="industry-field"]')).not.toBeNull();
+    expect(component.productForm.value.industryCode).toBe('TRADING');
+    fillRequired();
+    component.productForm.patchValue({ industryCode: null });
+    component.onSubmit();
+    expect(inventory.createProduct).not.toHaveBeenCalled();
+
+    component.productForm.patchValue({ industryCode: 'SERVICES' });
+    component.onSubmit();
+    expect(inventory.createProduct.calls.mostRecent().args[0].industryCode).toBe('SERVICES');
+  });
 
   it('shows the Service settings card only for SERVICE products', () => {
     expect(el.querySelector('[data-testid="service-settings-card"]')).toBeNull();

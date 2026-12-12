@@ -42,15 +42,16 @@ describe('AppMenu - A51 Countries and Industries', () => {
 
   it('super admin: System Administration lists Countries and Industries with their routes', () => {
     tenants.tenant.set(tenant([], true));
-    const sys = find(menu.model(), 'System Administration');
-    expect(sys.items.map((i: any) => i.label)).toEqual(['Organizations', 'Countries', 'Industries', 'Features', 'Plans', 'QuickBooks App', 'Setup Defaults']);
+    expect(menu.model().map((g: any) => g.label)).toEqual(['Organization', 'Master data', 'Features/Plans']);
+    const sys = { items: menu.model().flatMap((g: any) => g.items) };
+    expect(sys.items.map((i: any) => i.label)).toEqual(['Organizations', 'Setup Defaults', 'Countries', 'Industries', 'Product Catalog', 'Features', 'Plans']);
     expect(find(sys.items, 'Countries').routerLink).toEqual(['/portal/pages/system/countries']);
     expect(find(sys.items, 'Industries').routerLink).toEqual(['/portal/pages/system/industries']);
   });
 
   it('A51 P2: Features and Plans sit right after Industries with their routes', () => {
     tenants.tenant.set(tenant([], true));
-    const sys = find(menu.model(), 'System Administration');
+    const sys = { items: menu.model().flatMap((g: any) => g.items) };
     expect(find(sys.items, 'Features').routerLink).toEqual(['/portal/pages/system/features']);
     expect(find(sys.items, 'Plans').routerLink).toEqual(['/portal/pages/system/plans']);
   });
@@ -74,7 +75,7 @@ describe('AppMenu - A51 Countries and Industries', () => {
     walk(menu.model());
     expect(links).not.toContain('/portal/pages/system/countries');
     expect(links).not.toContain('/portal/pages/system/industries');
-    expect(find(menu.model(), 'System Administration')).toBeUndefined();
+    expect(find(menu.model(), 'Master data')).toBeUndefined();
   });
 
   it('routes: both pages are guarded lazy routes', () => {

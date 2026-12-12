@@ -47,7 +47,7 @@ const DOC_ROUTES: Record<string, string> = {
   <p-button label="Back to opportunities" icon="pi pi-arrow-left" [routerLink]="[route, 'opportunities']"></p-button>
 </div>
 
-<sf-page *ngIf="opp as o" [crumbs]="['CRM', 'Opportunities', o.opportunityNumber]">
+<sf-page *ngIf="opp as o" [crumbs]="['Lead Management', 'Opportunities', o.opportunityNumber]">
   <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands" data-testid="actions">
     <p-button *ngIf="can('CREATE_INQUIRY')" label="Create inquiry" icon="pi pi-inbox" [text]="!!o.salesDocuments.length" [loading]="busy"
               (onClick)="createInquiry()" data-testid="create-inquiry"></p-button>

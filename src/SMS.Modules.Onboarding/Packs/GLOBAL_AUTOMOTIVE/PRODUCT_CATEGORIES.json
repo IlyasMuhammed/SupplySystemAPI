@@ -1,0 +1,41 @@
+{
+  "categories": [
+    {
+      "code": "ENG",
+      "name": "Engine Parts",
+      "description": "Filters, belts and engine components."
+    },
+    {
+      "code": "BRK",
+      "name": "Brakes and Suspension",
+      "description": "Pads, discs and shock absorbers."
+    },
+    {
+      "code": "ELE",
+      "name": "Electrical",
+      "description": "Batteries, bulbs and wiring."
+    },
+    {
+      "code": "TYR",
+      "name": "Tyres and Wheels",
+      "description": "Tyres, rims and tubes."
+    },
+    {
+      "code": "LUB",
+      "name": "Oils and Lubricants",
+      "description": "Engine oil, coolant and fluids."
+    },
+    {
+      "code": "ACC",
+      "name": "Accessories",
+      "description": "Covers, mats and add-ons."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Automotive product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

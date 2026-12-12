@@ -44,6 +44,12 @@ internal sealed class InventoryDbContext : DbContext, ITenantScopedDbContext
     internal DbSet<AllocationRule> AllocationRules => Set<AllocationRule>();
     // A34 C3 (D-10) — one row per organization; a missing row reads as the system defaults.
     internal DbSet<LeadTimeDefaults> LeadTimeDefaults => Set<LeadTimeDefaults>();
+    // A51 — the product catalog (platform data except imports and settings, which are per organization).
+    internal DbSet<CatalogCategory> CatalogCategories => Set<CatalogCategory>();
+    internal DbSet<CatalogProduct> CatalogProducts => Set<CatalogProduct>();
+    internal DbSet<CatalogProductImport> CatalogProductImports => Set<CatalogProductImport>();
+    internal DbSet<CatalogSuggestion> CatalogSuggestions => Set<CatalogSuggestion>();
+    internal DbSet<CatalogOrgSettings> CatalogOrgSettings => Set<CatalogOrgSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

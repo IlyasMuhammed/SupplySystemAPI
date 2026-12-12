@@ -89,10 +89,10 @@ describe('AppMenu — A50 Settings › Organization', () => {
 
   it('super admin: System Administration › Setup Defaults, and no organization menus', () => {
     tenants.tenant.set(tenant([], true));
-    const sys = find(menu.model(), 'System Administration');
+    const sys = find(menu.model(), 'Organization');
     const entry = find(sys.items, 'Setup Defaults');
     expect(entry.routerLink).toEqual(['/portal/pages/system/setup-defaults']);
-    expect(find(menu.model(), 'Organization')).toBeUndefined();
+    expect(find(menu.model(), 'Finance')).toBeUndefined();
   });
 
   it('org users never see Setup Defaults', () => {

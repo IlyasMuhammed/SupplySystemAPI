@@ -1,0 +1,28 @@
+{
+  "zoneTypes": [
+    {
+      "code": "STO",
+      "name": "Main Store",
+      "description": "General stock.",
+      "default": true
+    },
+    {
+      "code": "SEC",
+      "name": "Secure Cage",
+      "description": "High-value items.",
+      "default": true
+    },
+    {
+      "code": "RMA",
+      "name": "RMA / Repairs",
+      "description": "Items returned or awaiting repair.",
+      "default": true
+    }
+  ],
+  "defaultWarehouse": {
+    "code": "WH-IT",
+    "name": "Main Store"
+  },
+  "displayName": "It warehouse zones",
+  "notes": "Starting zones; change to suit the premises."
+}

@@ -98,3 +98,7 @@ Master defaults are managed under **System Administration › Setup Defaults**:
 - each default can be published or unpublished.
 
 A change reaches only organizations set up afterwards. Details: SUPER-ADMIN-GUIDE.md.
+
+## Standard products (Product Catalog)
+
+Launching the setup adds the standard products of your industry to your product list. Deactivate any you do not sell; running the setup again does not bring them back. Nothing is added if you skip the setup or Inventory is off. You can also add standard products at any time from Inventory > Products > Import from Catalog. See [the Product Catalog guide](../product-catalog/GUIDE.md).

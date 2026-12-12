@@ -1,0 +1,41 @@
+{
+  "categories": [
+    {
+      "code": "CEM",
+      "name": "Cement and Concrete",
+      "description": "Cement, ready-mix and aggregates."
+    },
+    {
+      "code": "STL",
+      "name": "Steel and Rebar",
+      "description": "Reinforcement and structural steel."
+    },
+    {
+      "code": "BRK",
+      "name": "Bricks and Blocks",
+      "description": "Masonry units."
+    },
+    {
+      "code": "ELE",
+      "name": "Electrical",
+      "description": "Cable, fittings and panels."
+    },
+    {
+      "code": "PLB",
+      "name": "Plumbing",
+      "description": "Pipes, fittings and sanitary ware."
+    },
+    {
+      "code": "TLS",
+      "name": "Tools and Equipment",
+      "description": "Hand tools and site equipment."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Construction product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

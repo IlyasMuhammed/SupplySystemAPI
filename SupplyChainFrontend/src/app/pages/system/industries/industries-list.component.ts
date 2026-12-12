@@ -10,6 +10,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { catchError, forkJoin, of } from 'rxjs';
 import { CountriesAdminService, CountryAdmin } from '../../../services/countries-admin.service';
+import { FeaturesAdminService } from '../../../services/features-admin.service';
 import { Industry, IndustriesService, SaveIndustryRequest } from '../../../services/industries.service';
 import { FLOW } from '../../../shared/flow';
 import { onboardingError } from '../../onboarding/onboarding.shared';
@@ -21,9 +22,10 @@ export interface IndustryForm {
   sortOrder: number;
   isActive: boolean;
   countryCodes: string[];
+  defaultModuleCodes: string[];
 }
 
-const blankForm = (): IndustryForm => ({ code: '', name: '', description: '', sortOrder: 0, isActive: true, countryCodes: [] });
+const blankForm = (): IndustryForm => ({ code: '', name: '', description: '', sortOrder: 0, isActive: true, countryCodes: [], defaultModuleCodes: [] });
 
 /**
  * A51 P1 - System Administration > Industries (api/system/industries, platform super admin). The industries an
@@ -94,6 +96,16 @@ const blankForm = (): IndustryForm => ({ code: '', name: '', description: '', so
       <label>Status</label>
       <label class="ob-row"><p-checkbox [binary]="true" [(ngModel)]="form.isActive" inputId="i-active" data-testid="f-active"></p-checkbox> Active</label>
     </div>
+    <div class="sf-fld span-3" data-testid="f-modules">
+      <label>Default modules</label>
+      <div class="ob-row">
+        <label class="ob-row" *ngFor="let m of moduleOptions" style="margin-right:1rem">
+          <p-checkbox [value]="m.featureCode" [(ngModel)]="form.defaultModuleCodes" [inputId]="'im-' + m.featureCode" [attr.data-testid]="'module-' + m.featureCode"></p-checkbox>
+          {{ m.featureName }}
+        </label>
+      </div>
+      <span class="sf-mu">A new organization in this industry starts with these modules (plus what they require). Leave empty to use the plan's defaults.</span>
+    </div>
     <div class="sf-fld span-3" data-testid="f-countries">
       <label>Offered in</label>
       <div class="ob-row">
@@ -115,10 +127,13 @@ const blankForm = (): IndustryForm => ({ code: '', name: '', description: '', so
 export class IndustriesListComponent implements OnInit {
   private readonly api = inject(IndustriesService);
   private readonly countriesApi = inject(CountriesAdminService);
+  private readonly featuresApi = inject(FeaturesAdminService);
   private readonly messages = inject(MessageService, { optional: true });
 
   rows: Industry[] = [];
   countries: CountryAdmin[] = [];
+  /** The platform's modules (feature catalog, category MODULE) offered as an industry's default set. */
+  moduleOptions: { featureCode: string; featureName: string }[] = [];
   loading = false;
   error = '';
 
@@ -139,9 +154,14 @@ export class IndustriesListComponent implements OnInit {
     this.error = '';
     forkJoin({
       list: this.api.list(),
-      countries: this.countriesApi.list().pipe(catchError(() => of(null)))
+      countries: this.countriesApi.list().pipe(catchError(() => of(null))),
+      features: this.featuresApi.listFeatures().pipe(catchError(() => of(null)))
     }).subscribe({
-      next: r => { this.loading = false; this.rows = r.list?.result ?? []; this.countries = r.countries?.result ?? []; },
+      next: r => {
+        this.loading = false; this.rows = r.list?.result ?? []; this.countries = r.countries?.result ?? [];
+        this.moduleOptions = (r.features?.result ?? []).filter(f => f.category === 'MODULE' && f.isAvailable)
+          .sort((a, b) => a.displayOrder - b.displayOrder).map(f => ({ featureCode: f.featureCode, featureName: f.featureName }));
+      },
       error: err => { this.loading = false; this.error = onboardingError(err, 'The industries could not be loaded.'); }
     });
   }
@@ -155,7 +175,7 @@ export class IndustriesListComponent implements OnInit {
 
   openEdit(r: Industry): void {
     this.editing = r;
-    this.form = { code: r.code, name: r.name, description: r.description ?? '', sortOrder: r.sortOrder, isActive: r.isActive, countryCodes: [...r.countryCodes] };
+    this.form = { code: r.code, name: r.name, description: r.description ?? '', sortOrder: r.sortOrder, isActive: r.isActive, countryCodes: [...r.countryCodes], defaultModuleCodes: [...(r.defaultModuleCodes ?? [])] };
     this.dialogError = '';
     this.dialogOpen = true;
   }
@@ -168,7 +188,8 @@ export class IndustriesListComponent implements OnInit {
       description: f.description.trim() || null,
       sortOrder: Number(f.sortOrder) || 0,
       isActive: f.isActive,
-      countryCodes: [...f.countryCodes]
+      countryCodes: [...f.countryCodes],
+      defaultModuleCodes: [...f.defaultModuleCodes]
     };
     this.saving = true;
     this.dialogError = '';

@@ -1,0 +1,15 @@
+﻿{
+  "categories": [
+    { "code": "RX", "name": "Prescription Medicines", "description": "Medicines dispensed on prescription." },
+    { "code": "OTC", "name": "Over-the-Counter Medicines", "description": "Medicines sold without prescription.",
+      "children": [ { "code": "OTC-01", "name": "Pain and Fever" }, { "code": "OTC-02", "name": "Cough and Cold" }, { "code": "OTC-03", "name": "Digestive Health" } ] },
+    { "code": "SUP", "name": "Vitamins and Supplements", "description": "Vitamins, minerals and nutritional supplements." },
+    { "code": "BBY", "name": "Baby and Mother Care", "description": "Infant formula, diapers and maternity items." },
+    { "code": "PCR", "name": "Personal Care", "description": "Skin, hair and hygiene products." },
+    { "code": "DEV", "name": "Medical Devices", "description": "BP monitors, glucometers, thermometers and similar." },
+    { "code": "SRG", "name": "Surgical and First Aid", "description": "Dressings, bandages and disposables." },
+    { "code": "OTH", "name": "Other", "description": "Anything that fits no other category." }
+  ],
+  "displayName": "Pharmacy product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

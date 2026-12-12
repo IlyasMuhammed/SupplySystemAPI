@@ -19,7 +19,9 @@ import {
   ProductListFilter
 } from '../../../../services/inventory.service';
 import { AttachmentService } from '../../../../services/attachment.service';
+import { ImportService, saveDownload } from '../../../../services/import.service';
 import { TenantService } from '../../../service/tenant.service';
+import { AuthService } from '../../../service/auth.service';
 import { FLOW } from '../../../../shared/flow';
 
 type RouteCategoryFilter = 'STOCK' | 'MANUFACTURE';
@@ -55,6 +57,38 @@ export class ProductListComponent implements OnInit {
   selectedRouteCategory: RouteCategoryFilter | null = null;
 
   private readonly tenantService = inject(TenantService);
+
+  private readonly auth = inject(AuthService);
+
+  /** A51 — copying standard products needs STOCK_MANAGE. */
+  get canImportFromCatalog(): boolean { return this.auth.hasPermission('STOCK_MANAGE'); }
+
+  /** Uploading products from Excel uses the Data Import wizard (A40), so it needs its permission and module. */
+  get canImportFromExcel(): boolean {
+    return this.auth.hasPermission('IMPORT_UPLOAD') && this.tenantService.hasFeature('MODULE_DATA_IMPORT');
+  }
+
+  private readonly importApi = inject(ImportService);
+  templateDownloading = false;
+
+  openExcelImport(): void {
+    this.router.navigate(['/portal/pages/settings/import/PRODUCT']);
+  }
+
+  downloadTemplate(): void {
+    this.templateDownloading = true;
+    this.importApi.downloadTemplate('PRODUCT').subscribe({
+      next: res => { this.templateDownloading = false; saveDownload(res, 'product-import-template.xlsx'); },
+      error: () => {
+        this.templateDownloading = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'The template could not be downloaded.' });
+      }
+    });
+  }
+
+  openCatalog(): void {
+    this.router.navigate(['/portal/pages/inventory/catalog']);
+  }
 
   get routesEnabled(): boolean { return this.tenantService.hasFeature('MODULE_LOGISTICS'); }
 

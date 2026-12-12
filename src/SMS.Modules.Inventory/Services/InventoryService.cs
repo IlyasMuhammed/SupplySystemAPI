@@ -1,6 +1,8 @@
 using Hangfire;
+using Microsoft.Extensions.Logging;
 using SMS.Modules.Inventory.Integration;
 using SMS.Modules.Inventory.Models;
+using SMS.Modules.Inventory.ProductCatalog;
 using SMS.Modules.Inventory.Repositories;
 using SMS.Shared.Common;
 using SMS.Shared.Exceptions;
@@ -19,6 +21,8 @@ internal sealed class InventoryService : IInventoryService
     private readonly ITenantContext? _tenantContext;
     private readonly IBomStructureReader? _bomReader;
     private readonly IModuleGate? _modules;
+    private readonly ICatalogSuggestionAutoService? _catalogSuggestions;
+    private readonly ILogger<InventoryService>? _logger;
 
     /// <param name="quickBooks">
     /// Tells the QuickBooks gateway about variants after each save that changes what it would send. Optional
@@ -41,8 +45,11 @@ internal sealed class InventoryService : IInventoryService
         IInventoryRepository repo, IProductSearchIndexService searchIndex, IBackgroundJobClient jobs,
         IEnumerable<IVariantReferenceChecker> variantCheckers, VariantQuickBooksPublisher? quickBooks = null,
         IFulfillmentRouteLookup? routeLookup = null, ITenantContext? tenantContext = null,
-        IBomStructureReader? bomReader = null, IModuleGate? modules = null)
+        IBomStructureReader? bomReader = null, IModuleGate? modules = null,
+        ICatalogSuggestionAutoService? catalogSuggestions = null, ILogger<InventoryService>? logger = null)
     {
+        _catalogSuggestions = catalogSuggestions;
+        _logger          = logger;
         _bomReader       = bomReader;
         _modules         = modules;
         _repo            = repo;
@@ -209,7 +216,55 @@ internal sealed class InventoryService : IInventoryService
         var result = await _repo.CreateProductAsync(req, userId);
         await EnqueueRebuildForProductVariantsAsync(result.id);
         await PublishProductToQuickBooksAsync(result.id);
+        await SuggestToCatalogAsync(req, result.id);
         return result;
+    }
+
+    public async Task<List<(int id, string sku)>> CreateCatalogProductsAsync(IReadOnlyList<CreateProductRequest> requests, int userId)
+    {
+        var created = await _repo.CreateCatalogProductsAsync(requests, userId);
+        if (created.Count == 0 || _tenantContext is null) return created;
+
+        // Both are catch-up work that must not undo or slow a saved import. The organization travels with the job:
+        // setup can run from a background worker, where Hangfire would otherwise have none to carry over.
+        var organizationId = _tenantContext.OrganizationId;
+        var productIds = created.Select(c => c.id).ToArray();
+        try
+        {
+            _jobs.Enqueue<ICatalogImportFollowUp>(j => j.RunAsync(organizationId, productIds));
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "A51: {Count} imported products are saved but could not be queued for indexing.", created.Count);
+        }
+        return created;
+    }
+
+    // A51 D-14 — best effort, after the product is saved: offering it to the catalog must never fail the create.
+    private async Task SuggestToCatalogAsync(CreateProductRequest req, int productId)
+    {
+        if (_catalogSuggestions is null || req.CatalogImport is not null || req.SkipCatalogSuggestion) return;
+        try
+        {
+            await _catalogSuggestions.SuggestProductAsync(productId);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "A51 catalog suggestion failed for product {ProductId}; the product was created.", productId);
+        }
+    }
+
+    private async Task RefreshCatalogSuggestionAsync(Func<ICatalogSuggestionAutoService, Task> refresh)
+    {
+        if (_catalogSuggestions is null) return;
+        try
+        {
+            await refresh(_catalogSuggestions);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "A51 catalog suggestion could not be refreshed; the product was saved.");
+        }
     }
 
     public async Task<bool> PatchProductAsync(int id, PatchProductRequest req)
@@ -221,6 +276,7 @@ internal sealed class InventoryService : IInventoryService
         if (ok) await EnqueueRebuildForProductVariantsAsync(id);
         // Likewise every one of its QuickBooks items: name, description and flags come from the product.
         if (ok) await PublishProductToQuickBooksAsync(id);
+        if (ok) await RefreshCatalogSuggestionAsync(s => s.RefreshSuggestionAsync(id));
         return ok;
     }
 
@@ -273,6 +329,8 @@ internal sealed class InventoryService : IInventoryService
         {
             _jobs.Enqueue<IProductSearchIndexService>(s => s.RebuildForVariantAsync(variantId.Value));
             await PublishVariantToQuickBooksAsync(variantUuid);
+            // The suggestion carries the default variant's barcode.
+            await RefreshCatalogSuggestionAsync(s => s.RefreshSuggestionForVariantAsync(variantUuid));
         }
         return variantId.HasValue;
     }

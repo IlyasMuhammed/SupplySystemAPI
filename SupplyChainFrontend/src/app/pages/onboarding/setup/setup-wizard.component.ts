@@ -83,6 +83,11 @@ export class SetupWizardComponent implements OnInit {
   readonly periodTypes = [{ label: 'Monthly (12 periods)', value: 'Monthly' }];
   readonly quickLinks = QUICK_START_LINKS;
   readonly catLabel = categoryLabel;
+
+  /** A51: launching copies the industry's catalog products, when there is an industry and Inventory is on. */
+  get loadsStandardProducts(): boolean {
+    return !!this.industryType && this.industryType.toUpperCase() !== 'GLOBAL' && this.preview('WAREHOUSE')?.status !== 'ModuleDisabled';
+  }
   readonly statusLabel = setupStatusLabel;
   readonly statusTone = setupStatusTone;
   readonly rTone = resultTone;

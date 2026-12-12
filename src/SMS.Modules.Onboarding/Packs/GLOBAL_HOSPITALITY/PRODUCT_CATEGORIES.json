@@ -1,0 +1,41 @@
+{
+  "categories": [
+    {
+      "code": "FNB",
+      "name": "Food and Beverage",
+      "description": "Kitchen and bar supplies."
+    },
+    {
+      "code": "LIN",
+      "name": "Linen and Towels",
+      "description": "Bedding and towels."
+    },
+    {
+      "code": "AMN",
+      "name": "Guest Amenities",
+      "description": "Toiletries and room items."
+    },
+    {
+      "code": "CLN",
+      "name": "Cleaning Supplies",
+      "description": "Housekeeping chemicals and tools."
+    },
+    {
+      "code": "FUR",
+      "name": "Furniture and Fixtures",
+      "description": "Room and lobby items."
+    },
+    {
+      "code": "OPS",
+      "name": "Operating Supplies",
+      "description": "Stationery and small equipment."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Hospitality product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

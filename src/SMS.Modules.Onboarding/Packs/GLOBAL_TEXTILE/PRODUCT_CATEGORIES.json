@@ -1,0 +1,41 @@
+{
+  "categories": [
+    {
+      "code": "YRN",
+      "name": "Yarn and Fibre",
+      "description": "Cotton, polyester and blended yarn."
+    },
+    {
+      "code": "FAB",
+      "name": "Fabric",
+      "description": "Greige and finished fabric."
+    },
+    {
+      "code": "DYE",
+      "name": "Dyes and Chemicals",
+      "description": "Dyes, auxiliaries and finishing chemicals."
+    },
+    {
+      "code": "TRM",
+      "name": "Trims and Accessories",
+      "description": "Buttons, zips and labels."
+    },
+    {
+      "code": "GRM",
+      "name": "Garments",
+      "description": "Finished garments."
+    },
+    {
+      "code": "PKG",
+      "name": "Packaging",
+      "description": "Polybags, cartons and hangers."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Textile product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

@@ -242,6 +242,8 @@
                 <span>People to invite</span><span data-testid="r-invites">{{ invites.length }}</span>
               </div>
               <p class="ob-mu ob-sm">Untick a category to leave it out. Categories whose module is off are not applied.</p>
+              <div class="ob-note" *ngIf="loadsStandardProducts" data-testid="r-products"><i class="pi pi-box"></i>
+                <div>The standard products for {{ industryName }} are also added to your product list. You can deactivate any you do not sell.</div></div>
               <div class="ob-review" data-testid="review">
                 <div class="ob-rv" *ngFor="let p of previews" [class.off]="!willApply(p)" [attr.data-testid]="'rv-' + p.category">
                   <span class="l ob-row"><p-checkbox [binary]="true" [ngModel]="!skip.has(p.category)" (ngModelChange)="toggleSkip(p.category, $event)"

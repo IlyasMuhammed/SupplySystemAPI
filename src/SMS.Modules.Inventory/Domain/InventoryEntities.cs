@@ -9,6 +9,8 @@ internal class ProductCategory : ITenantScopedEntity, IHasModifiedAt
     public string Code { get; set; } = string.Empty;
     public string? Description { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>The standard (catalog) category this one was made from; null for a category the organization invented.</summary>
+    public int? CatalogCategoryId { get; set; }
     public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
     /// <summary>A37 D-16 — UTC, set by InventoryDbContext on every insert/update (sync delta).</summary>
     public DateTime ModifiedAt { get; set; } = DateTime.UtcNow;
@@ -83,6 +85,13 @@ internal class Product : ITenantScopedEntity, IHasModifiedAt
     // A37 D-10 — service-only too: a ServiceCategory code (SMS.Shared.Common.ServiceCategory) and the site-visit flag.
     public string?  ServiceCategory        { get; set; }
     public bool     RequiresSiteVisit      { get; set; }
+    // A51 — set when the product was copied from the product catalog (soft reference, no FK), and when it was offered to it.
+    public int?      CatalogProductId   { get; set; }
+    public bool      IsCatalogImport    { get; set; }
+    public bool      SuggestedToCatalog { get; set; }
+    public DateTime? SuggestedAt        { get; set; }
+    /// <summary>The industry the product belongs to (Industries master code); asked on the product form.</summary>
+    public string?   IndustryCode       { get; set; }
     // Meta
     public string Status { get; set; } = "ACTIVE";
     public bool IsActive { get; set; } = true;

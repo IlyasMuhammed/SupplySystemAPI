@@ -30,7 +30,8 @@ export function a51Doubles(
 ) {
   const countriesAdmin = jasmine.createSpyObj<CountriesAdminService>('CountriesAdminService', ['list']);
   countriesAdmin.list.and.returnValue(of({ success: true, message: '', result: countries }));
-  const industries = jasmine.createSpyObj<IndustriesService>('IndustriesService', ['byCountry']);
+  const industries = jasmine.createSpyObj<IndustriesService>('IndustriesService', ['byCountry', 'list']);
+  industries.list.and.returnValue(of({ success: true, message: '', result: Object.values(industriesByCountry).flat() }));
   industries.byCountry.and.callFake((c: string) => of({ success: true, message: '', result: industriesByCountry[c] ?? [] }));
   const featuresAdmin = jasmine.createSpyObj<FeaturesAdminService>('FeaturesAdminService', ['listPlans']);
   featuresAdmin.listPlans.and.returnValue(of({ success: true, message: '', result: plans }));

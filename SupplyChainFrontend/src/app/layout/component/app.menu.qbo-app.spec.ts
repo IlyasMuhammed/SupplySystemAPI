@@ -1,4 +1,4 @@
-﻿import { signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { Routes } from '@angular/router';
 import { AppMenu } from './app.menu';
 import { CurrentTenant } from '../../pages/service/tenant.service';
@@ -33,12 +33,14 @@ describe('AppMenu — QuickBooks App (platform keys)', () => {
         menu = new AppMenu(authService as any, tenantService as any);
     });
 
-    const group = () => menu.model().find((g: any) => g.label === 'System Administration');
+    const group = () => menu.model().find((g: any) => g.label === 'Master data');
 
-    it('is under System Administration for a super admin', () => {
+    it('is no longer in the super admin menu', () => {
         tenantService.tenant.set(tenant(true));
-        expect(group()!.items!.map((i: any) => i.label)).toEqual(['Organizations', 'Countries', 'Industries', 'Features', 'Plans', 'QuickBooks App', 'Setup Defaults']);
-        expect(group()!.items![5].routerLink).toEqual(['/portal/pages/system/quickbooks-app']);
+        const labels: string[] = [];
+        const walk = (items: any[]) => { for (const i of items ?? []) { labels.push(i.label); walk(i.items); } };
+        walk(menu.model());
+        expect(labels).not.toContain('QuickBooks App');
     });
 
     it('is not shown to an organization admin, even one holding INTEGRATION_MANAGE', () => {

@@ -23,6 +23,7 @@ import {
   CategoryDeleteConflictResult,
   SubCategoryDeleteConflictResult
 } from '../../../services/inventory.service';
+import { ProductCatalogService, inTreeOrder } from '../../../services/product-catalog.service';
 import { FLOW } from '../../../shared/flow';
 
 @Component({
@@ -49,6 +50,9 @@ export class CategoryListComponent implements OnInit {
   categoryForm!: FormGroup;
   duplicateCategoryName = false;
   duplicateCategoryCode = false;
+  /** The standard categories of the organization's industry, children after their parents. */
+  standardOptions: { label: string; value: number; code: string; name: string }[] = [];
+  standardId: number | null = null;
 
   // ── Edit category ─────────────────────────────────────────────────────────
   showEditCategoryDialog = false;
@@ -91,6 +95,7 @@ export class CategoryListComponent implements OnInit {
 
   constructor(
     private inventoryService: InventoryService,
+    private catalog: ProductCatalogService,
     private fb: FormBuilder,
     private messageService: MessageService,
     private confirmationService: ConfirmationService
@@ -141,7 +146,28 @@ export class CategoryListComponent implements OnInit {
     this.categoryForm.reset({ name: '', code: '', description: '' });
     this.duplicateCategoryName = false;
     this.duplicateCategoryCode = false;
+    this.standardId = null;
     this.showCreateCategoryDialog = true;
+    this.loadStandard();
+  }
+
+  private loadStandard(): void {
+    if (this.standardOptions.length) return;
+    this.catalog.categories().subscribe({
+      next: r => this.standardOptions = inTreeOrder(r?.result ?? []).map(c => ({
+        label: (c.depth ? '— ' : '') + c.categoryName, value: c.id, code: c.categoryCode, name: c.categoryName })),
+      error: () => this.standardOptions = []
+    });
+  }
+
+  /** A standard category fills in the name and code; either can still be changed, the link stays. */
+  pickStandard(id: number | null): void {
+    this.standardId = id;
+    const s = this.standardOptions.find(o => o.value === id);
+    if (!s) return;
+    this.categoryForm.patchValue({ name: s.name, code: s.code.slice(0, 20) });
+    this.checkDuplicateCategoryName();
+    this.checkDuplicateCategoryCode();
   }
 
   saveCategory(): void {
@@ -161,7 +187,8 @@ export class CategoryListComponent implements OnInit {
     this.inventoryService.createCategory({
       name: v.name,
       code: v.code.toUpperCase(),
-      description: v.description || undefined
+      description: v.description || undefined,
+      catalogCategoryId: this.standardId ?? undefined
     }).subscribe({
       next: (res) => {
         this.isSavingCategory = false;

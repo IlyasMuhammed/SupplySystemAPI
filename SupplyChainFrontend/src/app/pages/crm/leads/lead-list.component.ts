@@ -35,7 +35,7 @@ const VIEW_KEY = 'crm.leads.view';
   providers: [MessageService],
   template: `
 <p-toast></p-toast>
-<sf-page [crumbs]="['CRM', 'Leads']">
+<sf-page [crumbs]="['Lead Management', 'Leads']">
   <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
     <p-button *ngIf="canCreate" label="New lead" icon="pi pi-plus" (onClick)="formVisible = true" data-testid="new-lead"></p-button>
     <span class="sf-sep"></span>

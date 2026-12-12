@@ -31,7 +31,7 @@ type Tab = 'pending' | 'all';
   providers: [MessageService],
   template: `
 <p-toast></p-toast>
-<sf-page [crumbs]="['CRM', 'Activities']">
+<sf-page [crumbs]="['Lead Management', 'Activities']">
   <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
     <p-selectButton [options]="tabOptions" [(ngModel)]="tab" optionLabel="label" optionValue="value" [allowEmpty]="false" (onChange)="refresh()"
                     data-testid="tab"></p-selectButton>

@@ -9,6 +9,8 @@ public class IndustryModel
     public string? Description { get; set; }
     public bool IsActive { get; set; }
     public int SortOrder { get; set; }
+    /// <summary>MODULE_* codes a new organization of this industry starts with; empty = the plan's defaults only.</summary>
+    public List<string> DefaultModuleCodes { get; set; } = new();
     /// <summary>Country codes with an active assignment.</summary>
     public List<string> CountryCodes { get; set; } = new();
 }
@@ -22,6 +24,8 @@ public class SaveIndustryRequest
     public bool? IsActive { get; set; }
     public int? SortOrder { get; set; }
     public List<string>? CountryCodes { get; set; }
+    /// <summary>MODULE_* codes; null = leave alone, an empty list clears the preset.</summary>
+    public List<string>? DefaultModuleCodes { get; set; }
 }
 
 public class AssignIndustryCountryRequest

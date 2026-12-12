@@ -359,7 +359,7 @@ describe('OrganizationsListComponent - A51 P7', () => {
     component.openEdit({ id: 'org-1', orgCode: 'ACME', orgName: 'Acme', plan: 'BASIC', isActive: true, createdDate: '' });
     fixture.detectChanges();
 
-    expect(q('edit-industry')?.textContent).toContain('TRADING');
+    expect(q('edit-industry')?.textContent).toContain('Trading'); // the industry's name, not its code
     expect(q('edit-setup')?.textContent).toContain('In progress');
     expect(q('edit-defaults-hint')?.textContent).toContain('Changing country or industry later does not re-run default data');
     component.form.patchValue({ country: 'United Arab Emirates', timeZone: 'Asia/Dubai' });

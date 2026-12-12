@@ -500,6 +500,384 @@ namespace SMS.Modules.Inventory.Migrations
                     b.ToTable("BulkRateOperations", "inventory");
                 });
 
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CategoryName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("IconName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("IndustryCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ParentCategoryCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ProductCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IndustryCode")
+                        .HasDatabaseName("IX_CC_Industry");
+
+                    b.HasIndex("IndustryCode", "CategoryCode")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CC_IndustryCategory");
+
+                    b.ToTable("CatalogCategories", "inventory");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogOrgSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ShareSuggestions")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId")
+                        .IsUnique();
+
+                    b.ToTable("CatalogOrgSettings", "inventory");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogProduct", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Brand")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("CatalogCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("DefaultBarcode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal?>("DefaultCostPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("DefaultMinStock")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DefaultReorderQty")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("DefaultSalePrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DefaultTaxCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("DefaultUomCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ImportCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Manufacturer")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("SourceSuggestionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceTenantName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Tags")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("Uuid")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CatalogCategoryId")
+                        .HasDatabaseName("IX_CP_Category");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("IX_CP_Name");
+
+                    b.HasIndex("Uuid")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CP_Uuid");
+
+                    b.HasIndex("CatalogCategoryId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CP_CategoryCode");
+
+                    b.ToTable("CatalogProducts", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("CK_CP_Status", "[Status] IN ('Active','Draft','Deprecated','Deleted')");
+                        });
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogProductImport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CatalogProductId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImportedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TenantProductId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CatalogProductId")
+                        .HasDatabaseName("IX_CPI_CatalogProduct");
+
+                    b.HasIndex("TenantProductId")
+                        .HasDatabaseName("IX_CPI_TenantProduct");
+
+                    b.HasIndex("OrganizationId", "CatalogProductId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CPI_OrgCatalog");
+
+                    b.ToTable("CatalogProductImports", "inventory");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogSuggestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ApprovedCatalogProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Brand")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CategoryName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IndustryCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ProductCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ProductDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SubCategoryName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("SourceOrgId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SourceOrgName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SourceProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("SuggestedCatalogCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UomCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedCatalogProductId");
+
+                    b.HasIndex("CategoryCode")
+                        .HasDatabaseName("IX_CS_Category");
+
+                    b.HasIndex("SourceOrgId")
+                        .HasDatabaseName("IX_CS_SourceOrg");
+
+                    b.HasIndex("SourceOrgId", "SourceProductId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CS_SourceProduct");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_CS_Status");
+
+                    b.ToTable("CatalogSuggestions", "inventory", t =>
+                        {
+                            t.HasCheckConstraint("CK_CS_Status", "[Status] IN ('Pending','Approved','Rejected','Duplicate','Ignored')");
+                        });
+                });
+
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.CategoryAttribute", b =>
                 {
                     b.Property<int>("Id")
@@ -846,6 +1224,9 @@ namespace SMS.Modules.Inventory.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("CatalogProductId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("CategoryId")
                         .HasColumnType("int");
 
@@ -876,10 +1257,17 @@ namespace SMS.Modules.Inventory.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("IndustryCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsBatchTracked")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCatalogImport")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsDirectConsumption")
@@ -976,6 +1364,12 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Property<int?>("SubCategoryId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("SuggestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("SuggestedToCatalog")
+                        .HasColumnType("bit");
+
                     b.Property<string>("SupplyMethod")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1024,6 +1418,9 @@ namespace SMS.Modules.Inventory.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CatalogCategoryId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -1930,6 +2327,46 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Navigation("Zone");
                 });
 
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogProduct", b =>
+                {
+                    b.HasOne("SMS.Modules.Inventory.Domain.CatalogCategory", "Category")
+                        .WithMany("Products")
+                        .HasForeignKey("CatalogCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogProductImport", b =>
+                {
+                    b.HasOne("SMS.Modules.Inventory.Domain.CatalogProduct", "CatalogProduct")
+                        .WithMany()
+                        .HasForeignKey("CatalogProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Modules.Inventory.Domain.Product", "TenantProduct")
+                        .WithMany()
+                        .HasForeignKey("TenantProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CatalogProduct");
+
+                    b.Navigation("TenantProduct");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogSuggestion", b =>
+                {
+                    b.HasOne("SMS.Modules.Inventory.Domain.CatalogProduct", "ApprovedCatalogProduct")
+                        .WithMany()
+                        .HasForeignKey("ApprovedCatalogProductId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ApprovedCatalogProduct");
+                });
+
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.CategoryAttribute", b =>
                 {
                     b.HasOne("SMS.Modules.Inventory.Domain.AttributeDefinition", "Attribute")
@@ -2200,6 +2637,11 @@ namespace SMS.Modules.Inventory.Migrations
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.Bin", b =>
                 {
                     b.Navigation("InventoryItems");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogCategory", b =>
+                {
+                    b.Navigation("Products");
                 });
 
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.InventoryItem", b =>

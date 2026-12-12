@@ -1,0 +1,46 @@
+{
+  "categories": [
+    {
+      "code": "RAW",
+      "name": "Raw Ingredients",
+      "description": "Flour, sugar, spices and other inputs.",
+      "children": [
+        {
+          "code": "RAW-01",
+          "name": "Dry Ingredients"
+        },
+        {
+          "code": "RAW-02",
+          "name": "Dairy and Eggs"
+        }
+      ]
+    },
+    {
+      "code": "BEV",
+      "name": "Beverages",
+      "description": "Drinks and concentrates."
+    },
+    {
+      "code": "PKG",
+      "name": "Packaging",
+      "description": "Bottles, cans, boxes and labels."
+    },
+    {
+      "code": "FIN",
+      "name": "Finished Goods",
+      "description": "Ready-to-sell products."
+    },
+    {
+      "code": "FRS",
+      "name": "Fresh Produce",
+      "description": "Fruit, vegetables and meat."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Food Beverage product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

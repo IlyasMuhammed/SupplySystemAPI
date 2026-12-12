@@ -37,8 +37,29 @@ internal sealed class IndustryService : IIndustryService
     private static IndustryModel ToModel(Industry i, IEnumerable<string> countries) => new()
     {
         Id = i.Id, Code = i.Code, Name = i.Name, Description = i.Description, IsActive = i.IsActive, SortOrder = i.SortOrder,
+        DefaultModuleCodes = SplitModules(i.DefaultModuleCodes),
         CountryCodes = countries.OrderBy(c => c, StringComparer.Ordinal).ToList()
     };
+
+    internal static List<string> SplitModules(string? stored) =>
+        (stored ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    /// <summary>Trim, upper-case and de-duplicate the codes; each must be a MODULE_* code; the stored list is at most 1000 characters.</summary>
+    internal static string? NormalizeModules(IEnumerable<string> codes)
+    {
+        var list = new List<string>();
+        foreach (var raw in codes)
+        {
+            var code = (raw ?? string.Empty).Trim().ToUpperInvariant();
+            if (code.Length == 0) continue;
+            if (!code.StartsWith("MODULE_", StringComparison.Ordinal) || !CodePattern.IsMatch(code))
+                throw new BadRequestException($"'{raw}' is not a module code (MODULE_...).");
+            if (!list.Contains(code)) list.Add(code);
+        }
+        var joined = string.Join(',', list);
+        if (joined.Length > 1000) throw new BadRequestException("Too many default modules.");
+        return joined.Length == 0 ? null : joined;
+    }
 
     public async Task<List<IndustryModel>> ListAsync(CancellationToken ct = default)
     {
@@ -129,6 +150,7 @@ internal sealed class IndustryService : IIndustryService
         entity.Name = name;
         entity.Description = description;
         entity.SortOrder = r.SortOrder ?? entity.SortOrder;
+        if (r.DefaultModuleCodes is not null) entity.DefaultModuleCodes = NormalizeModules(r.DefaultModuleCodes);
     }
 
     private async Task EnsureUniqueNameAsync(Industry entity, CancellationToken ct)
@@ -177,6 +199,8 @@ internal sealed class IndustrySeeder
         ("SA", "TRADING"), ("SA", "SERVICES"),
     ];
 
+    internal const string PharmacyPreset = "MODULE_INVENTORY,MODULE_FINANCE,MODULE_CUSTOMERS,MODULE_POS,MODULE_HRM";
+
     private readonly OnboardingDbContext _db;
 
     public IndustrySeeder(OnboardingDbContext db) => _db = db;
@@ -199,7 +223,11 @@ internal sealed class IndustrySeeder
             added++;
         }
 
-        if (added > 0) await _db.SaveChangesAsync(ct);
+        // A preset for Pharmacy where nobody has set one (never overwrites a value, even a deliberate clear is a null the next start refills once).
+        var pharmacy = await _db.Industries.Where(i => i.DefaultModuleCodes == null && i.Name.ToLower() == "pharmacy").ToListAsync(ct);
+        foreach (var i in pharmacy) i.DefaultModuleCodes = PharmacyPreset;
+
+        if (added > 0 || pharmacy.Count > 0) await _db.SaveChangesAsync(ct);
         return added;
     }
 }

@@ -54,6 +54,7 @@ public static class OnboardingModuleExtensions
         services.AddHostedService<OrganizationDefaultsWorker>();
         services.AddScoped<IOrganizationDefaultsStatusReader, OrganizationDefaultsStatusReader>();
         services.AddScoped<IOrganizationSetupSummaries, OrganizationSetupSummaries>();
+        services.AddScoped<IIndustryOptions, IndustryOptions>();
         services.AddScoped<ISetupUserInviter, SetupUserInviter>();
         services.AddScoped<ITenantSetupService, TenantSetupService>();
         services.AddScoped<SetupProvisioningHandler>();

@@ -137,3 +137,21 @@ public interface IOrganizationSetupSummaries
     /// <summary>One query for all the given organizations; organizations without a setup row are absent from the result.</summary>
     Task<Dictionary<Guid, OrganizationSetupSummary>> GetAsync(IReadOnlyCollection<Guid> organizationIds, CancellationToken ct = default);
 }
+
+/// <summary>A51 Product Catalog — what loading an industry's standard products did.</summary>
+public sealed record IndustryProductLoad(int Imported, int Skipped, IReadOnlyList<string> Warnings);
+
+/// <summary>Copies an industry's standard products into an organization. Implemented by SMS.Modules.Inventory.</summary>
+public interface IIndustryProductLoader
+{
+    /// <summary>Null when the catalog has nothing for the industry. The caller's tenant context must be the organization.</summary>
+    Task<IndustryProductLoad?> LoadAsync(Guid organizationId, string industryCode, int userId, CancellationToken ct = default);
+}
+
+public sealed record IndustryOption(string Code, string Name);
+
+/// <summary>The active industries, for modules that ask a user to choose one. Implemented by SMS.Modules.Onboarding.</summary>
+public interface IIndustryOptions
+{
+    Task<List<IndustryOption>> GetActiveAsync(CancellationToken ct = default);
+}

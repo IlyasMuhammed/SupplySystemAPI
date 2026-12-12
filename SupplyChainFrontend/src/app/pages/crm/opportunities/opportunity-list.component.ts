@@ -35,7 +35,7 @@ const VIEW_KEY = 'crm.opportunities.view';
   providers: [MessageService],
   template: `
 <p-toast></p-toast>
-<sf-page [crumbs]="['CRM', 'Opportunities']">
+<sf-page [crumbs]="['Lead Management', 'Opportunities']">
   <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
     <p-button label="Leads" icon="pi pi-user-plus" [text]="true" [routerLink]="[route, 'leads']"></p-button>
     <span class="sf-sep"></span>

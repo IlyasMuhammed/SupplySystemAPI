@@ -1,0 +1,28 @@
+{
+  "zoneTypes": [
+    {
+      "code": "STORE",
+      "name": "Main Store",
+      "description": "General school supplies.",
+      "default": true
+    },
+    {
+      "code": "LIB",
+      "name": "Library Store",
+      "description": "Books and reference material.",
+      "default": true
+    },
+    {
+      "code": "LAB",
+      "name": "Lab Store",
+      "description": "Lab equipment and consumables.",
+      "default": true
+    }
+  ],
+  "defaultWarehouse": {
+    "code": "WH-EDU",
+    "name": "Main Store"
+  },
+  "displayName": "Education warehouse zones",
+  "notes": "Starting zones; change to suit the premises."
+}

@@ -120,6 +120,10 @@ public sealed class CountryMasterTests
         await svc.Invoking(s => s.CreateAsync(new SaveCountryRequest { Code = "XY", Name = "Ok", FiscalYearStartMonth = 13 })).Should().ThrowAsync<BadRequestException>();
         await svc.Invoking(s => s.CreateAsync(new SaveCountryRequest { Code = "XY", Name = "Ok", CurrencyCode = "12" })).Should().ThrowAsync<BadRequestException>();
         await svc.Invoking(s => s.CreateAsync(new SaveCountryRequest { Code = "XY", Name = "Ok", PhoneCode = "abc" })).Should().ThrowAsync<BadRequestException>();
+        // A timezone must be a real one: "Egypt" and "Asia/Karachee" are refused, "Africa/Cairo" is kept.
+        await svc.Invoking(s => s.CreateAsync(new SaveCountryRequest { Code = "XY", Name = "Ok", DefaultTimezone = "Egypt Time" })).Should().ThrowAsync<BadRequestException>();
+        await svc.Invoking(s => s.CreateAsync(new SaveCountryRequest { Code = "XY", Name = "Ok", DefaultTimezone = "Asia/Karachee" })).Should().ThrowAsync<BadRequestException>();
+        (await svc.CreateAsync(new SaveCountryRequest { Code = "XZ", Name = "Cairoland", DefaultTimezone = " Africa/Cairo " })).DefaultTimezone.Should().Be("Africa/Cairo");
     }
 
     [Fact]

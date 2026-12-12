@@ -18,6 +18,11 @@ export const COMMON_TIMEZONES = [
   'Europe/Berlin', 'Asia/Kolkata', 'Asia/Qatar', 'Asia/Kuwait', 'Asia/Bahrain', 'Asia/Muscat', 'Asia/Singapore', 'Australia/Sydney', 'UTC'
 ];
 
+export function allTimezones(): string[] {
+  const known: string[] = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
+  return [...COMMON_TIMEZONES, ...known.filter(z => !COMMON_TIMEZONES.includes(z))];
+}
+
 export interface CountryForm {
   code: string;
   name: string;
@@ -136,7 +141,8 @@ export class CountriesListComponent implements OnInit {
   private readonly messages = inject(MessageService, { optional: true });
 
   readonly months = MONTHS;
-  readonly timezones = COMMON_TIMEZONES;
+  /** Every zone the browser knows (the saved value must be a real one - the server refuses anything else), common ones first. */
+  readonly timezones = allTimezones();
 
   rows: CountryAdmin[] = [];
   loading = false;

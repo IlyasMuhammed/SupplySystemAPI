@@ -1,0 +1,36 @@
+{
+  "categories": [
+    {
+      "code": "PKG",
+      "name": "Packing Materials",
+      "description": "Cartons, tape and wrap."
+    },
+    {
+      "code": "PAL",
+      "name": "Pallets and Crates",
+      "description": "Reusable load carriers."
+    },
+    {
+      "code": "FLT",
+      "name": "Fleet Parts",
+      "description": "Spare parts and tyres."
+    },
+    {
+      "code": "FUL",
+      "name": "Fuel and Lubricants",
+      "description": "Diesel, oil and additives."
+    },
+    {
+      "code": "SAF",
+      "name": "Safety Equipment",
+      "description": "Vests, straps and cones."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Logistics product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

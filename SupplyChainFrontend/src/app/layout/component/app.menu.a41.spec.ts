@@ -55,7 +55,7 @@ describe('AppMenu — A41 CRM', () => {
     it('shows Leads, Opportunities, Activities and Campaigns to a sales rep on a CRM tenant', () => {
         authService.permissions = REP;
         tenantService.tenant.set(tenant(['MODULE_CRM', 'FEATURE_CRM_CAMPAIGN_TRACKING']));
-        const crm = find(menu.model(), 'CRM');
+        const crm = find(menu.model(), 'Lead Management');
         expect(crm.items.map((i: any) => i.label)).toEqual(['Leads', 'Opportunities', 'Activities', 'Campaigns']);
         expect(find(crm.items, 'Leads').routerLink).toEqual(['/portal/pages/crm/leads']);
         expect(find(crm.items, 'Opportunities').routerLink).toEqual(['/portal/pages/crm/opportunities']);
@@ -64,7 +64,7 @@ describe('AppMenu — A41 CRM', () => {
     it('hides Campaigns when campaign tracking is off', () => {
         authService.permissions = REP;
         tenantService.tenant.set(tenant(['MODULE_CRM']));
-        expect(find(menu.model(), 'CRM').items.map((i: any) => i.label)).toEqual(['Leads', 'Opportunities', 'Activities']);
+        expect(find(menu.model(), 'Lead Management').items.map((i: any) => i.label)).toEqual(['Leads', 'Opportunities', 'Activities']);
     });
 
     it('hides the whole group without MODULE_CRM, and each entry without its permission', () => {
@@ -73,19 +73,19 @@ describe('AppMenu — A41 CRM', () => {
         expect(find(menu.model(), 'Leads')).toBeUndefined();
         authService.permissions = ['CRM_VIEW_LEADS'];
         tenantService.tenant.set(tenant(['MODULE_CRM', 'FEATURE_CRM_CAMPAIGN_TRACKING']));
-        expect(find(menu.model(), 'CRM').items.map((i: any) => i.label)).toEqual(['Leads']);
+        expect(find(menu.model(), 'Lead Management').items.map((i: any) => i.label)).toEqual(['Leads']);
     });
 
     it('CRM Settings sits under Settings › Sales & Fulfilment for CRM_ADMIN on a CRM tenant only', () => {
         authService.permissions = ['CRM_ADMIN'];
         tenantService.tenant.set(tenant(['MODULE_CRM']));
-        expect(find(menu.model(), 'Sales & Fulfilment').items.map((i: any) => i.label)).toContain('CRM Settings');
-        expect(find(menu.model(), 'CRM Settings').routerLink).toEqual(['/portal/pages/crm/settings']);
+        expect(find(menu.model(), 'Sales & Fulfilment').items.map((i: any) => i.label)).toContain('Lead Management Settings');
+        expect(find(menu.model(), 'Lead Management Settings').routerLink).toEqual(['/portal/pages/crm/settings']);
         tenantService.tenant.set(tenant([]));
-        expect(find(menu.model(), 'CRM Settings')).toBeUndefined();
+        expect(find(menu.model(), 'Lead Management Settings')).toBeUndefined();
         authService.permissions = REP;
         tenantService.tenant.set(tenant(['MODULE_CRM']));
-        expect(find(menu.model(), 'CRM Settings')).toBeUndefined();
+        expect(find(menu.model(), 'Lead Management Settings')).toBeUndefined();
     });
 
     it('the routes use the same codes as the menu', () => {

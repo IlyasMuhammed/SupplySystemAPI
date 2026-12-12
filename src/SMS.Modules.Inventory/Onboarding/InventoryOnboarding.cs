@@ -135,7 +135,8 @@ internal sealed class InventorySampleDataContributor : ISampleDataContributor
 
                 var (id, _) = await _inventory.CreateProductAsync(new CreateProductRequest
                 {
-                    Name = p.Name + DemoSuffix, Brand = p.Brand, Description = "Sample product (demo data).", Variants = variants
+                    Name = p.Name + DemoSuffix, Brand = p.Brand, Description = "Sample product (demo data).", Variants = variants,
+                    SkipCatalogSuggestion = true
                 }, UserId);
 
                 var created = await _db.Products.IgnoreQueryFilters().AsNoTracking().Where(x => x.Id == id)

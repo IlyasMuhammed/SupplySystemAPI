@@ -14,6 +14,7 @@ internal sealed class ProductCategoryMap : IEntityTypeConfiguration<ProductCateg
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Property(x => x.Code).HasMaxLength(20).IsRequired();
         b.Property(x => x.Description).HasMaxLength(500);
+        b.Property(x => x.CatalogCategoryId);
         // Composite, not global — each org curates its own category codes.
         b.HasIndex(x => new { x.OrganizationId, x.Code }).IsUnique();
         b.Property(x => x.OrganizationId).IsRequired();
@@ -51,6 +52,7 @@ internal sealed class ProductMap : IEntityTypeConfiguration<Product>
         b.Property(x => x.Sku).HasMaxLength(30).IsRequired();
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Property(x => x.ShortName).HasMaxLength(50);
+        b.Property(x => x.IndustryCode).HasMaxLength(30);
         b.Property(x => x.Description).HasMaxLength(2000);
         b.Property(x => x.Brand).HasMaxLength(100);
         b.Property(x => x.UomCode).HasMaxLength(20);

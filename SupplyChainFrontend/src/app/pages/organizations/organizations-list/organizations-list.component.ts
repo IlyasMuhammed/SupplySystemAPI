@@ -107,7 +107,11 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
   // ── A51 P3: country, industry and timezone chosen at creation ────────────
   // Active countries of the P1 master (value = alpha-2 code). Industries are those the chosen country offers.
   newCountryOptions: { label: string; value: string; timezone: string | null }[] = [];
-  industryOptions: { label: string; value: string }[] = [];
+  industryOptions: { label: string; value: string; modules?: string[] }[] = [];
+  /** The chosen industry's name when its preset (not the plan) decided the pre-selected modules; shown as a hint on the features step. */
+  presetIndustryName: string | null = null;
+  /** Preset modules that were left unticked because they are Coming Soon, hidden or unknown. */
+  presetSkipped: string[] = [];
   isLoadingIndustries = false;
   industriesError = '';
   /** The zone the chosen country defaults to - offered first in the timezone list. */
@@ -163,7 +167,7 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
     this.form = this.fb.group({
       orgCode:        ['', [Validators.required, Validators.maxLength(30)]],
       orgName:        ['', [Validators.required, Validators.maxLength(200)]],
-      plan:           ['BASIC', Validators.required],
+      plan:           ['BASIC'],
       contactEmail:   ['', [Validators.maxLength(150)]],
       contactPhone:   ['', [Validators.maxLength(30)]],
       address:        ['', [Validators.maxLength(500)]],
@@ -225,7 +229,7 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
         // A late answer for a country that is no longer the chosen one is ignored.
         if (this.form.get('countryCode')!.value !== code) return;
         this.isLoadingIndustries = false;
-        this.industryOptions = (res.result ?? []).filter(i => i.isActive).map(i => ({ label: i.name, value: i.code }));
+        this.industryOptions = (res.result ?? []).filter(i => i.isActive).map(i => i.defaultModuleCodes?.length ? { label: i.name, value: i.code, modules: i.defaultModuleCodes } : { label: i.name, value: i.code });
       },
       error: () => {
         if (this.form.get('countryCode')!.value !== code) return;
@@ -422,6 +426,17 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
         if (!d) return;
         this.originalBaseCurrency = d.baseCurrency ?? null;
         this.editIndustry = d.industryType ?? null;
+        // Show the industry's name, not its code (the master is only read here; on failure the code stays).
+        if (this.editIndustry) {
+          const code = this.editIndustry;
+          this.industriesService.list().subscribe({
+            next: r => {
+              const hit = (r.result ?? []).find(i => i.code?.toUpperCase() === code.toUpperCase());
+              if (hit?.name && this.editIndustry === code) this.editIndustry = hit.name;
+            },
+            error: () => {}
+          });
+        }
         this.editSetupStatus = d.setupStatus ?? null;
         this.editCountryCode = d.countryCode ?? null;
         this.form.patchValue({
@@ -472,15 +487,31 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
           }));
     load$.subscribe({
       next: () => {
-        this.useAllPlanDefaults();
+        this.preselectModules();
         this.showFeaturesDialog = true;
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load the feature list' })
     });
   }
 
+  /** Industry preset when the chosen industry has one, otherwise what the plan includes. The super admin adjusts either. */
+  private preselectModules() {
+    const code = this.form.get('countryCode')?.value ? this.form.get('industryType')?.value as string | null : null;
+    const industry = code ? this.industryOptions.find(i => i.value === code) : undefined;
+    const preset = industry?.modules ?? [];
+    this.presetIndustryName = null;
+    this.presetSkipped = [];
+    if (!industry || !preset.length) { this.useAllPlanDefaults(); return; }
+    const usable = new Set(this.moduleChoices.filter(m => !this.isComingSoon(m)).map(m => m.featureCode));
+    this.selectedModules = new Set(preset.filter(c => usable.has(c)));
+    this.presetSkipped = preset.filter(c => !usable.has(c));
+    this.presetIndustryName = industry.label;
+  }
+
   /** Tick what the chosen plan includes by default; the super admin then adjusts. */
   useAllPlanDefaults() {
+    this.presetIndustryName = null;
+    this.presetSkipped = [];
     const defaults = this.planDefaults.get(String(this.form.get('plan')?.value ?? '').toUpperCase());
     this.selectedModules = new Set(this.moduleChoices
       .filter(m => !this.isComingSoon(m) && defaults?.has(m.featureCode)).map(m => m.featureCode));
@@ -561,7 +592,7 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
         moduleCodes:    [...this.selectedModules],
         orgCode:        v.orgCode,
         orgName:        v.orgName,
-        plan:           v.plan,
+        plan:           v.plan || 'BASIC',
         contactEmail:   v.contactEmail || undefined,
         contactPhone:   v.contactPhone || undefined,
         address:        v.address || undefined,

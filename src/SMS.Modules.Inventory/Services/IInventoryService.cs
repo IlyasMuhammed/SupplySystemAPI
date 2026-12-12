@@ -22,6 +22,8 @@ public interface IInventoryService
     Task<PaginatedResponse<ProductListItemModel>> GetProductsAsync(ProductListFilter filter);
     Task<ProductDetailModel?> GetProductByIdAsync(int id);
     Task<(int id, string sku)> CreateProductAsync(CreateProductRequest req, int userId);
+    /// <summary>A51 — catalog copies in one save; the search index and QuickBooks follow in one background job.</summary>
+    Task<List<(int id, string sku)>> CreateCatalogProductsAsync(IReadOnlyList<CreateProductRequest> requests, int userId);
     Task<bool> PatchProductAsync(int id, PatchProductRequest req);
     Task<bool> SetManufacturingConfigAsync(int id, ManufacturingConfigRequest req);
     Task<bool> SoftDeleteProductAsync(int id);

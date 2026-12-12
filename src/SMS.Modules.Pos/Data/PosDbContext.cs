@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SMS.Modules.Pos.Domain;
 using SMS.Shared.Common;
 
@@ -39,6 +40,19 @@ internal sealed class PosDbContext : DbContext, ITenantScopedDbContext
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PosDbContext).Assembly);
         modelBuilder.ApplyTenantQueryFilters(this);
         modelBuilder.ApplyTenantIndexes();
+        ReadTimestampsAsUtc(modelBuilder);
+    }
+
+    // SQL Server's datetime2 forgets DateTimeKind, so a stored UTC instant came back unmarked, was serialized without "Z" and
+    // the browser showed it as local time. BusinessDate is a calendar date, not an instant, so it stays unmarked.
+    private static readonly ValueConverter<DateTime, DateTime> Utc = new(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+    private static void ReadTimestampsAsUtc(ModelBuilder modelBuilder)
+    {
+        var timestamps = modelBuilder.Model.GetEntityTypes()
+            .SelectMany(e => e.GetProperties())
+            .Where(p => (Nullable.GetUnderlyingType(p.ClrType) ?? p.ClrType) == typeof(DateTime) && p.Name != nameof(PosShift.BusinessDate));
+        foreach (var property in timestamps) property.SetValueConverter(Utc);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

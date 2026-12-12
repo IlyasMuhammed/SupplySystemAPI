@@ -14,6 +14,8 @@ public sealed class Industry : IHasModifiedAt
     public string? Description { get; set; }
     public bool   IsActive { get; set; } = true;
     public int    SortOrder { get; set; }
+    /// <summary>Comma-separated MODULE_* codes a new organization of this industry starts with (null = just the plan's defaults).</summary>
+    public string? DefaultModuleCodes { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public int?   CreatedBy { get; set; }
     public DateTime ModifiedAt { get; set; } = DateTime.UtcNow;

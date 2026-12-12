@@ -42,6 +42,8 @@ export const CATEGORY_INFO: Record<string, CategoryInfo> = {
 
 export function categoryLabel(code: string | null | undefined): string {
   if (!code) return '';
+  // A51: an apply result only, not a category with defaults of its own.
+  if (code === 'PRODUCT_CATALOG') return 'Standard products';
   return CATEGORY_INFO[code]?.label ?? code.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
 }
 

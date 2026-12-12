@@ -154,7 +154,7 @@ export class AppMenu {
         // ── CRM (Addendum 41) ─────────────────────────────────────────────
         // Before the sale: leads, the opportunity pipeline, the conversations with prospects, campaigns. Same codes as the routes.
         {
-            label: 'CRM',
+            label: 'Lead Management',
             featureCode: 'MODULE_CRM',
             items: [
                 { label: 'Leads', icon: 'pi pi-fw pi-user-plus',
@@ -328,12 +328,15 @@ export class AppMenu {
                         // Purchase prices per supplier — not the carriers' freight tariffs.
                         { label: 'Supplier Price Lists', icon: 'pi pi-fw pi-tags',
                           routerLink: ['/portal/pages/suppliers/rate-cards'],
+                          featureCode: 'FEATURE_SUPPLIER_PRICE_LISTS',
                           permRequired: ['SUPPLIER_MANAGE'] },
                         { label: 'New Business Partner', icon: 'pi pi-fw pi-plus-circle',
                           routerLink: ['/portal/pages/suppliers/partner-create'],
+                          featureCode: 'FEATURE_BUSINESS_PARTNERS',
                           permRequired: ['SUPPLIER_CREATE', 'SUPPLIER_MANAGE'] },
                         { label: 'Business Partners', icon: 'pi pi-fw pi-sitemap',
                           routerLink: ['/portal/pages/suppliers/partner-list'],
+                          featureCode: 'FEATURE_BUSINESS_PARTNERS',
                           permRequired: ['SUPPLIER_VIEW', 'SUPPLIER_CREATE', 'SUPPLIER_EDIT', 'SUPPLIER_MANAGE'] }
                     ]
                 }
@@ -355,6 +358,10 @@ export class AppMenu {
                           permRequired: ['STOCK_MANAGE'] },
                         { label: 'All Products', icon: 'pi pi-fw pi-list',
                           routerLink: ['/portal/pages/inventory/products'],
+                          permRequired: ['INVENTORY_VIEW', 'STOCK_MANAGE'] },
+                        // A51 — copy standard products from the platform's catalog.
+                        { label: 'Import from Catalog', icon: 'pi pi-fw pi-download',
+                          routerLink: ['/portal/pages/inventory/catalog'],
                           permRequired: ['INVENTORY_VIEW', 'STOCK_MANAGE'] },
                         { label: 'Categories', icon: 'pi pi-fw pi-tags',
                           routerLink: ['/portal/pages/inventory/categories'],
@@ -921,7 +928,7 @@ export class AppMenu {
                                   featureCode: 'MODULE_DEMAND',
                                   permRequired: ['SALE_REJECTION_REASON_MANAGE'] },
                                 // A41 — lead sources, pipeline stages, sales teams, public lead API keys; same code as the route.
-                                { label: 'CRM Settings', icon: 'pi pi-fw pi-comments',
+                                { label: 'Lead Management Settings', icon: 'pi pi-fw pi-comments',
                                   routerLink: ['/portal/pages/crm/settings'],
                                   featureCode: 'MODULE_CRM',
                                   permRequired: ['CRM_ADMIN'] }
@@ -1033,35 +1040,52 @@ export class AppMenu {
             ]
         },
 
-        // ── System Administration (Super Admin only — outside org scope) ──
-        // Only "Organizations" links to a real page today; the per-org Feature Configuration
-        // screen is reached from there (organizations/:id/features), not via a standalone
-        // "Features" page, so no separate "Features" item is added here yet.
+        // ── Super Admin only — outside org scope. Three sidebar groups: Organization, Master data, Features/Plans. ──
         {
-            label: 'System Administration',
+            label: 'Organization',
             superAdminOnly: true,
             items: [
                 { label: 'Organizations', icon: 'pi pi-fw pi-sitemap',
                   routerLink: ['/portal/pages/organizations'] },
+                // A50 — the setup wizard's master defaults (country x industry x category).
+                { label: 'Setup Defaults', icon: 'pi pi-fw pi-clone',
+                  routerLink: ['/portal/pages/system/setup-defaults'] }
+            ]
+        },
+        {
+            label: 'Master data',
+            superAdminOnly: true,
+            items: [
                 // A51 P1 — the country and industry masters a new organization is created from.
                 { label: 'Countries', icon: 'pi pi-fw pi-globe',
                   routerLink: ['/portal/pages/system/countries'] },
                 { label: 'Industries', icon: 'pi pi-fw pi-briefcase',
                   routerLink: ['/portal/pages/system/industries'] },
+                // A51 — the standard products organizations can copy.
+                { label: 'Product Catalog', icon: 'pi pi-fw pi-book',
+                  items: [
+                      { label: 'Dashboard', icon: 'pi pi-fw pi-chart-bar',
+                        routerLink: ['/portal/pages/system/product-catalog'] },
+                      { label: 'Categories', icon: 'pi pi-fw pi-tags',
+                        routerLink: ['/portal/pages/system/product-catalog/categories'] },
+                      { label: 'Products', icon: 'pi pi-fw pi-box',
+                        routerLink: ['/portal/pages/system/product-catalog/products'] },
+                      { label: 'Suggestions', icon: 'pi pi-fw pi-inbox',
+                        routerLink: ['/portal/pages/system/product-catalog/suggestions'] }
+                  ] }
+            ]
+        },
+        {
+            label: 'Features/Plans',
+            superAdminOnly: true,
+            items: [
                 // A51 P2 - the platform feature catalog (status / visibility) and the plans with their included features.
                 { label: 'Features', icon: 'pi pi-fw pi-th-large',
                   routerLink: ['/portal/pages/system/features'] },
                 { label: 'Plans', icon: 'pi pi-fw pi-tags',
-                  routerLink: ['/portal/pages/system/plans'] },
-                // docs/quickbooks/APP-CREDENTIALS.md — the platform's Intuit app keys.
-                { label: 'QuickBooks App', icon: 'pi pi-fw pi-key',
-                  routerLink: ['/portal/pages/system/quickbooks-app'] },
-                // A50 — the setup wizard's master defaults (country × industry × category).
-                { label: 'Setup Defaults', icon: 'pi pi-fw pi-clone',
-                  routerLink: ['/portal/pages/system/setup-defaults'] }
+                  routerLink: ['/portal/pages/system/plans'] }
             ]
-        }
-    ];
+        }    ];
 
     private readonly fullMenu: NavItem[] = AppMenu.FULL_MENU;
 

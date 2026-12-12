@@ -105,6 +105,8 @@ internal sealed class CountryAdminService : ICountryAdminService
 
         var tz = string.IsNullOrWhiteSpace(r.DefaultTimezone) ? null : r.DefaultTimezone.Trim();
         if (tz is { Length: > 50 }) throw new BadRequestException("Timezone is too long (50 characters).");
+        if (tz is not null && !IsKnownTimeZone(tz))
+            throw new BadRequestException($"'{tz}' is not a known timezone. Use a name like Asia/Karachi or Europe/Paris.");
 
         var fiscal = r.FiscalYearStartMonth ?? 1;
         if (fiscal is < 1 or > 12) throw new BadRequestException("Fiscal year start month must be between 1 and 12.");
@@ -123,5 +125,12 @@ internal sealed class CountryAdminService : ICountryAdminService
         entity.DateFormat = dateFormat;
         entity.PhoneCode = phone;
         entity.SortOrder = r.SortOrder ?? entity.SortOrder;
+    }
+
+    private static bool IsKnownTimeZone(string id)
+    {
+        try { TimeZoneInfo.FindSystemTimeZoneById(id); return true; }
+        catch (TimeZoneNotFoundException) { return false; }
+        catch (InvalidTimeZoneException) { return false; }
     }
 }

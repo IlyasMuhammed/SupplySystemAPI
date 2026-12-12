@@ -127,6 +127,19 @@
 
       <div class="form-grid form-grid--2">
 
+        <div class="field" *ngIf="industryOptions.length" data-testid="industry-field">
+          <label class="field-label">Industry <span class="req">*</span></label>
+          <p-dropdown
+            [options]="industryOptions"
+            formControlName="industryCode"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select industry"
+            styleClass="w-full">
+          </p-dropdown>
+          <small class="text-red-500" *ngIf="f['industryCode'].invalid && f['industryCode'].touched">Industry is required.</small>
+        </div>
+
         <div class="field">
           <label class="field-label">Category</label>
           <p-dropdown

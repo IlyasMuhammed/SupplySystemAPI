@@ -131,9 +131,16 @@
 <ng-template #rowTpl let-r let-isModule="isModule">
   <div class="feature-row" [class.feature-module]="isModule" [attr.data-testid]="'row-' + r.f.featureCode">
     <div class="feature-checkbox">
-      <p-checkbox [(ngModel)]="r.f.isEnabled" [binary]="true"
+      <!-- A module is ticked only when it and all its features are; half-ticked when some are. Ticking it licenses them all. -->
+      <p-checkbox *ngIf="isModule && r.children?.length; else plainBox" [(ngModel)]="r.allOn" [binary]="true"
+                  [indeterminate]="!!r.partial"
                   [disabled]="savingCode === r.f.featureCode || r.comingSoon"
-                  (onChange)="onToggle(r.f, r.f.isEnabled)"></p-checkbox>
+                  (onChange)="onModuleToggle(r, !!r.allOn)" [attr.data-testid]="'module-box-' + r.f.featureCode"></p-checkbox>
+      <ng-template #plainBox>
+        <p-checkbox [(ngModel)]="r.f.isEnabled" [binary]="true"
+                    [disabled]="savingCode === r.f.featureCode || r.comingSoon"
+                    (onChange)="onToggle(r.f, r.f.isEnabled)"></p-checkbox>
+      </ng-template>
     </div>
     <div class="feature-info">
       <div class="feature-name-row">

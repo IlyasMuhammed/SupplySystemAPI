@@ -1,0 +1,12 @@
+﻿{
+  "zoneTypes": [
+    { "code": "DISPENSE", "name": "Dispensing Counter", "description": "Fast-moving medicines at the counter.", "default": true },
+    { "code": "SHELF", "name": "Shelf Stock", "description": "Main shelves for OTC and general items.", "default": true },
+    { "code": "COLD", "name": "Cold Chain", "description": "Refrigerated medicines such as insulin and vaccines.", "default": true },
+    { "code": "CTRL", "name": "Controlled Drugs", "description": "Locked storage for controlled substances.", "default": true },
+    { "code": "QUAR", "name": "Expired / Quarantine", "description": "Expired, recalled or damaged stock held for disposal.", "default": true }
+  ],
+  "defaultWarehouse": { "code": "WH-PHARM", "name": "Pharmacy Store" },
+  "displayName": "Pharmacy warehouse zones",
+  "notes": "Starting zones; change to suit the premises."
+}

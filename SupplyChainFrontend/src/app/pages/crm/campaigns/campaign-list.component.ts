@@ -32,7 +32,7 @@ import { CrmLookupsService, Option } from '../shared/crm-lookups.service';
   template: `
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
-<sf-page [crumbs]="['CRM', 'Campaigns']">
+<sf-page [crumbs]="['Lead Management', 'Campaigns']">
   <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
     <p-button *ngIf="canManage" label="New campaign" icon="pi pi-plus" (onClick)="openNew()" data-testid="new-campaign"></p-button>
   </div>

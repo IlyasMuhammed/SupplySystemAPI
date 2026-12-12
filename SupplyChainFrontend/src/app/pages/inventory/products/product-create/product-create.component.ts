@@ -24,6 +24,7 @@ import {
   VariantAttributeValueInput
 } from '../../../../services/inventory.service';
 import { SupplierService } from '../../../../services/supplier.service';
+import { ProductCatalogService } from '../../../../services/product-catalog.service';
 import {
   PRODUCT_TYPE_OPTIONS, SUPPLY_METHOD_OPTIONS, SupplyMethodCode, classificationDefaults, isSupplyMethodAllowed, productTypeOption
 } from '../../../../shared/product-classification';
@@ -72,6 +73,7 @@ export class ProductCreateComponent implements OnInit {
   categoryOptions: { label: string; value: number }[] = [];
   subCategoryOptions: { label: string; value: number }[] = [];
   supplierOptions: { label: string; value: number }[] = [];
+  industryOptions: { label: string; value: string }[] = [];
 
   // A30 §6 — manufacturing classification.
   readonly productTypeOptions = PRODUCT_TYPE_OPTIONS;
@@ -136,6 +138,7 @@ export class ProductCreateComponent implements OnInit {
     private inventoryService: InventoryService,
     private supplierService: SupplierService,
     private attachmentService: AttachmentService,
+    private catalogService: ProductCatalogService,
     private messageService: MessageService
   ) {}
 
@@ -147,6 +150,7 @@ export class ProductCreateComponent implements OnInit {
     }
 
     this.initForm();
+    this.loadIndustries();
     this.loadCategories();
     this.loadSuppliers();
     this.loadWarehouses();
@@ -165,6 +169,7 @@ export class ProductCreateComponent implements OnInit {
       description:         [''],
 
       // Classification
+      industryCode:        [null],
       categoryId:          [null],
       subCategoryId:       [null],
       brand:               [''],
@@ -254,6 +259,19 @@ export class ProductCreateComponent implements OnInit {
 
   removeVariant(i: number): void {
     this.variants.removeAt(i);
+  }
+
+  /** A51: the form asks the industry, starting on the organization's own. Not required if the list cannot be read. */
+  private loadIndustries(): void {
+    this.catalogService.industries()
+      .pipe(catchError(() => of(null)))
+      .subscribe(res => {
+        this.industryOptions = (res?.result?.industries ?? []).map(i => ({ label: i.name, value: i.code }));
+        if (!this.industryOptions.length) return;
+        const control = this.productForm.get('industryCode')!;
+        control.addValidators(Validators.required);
+        control.setValue(control.value ?? res?.result?.defaultIndustryCode ?? null);
+      });
   }
 
   private loadSuppliers(): void {
@@ -357,6 +375,7 @@ export class ProductCreateComponent implements OnInit {
             shortName:           p.shortName           ?? '',
             sku:                 p.sku,
             description:         p.description         ?? '',
+            industryCode:        p.industryCode        ?? this.productForm.get('industryCode')!.value,
             categoryId:          p.categoryId          ?? null,
             subCategoryId:       p.subCategoryId       ?? null,
             brand:               p.brand               ?? '',
@@ -426,6 +445,7 @@ export class ProductCreateComponent implements OnInit {
     if (this.isEditMode && this.productId != null) {
       const payload: PatchProductRequest = {
         name:                raw.name,
+        industryCode:        raw.industryCode        ?? undefined,
         shortName:           raw.shortName           || undefined,
         description:         raw.description         || undefined,
         categoryId:          raw.categoryId          ?? undefined,
@@ -527,6 +547,7 @@ export class ProductCreateComponent implements OnInit {
 
       const payload: CreateProductRequest = {
         name:                raw.name,
+        industryCode:        raw.industryCode        ?? undefined,
         sku:                 raw.sku                 || undefined,
         shortName:           raw.shortName           || undefined,
         description:         raw.description         || undefined,

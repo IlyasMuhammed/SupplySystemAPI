@@ -1,0 +1,46 @@
+{
+  "categories": [
+    {
+      "code": "MED",
+      "name": "Medical Supplies",
+      "description": "Disposables, dressings and consumables.",
+      "children": [
+        {
+          "code": "MED-01",
+          "name": "Disposables"
+        },
+        {
+          "code": "MED-02",
+          "name": "Dressings"
+        }
+      ]
+    },
+    {
+      "code": "EQP",
+      "name": "Medical Equipment",
+      "description": "Devices and instruments."
+    },
+    {
+      "code": "LAB",
+      "name": "Laboratory",
+      "description": "Reagents and lab consumables."
+    },
+    {
+      "code": "PHM",
+      "name": "Pharmaceuticals",
+      "description": "Medicines and drugs."
+    },
+    {
+      "code": "PPE",
+      "name": "Protective Equipment",
+      "description": "Gloves, masks and gowns."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Healthcare product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

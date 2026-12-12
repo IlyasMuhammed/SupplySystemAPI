@@ -7,6 +7,8 @@ import { ProductListComponent } from './product-list.component';
 import { InventoryService } from '../../../../services/inventory.service';
 import { AttachmentService } from '../../../../services/attachment.service';
 import { TenantService } from '../../../service/tenant.service';
+import { AuthService } from '../../../service/auth.service';
+import { ImportService } from '../../../../services/import.service';
 
 /** A34-PA-10 — the product list's route-category filter (GET api/products?routeCategory=, contract §4.3). */
 describe('ProductListComponent — route category filter (A34-PA-10)', () => {
@@ -15,11 +17,14 @@ describe('ProductListComponent — route category filter (A34-PA-10)', () => {
   let inventory: jasmine.SpyObj<InventoryService>;
   let features: string[];
   let el: HTMLElement;
+  let perms: string[] = [];
+  let importApi: jasmine.SpyObj<ImportService>;
 
   const ok = (result: unknown) => of({ success: true, message: '', result } as any);
 
   async function setup() {
     inventory = jasmine.createSpyObj<InventoryService>('InventoryService', ['getCategories', 'getProducts', 'deleteProduct']);
+    importApi = jasmine.createSpyObj<ImportService>('ImportService', ['downloadTemplate']);
     inventory.getCategories.and.returnValue(ok([]));
     inventory.getProducts.and.returnValue(ok({ data: [], totalRecords: 0 }));
     await TestBed.resetTestingModule().configureTestingModule({
@@ -29,7 +34,9 @@ describe('ProductListComponent — route category filter (A34-PA-10)', () => {
         { provide: InventoryService, useValue: inventory },
         { provide: AttachmentService, useValue: { resolveUrl: (u: string) => u } },
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
-        { provide: TenantService, useValue: { hasFeature: (c: string) => features.includes(c) } }
+        { provide: TenantService, useValue: { hasFeature: (c: string) => features.includes(c) } },
+        { provide: AuthService, useValue: { hasPermission: (c: string) => perms.includes(c) } },
+        { provide: ImportService, useValue: importApi }
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(ProductListComponent);
@@ -42,7 +49,17 @@ describe('ProductListComponent — route category filter (A34-PA-10)', () => {
 
   const lastFilter = () => inventory.getProducts.calls.mostRecent().args[0]!;
 
-  beforeEach(() => { features = ['MODULE_INVENTORY', 'MODULE_LOGISTICS', 'MODULE_MANUFACTURING']; });
+  beforeEach(() => { features = ['MODULE_INVENTORY', 'MODULE_LOGISTICS', 'MODULE_MANUFACTURING']; perms = []; });
+
+  it('offers Excel import and the template download only with IMPORT_UPLOAD and Data Import', async () => {
+    await setup();
+    expect(el.querySelector('[data-testid="import-from-excel"]')).toBeNull();
+    perms = ['IMPORT_UPLOAD'];
+    features = [...features, 'MODULE_DATA_IMPORT'];
+    await setup();
+    expect(el.querySelector('[data-testid="import-from-excel"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="download-product-template"]')).not.toBeNull();
+  });
 
   it('offers All / Stock / Manufacture routes in a Logistics organization that manufactures', async () => {
     await setup();

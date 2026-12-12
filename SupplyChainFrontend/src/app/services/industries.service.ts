@@ -16,6 +16,8 @@ export interface Industry {
   sortOrder: number;
   /** Country codes with an active assignment. */
   countryCodes: string[];
+  /** MODULE_* codes a new organization of this industry starts with (empty/absent = just the plan's defaults). */
+  defaultModuleCodes?: string[];
 }
 
 /** countryCodes: omitted = leave the assignments alone; a list = exactly these countries. */
@@ -26,6 +28,8 @@ export interface SaveIndustryRequest {
   isActive?: boolean;
   sortOrder?: number;
   countryCodes?: string[];
+  /** Omitted = leave alone; a list (even empty) = exactly these modules. */
+  defaultModuleCodes?: string[];
 }
 
 @Injectable({ providedIn: 'root' })

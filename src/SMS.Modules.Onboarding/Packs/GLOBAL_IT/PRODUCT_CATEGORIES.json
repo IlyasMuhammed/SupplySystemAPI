@@ -1,0 +1,41 @@
+{
+  "categories": [
+    {
+      "code": "HWR",
+      "name": "Hardware",
+      "description": "Computers, servers and peripherals."
+    },
+    {
+      "code": "NET",
+      "name": "Networking",
+      "description": "Switches, routers and cabling."
+    },
+    {
+      "code": "SWL",
+      "name": "Software and Licences",
+      "description": "Licences and subscriptions."
+    },
+    {
+      "code": "ACC",
+      "name": "Accessories",
+      "description": "Cables, adapters and cases."
+    },
+    {
+      "code": "SPR",
+      "name": "Spare Parts",
+      "description": "Components and replacements."
+    },
+    {
+      "code": "CON",
+      "name": "Consumables",
+      "description": "Toner, paper and media."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "It product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

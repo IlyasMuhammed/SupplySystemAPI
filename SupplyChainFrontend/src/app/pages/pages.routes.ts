@@ -529,6 +529,15 @@ export default [
       loadComponent: () => import('./system/features/features-list.component').then(m => m.FeaturesListComponent) },
     { path: 'system/plans', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
       loadComponent: () => import('./system/plans/plans-list.component').then(m => m.PlansListComponent) },
+    // A51 — System Administration › Product Catalog (super admin; the API also demands a real super admin).
+    { path: 'system/product-catalog', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
+      loadComponent: () => import('./system/product-catalog/catalog-dashboard.component').then(m => m.CatalogDashboardComponent) },
+    { path: 'system/product-catalog/categories', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
+      loadComponent: () => import('./system/product-catalog/catalog-categories.component').then(m => m.CatalogCategoriesComponent) },
+    { path: 'system/product-catalog/products', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
+      loadComponent: () => import('./system/product-catalog/catalog-products.component').then(m => m.CatalogProductsComponent) },
+    { path: 'system/product-catalog/suggestions', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
+      loadComponent: () => import('./system/product-catalog/catalog-suggestions.component').then(m => m.CatalogSuggestionsComponent) },
     // A50 — Settings › Organization: setup wizard, default data (FE-A50) + templates / sample data (FE-B50). Lazy.
     { path: 'onboarding', loadChildren: () => import('./onboarding/onboarding.routes') },
 
@@ -537,6 +546,9 @@ export default [
       canActivate: [permissionGuard(P.INVENTORY_VIEW, P.STOCK_MANAGE)] },
     { path: 'inventory/products/new', component: ProductCreateComponent,
       canActivate: [permissionGuard(P.STOCK_MANAGE)] },
+    // A51 — copy standard products from the platform's catalog.
+    { path: 'inventory/catalog', canActivate: [permissionGuard(P.INVENTORY_VIEW, P.STOCK_MANAGE)],
+      loadComponent: () => import('./inventory/catalog/catalog-browser.component').then(m => m.CatalogBrowserComponent) },
     { path: 'inventory/products/:id', component: ProductDetailComponent,
       canActivate: [permissionGuard(P.INVENTORY_VIEW, P.STOCK_MANAGE)] },
     // A30 §29.4 — the allocation dashboard.

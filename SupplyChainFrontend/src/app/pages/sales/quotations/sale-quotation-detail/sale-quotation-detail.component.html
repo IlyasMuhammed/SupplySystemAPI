@@ -92,7 +92,7 @@
               <ng-container *ngIf="q.sourceOpportunityUuid as opp">
                 <span>Opportunity</span>
                 <span data-testid="source-opportunity">
-                  <a class="source-link" [routerLink]="['/portal/pages/crm/opportunities', opp]" data-testid="source-opportunity-link">Open in CRM</a>
+                  <a class="source-link" [routerLink]="['/portal/pages/crm/opportunities', opp]" data-testid="source-opportunity-link">Open in Lead Management</a>
                 </span>
               </ng-container>
               <span>Reference date</span><span>{{ q.customerReferenceDate ? (day(q.customerReferenceDate) | date:'dd MMM yyyy') : '—' }}</span>

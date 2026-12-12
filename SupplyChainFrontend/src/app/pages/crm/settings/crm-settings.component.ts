@@ -32,7 +32,7 @@ type Tab = 'sources' | 'stages' | 'teams' | 'keys';
   template: `
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
-<sf-page [crumbs]="['Settings', 'CRM']">
+<sf-page [crumbs]="['Settings', 'Lead Management']">
   <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
     <p-selectButton [options]="tabs" [(ngModel)]="tab" optionLabel="label" optionValue="value" [allowEmpty]="false" (onChange)="load()" data-testid="settings-tab"></p-selectButton>
     <span class="sf-end">

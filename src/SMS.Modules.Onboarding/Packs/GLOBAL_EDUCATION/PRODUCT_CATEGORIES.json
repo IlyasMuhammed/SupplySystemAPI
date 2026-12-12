@@ -1,0 +1,41 @@
+{
+  "categories": [
+    {
+      "code": "BKS",
+      "name": "Books",
+      "description": "Textbooks and reference books."
+    },
+    {
+      "code": "STA",
+      "name": "Stationery",
+      "description": "Paper, pens and classroom supplies."
+    },
+    {
+      "code": "LAB",
+      "name": "Lab and Science",
+      "description": "Lab equipment and consumables."
+    },
+    {
+      "code": "IT",
+      "name": "IT Equipment",
+      "description": "Computers and accessories."
+    },
+    {
+      "code": "FUR",
+      "name": "Furniture",
+      "description": "Desks, chairs and boards."
+    },
+    {
+      "code": "SPT",
+      "name": "Sports",
+      "description": "Sports and activity gear."
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "description": "Anything that fits no other category."
+    }
+  ],
+  "displayName": "Education product categories",
+  "notes": "Starting categories; add, rename or remove to suit the business."
+}

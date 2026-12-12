@@ -243,6 +243,28 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     expect(service.create.calls.mostRecent().args[0].moduleCodes).toEqual(['MODULE_SUPPLIERS']);
   });
 
+  it('industry preset: pre-ticks exactly the preset modules with a hint; Plan defaults still restores the plan set', async () => {
+    const d = a51Doubles(undefined, { PK: [industry('PHARMACY', 'Pharmacy', { defaultModuleCodes: ['MODULE_POS', 'MODULE_NOPE'] })] });
+    await setup(undefined, d);
+    component.openNew();
+    fillBasics();
+    choose('PK');
+    component.form.get('industryType')!.setValue('PHARMACY');
+    component.moduleChoices = [
+      { id: 'm2', featureCode: 'MODULE_SUPPLIERS', featureName: 'Supplier Management', category: 'MODULE', isCore: false, displayOrder: 20 } as any,
+      { id: 'p', featureCode: 'MODULE_POS', featureName: 'Point of Sale', category: 'MODULE', isCore: false, displayOrder: 90 } as any
+    ];
+    (component as any).planDefaults = new Map([['BASIC', new Set(['MODULE_SUPPLIERS'])]]);
+
+    (component as any).preselectModules();
+    expect([...component.selectedModules]).toEqual(['MODULE_POS']);
+    expect(component.presetIndustryName).toBe('Pharmacy');
+    expect(component.presetSkipped).toEqual(['MODULE_NOPE']);
+
+    component.useAllPlanDefaults();
+    expect([...component.selectedModules]).toEqual(['MODULE_SUPPLIERS']);
+    expect(component.presetIndustryName).toBeNull();
+  });
   it('A51 P8: Coming Soon / hidden modules are not pre-ticked, cannot be ticked, are tagged and never sent', async () => {
     await setup();
     component.openNew();

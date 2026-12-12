@@ -41,7 +41,7 @@ import { LeadConvertDialogComponent } from './lead-convert-dialog.component';
   <p-button label="Back to leads" icon="pi pi-arrow-left" [routerLink]="[route, 'leads']"></p-button>
 </div>
 
-<sf-page *ngIf="lead as l" [crumbs]="['CRM', 'Leads', l.leadNumber]">
+<sf-page *ngIf="lead as l" [crumbs]="['Lead Management', 'Leads', l.leadNumber]">
   <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands" data-testid="actions">
     <p-button *ngIf="can('QUALIFY')" label="Qualify" icon="pi pi-check" [loading]="busy" (onClick)="qualify()" data-testid="qualify"></p-button>
     <p-button *ngIf="can('CONVERT')" label="Convert" icon="pi pi-sync" (onClick)="convertVisible = true" data-testid="convert"></p-button>
