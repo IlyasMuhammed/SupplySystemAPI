@@ -1,0 +1,28 @@
+- main [ref=f28e3]:
+  - generic [ref=f28e6]:
+    - generic [ref=f28e7]:
+      - generic [ref=f28e8]: 
+      - text: SMS POS
+      - generic [ref=f28e9]: Online
+    - generic [ref=f28e10]:
+      - generic [ref=f28e11]:
+        - heading "Enter your PIN" [level=1] [ref=f28e12]
+        - paragraph [ref=f28e13]: Euro Store Main Branch · Counter 1
+      - generic [ref=f28e15]:
+        - generic "0 digits entered" [ref=f28e16]
+        - generic [ref=f28e23]:
+          - button "1" [ref=f28e24] [cursor=pointer]
+          - button "2" [ref=f28e25] [cursor=pointer]
+          - button "3" [ref=f28e26] [cursor=pointer]
+          - button "4" [ref=f28e27] [cursor=pointer]
+          - button "5" [ref=f28e28] [cursor=pointer]
+          - button "6" [ref=f28e29] [cursor=pointer]
+          - button "7" [ref=f28e30] [cursor=pointer]
+          - button "8" [ref=f28e31] [cursor=pointer]
+          - button "9" [ref=f28e32] [cursor=pointer]
+          - button "Clear" [ref=f28e33] [cursor=pointer]:
+            - generic [ref=f28e34]: 
+          - button "0" [ref=f28e35] [cursor=pointer]
+          - button "Backspace" [ref=f28e36] [cursor=pointer]:
+            - generic [ref=f28e37]: 
+        - button "Sign in" [disabled] [ref=f28e38]

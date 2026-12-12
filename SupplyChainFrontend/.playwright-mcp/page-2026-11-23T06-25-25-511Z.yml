@@ -1,0 +1,57 @@
+- generic [ref=f11e4]:
+  - generic [ref=f11e5]:
+    - generic [ref=f11e6]:
+      - button "" [ref=f11e7] [cursor=pointer]
+      - link:
+        - /url: /portal/dashboard
+      - navigation "Breadcrumb" [ref=f11e9]:
+        - generic [ref=f11e10]: System Administration
+        - generic [ref=f11e11]: ›
+        - strong [ref=f11e12]: Plans
+    - button " Search anything... Ctrl K" [ref=f11e14] [cursor=pointer]:
+      - generic [ref=f11e15]: 
+      - generic [ref=f11e16]: Search anything...
+      - generic [ref=f11e17]: Ctrl K
+    - generic [ref=f11e18]:
+      - button "" [ref=f11e20] [cursor=pointer]
+      - generic [ref=f11e22]:
+        - button "Appearance" [ref=f11e23] [cursor=pointer]:
+          - generic [ref=f11e24]: 
+        - text:    
+      - generic [ref=f11e26]:
+        - button "SA " [ref=f11e27] [cursor=pointer]:
+          - generic [ref=f11e28]: SA
+          - generic [ref=f11e30]: 
+        - text:   
+  - generic [ref=f11e31]:
+    - generic [ref=f11e32]:
+      - generic [ref=f11e33]: 
+      - generic [ref=f11e35]:
+        - generic [ref=f11e36]: SupplyChain MS
+        - generic [ref=f11e37]: Supply Management System
+    - generic:
+      - list
+  - generic [ref=f11e38]:
+    - generic [ref=f11e41]:
+      - toolbar "Commands" [ref=f11e42]:
+        - button " Refresh" [ref=f11e45] [cursor=pointer]:
+          - generic [ref=f11e46]: 
+          - generic [ref=f11e47]: Refresh
+      - generic [ref=f11e50]:
+        - generic [ref=f11e51]:
+          - generic [ref=f11e52]: 
+          - generic [ref=f11e53]: Failed to fetch
+          - button "Retry" [ref=f11e55] [cursor=pointer]
+        - generic [ref=f11e58]:
+          - heading "Plans 0" [level=1] [ref=f11e59]:
+            - text: Plans
+            - generic [ref=f11e60]: "0"
+          - generic [ref=f11e61]:
+            - text: What each plan includes. Click
+            - strong [ref=f11e62]: Edit plan
+            - text: on a plan to change its name, price and features. Prices are shown for reference only.
+        - generic [ref=f11e63]: No plans.
+    - generic [ref=f11e65]:
+      - text: All Rights Reserved To
+      - link "Loading" [ref=f11e66] [cursor=pointer]:
+        - /url: https://primeng.org

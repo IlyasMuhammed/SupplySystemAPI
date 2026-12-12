@@ -1,0 +1,29 @@
+- main [ref=f24e3]:
+  - generic [ref=f24e6]:
+    - generic [ref=f24e7]:
+      - generic [ref=f24e8]: 
+      - text: SMS POS
+      - generic [ref=f24e9]: Online
+    - generic [ref=f24e14]:
+      - generic [ref=f24e15]:
+        - heading "Locked" [level=1] [ref=f24e16]
+        - paragraph [ref=f24e17]: Euro Store Main Branch · Counter 1
+        - paragraph [ref=f24e18]: Euro Store can resume with their PIN; another PIN switches cashier and clears the cart.
+      - generic [ref=f24e20]:
+        - generic "0 digits entered" [ref=f24e21]
+        - generic [ref=f24e28]:
+          - button "1" [ref=f24e29] [cursor=pointer]
+          - button "2" [ref=f24e30] [cursor=pointer]
+          - button "3" [ref=f24e31] [cursor=pointer]
+          - button "4" [ref=f24e32] [cursor=pointer]
+          - button "5" [ref=f24e33] [cursor=pointer]
+          - button "6" [ref=f24e34] [cursor=pointer]
+          - button "7" [ref=f24e35] [cursor=pointer]
+          - button "8" [ref=f24e36] [cursor=pointer]
+          - button "9" [ref=f24e37] [cursor=pointer]
+          - button "Clear" [ref=f24e38] [cursor=pointer]:
+            - generic [ref=f24e39]: 
+          - button "0" [ref=f24e40] [cursor=pointer]
+          - button "Backspace" [ref=f24e41] [cursor=pointer]:
+            - generic [ref=f24e42]: 
+        - button "Sign in" [disabled] [ref=f24e43]

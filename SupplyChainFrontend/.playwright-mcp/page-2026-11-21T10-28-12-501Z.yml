@@ -1,0 +1,14 @@
+- generic [ref=f2e3]:
+  - alert [ref=f2e20]:
+    - generic [ref=f2e21]:
+      - generic [ref=f2e26]:
+        - generic [ref=f2e27]: Success
+        - generic [ref=f2e28]: Invite accepted — you can now log in.
+      - button "Close" [active] [ref=f2e30] [cursor=pointer]
+  - generic [ref=f2e7]:
+    - generic [ref=f2e8]:
+      - generic [ref=f2e9]: Welcome
+      - text: Set a password to activate your organization admin account
+    - generic [ref=f2e34]:
+      - generic [ref=f2e35]: 
+      - paragraph [ref=f2e36]: Your account is ready. Redirecting to login...

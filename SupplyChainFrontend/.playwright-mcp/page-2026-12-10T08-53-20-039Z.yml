@@ -1,0 +1,17 @@
+- main [ref=f20e3]:
+  - generic [ref=f20e6]:
+    - generic [ref=f20e7]:
+      - generic [ref=f20e8]: 
+      - text: SMS POS
+      - generic [ref=f20e9]: Online
+    - generic [ref=f20e10]:
+      - heading "Choose this device's terminal" [level=1] [ref=f20e11]
+      - paragraph [ref=f20e12]: This device is not bound yet. Signed in as Euro Store.
+      - button "Counter 1T1 · Euro Store Main Branch Bound to another device" [disabled] [ref=f20e14]:
+        - generic [ref=f20e15]:
+          - strong [ref=f20e16]: Counter 1
+          - text: T1 · Euro Store Main Branch
+        - generic [ref=f20e17]: Bound to another device
+      - generic [ref=f20e18]:
+        - button "Refresh" [ref=f20e19] [cursor=pointer]
+        - button "Sign out device" [ref=f20e20] [cursor=pointer]

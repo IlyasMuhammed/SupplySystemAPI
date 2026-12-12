@@ -1,0 +1,325 @@
+- generic [ref=e41]:
+  - generic [ref=e42]:
+    - generic [ref=e43]:
+      - button "" [ref=e44] [cursor=pointer]
+      - link:
+        - /url: /portal/dashboard
+      - navigation "Breadcrumb" [ref=e46]:
+        - generic [ref=e47]: Settings
+        - generic [ref=e48]: ›
+        - strong [ref=e49]: Organizations
+    - button " Search anything... Ctrl K" [ref=e51] [cursor=pointer]:
+      - generic [ref=e52]: 
+      - generic [ref=e53]: Search anything...
+      - generic [ref=e54]: Ctrl K
+    - generic [ref=e55]:
+      - button "" [ref=e57] [cursor=pointer]
+      - generic [ref=e59]:
+        - button "Appearance" [ref=e60] [cursor=pointer]:
+          - generic [ref=e61]: 
+        - text:    
+      - generic [ref=e63]:
+        - button "SA " [ref=e64] [cursor=pointer]:
+          - generic [ref=e65]: SA
+          - generic [ref=e67]: 
+        - text:   
+  - generic [ref=e68]:
+    - generic [ref=e69]:
+      - generic [ref=e70]: 
+      - generic [ref=e72]:
+        - generic [ref=e73]: SupplyChain MS
+        - generic [ref=e74]: Platform Administration (PLATFORM)
+    - list [ref=e76]:
+      - listitem [ref=e77]:
+        - button "System Administration " [expanded] [ref=e78] [cursor=pointer]:
+          - generic [ref=e79]: System Administration
+          - generic [ref=e80]: 
+        - list [ref=e81]:
+          - listitem [ref=e82]:
+            - link " Organizations" [ref=e83] [cursor=pointer]:
+              - /url: /portal/pages/organizations
+              - generic [ref=e84]: 
+              - generic [ref=e85]: Organizations
+          - listitem [ref=e86]:
+            - link " Countries" [ref=e87] [cursor=pointer]:
+              - /url: /portal/pages/system/countries
+              - generic [ref=e88]: 
+              - generic [ref=e89]: Countries
+          - listitem [ref=e90]:
+            - link " Industries" [ref=e91] [cursor=pointer]:
+              - /url: /portal/pages/system/industries
+              - generic [ref=e92]: 
+              - generic [ref=e93]: Industries
+          - listitem [ref=e94]:
+            - link " Features" [ref=e95] [cursor=pointer]:
+              - /url: /portal/pages/system/features
+              - generic [ref=e96]: 
+              - generic [ref=e97]: Features
+          - listitem [ref=e98]:
+            - link " Plans" [ref=e99] [cursor=pointer]:
+              - /url: /portal/pages/system/plans
+              - generic [ref=e100]: 
+              - generic [ref=e101]: Plans
+          - listitem [ref=e102]:
+            - link " QuickBooks App" [ref=e103] [cursor=pointer]:
+              - /url: /portal/pages/system/quickbooks-app
+              - generic [ref=e104]: 
+              - generic [ref=e105]: QuickBooks App
+          - listitem [ref=e106]:
+            - link " Setup Defaults" [ref=e107] [cursor=pointer]:
+              - /url: /portal/pages/system/setup-defaults
+              - generic [ref=e108]: 
+              - generic [ref=e109]: Setup Defaults
+  - generic [ref=e110]:
+    - generic [ref=e112]:
+      - generic [ref=e113]:
+        - toolbar "Commands" [ref=e114]:
+          - button " Add Organization" [ref=e116] [cursor=pointer]:
+            - generic [ref=e117]: 
+            - generic [ref=e118]: Add Organization
+        - generic [ref=e121]:
+          - generic [ref=e123]:
+            - heading "Organizations 14" [level=1] [ref=e819]:
+              - text: Organizations
+              - generic [ref=e820]: "14"
+            - generic [ref=e126]: Manage tenant organizations and their subscription plan
+          - generic [ref=e128]:
+            - generic [ref=e129]: 
+            - textbox "Search organizations…" [ref=e130]
+          - generic [ref=e133]:
+            - table [ref=e135]:
+              - rowgroup [ref=e136]:
+                - row [ref=e137]:
+                  - columnheader "Code" [ref=e138] [cursor=pointer]
+                  - columnheader "Name" [ref=e147] [cursor=pointer]
+                  - columnheader "Plan" [ref=e156] [cursor=pointer]
+                  - columnheader "Contact" [ref=e165]
+                  - columnheader "Status" [ref=e166]
+                  - columnheader "Actions" [ref=e167]
+              - rowgroup [ref=e168]:
+                - row [ref=e821]:
+                  - cell "test123" [ref=e822]
+                  - cell "Aramco Ltd" [ref=e823]
+                  - cell "Default" [ref=e824]
+                  - cell "aramco@gmail.com" [ref=e827]
+                  - cell "Active" [ref=e828]
+                  - cell [ref=e831]:
+                    - button [ref=e832] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e833]: 
+                    - button [ref=e834] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e835]: 
+                    - button [ref=e836] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e837]: 
+                    - button [ref=e838] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e839]: 
+                - row [ref=e840]:
+                  - cell "DEMO-TRD" [ref=e841]
+                  - cell "Demo Trading Co" [ref=e842]
+                  - cell "Standard" [ref=e843]
+                  - cell "info@demo-trading.local" [ref=e846]
+                  - cell "Active" [ref=e847]
+                  - cell [ref=e850]:
+                    - button [ref=e851] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e852]: 
+                    - button [ref=e853] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e854]: 
+                    - button [ref=e855] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e856]: 
+                    - button [ref=e857] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e858]: 
+                - row [ref=e859]:
+                  - cell "KFC" [ref=e860]
+                  - cell "KFC Pakistan" [ref=e861]
+                  - cell "Standard" [ref=e862]
+                  - cell "kfc@gmail.com" [ref=e865]
+                  - cell "Active" [ref=e866]
+                  - cell [ref=e869]:
+                    - button [ref=e870] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e871]: 
+                    - button [ref=e872] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e873]: 
+                    - button [ref=e874] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e875]: 
+                    - button [ref=e876] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e877]: 
+                - row [ref=e878]:
+                  - cell "MT008B93f3c2c9d55a44" [ref=e879]
+                  - cell "MT-008 Org B" [ref=e880]
+                  - cell "Enterprise" [ref=e881]
+                  - cell "—" [ref=e884]
+                  - cell "Active" [ref=e885]
+                  - cell [ref=e888]:
+                    - button [ref=e889] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e890]: 
+                    - button [ref=e891] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e892]: 
+                    - button [ref=e893] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e894]: 
+                    - button [ref=e895] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e896]: 
+                - row [ref=e897]:
+                  - cell "MT008B849177d24f0846" [ref=e898]
+                  - cell "MT-008 Org B" [ref=e899]
+                  - cell "Enterprise" [ref=e900]
+                  - cell "—" [ref=e903]
+                  - cell "Active" [ref=e904]
+                  - cell [ref=e907]:
+                    - button [ref=e908] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e909]: 
+                    - button [ref=e910] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e911]: 
+                    - button [ref=e912] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e913]: 
+                    - button [ref=e914] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e915]: 
+                - row [ref=e916]:
+                  - cell "MT008C7b7b9836c07a44" [ref=e917]
+                  - cell "MT-008 Org C (deactivation-only)" [ref=e918]
+                  - cell "Enterprise" [ref=e919]
+                  - cell "—" [ref=e922]
+                  - cell "Inactive" [ref=e923]
+                  - cell [ref=e926]:
+                    - button [ref=e927] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e928]: 
+                    - button [ref=e929] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e930]: 
+                    - button [ref=e931] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e932]: 
+                    - button [ref=e933] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e934]: 
+                - row [ref=e935]:
+                  - cell "MT008C4ace3053941940" [ref=e936]
+                  - cell "MT-008 Org C (deactivation-only)" [ref=e937]
+                  - cell "Enterprise" [ref=e938]
+                  - cell "—" [ref=e941]
+                  - cell "Inactive" [ref=e942]
+                  - cell [ref=e945]:
+                    - button [ref=e946] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e947]: 
+                    - button [ref=e948] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e949]: 
+                    - button [ref=e950] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e951]: 
+                    - button [ref=e952] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e953]: 
+                - row [ref=e954]:
+                  - cell "NORTHWIND-US" [ref=e955]
+                  - cell "Northwind Trading Co." [ref=e956]
+                  - cell "Standard" [ref=e957]
+                  - cell "info@northwind-demo.com" [ref=e960]
+                  - cell "Active" [ref=e961]
+                  - cell [ref=e964]:
+                    - button [ref=e965] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e966]: 
+                    - button [ref=e967] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e968]: 
+                    - button [ref=e969] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e970]: 
+                    - button [ref=e971] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e972]: 
+                - row [ref=e973]:
+                  - cell "ORG-PSO" [ref=e974]
+                  - cell "Pakistan State Oil" [ref=e975]
+                  - cell "Standard" [ref=e976]
+                  - cell "ilyas.qadir@tmcltd.com" [ref=e979]
+                  - cell "Active" [ref=e980]
+                  - cell [ref=e983]:
+                    - button [ref=e984] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e985]: 
+                    - button [ref=e986] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e987]: 
+                    - button [ref=e988] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e989]: 
+                    - button [ref=e990] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e991]: 
+                - row [ref=e992]:
+                  - cell "PLATFORM" [ref=e993]
+                  - cell "Platform Administration" [ref=e994]
+                  - cell "Default" [ref=e995]
+                  - cell "—" [ref=e998]
+                  - cell "Active" [ref=e999]
+                  - cell [ref=e1002]:
+                    - button [ref=e1003] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1004]: 
+                    - button [ref=e1005] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1006]: 
+                    - button [ref=e1007] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1008]: 
+                    - button [ref=e1009] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1010]: 
+                - row [ref=e1011]:
+                  - cell "QUICKBOOK-Test" [ref=e1012]
+                  - cell "QUICKBOOK INTEGRATION TEST" [ref=e1013]
+                  - cell "Enterprise" [ref=e1014]
+                  - cell "admin@example.com" [ref=e1017]
+                  - cell "Active" [ref=e1018]
+                  - cell [ref=e1021]:
+                    - button [ref=e1022] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1023]: 
+                    - button [ref=e1024] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1025]: 
+                    - button [ref=e1026] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1027]: 
+                    - button [ref=e1028] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1029]: 
+                - row [ref=e1030]:
+                  - cell "Royal Enterprises" [ref=e1031]
+                  - cell "Royal Enterprises" [ref=e1032]
+                  - cell "Standard" [ref=e1033]
+                  - cell "royal@gmail.com" [ref=e1036]
+                  - cell "Active" [ref=e1037]
+                  - cell [ref=e1040]:
+                    - button [ref=e1041] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1042]: 
+                    - button [ref=e1043] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1044]: 
+                    - button [ref=e1045] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1046]: 
+                    - button [ref=e1047] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1048]: 
+                - row [ref=e1049]:
+                  - cell "SCM-DEMO" [ref=e1050]
+                  - cell "Supply Chain Demo" [ref=e1051]
+                  - cell "Enterprise" [ref=e1052]
+                  - cell "—" [ref=e1055]
+                  - cell "Active" [ref=e1056]
+                  - cell [ref=e1059]:
+                    - button [ref=e1060] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1061]: 
+                    - button [ref=e1062] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1063]: 
+                    - button [ref=e1064] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1065]: 
+                    - button [ref=e1066] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1067]: 
+                - row [ref=e1068]:
+                  - cell "SIT_Test" [ref=e1069]
+                  - cell "System Integration Test" [ref=e1070]
+                  - cell "Default" [ref=e1071]
+                  - cell "sit@gmail.com" [ref=e1074]
+                  - cell "Active" [ref=e1075]
+                  - cell [ref=e1078]:
+                    - button [ref=e1079] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1080]: 
+                    - button [ref=e1081] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1082]: 
+                    - button [ref=e1083] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1084]: 
+                    - button [ref=e1085] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e1086]: 
+            - generic [ref=e417]:
+              - generic [ref=e418]: 1–14 of 14
+              - button "First Page" [disabled]
+              - button "Previous Page" [disabled]
+              - button "1" [ref=e420] [cursor=pointer]
+              - button "Next Page" [disabled]
+              - button "Last Page" [disabled]
+              - generic [ref=e421] [cursor=pointer]:
+                - combobox "Rows per page" [ref=e422]: "15"
+                - button "dropdown trigger" [ref=e423]
+      - generic:
+        - alertdialog
+    - generic [ref=e428]:
+      - text: All Rights Reserved To
+      - link "Loading" [ref=e429] [cursor=pointer]:
+        - /url: https://primeng.org

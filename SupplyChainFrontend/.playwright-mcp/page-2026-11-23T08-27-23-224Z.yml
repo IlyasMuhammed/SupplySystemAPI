@@ -1,0 +1,17 @@
+- generic [ref=f17e3]:
+  - alert [ref=f17e20]:
+    - generic [ref=f17e21]:
+      - generic [ref=f17e27]:
+        - generic [ref=f17e28]: Error
+        - generic [ref=f17e29]: This invite link is invalid.
+      - button "Close" [active] [ref=f17e31] [cursor=pointer]
+  - generic [ref=f17e7]:
+    - generic [ref=f17e8]:
+      - generic [ref=f17e9]: Welcome
+      - text: Set a password to activate your organization admin account
+    - generic [ref=f17e10]:
+      - generic [ref=f17e11]: New Password
+      - textbox "New Password" [ref=f17e12]: Afsci@12345
+      - generic [ref=f17e13]: Confirm New Password
+      - textbox "Confirm New Password" [ref=f17e14]: Afsci@12345
+      - button "Activate Account" [ref=f17e16] [cursor=pointer]

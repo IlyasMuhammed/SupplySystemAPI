@@ -1,0 +1,115 @@
+- generic [ref=f9e37]:
+  - generic [ref=f9e38]:
+    - generic [ref=f9e39]:
+      - button "" [ref=f9e40] [cursor=pointer]
+      - link:
+        - /url: /portal/dashboard
+      - navigation "Breadcrumb" [ref=f9e42]:
+        - generic [ref=f9e43]: Settings
+        - generic [ref=f9e44]: ›
+        - strong [ref=f9e45]: Organizations
+    - button " Search anything... Ctrl K" [ref=f9e47] [cursor=pointer]:
+      - generic [ref=f9e48]: 
+      - generic [ref=f9e49]: Search anything...
+      - generic [ref=f9e50]: Ctrl K
+    - generic [ref=f9e51]:
+      - button "" [ref=f9e53] [cursor=pointer]
+      - generic [ref=f9e55]:
+        - button "Appearance" [ref=f9e56] [cursor=pointer]:
+          - generic [ref=f9e57]: 
+        - text:    
+      - generic [ref=f9e59]:
+        - button "SA " [ref=f9e60] [cursor=pointer]:
+          - generic [ref=f9e61]: SA
+          - generic [ref=f9e63]: 
+        - text:   
+  - generic [ref=f9e64]:
+    - generic [ref=f9e65]:
+      - generic [ref=f9e66]: 
+      - generic [ref=f9e68]:
+        - generic [ref=f9e69]: SupplyChain MS
+        - generic [ref=f9e70]: Platform Administration (PLATFORM)
+    - list [ref=f9e72]:
+      - listitem [ref=f9e73]:
+        - button "System Administration " [expanded] [ref=f9e74] [cursor=pointer]:
+          - generic [ref=f9e75]: System Administration
+          - generic [ref=f9e76]: 
+        - list [ref=f9e77]:
+          - listitem [ref=f9e78]:
+            - link " Organizations" [ref=f9e79] [cursor=pointer]:
+              - /url: /portal/pages/organizations
+              - generic [ref=f9e80]: 
+              - generic [ref=f9e81]: Organizations
+          - listitem [ref=f9e82]:
+            - link " Countries" [ref=f9e83] [cursor=pointer]:
+              - /url: /portal/pages/system/countries
+              - generic [ref=f9e84]: 
+              - generic [ref=f9e85]: Countries
+          - listitem [ref=f9e86]:
+            - link " Industries" [ref=f9e87] [cursor=pointer]:
+              - /url: /portal/pages/system/industries
+              - generic [ref=f9e88]: 
+              - generic [ref=f9e89]: Industries
+          - listitem [ref=f9e90]:
+            - link " Features" [ref=f9e91] [cursor=pointer]:
+              - /url: /portal/pages/system/features
+              - generic [ref=f9e92]: 
+              - generic [ref=f9e93]: Features
+          - listitem [ref=f9e94]:
+            - link " Plans" [ref=f9e95] [cursor=pointer]:
+              - /url: /portal/pages/system/plans
+              - generic [ref=f9e96]: 
+              - generic [ref=f9e97]: Plans
+          - listitem [ref=f9e98]:
+            - link " QuickBooks App" [ref=f9e99] [cursor=pointer]:
+              - /url: /portal/pages/system/quickbooks-app
+              - generic [ref=f9e100]: 
+              - generic [ref=f9e101]: QuickBooks App
+          - listitem [ref=f9e102]:
+            - link " Setup Defaults" [ref=f9e103] [cursor=pointer]:
+              - /url: /portal/pages/system/setup-defaults
+              - generic [ref=f9e104]: 
+              - generic [ref=f9e105]: Setup Defaults
+  - generic [ref=f9e106]:
+    - generic [ref=f9e108]:
+      - generic [ref=f9e109]:
+        - toolbar "Commands" [ref=f9e110]:
+          - button " Add Organization" [ref=f9e112] [cursor=pointer]:
+            - generic [ref=f9e113]: 
+            - generic [ref=f9e114]: Add Organization
+        - generic [ref=f9e117]:
+          - generic [ref=f9e119]:
+            - heading "Organizations" [level=1] [ref=f9e120]
+            - generic [ref=f9e121]: Manage tenant organizations and their subscription plan
+          - generic [ref=f9e123]:
+            - generic [ref=f9e124]: 
+            - textbox "Search organizations…" [ref=f9e125]
+          - generic [ref=f9e128]:
+            - table [ref=f9e135]:
+              - rowgroup [ref=f9e136]:
+                - row [ref=f9e137]:
+                  - columnheader "Code" [ref=f9e138] [cursor=pointer]
+                  - columnheader "Name" [ref=f9e147] [cursor=pointer]
+                  - columnheader "Plan" [ref=f9e156] [cursor=pointer]
+                  - columnheader "Country" [ref=f9e165] [cursor=pointer]
+                  - columnheader "Industry" [ref=f9e174] [cursor=pointer]
+                  - columnheader "Setup" [ref=f9e183] [cursor=pointer]
+                  - columnheader "Contact" [ref=f9e192]
+                  - columnheader "Status" [ref=f9e193]
+                  - columnheader "Actions" [ref=f9e194]
+              - rowgroup
+            - generic [ref=f9e196]:
+              - generic [ref=f9e197]: 0–0 of 0
+              - button "First Page" [disabled]
+              - button "Previous Page" [disabled]
+              - button "Next Page" [disabled]
+              - button "Last Page" [disabled]
+              - generic:
+                - combobox "Rows per page" [disabled]: "15"
+                - button "dropdown trigger"
+      - generic:
+        - alertdialog
+    - generic [ref=f9e199]:
+      - text: All Rights Reserved To
+      - link "Loading" [ref=f9e200] [cursor=pointer]:
+        - /url: https://primeng.org

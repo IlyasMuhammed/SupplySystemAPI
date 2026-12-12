@@ -1,0 +1,28 @@
+- main [ref=f10e3]:
+  - generic [ref=f10e6]:
+    - generic [ref=f10e7]:
+      - generic [ref=f10e8]: 
+      - text: SMS POS
+      - generic [ref=f10e9]: Online
+    - generic [ref=f10e10]:
+      - generic [ref=f10e11]:
+        - heading "Enter your PIN" [level=1] [ref=f10e12]
+        - paragraph [ref=f10e13]: E2E Test Store 20261017 · E2E Till 1
+      - generic [ref=f10e15]:
+        - generic "1 digits entered" [ref=f10e39]
+        - generic [ref=f10e23]:
+          - button "1" [ref=f10e24] [cursor=pointer]
+          - button "2" [ref=f10e25] [cursor=pointer]
+          - button "3" [ref=f10e26] [cursor=pointer]
+          - button "4" [ref=f10e27] [cursor=pointer]
+          - button "5" [ref=f10e28] [cursor=pointer]
+          - button "6" [ref=f10e29] [cursor=pointer]
+          - button "7" [ref=f10e30] [cursor=pointer]
+          - button "8" [ref=f10e31] [cursor=pointer]
+          - button "9" [ref=f10e32] [cursor=pointer]
+          - button "Clear" [ref=f10e33] [cursor=pointer]:
+            - generic [ref=f10e34]: 
+          - button "0" [active] [ref=f10e35] [cursor=pointer]
+          - button "Backspace" [ref=f10e36] [cursor=pointer]:
+            - generic [ref=f10e37]: 
+        - button "Sign in" [disabled] [ref=f10e38]

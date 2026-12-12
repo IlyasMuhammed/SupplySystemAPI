@@ -1,0 +1,263 @@
+- generic [ref=f8e4]:
+  - generic [ref=f8e5]:
+    - generic [ref=f8e6]:
+      - button "" [ref=f8e7] [cursor=pointer]
+      - link:
+        - /url: /portal/dashboard
+      - navigation "Breadcrumb" [ref=f8e9]:
+        - generic [ref=f8e10]: System Administration
+        - generic [ref=f8e11]: ›
+        - generic [ref=f8e12]: Product Catalog
+        - generic [ref=f8e13]: ›
+        - strong [ref=f8e14]: Products
+    - button " Search anything... Ctrl K" [ref=f8e16] [cursor=pointer]:
+      - generic [ref=f8e17]: 
+      - generic [ref=f8e18]: Search anything...
+      - generic [ref=f8e19]: Ctrl K
+    - generic [ref=f8e20]:
+      - generic [ref=f8e21]:
+        - button "" [ref=f8e22] [cursor=pointer]
+        - generic: "2"
+      - generic [ref=f8e24]:
+        - button "Appearance" [ref=f8e25] [cursor=pointer]:
+          - generic [ref=f8e26]: 
+        - text:    
+      - generic [ref=f8e28]:
+        - button "SA " [ref=f8e29] [cursor=pointer]:
+          - generic [ref=f8e30]: SA
+          - generic [ref=f8e32]: 
+        - text:   
+  - generic [ref=f8e33]:
+    - generic [ref=f8e34]:
+      - generic [ref=f8e35]: 
+      - generic [ref=f8e37]:
+        - generic [ref=f8e38]: SupplyChain MS
+        - generic [ref=f8e39]: Platform Administration (PLATFORM)
+    - list [ref=f8e41]:
+      - listitem [ref=f8e42]:
+        - button "System Administration " [expanded] [ref=f8e43] [cursor=pointer]:
+          - generic [ref=f8e44]: System Administration
+          - generic [ref=f8e45]: 
+        - list [ref=f8e46]:
+          - listitem [ref=f8e47]:
+            - link " Organizations" [ref=f8e48] [cursor=pointer]:
+              - /url: /portal/pages/organizations
+              - generic [ref=f8e49]: 
+              - generic [ref=f8e50]: Organizations
+          - listitem [ref=f8e51]:
+            - link " Countries" [ref=f8e52] [cursor=pointer]:
+              - /url: /portal/pages/system/countries
+              - generic [ref=f8e53]: 
+              - generic [ref=f8e54]: Countries
+          - listitem [ref=f8e55]:
+            - link " Industries" [ref=f8e56] [cursor=pointer]:
+              - /url: /portal/pages/system/industries
+              - generic [ref=f8e57]: 
+              - generic [ref=f8e58]: Industries
+          - listitem [ref=f8e59]:
+            - link " Features" [ref=f8e60] [cursor=pointer]:
+              - /url: /portal/pages/system/features
+              - generic [ref=f8e61]: 
+              - generic [ref=f8e62]: Features
+          - listitem [ref=f8e63]:
+            - link " Plans" [ref=f8e64] [cursor=pointer]:
+              - /url: /portal/pages/system/plans
+              - generic [ref=f8e65]: 
+              - generic [ref=f8e66]: Plans
+          - listitem [ref=f8e67]:
+            - link " QuickBooks App" [ref=f8e68] [cursor=pointer]:
+              - /url: /portal/pages/system/quickbooks-app
+              - generic [ref=f8e69]: 
+              - generic [ref=f8e70]: QuickBooks App
+          - listitem [ref=f8e71]:
+            - link " Setup Defaults" [ref=f8e72] [cursor=pointer]:
+              - /url: /portal/pages/system/setup-defaults
+              - generic [ref=f8e73]: 
+              - generic [ref=f8e74]: Setup Defaults
+          - listitem [ref=f8e75]:
+            - generic [ref=f8e76] [cursor=pointer]:
+              - generic [ref=f8e77]: 
+              - generic [ref=f8e78]: Product Catalog
+              - generic [ref=f8e79]: 
+            - list [ref=f8e80]:
+              - listitem [ref=f8e81]:
+                - link " Dashboard" [ref=f8e82] [cursor=pointer]:
+                  - /url: /portal/pages/system/product-catalog
+                  - generic [ref=f8e83]: 
+                  - generic [ref=f8e84]: Dashboard
+              - listitem [ref=f8e85]:
+                - link " Categories" [ref=f8e86] [cursor=pointer]:
+                  - /url: /portal/pages/system/product-catalog/categories
+                  - generic [ref=f8e87]: 
+                  - generic [ref=f8e88]: Categories
+              - listitem [ref=f8e89]:
+                - link " Products" [ref=f8e90] [cursor=pointer]:
+                  - /url: /portal/pages/system/product-catalog/products
+                  - generic [ref=f8e91]: 
+                  - generic [ref=f8e92]: Products
+              - listitem [ref=f8e93]:
+                - link " Suggestions" [ref=f8e94] [cursor=pointer]:
+                  - /url: /portal/pages/system/product-catalog/suggestions
+                  - generic [ref=f8e95]: 
+                  - generic [ref=f8e96]: Suggestions
+  - generic [ref=f8e97]:
+    - generic [ref=f8e99]:
+      - generic:
+        - alertdialog
+      - generic [ref=f8e100]:
+        - toolbar "Commands" [ref=f8e101]:
+          - button " Add product" [ref=f8e103] [cursor=pointer]:
+            - generic [ref=f8e104]: 
+            - generic [ref=f8e105]: Add product
+          - button " Import from Excel" [ref=f8e107] [cursor=pointer]:
+            - generic [ref=f8e108]: 
+            - generic [ref=f8e109]: Import from Excel
+          - button " Export to Excel" [ref=f8e111] [cursor=pointer]:
+            - generic [ref=f8e112]: 
+            - generic [ref=f8e113]: Export to Excel
+          - button " Refresh" [ref=f8e116] [cursor=pointer]:
+            - generic [ref=f8e117]: 
+            - generic [ref=f8e118]: Refresh
+        - generic [ref=f8e121]:
+          - generic [ref=f8e123]:
+            - heading "Catalog products 6" [level=1] [ref=f8e124]:
+              - text: Catalog products
+              - generic [ref=f8e125]: "6"
+            - generic [ref=f8e126]: Excel works one category at a time. The exported file is also the import template.
+          - generic [ref=f8e127]:
+            - textbox "Search name or code" [ref=f8e128]
+            - generic [ref=f8e129] [cursor=pointer]:
+              - combobox "Retail" [ref=f8e130]
+              - button "dropdown trigger" [ref=f8e134]
+            - generic [ref=f8e138] [cursor=pointer]:
+              - combobox "Grocery & Staples" [ref=f8e139]
+              - button "dropdown trigger" [ref=f8e143]
+            - generic [ref=f8e147] [cursor=pointer]:
+              - combobox "All but deleted" [ref=f8e148]
+              - button "dropdown trigger" [ref=f8e149]
+          - generic [ref=f8e153]:
+            - generic [ref=f8e154]: 
+            - generic [ref=f8e155]:
+              - text: "7 rows: 0 added, 6 skipped (code already there), 1 with errors."
+              - list [ref=f8e156]:
+                - listitem [ref=f8e157]: "Row 8: Give a three-letter currency code with the prices."
+            - button "Close" [ref=f8e159] [cursor=pointer]:
+              - generic [ref=f8e160]: 
+          - generic [ref=f8e163]:
+            - table [ref=f8e165]:
+              - rowgroup [ref=f8e166]:
+                - row [ref=f8e167]:
+                  - columnheader "Code" [ref=f8e168] [cursor=pointer]
+                  - columnheader "Name" [ref=f8e169] [cursor=pointer]
+                  - columnheader "Category" [ref=f8e170] [cursor=pointer]
+                  - columnheader "Industry" [ref=f8e171]
+                  - columnheader "Unit" [ref=f8e172]
+                  - columnheader "Sale price" [ref=f8e173]
+                  - columnheader "Cost price" [ref=f8e174]
+                  - columnheader "Imports" [ref=f8e175] [cursor=pointer]
+                  - columnheader "Status" [ref=f8e176] [cursor=pointer]
+                  - columnheader [ref=f8e177]
+              - rowgroup [ref=f8e178]:
+                - row [ref=f8e179]:
+                  - cell "GRC-001" [ref=f8e180]
+                  - cell "Basmati Rice 5kg" [ref=f8e181]
+                  - cell "Grocery & Staples" [ref=f8e182]
+                  - cell "Retail" [ref=f8e183]
+                  - cell "PKT" [ref=f8e184]
+                  - cell "PKR 2,400.00" [ref=f8e185]
+                  - cell "PKR 2,000.00" [ref=f8e186]
+                  - cell "0" [ref=f8e187]
+                  - cell "Active" [ref=f8e189]
+                  - cell [ref=f8e191]:
+                    - button "Edit" [ref=f8e193] [cursor=pointer]:
+                      - generic [ref=f8e194]: 
+                    - button "Delete" [ref=f8e196] [cursor=pointer]:
+                      - generic [ref=f8e197]: 
+                - row [ref=f8e198]:
+                  - cell "GRC-002" [ref=f8e199]
+                  - cell "Wheat Flour 10kg" [ref=f8e200]
+                  - cell "Grocery & Staples" [ref=f8e201]
+                  - cell "Retail" [ref=f8e202]
+                  - cell "PKT" [ref=f8e203]
+                  - cell "PKR 1,500.00" [ref=f8e204]
+                  - cell "PKR 1,300.00" [ref=f8e205]
+                  - cell "0" [ref=f8e206]
+                  - cell "Active" [ref=f8e208]
+                  - cell [ref=f8e210]:
+                    - button "Edit" [ref=f8e212] [cursor=pointer]:
+                      - generic [ref=f8e213]: 
+                    - button "Delete" [ref=f8e215] [cursor=pointer]:
+                      - generic [ref=f8e216]: 
+                - row [ref=f8e217]:
+                  - cell "GRC-003" [ref=f8e218]
+                  - cell "Cooking Oil 5 Litre" [ref=f8e219]
+                  - cell "Grocery & Staples" [ref=f8e220]
+                  - cell "Retail" [ref=f8e221]
+                  - cell "PCS" [ref=f8e222]
+                  - cell "PKR 2,900.00" [ref=f8e223]
+                  - cell "PKR 2,600.00" [ref=f8e224]
+                  - cell "0" [ref=f8e225]
+                  - cell "Active" [ref=f8e227]
+                  - cell [ref=f8e229]:
+                    - button "Edit" [ref=f8e231] [cursor=pointer]:
+                      - generic [ref=f8e232]: 
+                    - button "Delete" [ref=f8e234] [cursor=pointer]:
+                      - generic [ref=f8e235]: 
+                - row [ref=f8e236]:
+                  - cell "GRC-004" [ref=f8e237]
+                  - cell "White Sugar 1kg" [ref=f8e238]
+                  - cell "Grocery & Staples" [ref=f8e239]
+                  - cell "Retail" [ref=f8e240]
+                  - cell "PKT" [ref=f8e241]
+                  - cell "PKR 180.00" [ref=f8e242]
+                  - cell "PKR 160.00" [ref=f8e243]
+                  - cell "0" [ref=f8e244]
+                  - cell "Active" [ref=f8e246]
+                  - cell [ref=f8e248]:
+                    - button "Edit" [ref=f8e250] [cursor=pointer]:
+                      - generic [ref=f8e251]: 
+                    - button "Delete" [ref=f8e253] [cursor=pointer]:
+                      - generic [ref=f8e254]: 
+                - row [ref=f8e255]:
+                  - cell "GRC-005" [ref=f8e256]
+                  - cell "Black Tea 900g" [ref=f8e257]
+                  - cell "Grocery & Staples" [ref=f8e258]
+                  - cell "Retail" [ref=f8e259]
+                  - cell "PKT" [ref=f8e260]
+                  - cell "PKR 1,750.00" [ref=f8e261]
+                  - cell "PKR 1,500.00" [ref=f8e262]
+                  - cell "0" [ref=f8e263]
+                  - cell "Active" [ref=f8e265]
+                  - cell [ref=f8e267]:
+                    - button "Edit" [ref=f8e269] [cursor=pointer]:
+                      - generic [ref=f8e270]: 
+                    - button "Delete" [ref=f8e272] [cursor=pointer]:
+                      - generic [ref=f8e273]: 
+                - row [ref=f8e274]:
+                  - cell "GRC-006" [ref=f8e275]
+                  - cell "Iodized Salt 800g" [ref=f8e276]
+                  - cell "Grocery & Staples" [ref=f8e277]
+                  - cell "Retail" [ref=f8e278]
+                  - cell "PKT" [ref=f8e279]
+                  - cell "PKR 60.00" [ref=f8e280]
+                  - cell "PKR 45.00" [ref=f8e281]
+                  - cell "0" [ref=f8e282]
+                  - cell "Active" [ref=f8e284]
+                  - cell [ref=f8e286]:
+                    - button "Edit" [ref=f8e288] [cursor=pointer]:
+                      - generic [ref=f8e289]: 
+                    - button "Delete" [ref=f8e291] [cursor=pointer]:
+                      - generic [ref=f8e292]: 
+            - generic [ref=f8e294]:
+              - button "First Page" [disabled]
+              - button "Previous Page" [disabled]
+              - button "1" [ref=f8e296] [cursor=pointer]
+              - button "Next Page" [disabled]
+              - button "Last Page" [disabled]
+              - generic [ref=f8e297] [cursor=pointer]:
+                - combobox "Rows per page" [ref=f8e298]: "50"
+                - button "dropdown trigger" [ref=f8e299]
+    - generic [ref=f8e304]:
+      - text: All Rights Reserved To
+      - link "Loading" [ref=f8e305] [cursor=pointer]:
+        - /url: https://primeng.org

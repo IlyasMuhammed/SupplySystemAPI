@@ -1,0 +1,26 @@
+- generic [ref=f23e3]:
+  - button "Switch light / dark" [ref=f23e6] [cursor=pointer]:
+    - generic [ref=f23e7]: 
+  - generic [ref=f23e15]:
+    - generic [ref=f23e16]: "404"
+    - heading "Not Found" [level=1] [ref=f23e17]
+    - generic [ref=f23e18]: Requested resource is not available.
+    - link " Frequently Asked Questions Ultricies mi quis hendrerit dolor." [ref=f23e19] [cursor=pointer]:
+      - /url: /portal/dashboard
+      - generic [ref=f23e20]: 
+      - generic [ref=f23e22]:
+        - generic [ref=f23e23]: Frequently Asked Questions
+        - generic [ref=f23e24]: Ultricies mi quis hendrerit dolor.
+    - link " Solution Center Phasellus faucibus scelerisque eleifend." [ref=f23e25] [cursor=pointer]:
+      - /url: /portal/dashboard
+      - generic [ref=f23e26]: 
+      - generic [ref=f23e28]:
+        - generic [ref=f23e29]: Solution Center
+        - generic [ref=f23e30]: Phasellus faucibus scelerisque eleifend.
+    - link " Permission Manager Accumsan in nisl nisi scelerisque" [ref=f23e31] [cursor=pointer]:
+      - /url: /portal/dashboard
+      - generic [ref=f23e32]: 
+      - generic [ref=f23e34]:
+        - generic [ref=f23e35]: Permission Manager
+        - generic [ref=f23e36]: Accumsan in nisl nisi scelerisque
+    - button "Go to Dashboard" [ref=f23e38] [cursor=pointer]

@@ -1,0 +1,11 @@
+- main [ref=f24e3]:
+  - generic [ref=f24e6]:
+    - generic [ref=f24e7]:
+      - generic [ref=f24e8]: 
+      - text: SMS POS
+      - generic [ref=f24e9]: Online
+    - generic [ref=f24e10]:
+      - heading "Preparing the terminal" [level=1] [ref=f24e11]
+      - paragraph [ref=f24e12]:
+        - generic [ref=f24e13]: 
+        - text: Downloading Customers…

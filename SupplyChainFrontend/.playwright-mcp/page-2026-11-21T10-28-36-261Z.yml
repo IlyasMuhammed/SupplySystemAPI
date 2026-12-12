@@ -1,0 +1,21 @@
+- generic [ref=f2e37]:
+  - button "Switch light / dark" [ref=f2e40] [cursor=pointer]:
+    - generic [ref=f2e41]: 
+  - generic [ref=f2e45]:
+    - generic [ref=f2e46]:
+      - generic [ref=f2e47]: Supply Chain Management
+      - text: Sign in to continue
+    - generic [ref=f2e48]:
+      - generic [ref=f2e49]: Email
+      - textbox "Email" [ref=f2e50]:
+        - /placeholder: Email address
+        - text: admin@demo-trading.local
+      - generic [ref=f2e51]: Password
+      - textbox "Password" [ref=f2e54]: Demo@12345
+      - generic [ref=f2e58]:
+        - generic [ref=f2e59]:
+          - checkbox "Remember me" [ref=f2e62] [cursor=pointer]
+          - generic [ref=f2e64] [cursor=pointer]: Remember me
+        - generic [ref=f2e65] [cursor=pointer]: Forgot password?
+      - button "Sign In" [disabled] [ref=f2e67]
+      - generic [ref=f2e69]: Don't have an account? Sign Up

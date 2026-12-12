@@ -1,0 +1,525 @@
+- generic [ref=f12e4]:
+  - generic [ref=f12e5]:
+    - generic [ref=f12e6]:
+      - button "" [ref=f12e7] [cursor=pointer]
+      - link:
+        - /url: /portal/dashboard
+      - navigation "Breadcrumb" [ref=f12e9]:
+        - generic [ref=f12e10]: System Administration
+        - generic [ref=f12e11]: ›
+        - strong [ref=f12e12]: Plans
+    - button " Search anything... Ctrl K" [ref=f12e14] [cursor=pointer]:
+      - generic [ref=f12e15]: 
+      - generic [ref=f12e16]: Search anything...
+      - generic [ref=f12e17]: Ctrl K
+    - generic [ref=f12e18]:
+      - button "" [ref=f12e20] [cursor=pointer]
+      - generic [ref=f12e22]:
+        - button "Appearance" [ref=f12e23] [cursor=pointer]:
+          - generic [ref=f12e24]: 
+        - text:    
+      - generic [ref=f12e26]:
+        - button "SA " [ref=f12e27] [cursor=pointer]:
+          - generic [ref=f12e28]: SA
+          - generic [ref=f12e30]: 
+        - text:   
+  - generic [ref=f12e31]:
+    - generic [ref=f12e32]:
+      - generic [ref=f12e33]: 
+      - generic [ref=f12e35]:
+        - generic [ref=f12e36]: SupplyChain MS
+        - generic [ref=f12e37]: Platform Administration (PLATFORM)
+    - list [ref=f12e39]:
+      - listitem [ref=f12e129]:
+        - button "System Administration " [expanded] [ref=f12e130] [cursor=pointer]:
+          - generic [ref=f12e131]: System Administration
+          - generic [ref=f12e132]: 
+        - list [ref=f12e133]:
+          - listitem [ref=f12e134]:
+            - link " Organizations" [ref=f12e135] [cursor=pointer]:
+              - /url: /portal/pages/organizations
+              - generic [ref=f12e136]: 
+              - generic [ref=f12e137]: Organizations
+          - listitem [ref=f12e138]:
+            - link " Countries" [ref=f12e139] [cursor=pointer]:
+              - /url: /portal/pages/system/countries
+              - generic [ref=f12e140]: 
+              - generic [ref=f12e141]: Countries
+          - listitem [ref=f12e142]:
+            - link " Industries" [ref=f12e143] [cursor=pointer]:
+              - /url: /portal/pages/system/industries
+              - generic [ref=f12e144]: 
+              - generic [ref=f12e145]: Industries
+          - listitem [ref=f12e146]:
+            - link " Features" [ref=f12e147] [cursor=pointer]:
+              - /url: /portal/pages/system/features
+              - generic [ref=f12e148]: 
+              - generic [ref=f12e149]: Features
+          - listitem [ref=f12e150]:
+            - link " Plans" [ref=f12e151] [cursor=pointer]:
+              - /url: /portal/pages/system/plans
+              - generic [ref=f12e152]: 
+              - generic [ref=f12e153]: Plans
+          - listitem [ref=f12e154]:
+            - link " QuickBooks App" [ref=f12e155] [cursor=pointer]:
+              - /url: /portal/pages/system/quickbooks-app
+              - generic [ref=f12e156]: 
+              - generic [ref=f12e157]: QuickBooks App
+          - listitem [ref=f12e158]:
+            - link " Setup Defaults" [ref=f12e159] [cursor=pointer]:
+              - /url: /portal/pages/system/setup-defaults
+              - generic [ref=f12e160]: 
+              - generic [ref=f12e161]: Setup Defaults
+  - generic [ref=f12e73]:
+    - generic [ref=f12e76]:
+      - toolbar "Commands" [ref=f12e77]:
+        - button " Back to plans" [ref=f12e163] [cursor=pointer]:
+          - generic [ref=f12e164]: 
+          - generic [ref=f12e165]: Back to plans
+        - button " Save" [disabled] [ref=f12e167]:
+          - generic [ref=f12e168]: 
+          - generic [ref=f12e169]: Save
+        - button " Refresh" [ref=f12e80] [cursor=pointer]:
+          - generic [ref=f12e170]: 
+          - generic [ref=f12e82]: Refresh
+      - generic [ref=f12e85]:
+        - generic [ref=f12e172]:
+          - 'heading " Edit plan: Standard 54" [level=1] [ref=f12e173]':
+            - generic [ref=f12e174]: 
+            - text: "Edit plan: Standard"
+            - generic [ref=f12e175]: "54"
+          - generic [ref=f12e176]:
+            - text: Tick the features this plan includes, then press
+            - strong [ref=f12e177]: Save
+            - text: (top left). Changes apply to organizations created or reset from this plan afterwards; after saving you can also apply them to organizations already on the plan.
+        - generic [ref=f12e179]:
+          - generic [ref=f12e180]:
+            - generic [ref=f12e181]: Name *
+            - textbox "Name *" [ref=f12e182]: Standard
+          - generic [ref=f12e183]:
+            - generic [ref=f12e184]: Monthly price (display only)
+            - spinbutton "Monthly price (display only)" [ref=f12e185]
+          - generic [ref=f12e186]:
+            - generic [ref=f12e187]: Sort order
+            - spinbutton "Sort order" [ref=f12e188]: "20"
+          - generic [ref=f12e189]:
+            - generic [ref=f12e190]: Description
+            - textbox "Description" [ref=f12e191]: Adds finance, logistics, manufacturing and notifications.
+          - generic [ref=f12e192]:
+            - generic [ref=f12e193]: Status
+            - generic [ref=f12e194]:
+              - checkbox "Active" [checked] [ref=f12e197] [cursor=pointer]
+              - text: Active
+        - generic [ref=f12e202]:
+          - generic [ref=f12e203]:
+            - generic [ref=f12e204]:
+              - generic [ref=f12e205]:
+                - generic:
+                  - checkbox "Master Data Core" [checked] [disabled]
+              - strong [ref=f12e206]: Master Data
+              - generic [ref=f12e207]: Core
+            - generic [ref=f12e208]:
+              - generic [ref=f12e209]:
+                - generic:
+                  - checkbox "User Management" [checked] [disabled]
+              - text: User Management
+            - generic [ref=f12e210]:
+              - generic [ref=f12e211]:
+                - generic:
+                  - checkbox "Role Management" [checked] [disabled]
+              - text: Role Management
+            - generic [ref=f12e212]:
+              - checkbox "Audit Log" [checked] [ref=f12e215] [cursor=pointer]
+              - text: Audit Log
+          - generic [ref=f12e220]:
+            - generic [ref=f12e221]:
+              - checkbox "Supplier Management" [checked] [ref=f12e224] [cursor=pointer]
+              - strong [ref=f12e229]: Supplier Management
+            - generic [ref=f12e230]:
+              - checkbox "Supplier Scorecard" [checked] [ref=f12e233] [cursor=pointer]
+              - text: Supplier Scorecard
+          - generic [ref=f12e238]:
+            - generic [ref=f12e239]:
+              - checkbox "Customers" [checked] [ref=f12e242] [cursor=pointer]
+              - strong [ref=f12e247]: Customers
+            - generic [ref=f12e248]:
+              - checkbox "Credit Management" [checked] [ref=f12e251] [cursor=pointer]
+              - text: Credit Management
+            - generic [ref=f12e256]:
+              - generic [ref=f12e257]:
+                - generic:
+                  - checkbox "Loyalty Program Not built" [disabled]
+              - text: Loyalty Program
+              - generic [ref=f12e258]: Not built
+          - generic [ref=f12e259]:
+            - generic [ref=f12e260]:
+              - checkbox "Demand & Procurement" [checked] [ref=f12e263] [cursor=pointer]
+              - strong [ref=f12e268]: Demand & Procurement
+            - generic [ref=f12e269]:
+              - checkbox "PO Document Template" [ref=f12e272] [cursor=pointer]
+              - text: PO Document Template
+            - generic [ref=f12e274]:
+              - checkbox "RFQ Management" [checked] [ref=f12e277] [cursor=pointer]
+              - text: RFQ Management
+            - generic [ref=f12e282]:
+              - generic [ref=f12e283]:
+                - generic:
+                  - checkbox "Blanket Orders Not built" [disabled]
+              - text: Blanket Orders
+              - generic [ref=f12e284]: Not built
+          - generic [ref=f12e286]:
+            - generic [ref=f12e287]:
+              - generic:
+                - checkbox "Procurement Not built" [disabled]
+            - strong [ref=f12e288]: Procurement
+            - generic [ref=f12e289]: Not built
+          - generic [ref=f12e290]:
+            - generic [ref=f12e291]:
+              - checkbox "Inventory" [checked] [ref=f12e294] [cursor=pointer]
+              - strong [ref=f12e299]: Inventory
+            - generic [ref=f12e300]:
+              - checkbox "Master Ledgers" [checked] [ref=f12e303] [cursor=pointer]
+              - text: Master Ledgers
+            - generic [ref=f12e308]:
+              - checkbox "BOM Management" [checked] [ref=f12e311] [cursor=pointer]
+              - text: BOM Management
+            - generic [ref=f12e316]:
+              - checkbox "Stock Transfers" [checked] [ref=f12e319] [cursor=pointer]
+              - text: Stock Transfers
+            - generic [ref=f12e324]:
+              - checkbox "Stock Counts" [checked] [ref=f12e327] [cursor=pointer]
+              - text: Stock Counts
+            - generic [ref=f12e332]:
+              - generic [ref=f12e333]:
+                - generic:
+                  - checkbox "Product Variants" [checked] [disabled]
+              - text: Product Variants
+          - generic [ref=f12e334]:
+            - generic [ref=f12e335]:
+              - checkbox "Warehouse" [checked] [ref=f12e338] [cursor=pointer]
+              - strong [ref=f12e343]: Warehouse
+            - generic [ref=f12e344]:
+              - checkbox "Purchase Returns" [checked] [ref=f12e347] [cursor=pointer]
+              - text: Purchase Returns
+          - generic [ref=f12e352]:
+            - generic [ref=f12e353]:
+              - checkbox "Logistics" [checked] [ref=f12e356] [cursor=pointer]
+              - strong [ref=f12e361]: Logistics
+            - generic [ref=f12e362]:
+              - checkbox "Pick Lists" [checked] [ref=f12e365] [cursor=pointer]
+              - text: Pick Lists
+            - generic [ref=f12e370]:
+              - checkbox "Shipment Tracking" [checked] [ref=f12e373] [cursor=pointer]
+              - text: Shipment Tracking
+            - generic [ref=f12e378]:
+              - generic [ref=f12e379]:
+                - generic:
+                  - checkbox "Carrier Integration Not built" [disabled]
+              - text: Carrier Integration
+              - generic [ref=f12e380]: Not built
+          - generic [ref=f12e381]:
+            - generic [ref=f12e382]:
+              - checkbox "Finance" [checked] [ref=f12e385] [cursor=pointer]
+              - strong [ref=f12e390]: Finance
+            - generic [ref=f12e391]:
+              - checkbox "Budget Monitor" [checked] [ref=f12e394] [cursor=pointer]
+              - text: Budget Monitor
+            - generic [ref=f12e399]:
+              - checkbox "Multi-currency" [checked] [ref=f12e402] [cursor=pointer]
+              - text: Multi-currency
+            - generic [ref=f12e407]:
+              - generic [ref=f12e408]:
+                - generic:
+                  - checkbox "Bank Reconciliation Not built" [disabled]
+              - text: Bank Reconciliation
+              - generic [ref=f12e409]: Not built
+            - generic [ref=f12e410]:
+              - checkbox "General Ledger" [checked] [ref=f12e413] [cursor=pointer]
+              - text: General Ledger
+          - generic [ref=f12e419]:
+            - checkbox "Reports" [checked] [ref=f12e422] [cursor=pointer]
+            - strong [ref=f12e427]: Reports
+          - generic [ref=f12e428]:
+            - generic [ref=f12e429]:
+              - generic [ref=f12e430]:
+                - generic:
+                  - checkbox "Workflow Engine Core" [checked] [disabled]
+              - strong [ref=f12e431]: Workflow Engine
+              - generic [ref=f12e432]: Core
+            - generic [ref=f12e433]:
+              - checkbox "Workflow Configuration" [ref=f12e436] [cursor=pointer]
+              - text: Workflow Configuration
+          - generic [ref=f12e439]:
+            - checkbox "Material Issue & Projects" [checked] [ref=f12e442] [cursor=pointer]
+            - strong [ref=f12e447]: Material Issue & Projects
+          - generic [ref=f12e448]:
+            - generic [ref=f12e449]:
+              - checkbox "Manufacturing" [checked] [ref=f12e452] [cursor=pointer]
+              - strong [ref=f12e457]: Manufacturing
+            - generic [ref=f12e458]:
+              - checkbox "Quality Inspection" [checked] [ref=f12e461] [cursor=pointer]
+              - text: Quality Inspection
+            - generic [ref=f12e466]:
+              - generic [ref=f12e467]:
+                - generic:
+                  - checkbox "MRP Scheduling Not built" [disabled]
+              - text: MRP Scheduling
+              - generic [ref=f12e468]: Not built
+            - generic [ref=f12e469]:
+              - generic [ref=f12e470]:
+                - generic:
+                  - checkbox "Production Costing Not built" [disabled]
+              - text: Production Costing
+              - generic [ref=f12e471]: Not built
+            - generic [ref=f12e472]:
+              - generic [ref=f12e473]:
+                - generic:
+                  - checkbox "Work Centers Not built" [disabled]
+              - text: Work Centers
+              - generic [ref=f12e474]: Not built
+          - generic [ref=f12e475]:
+            - generic [ref=f12e476]:
+              - checkbox "Service Orders" [checked] [ref=f12e479] [cursor=pointer]
+              - strong [ref=f12e484]: Service Orders
+            - generic [ref=f12e485]:
+              - generic [ref=f12e486]:
+                - generic:
+                  - checkbox "Field Service Not built" [disabled]
+              - text: Field Service
+              - generic [ref=f12e487]: Not built
+            - generic [ref=f12e488]:
+              - generic [ref=f12e489]:
+                - generic:
+                  - checkbox "Service Contracts Not built" [disabled]
+              - text: Service Contracts
+              - generic [ref=f12e490]: Not built
+          - generic [ref=f12e491]:
+            - generic [ref=f12e492]:
+              - checkbox "Notifications" [checked] [ref=f12e495] [cursor=pointer]
+              - strong [ref=f12e500]: Notifications
+            - generic [ref=f12e501]:
+              - checkbox "Email Notifications" [checked] [ref=f12e504] [cursor=pointer]
+              - text: Email Notifications
+            - generic [ref=f12e509]:
+              - checkbox "WhatsApp Notifications" [ref=f12e512] [cursor=pointer]
+              - text: WhatsApp Notifications
+          - generic [ref=f12e514]:
+            - generic [ref=f12e515]:
+              - checkbox "QuickBooks Integration" [checked] [ref=f12e518] [cursor=pointer]
+              - strong [ref=f12e523]: QuickBooks Integration
+            - generic [ref=f12e524]:
+              - generic [ref=f12e525]:
+                - generic:
+                  - checkbox "Own QuickBooks App By hand only" [disabled]
+              - text: Own QuickBooks App
+              - generic [ref=f12e526]: By hand only
+          - generic [ref=f12e528]:
+            - generic [ref=f12e529]:
+              - generic:
+                - checkbox "Demand Planning Not built" [disabled]
+            - strong [ref=f12e530]: Demand Planning
+            - generic [ref=f12e531]: Not built
+          - generic [ref=f12e532]:
+            - generic [ref=f12e533]:
+              - checkbox "Point of Sale" [checked] [ref=f12e536] [cursor=pointer]
+              - strong [ref=f12e541]: Point of Sale
+            - generic [ref=f12e542]:
+              - generic [ref=f12e543]:
+                - generic:
+                  - checkbox "POS Orders" [checked] [disabled]
+              - text: POS Orders
+            - generic [ref=f12e544]:
+              - generic [ref=f12e545]:
+                - generic:
+                  - checkbox "Shifts & Cash" [checked] [disabled]
+              - text: Shifts & Cash
+            - generic [ref=f12e546]:
+              - generic [ref=f12e547]:
+                - generic:
+                  - checkbox "Cashier PIN Sign-in" [checked] [disabled]
+              - text: Cashier PIN Sign-in
+            - generic [ref=f12e548]:
+              - generic [ref=f12e549]:
+                - generic:
+                  - checkbox "POS Payments" [checked] [disabled]
+              - text: POS Payments
+            - generic [ref=f12e550]:
+              - generic [ref=f12e551]:
+                - generic:
+                  - checkbox "Offline Selling" [checked] [disabled]
+              - text: Offline Selling
+            - generic [ref=f12e552]:
+              - checkbox "POS Returns" [checked] [ref=f12e555] [cursor=pointer]
+              - text: POS Returns
+            - generic [ref=f12e560]:
+              - checkbox "POS Credit Sales" [checked] [ref=f12e563] [cursor=pointer]
+              - text: POS Credit Sales
+            - generic [ref=f12e568]:
+              - checkbox "Barcode Scanning" [checked] [ref=f12e571] [cursor=pointer]
+              - text: Barcode Scanning
+            - generic [ref=f12e576]:
+              - checkbox "Multiple Stores" [checked] [ref=f12e579] [cursor=pointer]
+              - text: Multiple Stores
+            - generic [ref=f12e584]:
+              - generic [ref=f12e585]:
+                - generic:
+                  - checkbox "POS Analytics Not built" [disabled]
+              - text: POS Analytics
+              - generic [ref=f12e586]: Not built
+            - generic [ref=f12e587]:
+              - generic [ref=f12e588]:
+                - generic:
+                  - checkbox "POS Promotions Not built" [disabled]
+              - text: POS Promotions
+              - generic [ref=f12e589]: Not built
+            - generic [ref=f12e590]:
+              - generic [ref=f12e591]:
+                - generic:
+                  - checkbox "POS Loyalty Not built" [disabled]
+              - text: POS Loyalty
+              - generic [ref=f12e592]: Not built
+            - generic [ref=f12e593]:
+              - checkbox "Store Credit" [checked] [ref=f12e596] [cursor=pointer]
+              - text: Store Credit
+            - generic [ref=f12e601]:
+              - checkbox "Cross-Store Returns" [checked] [ref=f12e604] [cursor=pointer]
+              - text: Cross-Store Returns
+          - generic [ref=f12e609]:
+            - generic [ref=f12e610]:
+              - generic [ref=f12e611]:
+                - generic:
+                  - checkbox "Data Import Core" [checked] [disabled]
+              - strong [ref=f12e612]: Data Import
+              - generic [ref=f12e613]: Core
+            - generic [ref=f12e614]:
+              - checkbox "Opening Balance Import" [checked] [ref=f12e617] [cursor=pointer]
+              - text: Opening Balance Import
+          - generic [ref=f12e623]:
+            - generic [ref=f12e624]:
+              - generic:
+                - checkbox "Onboarding Core" [checked] [disabled]
+            - strong [ref=f12e625]: Onboarding
+            - generic [ref=f12e626]: Core
+          - generic [ref=f12e628]:
+            - generic [ref=f12e629]:
+              - generic:
+                - checkbox "Projects Not built" [disabled]
+            - strong [ref=f12e630]: Projects
+            - generic [ref=f12e631]: Not built
+          - generic [ref=f12e632]:
+            - generic [ref=f12e633]:
+              - checkbox "CRM" [checked] [ref=f12e636] [cursor=pointer]
+              - strong [ref=f12e641]: CRM
+            - generic [ref=f12e642]:
+              - generic [ref=f12e643]:
+                - generic:
+                  - checkbox "Lead Management" [checked] [disabled]
+              - text: Lead Management
+            - generic [ref=f12e644]:
+              - generic [ref=f12e645]:
+                - generic:
+                  - checkbox "Opportunity Management" [checked] [disabled]
+              - text: Opportunity Management
+            - generic [ref=f12e646]:
+              - generic [ref=f12e647]:
+                - generic:
+                  - checkbox "Activity & Timeline" [checked] [disabled]
+              - text: Activity & Timeline
+            - generic [ref=f12e648]:
+              - checkbox "Campaign Tracking" [checked] [ref=f12e651] [cursor=pointer]
+              - text: Campaign Tracking
+            - generic [ref=f12e656]:
+              - generic [ref=f12e657]:
+                - generic:
+                  - checkbox "Lead Assignment Rules Not built" [disabled]
+              - text: Lead Assignment Rules
+              - generic [ref=f12e658]: Not built
+            - generic [ref=f12e659]:
+              - generic [ref=f12e660]:
+                - generic:
+                  - checkbox "Lead Scoring Not built" [disabled]
+              - text: Lead Scoring
+              - generic [ref=f12e661]: Not built
+            - generic [ref=f12e662]:
+              - generic [ref=f12e663]:
+                - generic:
+                  - checkbox "Embeddable Lead Widget Not built" [disabled]
+              - text: Embeddable Lead Widget
+              - generic [ref=f12e664]: Not built
+            - generic [ref=f12e665]:
+              - generic [ref=f12e666]:
+                - generic:
+                  - checkbox "External CRM Sync Not built" [disabled]
+              - text: External CRM Sync
+              - generic [ref=f12e667]: Not built
+          - generic [ref=f12e668]:
+            - generic [ref=f12e669]:
+              - generic [ref=f12e670]:
+                - generic:
+                  - checkbox "Human Resources By hand only" [disabled]
+              - strong [ref=f12e671]: Human Resources
+              - generic [ref=f12e672]: By hand only
+            - generic [ref=f12e673]:
+              - generic [ref=f12e674]:
+                - generic:
+                  - checkbox "Attendance & Overtime By hand only" [disabled]
+              - text: Attendance & Overtime
+              - generic [ref=f12e675]: By hand only
+            - generic [ref=f12e676]:
+              - generic [ref=f12e677]:
+                - generic:
+                  - checkbox "Leave By hand only" [disabled]
+              - text: Leave
+              - generic [ref=f12e678]: By hand only
+            - generic [ref=f12e679]:
+              - generic [ref=f12e680]:
+                - generic:
+                  - checkbox "Payroll By hand only" [disabled]
+              - text: Payroll
+              - generic [ref=f12e681]: By hand only
+            - generic [ref=f12e682]:
+              - generic [ref=f12e683]:
+                - generic:
+                  - checkbox "Recruitment By hand only" [disabled]
+              - text: Recruitment
+              - generic [ref=f12e684]: By hand only
+            - generic [ref=f12e685]:
+              - generic [ref=f12e686]:
+                - generic:
+                  - checkbox "Performance By hand only" [disabled]
+              - text: Performance
+              - generic [ref=f12e687]: By hand only
+            - generic [ref=f12e688]:
+              - generic [ref=f12e689]:
+                - generic:
+                  - checkbox "Training By hand only" [disabled]
+              - text: Training
+              - generic [ref=f12e690]: By hand only
+            - generic [ref=f12e691]:
+              - generic [ref=f12e692]:
+                - generic:
+                  - checkbox "Loans & Settlements By hand only" [disabled]
+              - text: Loans & Settlements
+              - generic [ref=f12e693]: By hand only
+            - generic [ref=f12e694]:
+              - generic [ref=f12e695]:
+                - generic:
+                  - checkbox "Expense Claims By hand only" [disabled]
+              - text: Expense Claims
+              - generic [ref=f12e696]: By hand only
+          - generic [ref=f12e698]:
+            - generic [ref=f12e699]:
+              - generic:
+                - checkbox "Maintenance Not built" [disabled]
+            - strong [ref=f12e700]: Maintenance
+            - generic [ref=f12e701]: Not built
+          - generic [ref=f12e703]:
+            - generic [ref=f12e704]:
+              - generic:
+                - checkbox "E-commerce Not built" [disabled]
+            - strong [ref=f12e705]: E-commerce
+            - generic [ref=f12e706]: Not built
+    - generic [ref=f12e127]:
+      - text: All Rights Reserved To
+      - link "Loading" [ref=f12e128] [cursor=pointer]:
+        - /url: https://primeng.org

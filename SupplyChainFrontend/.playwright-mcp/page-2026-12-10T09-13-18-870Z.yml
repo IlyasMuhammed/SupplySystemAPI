@@ -1,0 +1,54 @@
+- generic [ref=f25e2]:
+  - banner [ref=f25e266]:
+    - generic [ref=f25e267]:
+      - generic [ref=f25e268]: 
+      - generic [ref=f25e269]:
+        - generic [ref=f25e270]: Euro Store Main Branch
+        - generic [ref=f25e271]: Counter 1
+    - generic [ref=f25e272]: Shift closing
+    - generic [ref=f25e273]:
+      - generic [ref=f25e274]: 
+      - text: Online
+    - generic [ref=f25e275]:
+      - generic [ref=f25e276]: 
+      - text: Euro Store
+    - navigation [ref=f25e277]:
+      - link "Sell" [ref=f25e278] [cursor=pointer]:
+        - /url: /pos/sell
+        - generic [ref=f25e279]: 
+      - link "Shift" [ref=f25e281] [cursor=pointer]:
+        - /url: /pos/shift
+        - generic [ref=f25e282]: 
+      - link "History" [ref=f25e284] [cursor=pointer]:
+        - /url: /pos/history
+        - generic [ref=f25e285]: 
+      - link "Settings" [ref=f25e287] [cursor=pointer]:
+        - /url: /pos/settings
+        - generic [ref=f25e288]: 
+      - button "Lock" [ref=f25e289] [cursor=pointer]:
+        - generic [ref=f25e290]: 
+  - main [ref=f25e3]:
+    - generic [ref=f25e388]:
+      - generic [ref=f25e389]:
+        - link "" [ref=f25e390] [cursor=pointer]:
+          - /url: /pos/shift
+        - heading "Close SH-EURO-01-20261210-01" [level=1] [ref=f25e392]
+      - generic [ref=f25e393]:
+        - generic [ref=f25e394]:
+          - generic [ref=f25e395]: Expected cash
+          - generic [ref=f25e396]: 6,430.00
+          - generic [ref=f25e397]: Float 5,000.00 + cash 2,680.00 + in 0.00 − out 0.00 − refunds 1,250.00
+        - generic [ref=f25e398]:
+          - generic [ref=f25e399]: Variance
+          - generic [ref=f25e400]: —
+          - generic [ref=f25e401]: Threshold ± 100.00
+      - generic [ref=f25e402]:
+        - generic [ref=f25e403]:
+          - generic [ref=f25e404]: Counted cash in the drawer
+          - spinbutton "Counted cash in the drawer" [ref=f25e405]
+        - generic [ref=f25e406]:
+          - generic [ref=f25e407]: Note (optional)
+          - textbox "Note (optional)" [ref=f25e408]
+        - generic [ref=f25e409]:
+          - button "Resume selling" [ref=f25e410] [cursor=pointer]
+          - button "Close shift" [disabled] [ref=f25e411]

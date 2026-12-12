@@ -1,0 +1,579 @@
+- generic [ref=f47e4]:
+  - generic [ref=f47e5]:
+    - generic [ref=f47e6]:
+      - button "" [ref=f47e7] [cursor=pointer]
+      - link:
+        - /url: /portal/dashboard
+      - navigation "Breadcrumb" [ref=f47e9]:
+        - generic [ref=f47e10]: Logistics
+        - generic [ref=f47e11]: ›
+        - generic [ref=f47e12]: Carriers
+        - generic [ref=f47e13]: ›
+        - strong [ref=f47e14]: Tariffs
+    - button " Search anything... Ctrl K" [ref=f47e16] [cursor=pointer]:
+      - generic [ref=f47e17]: 
+      - generic [ref=f47e18]: Search anything...
+      - generic [ref=f47e19]: Ctrl K
+    - generic [ref=f47e20]:
+      - button "" [ref=f47e22] [cursor=pointer]
+      - generic [ref=f47e24]:
+        - button "Appearance" [ref=f47e25] [cursor=pointer]:
+          - generic [ref=f47e26]: 
+        - text:    
+      - generic [ref=f47e28]:
+        - button "AF " [ref=f47e29] [cursor=pointer]:
+          - generic [ref=f47e30]: AF
+          - generic [ref=f47e32]: 
+        - text:   
+  - generic [ref=f47e33]:
+    - generic [ref=f47e34]:
+      - generic [ref=f47e35]: 
+      - generic [ref=f47e37]:
+        - generic [ref=f47e38]: SupplyChain MS
+        - generic [ref=f47e39]: AF Scientific Traders (AF)
+    - list [ref=f47e41]:
+      - listitem [ref=f47e42]:
+        - button "Home " [ref=f47e43] [cursor=pointer]:
+          - generic [ref=f47e44]: Home
+          - generic [ref=f47e45]: 
+        - list:
+          - listitem [ref=f47e46]:
+            - link " Dashboard" [ref=f47e47] [cursor=pointer]:
+              - /url: /portal/dashboard
+              - generic [ref=f47e48]: 
+              - generic [ref=f47e49]: Dashboard
+          - listitem [ref=f47e50]:
+            - link " My Inbox" [ref=f47e51] [cursor=pointer]:
+              - /url: /portal/pages/workflow-inbox
+              - generic [ref=f47e52]: 
+              - generic [ref=f47e53]: My Inbox
+          - listitem [ref=f47e54]:
+            - link " KPI Dashboard" [ref=f47e55] [cursor=pointer]:
+              - /url: /portal/pages/reports/kpi-dashboard
+              - generic [ref=f47e56]: 
+              - generic [ref=f47e57]: KPI Dashboard
+      - listitem [ref=f47e58]:
+        - button "Sales " [ref=f47e59] [cursor=pointer]:
+          - generic [ref=f47e60]: Sales
+          - generic [ref=f47e61]: 
+        - list:
+          - listitem [ref=f47e62]:
+            - link " Customers" [ref=f47e63] [cursor=pointer]:
+              - /url: /portal/pages/customers
+              - generic [ref=f47e64]: 
+              - generic [ref=f47e65]: Customers
+          - listitem [ref=f47e66]:
+            - link " Inquiries" [ref=f47e67] [cursor=pointer]:
+              - /url: /portal/pages/sales/inquiries
+              - generic [ref=f47e68]: 
+              - generic [ref=f47e69]: Inquiries
+          - listitem [ref=f47e70]:
+            - link " Customer Quotations" [ref=f47e71] [cursor=pointer]:
+              - /url: /portal/pages/sales/quotations
+              - generic [ref=f47e72]: 
+              - generic [ref=f47e73]: Customer Quotations
+          - listitem [ref=f47e74]:
+            - generic [ref=f47e75] [cursor=pointer]:
+              - generic [ref=f47e76]: 
+              - generic [ref=f47e77]: Sale Orders
+              - generic [ref=f47e78]: 
+            - list:
+              - listitem [ref=f47e79]:
+                - link " All Sale Orders" [ref=f47e80] [cursor=pointer]:
+                  - /url: /portal/pages/sales/orders
+                  - generic [ref=f47e81]: 
+                  - generic [ref=f47e82]: All Sale Orders
+      - listitem [ref=f47e83]:
+        - button "Procurement " [ref=f47e84] [cursor=pointer]:
+          - generic [ref=f47e85]: Procurement
+          - generic [ref=f47e86]: 
+        - list:
+          - listitem [ref=f47e87]:
+            - generic [ref=f47e88] [cursor=pointer]:
+              - generic [ref=f47e89]: 
+              - generic [ref=f47e90]: Requisitions
+              - generic [ref=f47e91]: 
+            - list:
+              - listitem [ref=f47e92]:
+                - link " New Requisition" [ref=f47e93] [cursor=pointer]:
+                  - /url: /portal/pages/demand/requisitions/create
+                  - generic [ref=f47e94]: 
+                  - generic [ref=f47e95]: New Requisition
+              - listitem [ref=f47e96]:
+                - link " All Requisitions" [ref=f47e97] [cursor=pointer]:
+                  - /url: /portal/pages/demand/requisitions
+                  - generic [ref=f47e98]: 
+                  - generic [ref=f47e99]: All Requisitions
+          - listitem [ref=f47e100]:
+            - generic [ref=f47e101] [cursor=pointer]:
+              - generic [ref=f47e102]: 
+              - generic [ref=f47e103]: Supplier Quotes (RFQ)
+              - generic [ref=f47e104]: 
+            - list:
+              - listitem [ref=f47e105]:
+                - link " New RFQ" [ref=f47e106] [cursor=pointer]:
+                  - /url: /portal/pages/demand/quotations/create
+                  - generic [ref=f47e107]: 
+                  - generic [ref=f47e108]: New RFQ
+              - listitem [ref=f47e109]:
+                - link " All Supplier Quotes" [ref=f47e110] [cursor=pointer]:
+                  - /url: /portal/pages/demand/quotations
+                  - generic [ref=f47e111]: 
+                  - generic [ref=f47e112]: All Supplier Quotes
+          - listitem [ref=f47e113]:
+            - generic [ref=f47e114] [cursor=pointer]:
+              - generic [ref=f47e115]: 
+              - generic [ref=f47e116]: Purchase Orders
+              - generic [ref=f47e117]: 
+            - list:
+              - listitem [ref=f47e118]:
+                - link " New Purchase Order" [ref=f47e119] [cursor=pointer]:
+                  - /url: /portal/pages/demand/purchase-orders/create
+                  - generic [ref=f47e120]: 
+                  - generic [ref=f47e121]: New Purchase Order
+              - listitem [ref=f47e122]:
+                - link " All Purchase Orders" [ref=f47e123] [cursor=pointer]:
+                  - /url: /portal/pages/demand/purchase-orders
+                  - generic [ref=f47e124]: 
+                  - generic [ref=f47e125]: All Purchase Orders
+          - listitem [ref=f47e126]:
+            - link " Supplier Pricelists" [ref=f47e127] [cursor=pointer]:
+              - /url: /portal/pages/demand/supplier-pricelists
+              - generic [ref=f47e128]: 
+              - generic [ref=f47e129]: Supplier Pricelists
+          - listitem [ref=f47e130]:
+            - generic [ref=f47e131] [cursor=pointer]:
+              - generic [ref=f47e132]: 
+              - generic [ref=f47e133]: Suppliers
+              - generic [ref=f47e134]: 
+            - list:
+              - listitem [ref=f47e135]:
+                - link " New Supplier" [ref=f47e136] [cursor=pointer]:
+                  - /url: /portal/pages/suppliers/supplier-create
+                  - generic [ref=f47e137]: 
+                  - generic [ref=f47e138]: New Supplier
+              - listitem [ref=f47e139]:
+                - link " All Suppliers" [ref=f47e140] [cursor=pointer]:
+                  - /url: /portal/pages/suppliers/supplier-list
+                  - generic [ref=f47e141]: 
+                  - generic [ref=f47e142]: All Suppliers
+              - listitem [ref=f47e143]:
+                - link " Supplier Price Lists" [ref=f47e144] [cursor=pointer]:
+                  - /url: /portal/pages/suppliers/rate-cards
+                  - generic [ref=f47e145]: 
+                  - generic [ref=f47e146]: Supplier Price Lists
+              - listitem [ref=f47e147]:
+                - link " New Business Partner" [ref=f47e148] [cursor=pointer]:
+                  - /url: /portal/pages/suppliers/partner-create
+                  - generic [ref=f47e149]: 
+                  - generic [ref=f47e150]: New Business Partner
+              - listitem [ref=f47e151]:
+                - link " Business Partners" [ref=f47e152] [cursor=pointer]:
+                  - /url: /portal/pages/suppliers/partner-list
+                  - generic [ref=f47e153]: 
+                  - generic [ref=f47e154]: Business Partners
+      - listitem [ref=f47e155]:
+        - button "Warehouse & Inventory " [ref=f47e156] [cursor=pointer]:
+          - generic [ref=f47e157]: Warehouse & Inventory
+          - generic [ref=f47e158]: 
+        - list:
+          - listitem [ref=f47e159]:
+            - generic [ref=f47e160] [cursor=pointer]:
+              - generic [ref=f47e161]: 
+              - generic [ref=f47e162]: Products
+              - generic [ref=f47e163]: 
+            - list:
+              - listitem [ref=f47e164]:
+                - link " New Product" [ref=f47e165] [cursor=pointer]:
+                  - /url: /portal/pages/inventory/products/new
+                  - generic [ref=f47e166]: 
+                  - generic [ref=f47e167]: New Product
+              - listitem [ref=f47e168]:
+                - link " All Products" [ref=f47e169] [cursor=pointer]:
+                  - /url: /portal/pages/inventory/products
+                  - generic [ref=f47e170]: 
+                  - generic [ref=f47e171]: All Products
+              - listitem [ref=f47e172]:
+                - link " Categories" [ref=f47e173] [cursor=pointer]:
+                  - /url: /portal/pages/inventory/categories
+                  - generic [ref=f47e174]: 
+                  - generic [ref=f47e175]: Categories
+              - listitem [ref=f47e176]:
+                - link " Sub-Categories" [ref=f47e177] [cursor=pointer]:
+                  - /url: /portal/pages/inventory/sub-categories
+                  - generic [ref=f47e178]: 
+                  - generic [ref=f47e179]: Sub-Categories
+          - listitem [ref=f47e180]:
+            - generic [ref=f47e181] [cursor=pointer]:
+              - generic [ref=f47e182]: 
+              - generic [ref=f47e183]: Allocations
+              - generic [ref=f47e184]: 
+            - list:
+              - listitem [ref=f47e185]:
+                - link " Allocation Dashboard" [ref=f47e186] [cursor=pointer]:
+                  - /url: /portal/pages/inventory/allocations
+                  - generic [ref=f47e187]: 
+                  - generic [ref=f47e188]: Allocation Dashboard
+          - listitem [ref=f47e189]:
+            - generic [ref=f47e190] [cursor=pointer]:
+              - generic [ref=f47e191]: 
+              - generic [ref=f47e192]: Warehouses
+              - generic [ref=f47e193]: 
+            - list:
+              - listitem [ref=f47e194]:
+                - link " New Warehouse" [ref=f47e195] [cursor=pointer]:
+                  - /url: /portal/pages/inventory/warehouses?action=create
+                  - generic [ref=f47e196]: 
+                  - generic [ref=f47e197]: New Warehouse
+              - listitem [ref=f47e198]:
+                - link " All Warehouses" [ref=f47e199] [cursor=pointer]:
+                  - /url: /portal/pages/inventory/warehouses
+                  - generic [ref=f47e200]: 
+                  - generic [ref=f47e201]: All Warehouses
+          - listitem [ref=f47e202]:
+            - generic [ref=f47e203] [cursor=pointer]:
+              - generic [ref=f47e204]: 
+              - generic [ref=f47e205]: Goods Receipts
+              - generic [ref=f47e206]: 
+            - list:
+              - listitem [ref=f47e207]:
+                - link " New GRN" [ref=f47e208] [cursor=pointer]:
+                  - /url: /portal/pages/warehouse/grn/create
+                  - generic [ref=f47e209]: 
+                  - generic [ref=f47e210]: New GRN
+              - listitem [ref=f47e211]:
+                - link " All GRNs" [ref=f47e212] [cursor=pointer]:
+                  - /url: /portal/pages/warehouse/grn
+                  - generic [ref=f47e213]: 
+                  - generic [ref=f47e214]: All GRNs
+          - listitem [ref=f47e215]:
+            - generic [ref=f47e216] [cursor=pointer]:
+              - generic [ref=f47e217]: 
+              - generic [ref=f47e218]: Supplier Returns
+              - generic [ref=f47e219]: 
+            - list:
+              - listitem [ref=f47e220]:
+                - link " New Return Order" [ref=f47e221] [cursor=pointer]:
+                  - /url: /portal/pages/warehouse/sro/create
+                  - generic [ref=f47e222]: 
+                  - generic [ref=f47e223]: New Return Order
+              - listitem [ref=f47e224]:
+                - link " All Return Orders" [ref=f47e225] [cursor=pointer]:
+                  - /url: /portal/pages/warehouse/sro
+                  - generic [ref=f47e226]: 
+                  - generic [ref=f47e227]: All Return Orders
+          - listitem [ref=f47e228]:
+            - link " Stock Adjustments" [ref=f47e229] [cursor=pointer]:
+              - /url: /portal/pages/inventory/stock-adjustments
+              - generic [ref=f47e230]: 
+              - generic [ref=f47e231]: Stock Adjustments
+          - listitem [ref=f47e232]:
+            - link " Reorder Alerts" [ref=f47e233] [cursor=pointer]:
+              - /url: /portal/pages/inventory/reorder-alerts
+              - generic [ref=f47e234]: 
+              - generic [ref=f47e235]: Reorder Alerts
+      - listitem [ref=f47e236]:
+        - button "Logistics " [expanded] [ref=f47e237] [cursor=pointer]:
+          - generic [ref=f47e238]: Logistics
+          - generic [ref=f47e239]: 
+        - list [ref=f47e240]:
+          - listitem [ref=f47e241]:
+            - generic [ref=f47e242] [cursor=pointer]:
+              - generic [ref=f47e243]: 
+              - generic [ref=f47e244]: Deliveries
+              - generic [ref=f47e245]: 
+            - list:
+              - listitem [ref=f47e246]:
+                - link " New Delivery" [ref=f47e247] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/deliveries/create
+                  - generic [ref=f47e248]: 
+                  - generic [ref=f47e249]: New Delivery
+              - listitem [ref=f47e250]:
+                - link " All Deliveries" [ref=f47e251] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/deliveries
+                  - generic [ref=f47e252]: 
+                  - generic [ref=f47e253]: All Deliveries
+              - listitem [ref=f47e254]:
+                - link " Picking" [ref=f47e255] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/picking
+                  - generic [ref=f47e256]: 
+                  - generic [ref=f47e257]: Picking
+          - listitem [ref=f47e258]:
+            - generic [ref=f47e259] [cursor=pointer]:
+              - generic [ref=f47e260]: 
+              - generic [ref=f47e261]: Tracking
+              - generic [ref=f47e262]: 
+            - list:
+              - listitem [ref=f47e263]:
+                - link " Exception Queue" [ref=f47e264] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/exceptions
+                  - generic [ref=f47e265]: 
+                  - generic [ref=f47e266]: Exception Queue
+              - listitem [ref=f47e267]:
+                - link " Proof of Delivery" [ref=f47e268] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/proof-of-delivery
+                  - generic [ref=f47e269]: 
+                  - generic [ref=f47e270]: Proof of Delivery
+              - listitem [ref=f47e271]:
+                - link " Carrier Scorecard" [ref=f47e272] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/carrier-scorecard
+                  - generic [ref=f47e273]: 
+                  - generic [ref=f47e274]: Carrier Scorecard
+          - listitem [ref=f47e275]:
+            - generic [ref=f47e276] [cursor=pointer]:
+              - generic [ref=f47e277]: 
+              - generic [ref=f47e278]: Carriers
+              - generic [ref=f47e279]: 
+            - list [ref=f47e280]:
+              - listitem [ref=f47e281]:
+                - link " New Carrier" [ref=f47e282] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/carriers/create
+                  - generic [ref=f47e283]: 
+                  - generic [ref=f47e284]: New Carrier
+              - listitem [ref=f47e285]:
+                - link " All Carriers" [ref=f47e286] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/carriers
+                  - generic [ref=f47e287]: 
+                  - generic [ref=f47e288]: All Carriers
+              - listitem [ref=f47e289]:
+                - link " Shipping Rules" [ref=f47e290] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/shipping-rules
+                  - generic [ref=f47e291]: 
+                  - generic [ref=f47e292]: Shipping Rules
+          - listitem [ref=f47e293]:
+            - generic [ref=f47e294] [cursor=pointer]:
+              - generic [ref=f47e295]: 
+              - generic [ref=f47e296]: Freight Settlement
+              - generic [ref=f47e297]: 
+            - list:
+              - listitem [ref=f47e298]:
+                - link " Carrier Invoices" [ref=f47e299] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/settlement/carrier-invoices
+                  - generic [ref=f47e300]: 
+                  - generic [ref=f47e301]: Carrier Invoices
+              - listitem [ref=f47e302]:
+                - link " Match Queue" [ref=f47e303] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/settlement/match-queue
+                  - generic [ref=f47e304]: 
+                  - generic [ref=f47e305]: Match Queue
+              - listitem [ref=f47e306]:
+                - link " COD Reconciliation" [ref=f47e307] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/settlement/cod
+                  - generic [ref=f47e308]: 
+                  - generic [ref=f47e309]: COD Reconciliation
+              - listitem [ref=f47e310]:
+                - link " Freight Accruals" [ref=f47e311] [cursor=pointer]:
+                  - /url: /portal/pages/logistics/settlement/freight-accruals
+                  - generic [ref=f47e312]: 
+                  - generic [ref=f47e313]: Freight Accruals
+          - listitem [ref=f47e314]:
+            - link " Shipments (Legacy)" [ref=f47e315] [cursor=pointer]:
+              - /url: /portal/pages/logistics/shipments
+              - generic [ref=f47e316]: 
+              - generic [ref=f47e317]: Shipments (Legacy)
+      - listitem [ref=f47e318]:
+        - button "Reports & Analytics " [ref=f47e319] [cursor=pointer]:
+          - generic [ref=f47e320]: Reports & Analytics
+          - generic [ref=f47e321]: 
+        - list:
+          - listitem [ref=f47e322]:
+            - generic [ref=f47e323] [cursor=pointer]:
+              - generic [ref=f47e324]: 
+              - generic [ref=f47e325]: Sales
+              - generic [ref=f47e326]: 
+            - list:
+              - listitem [ref=f47e327]:
+                - link " Sales Reports" [ref=f47e328] [cursor=pointer]:
+                  - /url: /portal/pages/reports/sales-reports
+                  - generic [ref=f47e329]: 
+                  - generic [ref=f47e330]: Sales Reports
+          - listitem [ref=f47e331]:
+            - generic [ref=f47e332] [cursor=pointer]:
+              - generic [ref=f47e333]: 
+              - generic [ref=f47e334]: Procurement
+              - generic [ref=f47e335]: 
+            - list:
+              - listitem [ref=f47e336]:
+                - link " Supplier Performance" [ref=f47e337] [cursor=pointer]:
+                  - /url: /portal/pages/reports/supplier-performance
+                  - generic [ref=f47e338]: 
+                  - generic [ref=f47e339]: Supplier Performance
+              - listitem [ref=f47e340]:
+                - link " PO Summary & Spend" [ref=f47e341] [cursor=pointer]:
+                  - /url: /portal/pages/reports/po-reports
+                  - generic [ref=f47e342]: 
+                  - generic [ref=f47e343]: PO Summary & Spend
+              - listitem [ref=f47e344]:
+                - link " Approval Backlog (All)" [ref=f47e345] [cursor=pointer]:
+                  - /url: /portal/pages/reports/pending-approvals
+                  - generic [ref=f47e346]: 
+                  - generic [ref=f47e347]: Approval Backlog (All)
+          - listitem [ref=f47e348]:
+            - generic [ref=f47e349] [cursor=pointer]:
+              - generic [ref=f47e350]: 
+              - generic [ref=f47e351]: Inventory & Warehouse
+              - generic [ref=f47e352]: 
+            - list:
+              - listitem [ref=f47e353]:
+                - link " Stock Levels & Valuation" [ref=f47e354] [cursor=pointer]:
+                  - /url: /portal/pages/reports/inventory-reports
+                  - generic [ref=f47e355]: 
+                  - generic [ref=f47e356]: Stock Levels & Valuation
+              - listitem [ref=f47e357]:
+                - link "GRN Variance" [ref=f47e358] [cursor=pointer]:
+                  - /url: /portal/pages/reports/grn-variance
+          - listitem [ref=f47e360]:
+            - generic [ref=f47e361] [cursor=pointer]:
+              - generic [ref=f47e362]: 
+              - generic [ref=f47e363]: Finance
+              - generic [ref=f47e364]: 
+            - list:
+              - listitem [ref=f47e365]:
+                - link "Invoice Aging & Payments" [ref=f47e366] [cursor=pointer]:
+                  - /url: /portal/pages/reports/finance-reports
+      - listitem [ref=f47e368]:
+        - button "Administration " [ref=f47e369] [cursor=pointer]:
+          - generic [ref=f47e370]: Administration
+          - generic [ref=f47e371]: 
+        - list:
+          - listitem [ref=f47e372]:
+            - generic [ref=f47e373] [cursor=pointer]:
+              - generic [ref=f47e374]: 
+              - generic [ref=f47e375]: Users & Access
+              - generic [ref=f47e376]: 
+            - list:
+              - listitem [ref=f47e377]:
+                - link " Users" [ref=f47e378] [cursor=pointer]:
+                  - /url: /portal/pages/users
+                  - generic [ref=f47e379]: 
+                  - generic [ref=f47e380]: Users
+              - listitem [ref=f47e381]:
+                - link " Roles" [ref=f47e382] [cursor=pointer]:
+                  - /url: /portal/pages/admin/roles
+                  - generic [ref=f47e383]: 
+                  - generic [ref=f47e384]: Roles
+          - listitem [ref=f47e385]:
+            - generic [ref=f47e386] [cursor=pointer]:
+              - generic [ref=f47e387]: 
+              - generic [ref=f47e388]: Master Data
+              - generic [ref=f47e389]: 
+            - list:
+              - listitem [ref=f47e390]:
+                - link " Countries" [ref=f47e391] [cursor=pointer]:
+                  - /url: /portal/pages/countries
+                  - generic [ref=f47e392]: 
+                  - generic [ref=f47e393]: Countries
+              - listitem [ref=f47e394]:
+                - link " Cities" [ref=f47e395] [cursor=pointer]:
+                  - /url: /portal/pages/cities/cities-list
+                  - generic [ref=f47e396]: 
+                  - generic [ref=f47e397]: Cities
+          - listitem [ref=f47e398]:
+            - generic [ref=f47e399] [cursor=pointer]:
+              - generic [ref=f47e400]: 
+              - generic [ref=f47e401]: Settings
+              - generic [ref=f47e402]: 
+            - list:
+              - listitem [ref=f47e403]:
+                - generic [ref=f47e404] [cursor=pointer]:
+                  - generic [ref=f47e405]: 
+                  - generic [ref=f47e406]: Organization
+                  - generic [ref=f47e407]: 
+                - list:
+                  - listitem [ref=f47e408]:
+                    - link " Setup Wizard" [ref=f47e409] [cursor=pointer]:
+                      - /url: /portal/pages/onboarding/setup
+                      - generic [ref=f47e410]: 
+                      - generic [ref=f47e411]: Setup Wizard
+                  - listitem [ref=f47e412]:
+                    - link " Default Data" [ref=f47e413] [cursor=pointer]:
+                      - /url: /portal/pages/onboarding/default-data
+                      - generic [ref=f47e414]: 
+                      - generic [ref=f47e415]: Default Data
+                  - listitem [ref=f47e416]:
+                    - link " Data Import" [ref=f47e417] [cursor=pointer]:
+                      - /url: /portal/pages/settings/import
+                      - generic [ref=f47e418]: 
+                      - generic [ref=f47e419]: Data Import
+                  - listitem [ref=f47e420]:
+                    - link " Document Templates" [ref=f47e421] [cursor=pointer]:
+                      - /url: /portal/pages/onboarding/document-templates
+                      - generic [ref=f47e422]: 
+                      - generic [ref=f47e423]: Document Templates
+                  - listitem [ref=f47e424]:
+                    - link " Email Templates" [ref=f47e425] [cursor=pointer]:
+                      - /url: /portal/pages/onboarding/email-templates
+                      - generic [ref=f47e426]: 
+                      - generic [ref=f47e427]: Email Templates
+                  - listitem [ref=f47e428]:
+                    - link " Sample Data" [ref=f47e429] [cursor=pointer]:
+                      - /url: /portal/pages/onboarding/sample-data
+                      - generic [ref=f47e430]: 
+                      - generic [ref=f47e431]: Sample Data
+              - listitem [ref=f47e432]:
+                - generic [ref=f47e433] [cursor=pointer]:
+                  - generic [ref=f47e434]: 
+                  - generic [ref=f47e435]: Sales & Fulfilment
+                  - generic [ref=f47e436]: 
+                - list:
+                  - listitem [ref=f47e437]:
+                    - link " Sale Order Settings" [ref=f47e438] [cursor=pointer]:
+                      - /url: /portal/pages/sale-order-settings
+                      - generic [ref=f47e439]: 
+                      - generic [ref=f47e440]: Sale Order Settings
+                  - listitem [ref=f47e441]:
+                    - link " Fulfillment Routes" [ref=f47e442] [cursor=pointer]:
+                      - /url: /portal/pages/logistics/fulfillment-routes
+                      - generic [ref=f47e443]: 
+                      - generic [ref=f47e444]: Fulfillment Routes
+                  - listitem [ref=f47e445]:
+                    - link " Lead Time Defaults" [ref=f47e446] [cursor=pointer]:
+                      - /url: /portal/pages/lead-time-defaults
+                      - generic [ref=f47e447]: 
+                      - generic [ref=f47e448]: Lead Time Defaults
+                  - listitem [ref=f47e449]:
+                    - link " Rejection Reasons" [ref=f47e450] [cursor=pointer]:
+                      - /url: /portal/pages/sales/rejection-reasons
+                      - generic [ref=f47e451]: 
+                      - generic [ref=f47e452]: Rejection Reasons
+              - listitem [ref=f47e453]:
+                - generic [ref=f47e454] [cursor=pointer]:
+                  - generic [ref=f47e455]: 
+                  - generic [ref=f47e456]: System
+                  - generic [ref=f47e457]: 
+                - list:
+                  - listitem [ref=f47e458]:
+                    - link " Modules" [ref=f47e459] [cursor=pointer]:
+                      - /url: /portal/pages/settings/modules
+                      - generic [ref=f47e460]: 
+                      - generic [ref=f47e461]: Modules
+                  - listitem [ref=f47e462]:
+                    - link " Data Import" [ref=f47e463] [cursor=pointer]:
+                      - /url: /portal/pages/settings/import
+                      - generic [ref=f47e464]: 
+                      - generic [ref=f47e465]: Data Import
+  - generic [ref=f47e466]:
+    - generic [ref=f47e469]:
+      - toolbar "Commands" [ref=f47e470]:
+        - button " New rate card" [ref=f47e472] [cursor=pointer]:
+          - generic [ref=f47e473]: 
+          - generic [ref=f47e474]: New rate card
+        - button " Try a weight" [ref=f47e476] [cursor=pointer]:
+          - generic [ref=f47e477]: 
+          - generic [ref=f47e478]: Try a weight
+        - button " Back to carriers" [ref=f47e480] [cursor=pointer]:
+          - generic [ref=f47e481]: 
+          - generic [ref=f47e482]: Back to carriers
+      - generic [ref=f47e485]:
+        - generic [ref=f47e487]:
+          - heading "Carrier tariffs 0" [level=1] [ref=f47e488]:
+            - text: Carrier tariffs
+            - generic [ref=f47e489]: "0"
+          - generic [ref=f47e490]: This carrier — the negotiated tariff. It prices carriage when the carrier will not quote, and is what its own quote gets checked against when it will.
+        - generic [ref=f47e491]:
+          - generic [ref=f47e492]: 
+          - text: Loading…
+    - generic [ref=f47e494]:
+      - text: All Rights Reserved To
+      - link "Loading" [ref=f47e495] [cursor=pointer]:
+        - /url: https://primeng.org

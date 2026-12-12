@@ -1,0 +1,92 @@
+- generic [ref=f25e2]:
+  - banner [ref=f25e15]:
+    - generic [ref=f25e16]:
+      - generic [ref=f25e17]: 
+      - generic [ref=f25e18]:
+        - generic [ref=f25e19]: Euro Store Main Branch
+        - generic [ref=f25e20]: Counter 1
+    - generic [ref=f25e21]: Shift open
+    - generic [ref=f25e22]:
+      - generic [ref=f25e23]: 
+      - text: Online
+    - link " 1 queued" [ref=f25e178] [cursor=pointer]:
+      - /url: /pos/settings
+      - generic [ref=f25e179]: 
+      - text: 1 queued
+    - generic [ref=f25e24]:
+      - generic [ref=f25e25]: 
+      - text: Euro Store
+    - navigation [ref=f25e26]:
+      - link "Sell" [ref=f25e27] [cursor=pointer]:
+        - /url: /pos/sell
+        - generic [ref=f25e28]: 
+      - link "Shift" [ref=f25e30] [cursor=pointer]:
+        - /url: /pos/shift
+        - generic [ref=f25e31]: 
+      - link "History" [ref=f25e33] [cursor=pointer]:
+        - /url: /pos/history
+        - generic [ref=f25e34]: 
+      - link "Settings" [ref=f25e36] [cursor=pointer]:
+        - /url: /pos/settings
+        - generic [ref=f25e37]: 
+      - button "Lock" [ref=f25e38] [cursor=pointer]:
+        - generic [ref=f25e39]: 
+  - main [ref=f25e3]:
+    - generic [ref=f25e181]:
+      - generic [ref=f25e182]:
+        - generic [ref=f25e183]: Waiting to sync
+        - button " Print" [ref=f25e184] [cursor=pointer]:
+          - generic [ref=f25e185]: 
+          - text: Print
+        - button " Another return" [ref=f25e186] [cursor=pointer]:
+          - generic [ref=f25e187]: 
+          - text: Another return
+        - button " New sale" [ref=f25e188] [cursor=pointer]:
+          - generic [ref=f25e189]: 
+          - text: New sale
+      - generic [ref=f25e190]:
+        - generic [ref=f25e191]: Euro Store Main Branch
+        - generic [ref=f25e192]: Euro Store
+        - generic [ref=f25e193]: RETURN
+        - separator [ref=f25e194]
+        - generic [ref=f25e195]:
+          - generic [ref=f25e196]: No.
+          - generic [ref=f25e197]: Offline
+        - generic [ref=f25e198]:
+          - generic [ref=f25e199]: Original
+          - generic [ref=f25e200]: POS-EURO-01-20261210-0001
+        - generic [ref=f25e201]:
+          - generic [ref=f25e202]: Date
+          - generic [ref=f25e203]: 10 Dec 2026 14:11
+        - generic [ref=f25e204]:
+          - generic [ref=f25e205]: Till
+          - generic [ref=f25e206]: Counter 1
+        - generic [ref=f25e207]:
+          - generic [ref=f25e208]: Cashier
+          - generic [ref=f25e209]: Euro Store
+        - generic [ref=f25e210]:
+          - generic [ref=f25e211]: Customer
+          - generic [ref=f25e212]: Walk-in customer
+        - generic [ref=f25e213]:
+          - generic [ref=f25e214]: Reason
+          - generic [ref=f25e215]: Defective / damaged
+        - separator [ref=f25e216]
+        - generic [ref=f25e217]: RETURNED
+        - generic [ref=f25e218]: Instant Coffee 200g Jar
+        - generic [ref=f25e219]:
+          - generic [ref=f25e220]: 1 returned
+          - generic [ref=f25e221]: −1,250.00
+        - generic [ref=f25e222]:
+          - generic [ref=f25e223]: Returned value
+          - generic [ref=f25e224]: −1,250.00
+        - separator [ref=f25e225]
+        - generic [ref=f25e226]:
+          - generic [ref=f25e227]: REFUND
+          - generic [ref=f25e228]: PKR 1,250.00
+        - generic [ref=f25e229]:
+          - generic [ref=f25e230]: Refunded by
+          - generic [ref=f25e231]: Cash
+        - separator [ref=f25e232]
+        - generic [ref=f25e233]: Thank you for shopping with us.
+        - separator [ref=f25e234]
+        - generic [ref=f25e235]: Offline receipt — final number assigned on sync

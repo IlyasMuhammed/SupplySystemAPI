@@ -1,0 +1,128 @@
+- generic [ref=f25e2]:
+  - banner [ref=f25e266]:
+    - generic [ref=f25e267]:
+      - generic [ref=f25e268]: 
+      - generic [ref=f25e269]:
+        - generic [ref=f25e270]: Euro Store Main Branch
+        - generic [ref=f25e271]: Counter 1
+    - generic [ref=f25e272]: Shift open
+    - generic [ref=f25e273]:
+      - generic [ref=f25e274]: 
+      - text: Online
+    - generic [ref=f25e275]:
+      - generic [ref=f25e276]: 
+      - text: Euro Store
+    - navigation [ref=f25e277]:
+      - link "Sell" [ref=f25e278] [cursor=pointer]:
+        - /url: /pos/sell
+        - generic [ref=f25e279]: 
+      - link "Shift" [ref=f25e281] [cursor=pointer]:
+        - /url: /pos/shift
+        - generic [ref=f25e282]: 
+      - link "History" [ref=f25e284] [cursor=pointer]:
+        - /url: /pos/history
+        - generic [ref=f25e285]: 
+      - link "Settings" [ref=f25e287] [cursor=pointer]:
+        - /url: /pos/settings
+        - generic [ref=f25e288]: 
+      - button "Lock" [ref=f25e289] [cursor=pointer]:
+        - generic [ref=f25e290]: 
+  - main [ref=f25e3]:
+    - generic [ref=f25e293]:
+      - generic [ref=f25e294]:
+        - generic [ref=f25e295]:
+          - heading "SH-EURO-01-20261210-01 Open" [level=1] [ref=f25e296]:
+            - text: SH-EURO-01-20261210-01
+            - generic [ref=f25e297]: Open
+          - generic [ref=f25e298]: Opened by Euro Store · 10 Dec 14:04
+        - button "" [disabled] [ref=f25e299]
+        - link " Sell" [ref=f25e301] [cursor=pointer]:
+          - /url: /pos/sell
+          - generic [ref=f25e302]: 
+          - text: Sell
+        - button " Cash in" [ref=f25e303] [cursor=pointer]:
+          - generic [ref=f25e304]: 
+          - text: Cash in
+        - button " Cash out" [ref=f25e305] [cursor=pointer]:
+          - generic [ref=f25e306]: 
+          - text: Cash out
+        - button " Close shift" [disabled] [ref=f25e307]:
+          - generic [ref=f25e308]: 
+          - text: Close shift
+      - generic [ref=f25e309]:
+        - generic [ref=f25e310]:
+          - generic [ref=f25e311]: Opening float
+          - generic [ref=f25e312]: 5,000.00
+        - generic [ref=f25e313]:
+          - generic [ref=f25e314]: Cash sales
+          - generic [ref=f25e315]: 2,680.00
+        - generic [ref=f25e316]:
+          - generic [ref=f25e317]: Card
+          - generic [ref=f25e318]: 1,340.00
+        - generic [ref=f25e319]:
+          - generic [ref=f25e320]: Mobile
+          - generic [ref=f25e321]: "0.00"
+        - generic [ref=f25e322]:
+          - generic [ref=f25e323]: Other
+          - generic [ref=f25e324]: "0.00"
+        - generic [ref=f25e325]:
+          - generic [ref=f25e326]: On account
+          - generic [ref=f25e327]: "0.00"
+        - generic [ref=f25e328]:
+          - generic [ref=f25e329]: Refunds
+          - generic [ref=f25e330]: 1,250.00
+          - generic [ref=f25e331]: 1 returns
+        - generic [ref=f25e332]:
+          - generic [ref=f25e333]: Store credit issued
+          - generic [ref=f25e334]: "0.00"
+        - generic [ref=f25e335]:
+          - generic [ref=f25e336]: Store credit redeemed
+          - generic [ref=f25e337]: "0.00"
+        - generic [ref=f25e338]:
+          - generic [ref=f25e339]: Cash in / out
+          - generic [ref=f25e340]: "0.00"
+          - generic [ref=f25e341]: +0.00 / −0.00
+        - generic [ref=f25e342]:
+          - generic [ref=f25e343]: Expected cash
+          - generic [ref=f25e344]: PKR 6,430.00
+        - generic [ref=f25e345]:
+          - generic [ref=f25e346]: Orders
+          - generic [ref=f25e347]: "2"
+          - generic [ref=f25e348]: Net 2,770.00
+      - generic [ref=f25e349]:
+        - heading "Cashiers" [level=2] [ref=f25e350]
+        - table [ref=f25e351]:
+          - rowgroup [ref=f25e352]:
+            - row [ref=f25e353]:
+              - columnheader "Cashier" [ref=f25e354]
+              - columnheader "Started" [ref=f25e355]
+              - columnheader "Orders" [ref=f25e356]
+              - columnheader "Cash" [ref=f25e357]
+              - columnheader "Card" [ref=f25e358]
+              - columnheader "Mobile" [ref=f25e359]
+              - columnheader "Credit" [ref=f25e360]
+          - rowgroup [ref=f25e361]:
+            - row [ref=f25e378]:
+              - cell "Euro Store Active" [ref=f25e379]:
+                - text: Euro Store
+                - generic [ref=f25e380]: Active
+              - cell "14:05" [ref=f25e381]
+              - cell "2" [ref=f25e382]
+              - cell "2,680.00" [ref=f25e383]
+              - cell "1,340.00" [ref=f25e384]
+              - cell "0.00" [ref=f25e385]
+              - cell "0.00" [ref=f25e386]
+      - generic [ref=f25e364]:
+        - heading "Cash movements" [level=2] [ref=f25e365]
+        - table [ref=f25e366]:
+          - rowgroup [ref=f25e367]:
+            - row [ref=f25e368]:
+              - columnheader "Time" [ref=f25e369]
+              - columnheader "Direction" [ref=f25e370]
+              - columnheader "Reason" [ref=f25e371]
+              - columnheader "Note" [ref=f25e372]
+              - columnheader "Amount" [ref=f25e373]
+              - columnheader [ref=f25e374]
+          - rowgroup [ref=f25e375]:
+            - row [ref=f25e376]:
+              - cell "None." [ref=f25e377]

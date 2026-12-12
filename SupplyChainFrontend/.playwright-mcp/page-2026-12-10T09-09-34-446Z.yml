@@ -1,0 +1,82 @@
+- generic [ref=f24e2]:
+  - banner [ref=f24e45]:
+    - generic [ref=f24e46]:
+      - generic [ref=f24e47]: 
+      - generic [ref=f24e48]:
+        - generic [ref=f24e49]: Euro Store Main Branch
+        - generic [ref=f24e50]: Counter 1
+    - generic [ref=f24e51]: Shift open
+    - generic [ref=f24e52]:
+      - generic [ref=f24e53]: 
+      - text: Online
+    - generic [ref=f24e54]:
+      - generic [ref=f24e55]: 
+      - text: Euro Store
+    - navigation [ref=f24e56]:
+      - link "Sell" [ref=f24e57] [cursor=pointer]:
+        - /url: /pos/sell
+        - generic [ref=f24e58]: 
+      - link "Shift" [ref=f24e60] [cursor=pointer]:
+        - /url: /pos/shift
+        - generic [ref=f24e61]: 
+      - link "History" [ref=f24e63] [cursor=pointer]:
+        - /url: /pos/history
+        - generic [ref=f24e64]: 
+      - link "Settings" [ref=f24e66] [cursor=pointer]:
+        - /url: /pos/settings
+        - generic [ref=f24e67]: 
+      - button "Lock" [ref=f24e68] [cursor=pointer]:
+        - generic [ref=f24e69]: 
+  - main [ref=f24e3]:
+    - generic [ref=f24e200]:
+      - generic [ref=f24e201]:
+        - link " Cart" [ref=f24e202] [cursor=pointer]:
+          - /url: /pos/sell
+          - generic [ref=f24e203]: 
+          - text: Cart
+        - heading "Payment" [level=1] [ref=f24e204]
+        - generic [ref=f24e205]: Walk-in customer
+      - generic [ref=f24e206]:
+        - generic [ref=f24e207]:
+          - generic [ref=f24e208]: Total
+          - generic [ref=f24e209]: PKR 1,340.00
+          - generic [ref=f24e210]: 2 items
+        - generic [ref=f24e211]:
+          - generic [ref=f24e212]: Paid
+          - generic [ref=f24e213]: "0.00"
+        - generic [ref=f24e214]:
+          - generic [ref=f24e215]: Due
+          - generic [ref=f24e216]: 1,340.00
+        - generic [ref=f24e217]:
+          - generic [ref=f24e218]: Change
+          - generic [ref=f24e219]: "0.00"
+      - generic [ref=f24e220]:
+        - radiogroup "Payment method" [ref=f24e221]:
+          - button " Cash" [ref=f24e222] [cursor=pointer]:
+            - generic [ref=f24e223]: 
+            - text: Cash
+          - button " Card" [active] [ref=f24e224] [cursor=pointer]:
+            - generic [ref=f24e225]: 
+            - text: Card
+          - button " Mobile" [ref=f24e226] [cursor=pointer]:
+            - generic [ref=f24e227]: 
+            - text: Mobile
+          - button " Bank transfer" [ref=f24e228] [cursor=pointer]:
+            - generic [ref=f24e229]: 
+            - text: Bank transfer
+          - button " Cheque" [ref=f24e230] [cursor=pointer]:
+            - generic [ref=f24e231]: 
+            - text: Cheque
+          - button " On account" [disabled] [ref=f24e232]:
+            - generic [ref=f24e233]: 
+            - text: On account
+          - button " Store credit" [ref=f24e234] [cursor=pointer]:
+            - generic [ref=f24e235]: 
+            - text: Store credit
+        - generic [ref=f24e236]:
+          - generic [ref=f24e237]: Amount
+          - spinbutton "Amount" [ref=f24e238]: "1340"
+        - generic [ref=f24e239]:
+          - generic [ref=f24e240]: Reference (optional)
+          - textbox "Reference (optional)" [ref=f24e241]
+        - button "Add Card" [ref=f24e242] [cursor=pointer]

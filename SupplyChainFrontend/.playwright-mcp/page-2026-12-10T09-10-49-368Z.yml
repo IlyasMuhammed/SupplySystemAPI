@@ -1,0 +1,135 @@
+- generic [ref=f25e2]:
+  - banner [ref=f25e15]:
+    - generic [ref=f25e16]:
+      - generic [ref=f25e17]: 
+      - generic [ref=f25e18]:
+        - generic [ref=f25e19]: Euro Store Main Branch
+        - generic [ref=f25e20]: Counter 1
+    - generic [ref=f25e21]: Shift open
+    - generic [ref=f25e22]:
+      - generic [ref=f25e23]: 
+      - text: Online
+    - generic [ref=f25e24]:
+      - generic [ref=f25e25]: 
+      - text: Euro Store
+    - navigation [ref=f25e26]:
+      - link "Sell" [ref=f25e27] [cursor=pointer]:
+        - /url: /pos/sell
+        - generic [ref=f25e28]: 
+      - link "Shift" [ref=f25e30] [cursor=pointer]:
+        - /url: /pos/shift
+        - generic [ref=f25e31]: 
+      - link "History" [ref=f25e33] [cursor=pointer]:
+        - /url: /pos/history
+        - generic [ref=f25e34]: 
+      - link "Settings" [ref=f25e36] [cursor=pointer]:
+        - /url: /pos/settings
+        - generic [ref=f25e37]: 
+      - button "Lock" [ref=f25e38] [cursor=pointer]:
+        - generic [ref=f25e39]: 
+  - main [ref=f25e3]:
+    - generic [ref=f25e42]:
+      - generic [ref=f25e43]:
+        - link " Find another" [ref=f25e44] [cursor=pointer]:
+          - /url: /pos/return
+          - generic [ref=f25e45]: 
+          - text: Find another
+        - heading "Return · POS-EURO-01-20261210-0001" [level=1] [ref=f25e46]
+        - radiogroup "Return or exchange" [ref=f25e47]:
+          - button " Return" [ref=f25e48] [cursor=pointer]:
+            - generic [ref=f25e49]: 
+            - text: Return
+          - button " Exchange" [ref=f25e50] [cursor=pointer]:
+            - generic [ref=f25e51]: 
+            - text: Exchange
+      - generic [ref=f25e52]:
+        - generic [ref=f25e53]: Sold
+        - generic [ref=f25e54]: 10 Dec 2026 14:08 · 0 days ago
+        - generic [ref=f25e55]: Store
+        - generic [ref=f25e56]:
+          - text: Euro Store Main Branch
+          - generic [ref=f25e57]: This till
+        - generic [ref=f25e58]: Customer
+        - generic [ref=f25e59]: Walk-in customer
+        - generic [ref=f25e60]: Paid
+        - generic [ref=f25e61]: Cash 2,680.00
+        - generic [ref=f25e62]: Window
+        - generic [ref=f25e63]:
+          - generic [ref=f25e64]: Within the return window
+          - text: 30 days left
+      - generic [ref=f25e65]:
+        - generic [ref=f25e66]:
+          - table [ref=f25e68]:
+            - rowgroup [ref=f25e69]:
+              - row [ref=f25e70]:
+                - columnheader "Item" [ref=f25e71]
+                - columnheader "Sold" [ref=f25e72]
+                - columnheader "Returnable" [ref=f25e73]
+                - columnheader "Return" [ref=f25e74]
+                - columnheader "Amount" [ref=f25e75]
+            - rowgroup [ref=f25e76]:
+              - row [ref=f25e77]:
+                - cell "Instant Coffee 200g Jar PRD-2026-00026-DEFAULT" [ref=f25e78]
+                - cell "2" [ref=f25e79]
+                - cell "2" [ref=f25e80]
+                - cell "Less 0 More All" [ref=f25e81]:
+                  - generic [ref=f25e82]:
+                    - button "Less" [disabled] [ref=f25e83]:
+                      - generic [ref=f25e84]: 
+                    - generic [ref=f25e85]: "0"
+                    - button "More" [ref=f25e86] [cursor=pointer]:
+                      - generic [ref=f25e87]: 
+                    - button "All" [ref=f25e88] [cursor=pointer]
+                - cell "0.00" [ref=f25e89]
+              - row [ref=f25e90]:
+                - cell "White Sugar 1kg PRD-2026-00004-DEFAULT" [ref=f25e91]
+                - cell "1" [ref=f25e92]
+                - cell "1" [ref=f25e93]
+                - cell "Less 0 More All" [ref=f25e94]:
+                  - generic [ref=f25e95]:
+                    - button "Less" [disabled] [ref=f25e96]:
+                      - generic [ref=f25e97]: 
+                    - generic [ref=f25e98]: "0"
+                    - button "More" [ref=f25e99] [cursor=pointer]:
+                      - generic [ref=f25e100]: 
+                    - button "All" [ref=f25e101] [cursor=pointer]
+                - cell "0.00" [ref=f25e102]
+          - generic [ref=f25e103]:
+            - heading "Reason" [level=2] [ref=f25e104]
+            - radiogroup "Reason" [ref=f25e105]:
+              - button "Defective / damaged" [ref=f25e106] [cursor=pointer]
+              - button "Wrong item" [ref=f25e108] [cursor=pointer]
+              - button "Wrong size / colour" [ref=f25e110] [cursor=pointer]
+              - button "Not as expected " [ref=f25e112] [cursor=pointer]:
+                - generic [ref=f25e113]: Not as expected
+                - generic "Needs a note" [ref=f25e114]: 
+              - button "Changed mind" [ref=f25e115] [cursor=pointer]
+              - button "Duplicate purchase" [ref=f25e117] [cursor=pointer]
+              - button "Price match  " [ref=f25e119] [cursor=pointer]:
+                - generic [ref=f25e120]: Price match
+                - generic "Needs a manager" [ref=f25e121]: 
+                - generic "Needs a note" [ref=f25e122]: 
+              - button "Warranty claim  " [ref=f25e123] [cursor=pointer]:
+                - generic [ref=f25e124]: Warranty claim
+                - generic "Needs a manager" [ref=f25e125]: 
+                - generic "Needs a note" [ref=f25e126]: 
+              - button "Other " [ref=f25e127] [cursor=pointer]:
+                - generic [ref=f25e128]: Other
+                - generic "Needs a note" [ref=f25e129]: 
+            - generic [ref=f25e130]:
+              - generic [ref=f25e131]: Note
+              - textbox "Note" [ref=f25e132]
+        - generic [ref=f25e133]:
+          - heading "Summary" [level=2] [ref=f25e134]
+          - generic [ref=f25e135]:
+            - generic [ref=f25e136]: Items
+            - generic [ref=f25e137]: "0"
+            - generic [ref=f25e138]: Return subtotal
+            - generic [ref=f25e139]: "0.00"
+            - generic [ref=f25e140]: Restocking fee
+            - generic [ref=f25e141]: "0.00"
+            - generic [ref=f25e142]: Refund
+            - generic [ref=f25e143]: PKR 0.00
+          - button "Refund " [ref=f25e144] [cursor=pointer]:
+            - text: Refund
+            - generic [ref=f25e145]: 

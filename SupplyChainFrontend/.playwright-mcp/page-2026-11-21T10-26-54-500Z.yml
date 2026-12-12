@@ -1,0 +1,405 @@
+- generic [ref=e41]:
+  - generic [ref=e42]:
+    - generic [ref=e43]:
+      - button "" [ref=e44] [cursor=pointer]
+      - link:
+        - /url: /portal/dashboard
+      - navigation "Breadcrumb" [ref=e46]:
+        - generic [ref=e47]: Settings
+        - generic [ref=e48]: ›
+        - generic [ref=e1087]: Organizations
+        - generic [ref=e1088]: ›
+        - strong [ref=e1089]: Demo Trading Co
+    - button " Search anything... Ctrl K" [ref=e51] [cursor=pointer]:
+      - generic [ref=e52]: 
+      - generic [ref=e53]: Search anything...
+      - generic [ref=e54]: Ctrl K
+    - generic [ref=e55]:
+      - button "" [ref=e57] [cursor=pointer]
+      - generic [ref=e59]:
+        - button "Appearance" [ref=e60] [cursor=pointer]:
+          - generic [ref=e61]: 
+        - text:    
+      - generic [ref=e63]:
+        - button "SA " [ref=e64] [cursor=pointer]:
+          - generic [ref=e65]: SA
+          - generic [ref=e67]: 
+        - text:   
+  - generic [ref=e68]:
+    - generic [ref=e69]:
+      - generic [ref=e70]: 
+      - generic [ref=e72]:
+        - generic [ref=e73]: SupplyChain MS
+        - generic [ref=e74]: Platform Administration (PLATFORM)
+    - list [ref=e76]:
+      - listitem [ref=e77]:
+        - button "System Administration " [expanded] [ref=e78] [cursor=pointer]:
+          - generic [ref=e79]: System Administration
+          - generic [ref=e80]: 
+        - list [ref=e81]:
+          - listitem [ref=e82]:
+            - link " Organizations" [ref=e83] [cursor=pointer]:
+              - /url: /portal/pages/organizations
+              - generic [ref=e84]: 
+              - generic [ref=e85]: Organizations
+          - listitem [ref=e86]:
+            - link " Countries" [ref=e87] [cursor=pointer]:
+              - /url: /portal/pages/system/countries
+              - generic [ref=e88]: 
+              - generic [ref=e89]: Countries
+          - listitem [ref=e90]:
+            - link " Industries" [ref=e91] [cursor=pointer]:
+              - /url: /portal/pages/system/industries
+              - generic [ref=e92]: 
+              - generic [ref=e93]: Industries
+          - listitem [ref=e94]:
+            - link " Features" [ref=e95] [cursor=pointer]:
+              - /url: /portal/pages/system/features
+              - generic [ref=e96]: 
+              - generic [ref=e97]: Features
+          - listitem [ref=e98]:
+            - link " Plans" [ref=e99] [cursor=pointer]:
+              - /url: /portal/pages/system/plans
+              - generic [ref=e100]: 
+              - generic [ref=e101]: Plans
+          - listitem [ref=e102]:
+            - link " QuickBooks App" [ref=e103] [cursor=pointer]:
+              - /url: /portal/pages/system/quickbooks-app
+              - generic [ref=e104]: 
+              - generic [ref=e105]: QuickBooks App
+          - listitem [ref=e106]:
+            - link " Setup Defaults" [ref=e107] [cursor=pointer]:
+              - /url: /portal/pages/system/setup-defaults
+              - generic [ref=e108]: 
+              - generic [ref=e109]: Setup Defaults
+  - generic [ref=e110]:
+    - generic [ref=e1090]:
+      - generic [ref=e1091]:
+        - toolbar "Commands" [ref=e1092]:
+          - button " Organizations" [ref=e1094] [cursor=pointer]:
+            - generic [ref=e1095]: 
+            - generic [ref=e1096]: Organizations
+          - button " Reset to Plan Defaults" [ref=e1099] [cursor=pointer]:
+            - generic [ref=e1100]: 
+            - generic [ref=e1101]: Reset to Plan Defaults
+        - generic [ref=e1103]:
+          - banner [ref=e1104]:
+            - generic [ref=e1105]:
+              - generic [ref=e1106]: Features & licence
+              - heading "Demo Trading Co" [level=1] [ref=e1107]
+            - generic [ref=e1108]:
+              - generic [ref=e1109]: DEMO-TRD
+              - text: •
+              - generic [ref=e1110]: Standard
+          - generic [ref=e1112]:
+            - generic [ref=e1113]:
+              - button "Features" [ref=e1114] [cursor=pointer]
+              - button "History" [ref=e1115] [cursor=pointer]
+            - generic [ref=e1116]:
+              - generic [ref=e1117]: 
+              - generic [ref=e1118]:
+                - text: A tick
+                - strong [ref=e1119]: licenses
+                - text: the module or feature for this organization. Its own administrator can then switch licensed modules off and on again in
+                - strong [ref=e1120]: Settings › Modules
+                - text: (status column).
+            - generic [ref=e1121]:
+              - generic [ref=e1122]:
+                - generic: 
+                - searchbox "Search features" [ref=e1123]
+              - generic [ref=e1124]:
+                - button "All" [ref=e1125] [cursor=pointer]
+                - button "Licensed" [ref=e1126] [cursor=pointer]
+                - button "Not licensed" [ref=e1127] [cursor=pointer]
+                - button "Coming soon" [ref=e1128] [cursor=pointer]
+              - generic [ref=e1129]:
+                - button "Expand all" [ref=e1130] [cursor=pointer]
+                - text: ·
+                - button "Collapse all" [ref=e1131] [cursor=pointer]
+            - generic [ref=e1132]:
+              - button " Master Data 4 of 4 licensed" [ref=e1133] [cursor=pointer]:
+                - generic [ref=e1134]: 
+                - heading "Master Data" [level=2] [ref=e1135]
+                - generic [ref=e1136]: 4 of 4 licensed
+              - generic [ref=e1138]:
+                - checkbox [checked] [ref=e1142] [cursor=pointer]
+                - generic [ref=e1147]:
+                  - generic [ref=e1148]:
+                    - generic [ref=e1149]: Master Data
+                    - generic [ref=e1150]: Always on
+                    - generic [ref=e1151]:
+                      - generic [ref=e1152]: 
+                      - text: Core
+                    - generic [ref=e1153]: MODULE_MASTER_DATA
+                  - paragraph [ref=e1154]: Countries, currencies, payment terms, and other shared lookup data.
+            - generic [ref=e1155]:
+              - button " Supplier Management 2 of 2 licensed" [ref=e1156] [cursor=pointer]:
+                - generic [ref=e1157]: 
+                - heading "Supplier Management" [level=2] [ref=e1158]
+                - generic [ref=e1159]: 2 of 2 licensed
+              - generic [ref=e1161]:
+                - checkbox [checked] [ref=e1165] [cursor=pointer]
+                - generic [ref=e1170]:
+                  - generic [ref=e1171]:
+                    - generic [ref=e1172]: Supplier Management
+                    - generic [ref=e1173]: Active
+                    - generic [ref=e1174]: MODULE_SUPPLIERS
+                  - paragraph [ref=e1175]: Supplier onboarding, scorecards, and lifecycle management.
+            - generic [ref=e1176]:
+              - button " Customers 2 of 2 licensed" [ref=e1177] [cursor=pointer]:
+                - generic [ref=e1178]: 
+                - heading "Customers" [level=2] [ref=e1179]
+                - generic [ref=e1180]: 2 of 2 licensed
+              - generic [ref=e1182]:
+                - checkbox [checked] [ref=e1186] [cursor=pointer]
+                - generic [ref=e1191]:
+                  - generic [ref=e1192]:
+                    - generic [ref=e1193]: Customers
+                    - generic [ref=e1194]: Always on
+                    - generic [ref=e1195]:
+                      - generic [ref=e1196]: 
+                      - text: Always on
+                    - generic [ref=e1197]: MODULE_CUSTOMERS
+                  - paragraph [ref=e1198]: "Customer master: walk-in, individual, company and employee customers, credit limits."
+            - generic [ref=e1199]:
+              - button " Demand & Procurement 2 of 3 licensed" [ref=e1200] [cursor=pointer]:
+                - generic [ref=e1201]: 
+                - heading "Demand & Procurement" [level=2] [ref=e1202]
+                - generic [ref=e1203]: 2 of 3 licensed
+              - generic [ref=e1205]:
+                - checkbox [checked] [ref=e1209] [cursor=pointer]
+                - generic [ref=e1214]:
+                  - generic [ref=e1215]:
+                    - generic [ref=e1216]: Demand & Procurement
+                    - generic [ref=e1217]: Active
+                    - generic [ref=e1218]: MODULE_DEMAND
+                  - paragraph [ref=e1219]: Requisitions, RFQs, quotations, and purchase orders.
+            - generic [ref=e1220]:
+              - button " Inventory 6 of 6 licensed" [ref=e1221] [cursor=pointer]:
+                - generic [ref=e1222]: 
+                - heading "Inventory" [level=2] [ref=e1223]
+                - generic [ref=e1224]: 6 of 6 licensed
+              - generic [ref=e1226]:
+                - checkbox [checked] [ref=e1230] [cursor=pointer]
+                - generic [ref=e1235]:
+                  - generic [ref=e1236]:
+                    - generic [ref=e1237]: Inventory
+                    - generic [ref=e1238]: Always on
+                    - generic [ref=e1239]:
+                      - generic [ref=e1240]: 
+                      - text: Always on
+                    - generic [ref=e1241]: MODULE_INVENTORY
+                  - paragraph [ref=e1242]: Stock levels, reorder points, and inventory ledgers.
+            - generic [ref=e1243]:
+              - button " Warehouse 2 of 2 licensed" [ref=e1244] [cursor=pointer]:
+                - generic [ref=e1245]: 
+                - heading "Warehouse" [level=2] [ref=e1246]
+                - generic [ref=e1247]: 2 of 2 licensed
+              - generic [ref=e1249]:
+                - checkbox [checked] [ref=e1253] [cursor=pointer]
+                - generic [ref=e1258]:
+                  - generic [ref=e1259]:
+                    - generic [ref=e1260]: Warehouse
+                    - generic [ref=e1261]: Active
+                    - generic [ref=e1262]: MODULE_WAREHOUSE
+                  - paragraph [ref=e1263]: Goods receipt (GRN) and supplier return orders (SRO).
+            - generic [ref=e1264]:
+              - button " Logistics 3 of 3 licensed" [ref=e1265] [cursor=pointer]:
+                - generic [ref=e1266]: 
+                - heading "Logistics" [level=2] [ref=e1267]
+                - generic [ref=e1268]: 3 of 3 licensed
+              - generic [ref=e1270]:
+                - checkbox [checked] [ref=e1274] [cursor=pointer]
+                - generic [ref=e1279]:
+                  - generic [ref=e1280]:
+                    - generic [ref=e1281]: Logistics
+                    - generic [ref=e1282]: Active
+                    - generic [ref=e1283]: MODULE_LOGISTICS
+                  - paragraph [ref=e1284]: Delivery orders, packing, consignments and carrier tracking.
+            - generic [ref=e1285]:
+              - button " Finance 4 of 4 licensed" [ref=e1286] [cursor=pointer]:
+                - generic [ref=e1287]: 
+                - heading "Finance" [level=2] [ref=e1288]
+                - generic [ref=e1289]: 4 of 4 licensed
+              - generic [ref=e1291]:
+                - checkbox [checked] [ref=e1295] [cursor=pointer]
+                - generic [ref=e1300]:
+                  - generic [ref=e1301]:
+                    - generic [ref=e1302]: Finance
+                    - generic [ref=e1303]: Always on
+                    - generic [ref=e1304]:
+                      - generic [ref=e1305]: 
+                      - text: Always on
+                    - generic [ref=e1306]: MODULE_FINANCE
+                  - paragraph [ref=e1307]: Invoices, payments, and credit/debit notes.
+            - generic [ref=e1308]:
+              - button " Reports 1 of 1 licensed" [ref=e1309] [cursor=pointer]:
+                - generic [ref=e1310]: 
+                - heading "Reports" [level=2] [ref=e1311]
+                - generic [ref=e1312]: 1 of 1 licensed
+              - generic [ref=e1314]:
+                - checkbox [checked] [ref=e1318] [cursor=pointer]
+                - generic [ref=e1323]:
+                  - generic [ref=e1324]:
+                    - generic [ref=e1325]: Reports
+                    - generic [ref=e1326]: Active
+                    - generic [ref=e1327]: MODULE_REPORTS
+                  - paragraph [ref=e1328]: Cross-module reporting and analytics.
+            - generic [ref=e1329]:
+              - button " Workflow Engine 1 of 2 licensed" [ref=e1330] [cursor=pointer]:
+                - generic [ref=e1331]: 
+                - heading "Workflow Engine" [level=2] [ref=e1332]
+                - generic [ref=e1333]: 1 of 2 licensed
+              - generic [ref=e1335]:
+                - checkbox [checked] [ref=e1339] [cursor=pointer]
+                - generic [ref=e1344]:
+                  - generic [ref=e1345]:
+                    - generic [ref=e1346]: Workflow Engine
+                    - generic [ref=e1347]: Always on
+                    - generic [ref=e1348]:
+                      - generic [ref=e1349]: 
+                      - text: Core
+                    - generic [ref=e1350]: MODULE_WORKFLOW_ENGINE
+                  - paragraph [ref=e1351]: Approval workflow definitions powering PR/PO/GRN.
+            - generic [ref=e1352]:
+              - button " Material Issue & Projects 1 of 1 licensed" [ref=e1353] [cursor=pointer]:
+                - generic [ref=e1354]: 
+                - heading "Material Issue & Projects" [level=2] [ref=e1355]
+                - generic [ref=e1356]: 1 of 1 licensed
+              - generic [ref=e1358]:
+                - checkbox [checked] [ref=e1362] [cursor=pointer]
+                - generic [ref=e1367]:
+                  - generic [ref=e1368]:
+                    - generic [ref=e1369]: Material Issue & Projects
+                    - generic [ref=e1370]: Active
+                    - generic [ref=e1371]: MODULE_MIR
+                  - paragraph [ref=e1372]: Projects, material issue requests, MIV, wastage, and returns.
+            - generic [ref=e1373]:
+              - button " Manufacturing 2 of 2 licensed" [ref=e1374] [cursor=pointer]:
+                - generic [ref=e1375]: 
+                - heading "Manufacturing" [level=2] [ref=e1376]
+                - generic [ref=e1377]: 2 of 2 licensed
+              - generic [ref=e1379]:
+                - checkbox [checked] [ref=e1383] [cursor=pointer]
+                - generic [ref=e1388]:
+                  - generic [ref=e1389]:
+                    - generic [ref=e1390]: Manufacturing
+                    - generic [ref=e1391]: Active
+                    - generic [ref=e1392]: MODULE_MANUFACTURING
+                  - paragraph [ref=e1393]: Bills of materials, production orders, material issue to the floor, quality inspection and finished goods receipt.
+            - generic [ref=e1394]:
+              - button " Service Orders 1 of 1 licensed" [ref=e1395] [cursor=pointer]:
+                - generic [ref=e1396]: 
+                - heading "Service Orders" [level=2] [ref=e1397]
+                - generic [ref=e1398]: 1 of 1 licensed
+              - generic [ref=e1400]:
+                - checkbox [checked] [ref=e1404] [cursor=pointer]
+                - generic [ref=e1409]:
+                  - generic [ref=e1410]:
+                    - generic [ref=e1411]: Service Orders
+                    - generic [ref=e1412]: Active
+                    - generic [ref=e1413]: MODULE_SERVICES
+                  - paragraph [ref=e1414]: "Service orders: scheduling, service BOMs, material reservation and issue, completion and the service ledger."
+            - generic [ref=e1415]:
+              - button " Notifications 2 of 3 licensed" [ref=e1416] [cursor=pointer]:
+                - generic [ref=e1417]: 
+                - heading "Notifications" [level=2] [ref=e1418]
+                - generic [ref=e1419]: 2 of 3 licensed
+              - generic [ref=e1421]:
+                - checkbox [checked] [ref=e1425] [cursor=pointer]
+                - generic [ref=e1430]:
+                  - generic [ref=e1431]:
+                    - generic [ref=e1432]: Notifications
+                    - generic [ref=e1433]: Active
+                    - generic [ref=e1434]: MODULE_NOTIFICATIONS
+                  - paragraph [ref=e1435]: In-app and email/WhatsApp notification delivery.
+            - generic [ref=e1436]:
+              - button " QuickBooks Integration 1 of 2 licensed" [ref=e1437] [cursor=pointer]:
+                - generic [ref=e1438]: 
+                - heading "QuickBooks Integration" [level=2] [ref=e1439]
+                - generic [ref=e1440]: 1 of 2 licensed
+              - generic [ref=e1442]:
+                - checkbox [checked] [ref=e1446] [cursor=pointer]
+                - generic [ref=e1451]:
+                  - generic [ref=e1452]:
+                    - generic [ref=e1453]: QuickBooks Integration
+                    - generic [ref=e1454]: Active
+                    - generic [ref=e1455]: MODULE_INTEGRATION
+                  - paragraph [ref=e1456]: Sync customers, vendors, items, sales invoices and bills to QuickBooks Online.
+            - generic [ref=e1457]:
+              - button " Point of Sale 12 of 12 licensed" [ref=e1458] [cursor=pointer]:
+                - generic [ref=e1459]: 
+                - heading "Point of Sale" [level=2] [ref=e1460]
+                - generic [ref=e1461]: 12 of 12 licensed
+              - generic [ref=e1463]:
+                - checkbox [checked] [ref=e1467] [cursor=pointer]
+                - generic [ref=e1472]:
+                  - generic [ref=e1473]:
+                    - generic [ref=e1474]: Point of Sale
+                    - generic [ref=e1475]: Active
+                    - generic [ref=e1476]: MODULE_POS
+                  - paragraph [ref=e1477]: "Counter sales at store terminals: shifts and cash, PIN sign-in, receipts, returns and offline selling."
+            - generic [ref=e1478]:
+              - button " Data Import 2 of 2 licensed" [ref=e1479] [cursor=pointer]:
+                - generic [ref=e1480]: 
+                - heading "Data Import" [level=2] [ref=e1481]
+                - generic [ref=e1482]: 2 of 2 licensed
+              - generic [ref=e1484]:
+                - checkbox [checked] [ref=e1488] [cursor=pointer]
+                - generic [ref=e1493]:
+                  - generic [ref=e1494]:
+                    - generic [ref=e1495]: Data Import
+                    - generic [ref=e1496]: Always on
+                    - generic [ref=e1497]:
+                      - generic [ref=e1498]: 
+                      - text: Core
+                    - generic [ref=e1499]: MODULE_DATA_IMPORT
+                  - paragraph [ref=e1500]: Importing master data and opening balances from Excel/CSV files, templates and the migration wizard.
+            - generic [ref=e1501]:
+              - button " Onboarding 1 of 1 licensed" [ref=e1502] [cursor=pointer]:
+                - generic [ref=e1503]: 
+                - heading "Onboarding" [level=2] [ref=e1504]
+                - generic [ref=e1505]: 1 of 1 licensed
+              - generic [ref=e1507]:
+                - checkbox [checked] [ref=e1511] [cursor=pointer]
+                - generic [ref=e1516]:
+                  - generic [ref=e1517]:
+                    - generic [ref=e1518]: Onboarding
+                    - generic [ref=e1519]: Always on
+                    - generic [ref=e1520]:
+                      - generic [ref=e1521]: 
+                      - text: Core
+                    - generic [ref=e1522]: MODULE_ONBOARDING
+                  - paragraph [ref=e1523]: Setup wizard, default data, document and email templates, sample data and the onboarding checklist.
+            - generic [ref=e1524]:
+              - button " CRM 5 of 5 licensed" [ref=e1525] [cursor=pointer]:
+                - generic [ref=e1526]: 
+                - heading "CRM" [level=2] [ref=e1527]
+                - generic [ref=e1528]: 5 of 5 licensed
+              - generic [ref=e1530]:
+                - checkbox [checked] [ref=e1534] [cursor=pointer]
+                - generic [ref=e1539]:
+                  - generic [ref=e1540]:
+                    - generic [ref=e1541]: CRM
+                    - generic [ref=e1542]: Active
+                    - generic [ref=e1543]: MODULE_CRM
+                  - paragraph [ref=e1544]: Leads, opportunities, sales pipeline, activities and campaigns.
+            - generic [ref=e1545]:
+              - button " Human Resources 0 of 9 licensed" [ref=e1546] [cursor=pointer]:
+                - generic [ref=e1547]: 
+                - heading "Human Resources" [level=2] [ref=e1548]
+                - generic [ref=e1549]: 0 of 9 licensed
+              - generic [ref=e1551]:
+                - checkbox [ref=e1555] [cursor=pointer]
+                - generic [ref=e1557]:
+                  - generic [ref=e1558]:
+                    - generic [ref=e1559]: Human Resources
+                    - generic [ref=e1560]: Not licensed
+                    - generic [ref=e1561]: MODULE_HRM
+                  - paragraph [ref=e1562]: Employees, leave and attendance, payroll, recruitment, performance, training, loans and expense claims.
+      - generic:
+        - alertdialog
+    - generic [ref=e428]:
+      - text: All Rights Reserved To
+      - link "Loading" [ref=e429] [cursor=pointer]:
+        - /url: https://primeng.org

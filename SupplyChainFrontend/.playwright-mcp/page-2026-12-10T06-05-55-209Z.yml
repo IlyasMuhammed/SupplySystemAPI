@@ -1,0 +1,992 @@
+- generic [ref=f5e1]:
+  - generic [ref=f5e4]:
+    - generic [ref=f5e5]:
+      - generic [ref=f5e6]:
+        - button "" [ref=f5e7] [cursor=pointer]
+        - link:
+          - /url: /portal/dashboard
+        - navigation "Breadcrumb" [ref=f5e9]:
+          - generic [ref=f5e10]: System Administration
+          - generic [ref=f5e11]: ›
+          - generic [ref=f5e12]: Product Catalog
+          - generic [ref=f5e13]: ›
+          - strong [ref=f5e14]: Products
+      - button " Search anything... Ctrl K" [ref=f5e16] [cursor=pointer]:
+        - generic [ref=f5e17]: 
+        - generic [ref=f5e18]: Search anything...
+        - generic [ref=f5e19]: Ctrl K
+      - generic [ref=f5e20]:
+        - button "" [ref=f5e22] [cursor=pointer]
+        - generic [ref=f5e24]:
+          - button "Appearance" [ref=f5e25] [cursor=pointer]:
+            - generic [ref=f5e26]: 
+          - text:    
+        - generic [ref=f5e28]:
+          - button "SA " [ref=f5e29] [cursor=pointer]:
+            - generic [ref=f5e30]: SA
+            - generic [ref=f5e32]: 
+          - text:   
+    - generic [ref=f5e33]:
+      - generic [ref=f5e34]:
+        - generic [ref=f5e35]: 
+        - generic [ref=f5e37]:
+          - generic [ref=f5e38]: SupplyChain MS
+          - generic [ref=f5e39]: Platform Administration (PLATFORM)
+      - list [ref=f5e41]:
+        - listitem [ref=f5e177]:
+          - button "System Administration " [expanded] [ref=f5e178] [cursor=pointer]:
+            - generic [ref=f5e179]: System Administration
+            - generic [ref=f5e180]: 
+          - list [ref=f5e181]:
+            - listitem [ref=f5e182]:
+              - link " Organizations" [ref=f5e183] [cursor=pointer]:
+                - /url: /portal/pages/organizations
+                - generic [ref=f5e184]: 
+                - generic [ref=f5e185]: Organizations
+            - listitem [ref=f5e186]:
+              - link " Countries" [ref=f5e187] [cursor=pointer]:
+                - /url: /portal/pages/system/countries
+                - generic [ref=f5e188]: 
+                - generic [ref=f5e189]: Countries
+            - listitem [ref=f5e190]:
+              - link " Industries" [ref=f5e191] [cursor=pointer]:
+                - /url: /portal/pages/system/industries
+                - generic [ref=f5e192]: 
+                - generic [ref=f5e193]: Industries
+            - listitem [ref=f5e194]:
+              - link " Features" [ref=f5e195] [cursor=pointer]:
+                - /url: /portal/pages/system/features
+                - generic [ref=f5e196]: 
+                - generic [ref=f5e197]: Features
+            - listitem [ref=f5e198]:
+              - link " Plans" [ref=f5e199] [cursor=pointer]:
+                - /url: /portal/pages/system/plans
+                - generic [ref=f5e200]: 
+                - generic [ref=f5e201]: Plans
+            - listitem [ref=f5e202]:
+              - link " QuickBooks App" [ref=f5e203] [cursor=pointer]:
+                - /url: /portal/pages/system/quickbooks-app
+                - generic [ref=f5e204]: 
+                - generic [ref=f5e205]: QuickBooks App
+            - listitem [ref=f5e206]:
+              - link " Setup Defaults" [ref=f5e207] [cursor=pointer]:
+                - /url: /portal/pages/system/setup-defaults
+                - generic [ref=f5e208]: 
+                - generic [ref=f5e209]: Setup Defaults
+            - listitem [ref=f5e210]:
+              - generic [ref=f5e211] [cursor=pointer]:
+                - generic [ref=f5e212]: 
+                - generic [ref=f5e213]: Product Catalog
+                - generic [ref=f5e214]: 
+              - list [ref=f5e215]:
+                - listitem [ref=f5e216]:
+                  - link " Dashboard" [ref=f5e217] [cursor=pointer]:
+                    - /url: /portal/pages/system/product-catalog
+                    - generic [ref=f5e218]: 
+                    - generic [ref=f5e219]: Dashboard
+                - listitem [ref=f5e220]:
+                  - link " Categories" [ref=f5e221] [cursor=pointer]:
+                    - /url: /portal/pages/system/product-catalog/categories
+                    - generic [ref=f5e222]: 
+                    - generic [ref=f5e223]: Categories
+                - listitem [ref=f5e224]:
+                  - link " Products" [ref=f5e225] [cursor=pointer]:
+                    - /url: /portal/pages/system/product-catalog/products
+                    - generic [ref=f5e226]: 
+                    - generic [ref=f5e227]: Products
+                - listitem [ref=f5e228]:
+                  - link " Suggestions" [ref=f5e229] [cursor=pointer]:
+                    - /url: /portal/pages/system/product-catalog/suggestions
+                    - generic [ref=f5e230]: 
+                    - generic [ref=f5e231]: Suggestions
+    - generic [ref=f5e97]:
+      - generic [ref=f5e99]:
+        - generic:
+          - alertdialog
+        - generic [ref=f5e100]:
+          - toolbar "Commands" [ref=f5e101]:
+            - button " Add product" [ref=f5e103] [cursor=pointer]:
+              - generic [ref=f5e104]: 
+              - generic [ref=f5e105]: Add product
+            - button " Import from Excel" [ref=f5e107] [cursor=pointer]:
+              - generic [ref=f5e108]: 
+              - generic [ref=f5e109]: Import from Excel
+            - button " Export to Excel" [disabled] [ref=f5e111]:
+              - generic [ref=f5e112]: 
+              - generic [ref=f5e113]: Export to Excel
+            - button " Refresh" [ref=f5e232] [cursor=pointer]:
+              - generic [ref=f5e233]: 
+              - generic [ref=f5e121]: Refresh
+          - generic [ref=f5e124]:
+            - generic [ref=f5e126]:
+              - heading "Catalog products 141" [level=1] [ref=f5e234]:
+                - text: Catalog products
+                - generic [ref=f5e128]: "141"
+              - generic [ref=f5e129]: Excel works one category at a time. The exported file is also the import template.
+            - generic [ref=f5e130]:
+              - textbox "Search name or code" [ref=f5e131]
+              - generic [ref=f5e132] [cursor=pointer]:
+                - combobox "All industries" [ref=f5e133]
+                - button "dropdown trigger" [ref=f5e134]
+              - generic [ref=f5e138] [cursor=pointer]:
+                - combobox "All categories" [ref=f5e139]
+                - button "dropdown trigger" [ref=f5e140]
+              - generic [ref=f5e144] [cursor=pointer]:
+                - combobox "All but deleted" [ref=f5e145]
+                - button "dropdown trigger" [ref=f5e146]
+            - generic [ref=f5e152]:
+              - table [ref=f5e159]:
+                - rowgroup [ref=f5e160]:
+                  - row [ref=f5e161]:
+                    - columnheader "Code" [ref=f5e162] [cursor=pointer]
+                    - columnheader "Name" [ref=f5e163] [cursor=pointer]
+                    - columnheader "Category" [ref=f5e164] [cursor=pointer]
+                    - columnheader "Industry" [ref=f5e165]
+                    - columnheader "Unit" [ref=f5e166]
+                    - columnheader "Sale price" [ref=f5e167]
+                    - columnheader "Cost price" [ref=f5e168]
+                    - columnheader "Imports" [ref=f5e169] [cursor=pointer]
+                    - columnheader "Status" [ref=f5e170] [cursor=pointer]
+                    - columnheader [ref=f5e171]
+                - rowgroup [ref=f5e235]:
+                  - row [ref=f5e236]:
+                    - cell "CON-001" [ref=f5e237]
+                    - cell "Portland Cement 50kg Bag" [ref=f5e238]
+                    - cell "Building Materials" [ref=f5e239]
+                    - cell "Construction" [ref=f5e240]
+                    - cell "PCS" [ref=f5e241]
+                    - cell "PKR 1,350.00" [ref=f5e242]
+                    - cell "PKR 1,150.00" [ref=f5e243]
+                    - cell "0" [ref=f5e244]
+                    - cell "Active" [ref=f5e246]
+                    - cell [ref=f5e248]:
+                      - button "Edit" [ref=f5e250] [cursor=pointer]:
+                        - generic [ref=f5e251]: 
+                      - button "Delete" [ref=f5e253] [cursor=pointer]:
+                        - generic [ref=f5e254]: 
+                  - row [ref=f5e255]:
+                    - cell "CON-002" [ref=f5e256]
+                    - cell "Steel Rebar 12mm (per kg)" [ref=f5e257]
+                    - cell "Building Materials" [ref=f5e258]
+                    - cell "Construction" [ref=f5e259]
+                    - cell "KG" [ref=f5e260]
+                    - cell "PKR 260.00" [ref=f5e261]
+                    - cell "PKR 225.00" [ref=f5e262]
+                    - cell "0" [ref=f5e263]
+                    - cell "Active" [ref=f5e265]
+                    - cell [ref=f5e267]:
+                      - button "Edit" [ref=f5e269] [cursor=pointer]:
+                        - generic [ref=f5e270]: 
+                      - button "Delete" [ref=f5e272] [cursor=pointer]:
+                        - generic [ref=f5e273]: 
+                  - row [ref=f5e274]:
+                    - cell "CON-003" [ref=f5e275]
+                    - cell "Red Clay Brick" [ref=f5e276]
+                    - cell "Building Materials" [ref=f5e277]
+                    - cell "Construction" [ref=f5e278]
+                    - cell "PCS" [ref=f5e279]
+                    - cell "PKR 22.00" [ref=f5e280]
+                    - cell "PKR 16.00" [ref=f5e281]
+                    - cell "0" [ref=f5e282]
+                    - cell "Active" [ref=f5e284]
+                    - cell [ref=f5e286]:
+                      - button "Edit" [ref=f5e288] [cursor=pointer]:
+                        - generic [ref=f5e289]: 
+                      - button "Delete" [ref=f5e291] [cursor=pointer]:
+                        - generic [ref=f5e292]: 
+                  - row [ref=f5e293]:
+                    - cell "CON-004" [ref=f5e294]
+                    - cell "River Sand" [ref=f5e295]
+                    - cell "Building Materials" [ref=f5e296]
+                    - cell "Construction" [ref=f5e297]
+                    - cell "KG" [ref=f5e298]
+                    - cell "PKR 8.00" [ref=f5e299]
+                    - cell "PKR 5.00" [ref=f5e300]
+                    - cell "0" [ref=f5e301]
+                    - cell "Active" [ref=f5e303]
+                    - cell [ref=f5e305]:
+                      - button "Edit" [ref=f5e307] [cursor=pointer]:
+                        - generic [ref=f5e308]: 
+                      - button "Delete" [ref=f5e310] [cursor=pointer]:
+                        - generic [ref=f5e311]: 
+                  - row [ref=f5e312]:
+                    - cell "CON-005" [ref=f5e313]
+                    - cell "PVC Pipe 4 inch (3m)" [ref=f5e314]
+                    - cell "Building Materials" [ref=f5e315]
+                    - cell "Construction" [ref=f5e316]
+                    - cell "PCS" [ref=f5e317]
+                    - cell "PKR 1,800.00" [ref=f5e318]
+                    - cell "PKR 1,400.00" [ref=f5e319]
+                    - cell "0" [ref=f5e320]
+                    - cell "Active" [ref=f5e322]
+                    - cell [ref=f5e324]:
+                      - button "Edit" [ref=f5e326] [cursor=pointer]:
+                        - generic [ref=f5e327]: 
+                      - button "Delete" [ref=f5e329] [cursor=pointer]:
+                        - generic [ref=f5e330]: 
+                  - row [ref=f5e331]:
+                    - cell "CON-006" [ref=f5e332]
+                    - cell "Exterior Wall Paint 20L" [ref=f5e333]
+                    - cell "Building Materials" [ref=f5e334]
+                    - cell "Construction" [ref=f5e335]
+                    - cell "PCS" [ref=f5e336]
+                    - cell "PKR 9,500.00" [ref=f5e337]
+                    - cell "PKR 7,600.00" [ref=f5e338]
+                    - cell "0" [ref=f5e339]
+                    - cell "Active" [ref=f5e341]
+                    - cell [ref=f5e343]:
+                      - button "Edit" [ref=f5e345] [cursor=pointer]:
+                        - generic [ref=f5e346]: 
+                      - button "Delete" [ref=f5e348] [cursor=pointer]:
+                        - generic [ref=f5e349]: 
+                  - row [ref=f5e350]:
+                    - cell "CMP-001" [ref=f5e351]
+                    - cell "Hex Bolt M8 x 40mm (Box of 100)" [ref=f5e352]
+                    - cell "Components & Fasteners" [ref=f5e353]
+                    - cell "Manufacturing" [ref=f5e354]
+                    - cell "BOX" [ref=f5e355]
+                    - cell "PKR 1,200.00" [ref=f5e356]
+                    - cell "PKR 950.00" [ref=f5e357]
+                    - cell "0" [ref=f5e358]
+                    - cell "Active" [ref=f5e360]
+                    - cell [ref=f5e362]:
+                      - button "Edit" [ref=f5e364] [cursor=pointer]:
+                        - generic [ref=f5e365]: 
+                      - button "Delete" [ref=f5e367] [cursor=pointer]:
+                        - generic [ref=f5e368]: 
+                  - row [ref=f5e369]:
+                    - cell "CMP-002" [ref=f5e370]
+                    - cell "Hex Nut M8 (Box of 100)" [ref=f5e371]
+                    - cell "Components & Fasteners" [ref=f5e372]
+                    - cell "Manufacturing" [ref=f5e373]
+                    - cell "BOX" [ref=f5e374]
+                    - cell "PKR 450.00" [ref=f5e375]
+                    - cell "PKR 340.00" [ref=f5e376]
+                    - cell "0" [ref=f5e377]
+                    - cell "Active" [ref=f5e379]
+                    - cell [ref=f5e381]:
+                      - button "Edit" [ref=f5e383] [cursor=pointer]:
+                        - generic [ref=f5e384]: 
+                      - button "Delete" [ref=f5e386] [cursor=pointer]:
+                        - generic [ref=f5e387]: 
+                  - row [ref=f5e388]:
+                    - cell "CMP-003" [ref=f5e389]
+                    - cell "Flat Washer M8 (Box of 200)" [ref=f5e390]
+                    - cell "Components & Fasteners" [ref=f5e391]
+                    - cell "Manufacturing" [ref=f5e392]
+                    - cell "BOX" [ref=f5e393]
+                    - cell "PKR 380.00" [ref=f5e394]
+                    - cell "PKR 280.00" [ref=f5e395]
+                    - cell "0" [ref=f5e396]
+                    - cell "Active" [ref=f5e398]
+                    - cell [ref=f5e400]:
+                      - button "Edit" [ref=f5e402] [cursor=pointer]:
+                        - generic [ref=f5e403]: 
+                      - button "Delete" [ref=f5e405] [cursor=pointer]:
+                        - generic [ref=f5e406]: 
+                  - row [ref=f5e407]:
+                    - cell "CMP-004" [ref=f5e408]
+                    - cell "Ball Bearing 6204" [ref=f5e409]
+                    - cell "Components & Fasteners" [ref=f5e410]
+                    - cell "Manufacturing" [ref=f5e411]
+                    - cell "PCS" [ref=f5e412]
+                    - cell "PKR 420.00" [ref=f5e413]
+                    - cell "PKR 320.00" [ref=f5e414]
+                    - cell "0" [ref=f5e415]
+                    - cell "Active" [ref=f5e417]
+                    - cell [ref=f5e419]:
+                      - button "Edit" [ref=f5e421] [cursor=pointer]:
+                        - generic [ref=f5e422]: 
+                      - button "Delete" [ref=f5e424] [cursor=pointer]:
+                        - generic [ref=f5e425]: 
+                  - row [ref=f5e426]:
+                    - cell "CMP-005" [ref=f5e427]
+                    - cell "V-Belt B-52" [ref=f5e428]
+                    - cell "Components & Fasteners" [ref=f5e429]
+                    - cell "Manufacturing" [ref=f5e430]
+                    - cell "PCS" [ref=f5e431]
+                    - cell "PKR 650.00" [ref=f5e432]
+                    - cell "PKR 500.00" [ref=f5e433]
+                    - cell "0" [ref=f5e434]
+                    - cell "Active" [ref=f5e436]
+                    - cell [ref=f5e438]:
+                      - button "Edit" [ref=f5e440] [cursor=pointer]:
+                        - generic [ref=f5e441]: 
+                      - button "Delete" [ref=f5e443] [cursor=pointer]:
+                        - generic [ref=f5e444]: 
+                  - row [ref=f5e445]:
+                    - cell "CMP-006" [ref=f5e446]
+                    - cell "Electric Motor 1 HP" [ref=f5e447]
+                    - cell "Components & Fasteners" [ref=f5e448]
+                    - cell "Manufacturing" [ref=f5e449]
+                    - cell "PCS" [ref=f5e450]
+                    - cell "PKR 18,500.00" [ref=f5e451]
+                    - cell "PKR 15,500.00" [ref=f5e452]
+                    - cell "0" [ref=f5e453]
+                    - cell "Active" [ref=f5e455]
+                    - cell [ref=f5e457]:
+                      - button "Edit" [ref=f5e459] [cursor=pointer]:
+                        - generic [ref=f5e460]: 
+                      - button "Delete" [ref=f5e462] [cursor=pointer]:
+                        - generic [ref=f5e463]: 
+                  - row [ref=f5e464]:
+                    - cell "CMP-007" [ref=f5e465]
+                    - cell "Welding Electrode 3.2mm (Box)" [ref=f5e466]
+                    - cell "Components & Fasteners" [ref=f5e467]
+                    - cell "Manufacturing" [ref=f5e468]
+                    - cell "BOX" [ref=f5e469]
+                    - cell "PKR 2,400.00" [ref=f5e470]
+                    - cell "PKR 2,000.00" [ref=f5e471]
+                    - cell "0" [ref=f5e472]
+                    - cell "Active" [ref=f5e474]
+                    - cell [ref=f5e476]:
+                      - button "Edit" [ref=f5e478] [cursor=pointer]:
+                        - generic [ref=f5e479]: 
+                      - button "Delete" [ref=f5e481] [cursor=pointer]:
+                        - generic [ref=f5e482]: 
+                  - row [ref=f5e483]:
+                    - cell "CMP-008" [ref=f5e484]
+                    - cell "Cutting Disc 4 inch" [ref=f5e485]
+                    - cell "Components & Fasteners" [ref=f5e486]
+                    - cell "Manufacturing" [ref=f5e487]
+                    - cell "PCS" [ref=f5e488]
+                    - cell "PKR 90.00" [ref=f5e489]
+                    - cell "PKR 65.00" [ref=f5e490]
+                    - cell "0" [ref=f5e491]
+                    - cell "Active" [ref=f5e493]
+                    - cell [ref=f5e495]:
+                      - button "Edit" [ref=f5e497] [cursor=pointer]:
+                        - generic [ref=f5e498]: 
+                      - button "Delete" [ref=f5e500] [cursor=pointer]:
+                        - generic [ref=f5e501]: 
+                  - row [ref=f5e502]:
+                    - cell "IT-001" [ref=f5e503]
+                    - cell "Wireless Mouse" [ref=f5e504]
+                    - cell "Computer Hardware & Accessories" [ref=f5e505]
+                    - cell "Information Technology" [ref=f5e506]
+                    - cell "PCS" [ref=f5e507]
+                    - cell "PKR 1,400.00" [ref=f5e508]
+                    - cell "PKR 1,000.00" [ref=f5e509]
+                    - cell "0" [ref=f5e510]
+                    - cell "Active" [ref=f5e512]
+                    - cell [ref=f5e514]:
+                      - button "Edit" [ref=f5e516] [cursor=pointer]:
+                        - generic [ref=f5e517]: 
+                      - button "Delete" [ref=f5e519] [cursor=pointer]:
+                        - generic [ref=f5e520]: 
+                  - row [ref=f5e521]:
+                    - cell "IT-002" [ref=f5e522]
+                    - cell "USB Keyboard" [ref=f5e523]
+                    - cell "Computer Hardware & Accessories" [ref=f5e524]
+                    - cell "Information Technology" [ref=f5e525]
+                    - cell "PCS" [ref=f5e526]
+                    - cell "PKR 1,800.00" [ref=f5e527]
+                    - cell "PKR 1,300.00" [ref=f5e528]
+                    - cell "0" [ref=f5e529]
+                    - cell "Active" [ref=f5e531]
+                    - cell [ref=f5e533]:
+                      - button "Edit" [ref=f5e535] [cursor=pointer]:
+                        - generic [ref=f5e536]: 
+                      - button "Delete" [ref=f5e538] [cursor=pointer]:
+                        - generic [ref=f5e539]: 
+                  - row [ref=f5e540]:
+                    - cell "IT-003" [ref=f5e541]
+                    - cell "USB Flash Drive 64GB" [ref=f5e542]
+                    - cell "Computer Hardware & Accessories" [ref=f5e543]
+                    - cell "Information Technology" [ref=f5e544]
+                    - cell "PCS" [ref=f5e545]
+                    - cell "PKR 1,600.00" [ref=f5e546]
+                    - cell "PKR 1,150.00" [ref=f5e547]
+                    - cell "0" [ref=f5e548]
+                    - cell "Active" [ref=f5e550]
+                    - cell [ref=f5e552]:
+                      - button "Edit" [ref=f5e554] [cursor=pointer]:
+                        - generic [ref=f5e555]: 
+                      - button "Delete" [ref=f5e557] [cursor=pointer]:
+                        - generic [ref=f5e558]: 
+                  - row [ref=f5e559]:
+                    - cell "IT-004" [ref=f5e560]
+                    - cell "Cat6 Network Cable 305m" [ref=f5e561]
+                    - cell "Computer Hardware & Accessories" [ref=f5e562]
+                    - cell "Information Technology" [ref=f5e563]
+                    - cell "BOX" [ref=f5e564]
+                    - cell "PKR 22,000.00" [ref=f5e565]
+                    - cell "PKR 17,500.00" [ref=f5e566]
+                    - cell "0" [ref=f5e567]
+                    - cell "Active" [ref=f5e569]
+                    - cell [ref=f5e571]:
+                      - button "Edit" [ref=f5e573] [cursor=pointer]:
+                        - generic [ref=f5e574]: 
+                      - button "Delete" [ref=f5e576] [cursor=pointer]:
+                        - generic [ref=f5e577]: 
+                  - row [ref=f5e578]:
+                    - cell "IT-005" [ref=f5e579]
+                    - cell "HDMI Cable 2m" [ref=f5e580]
+                    - cell "Computer Hardware & Accessories" [ref=f5e581]
+                    - cell "Information Technology" [ref=f5e582]
+                    - cell "PCS" [ref=f5e583]
+                    - cell "PKR 650.00" [ref=f5e584]
+                    - cell "PKR 430.00" [ref=f5e585]
+                    - cell "0" [ref=f5e586]
+                    - cell "Active" [ref=f5e588]
+                    - cell [ref=f5e590]:
+                      - button "Edit" [ref=f5e592] [cursor=pointer]:
+                        - generic [ref=f5e593]: 
+                      - button "Delete" [ref=f5e595] [cursor=pointer]:
+                        - generic [ref=f5e596]: 
+                  - row [ref=f5e597]:
+                    - cell "IT-006" [ref=f5e598]
+                    - cell "Laptop Charger Universal" [ref=f5e599]
+                    - cell "Computer Hardware & Accessories" [ref=f5e600]
+                    - cell "Information Technology" [ref=f5e601]
+                    - cell "PCS" [ref=f5e602]
+                    - cell "PKR 3,800.00" [ref=f5e603]
+                    - cell "PKR 2,800.00" [ref=f5e604]
+                    - cell "0" [ref=f5e605]
+                    - cell "Active" [ref=f5e607]
+                    - cell [ref=f5e609]:
+                      - button "Edit" [ref=f5e611] [cursor=pointer]:
+                        - generic [ref=f5e612]: 
+                      - button "Delete" [ref=f5e614] [cursor=pointer]:
+                        - generic [ref=f5e615]: 
+                  - row [ref=f5e616]:
+                    - cell "ELE-001" [ref=f5e617]
+                    - cell "LED Monitor 24 inch" [ref=f5e618]
+                    - cell "Electronics" [ref=f5e619]
+                    - cell "Trading" [ref=f5e620]
+                    - cell "PCS" [ref=f5e621]
+                    - cell "PKR 35,000.00" [ref=f5e622]
+                    - cell "PKR 26,000.00" [ref=f5e623]
+                    - cell "0" [ref=f5e624]
+                    - cell "Active" [ref=f5e626]
+                    - cell [ref=f5e628]:
+                      - button "Edit" [ref=f5e630] [cursor=pointer]:
+                        - generic [ref=f5e631]: 
+                      - button "Delete" [ref=f5e633] [cursor=pointer]:
+                        - generic [ref=f5e634]: 
+                  - row [ref=f5e635]:
+                    - cell "ELE-002" [ref=f5e636]
+                    - cell "Wireless Keyboard + Mouse" [ref=f5e637]
+                    - cell "Electronics" [ref=f5e638]
+                    - cell "Trading" [ref=f5e639]
+                    - cell "PCS" [ref=f5e640]
+                    - cell "PKR 3,500.00" [ref=f5e641]
+                    - cell "PKR 2,200.00" [ref=f5e642]
+                    - cell "0" [ref=f5e643]
+                    - cell "Active" [ref=f5e645]
+                    - cell [ref=f5e647]:
+                      - button "Edit" [ref=f5e649] [cursor=pointer]:
+                        - generic [ref=f5e650]: 
+                      - button "Delete" [ref=f5e652] [cursor=pointer]:
+                        - generic [ref=f5e653]: 
+                  - row [ref=f5e654]:
+                    - cell "ELE-003" [ref=f5e655]
+                    - cell "UPS 1000VA" [ref=f5e656]
+                    - cell "Electronics" [ref=f5e657]
+                    - cell "Trading" [ref=f5e658]
+                    - cell "PCS" [ref=f5e659]
+                    - cell "PKR 12,000.00" [ref=f5e660]
+                    - cell "PKR 8,500.00" [ref=f5e661]
+                    - cell "0" [ref=f5e662]
+                    - cell "Active" [ref=f5e664]
+                    - cell [ref=f5e666]:
+                      - button "Edit" [ref=f5e668] [cursor=pointer]:
+                        - generic [ref=f5e669]: 
+                      - button "Delete" [ref=f5e671] [cursor=pointer]:
+                        - generic [ref=f5e672]: 
+                  - row [ref=f5e673]:
+                    - cell "ELE-004" [ref=f5e674]
+                    - cell "Network Switch 8-Port" [ref=f5e675]
+                    - cell "Electronics" [ref=f5e676]
+                    - cell "Trading" [ref=f5e677]
+                    - cell "PCS" [ref=f5e678]
+                    - cell "PKR 5,500.00" [ref=f5e679]
+                    - cell "PKR 3,800.00" [ref=f5e680]
+                    - cell "0" [ref=f5e681]
+                    - cell "Active" [ref=f5e683]
+                    - cell [ref=f5e685]:
+                      - button "Edit" [ref=f5e687] [cursor=pointer]:
+                        - generic [ref=f5e688]: 
+                      - button "Delete" [ref=f5e690] [cursor=pointer]:
+                        - generic [ref=f5e691]: 
+                  - row [ref=f5e692]:
+                    - cell "ELE-005" [ref=f5e693]
+                    - cell "Webcam HD 1080p" [ref=f5e694]
+                    - cell "Electronics" [ref=f5e695]
+                    - cell "Trading" [ref=f5e696]
+                    - cell "PCS" [ref=f5e697]
+                    - cell "PKR 4,000.00" [ref=f5e698]
+                    - cell "PKR 2,800.00" [ref=f5e699]
+                    - cell "0" [ref=f5e700]
+                    - cell "Active" [ref=f5e702]
+                    - cell [ref=f5e704]:
+                      - button "Edit" [ref=f5e706] [cursor=pointer]:
+                        - generic [ref=f5e707]: 
+                      - button "Delete" [ref=f5e709] [cursor=pointer]:
+                        - generic [ref=f5e710]: 
+                  - row [ref=f5e711]:
+                    - cell "TEX-001" [ref=f5e712]
+                    - cell "Cotton Fabric (per m)" [ref=f5e713]
+                    - cell "Fabrics & Trims" [ref=f5e714]
+                    - cell "Textiles & Apparel" [ref=f5e715]
+                    - cell "MTR" [ref=f5e716]
+                    - cell "PKR 520.00" [ref=f5e717]
+                    - cell "PKR 400.00" [ref=f5e718]
+                    - cell "0" [ref=f5e719]
+                    - cell "Active" [ref=f5e721]
+                    - cell [ref=f5e723]:
+                      - button "Edit" [ref=f5e725] [cursor=pointer]:
+                        - generic [ref=f5e726]: 
+                      - button "Delete" [ref=f5e728] [cursor=pointer]:
+                        - generic [ref=f5e729]: 
+                  - row [ref=f5e730]:
+                    - cell "TEX-002" [ref=f5e731]
+                    - cell "Polyester Thread Cone" [ref=f5e732]
+                    - cell "Fabrics & Trims" [ref=f5e733]
+                    - cell "Textiles & Apparel" [ref=f5e734]
+                    - cell "PCS" [ref=f5e735]
+                    - cell "PKR 160.00" [ref=f5e736]
+                    - cell "PKR 110.00" [ref=f5e737]
+                    - cell "0" [ref=f5e738]
+                    - cell "Active" [ref=f5e740]
+                    - cell [ref=f5e742]:
+                      - button "Edit" [ref=f5e744] [cursor=pointer]:
+                        - generic [ref=f5e745]: 
+                      - button "Delete" [ref=f5e747] [cursor=pointer]:
+                        - generic [ref=f5e748]: 
+                  - row [ref=f5e749]:
+                    - cell "TEX-003" [ref=f5e750]
+                    - cell "Zipper 20cm (Pack of 100)" [ref=f5e751]
+                    - cell "Fabrics & Trims" [ref=f5e752]
+                    - cell "Textiles & Apparel" [ref=f5e753]
+                    - cell "PKT" [ref=f5e754]
+                    - cell "PKR 900.00" [ref=f5e755]
+                    - cell "PKR 650.00" [ref=f5e756]
+                    - cell "0" [ref=f5e757]
+                    - cell "Active" [ref=f5e759]
+                    - cell [ref=f5e761]:
+                      - button "Edit" [ref=f5e763] [cursor=pointer]:
+                        - generic [ref=f5e764]: 
+                      - button "Delete" [ref=f5e766] [cursor=pointer]:
+                        - generic [ref=f5e767]: 
+                  - row [ref=f5e768]:
+                    - cell "TEX-004" [ref=f5e769]
+                    - cell "Denim Fabric (per m)" [ref=f5e770]
+                    - cell "Fabrics & Trims" [ref=f5e771]
+                    - cell "Textiles & Apparel" [ref=f5e772]
+                    - cell "MTR" [ref=f5e773]
+                    - cell "PKR 780.00" [ref=f5e774]
+                    - cell "PKR 610.00" [ref=f5e775]
+                    - cell "0" [ref=f5e776]
+                    - cell "Active" [ref=f5e778]
+                    - cell [ref=f5e780]:
+                      - button "Edit" [ref=f5e782] [cursor=pointer]:
+                        - generic [ref=f5e783]: 
+                      - button "Delete" [ref=f5e785] [cursor=pointer]:
+                        - generic [ref=f5e786]: 
+                  - row [ref=f5e787]:
+                    - cell "TEX-005" [ref=f5e788]
+                    - cell "Button Set (Pack of 144)" [ref=f5e789]
+                    - cell "Fabrics & Trims" [ref=f5e790]
+                    - cell "Textiles & Apparel" [ref=f5e791]
+                    - cell "PKT" [ref=f5e792]
+                    - cell "PKR 350.00" [ref=f5e793]
+                    - cell "PKR 240.00" [ref=f5e794]
+                    - cell "0" [ref=f5e795]
+                    - cell "Active" [ref=f5e797]
+                    - cell [ref=f5e799]:
+                      - button "Edit" [ref=f5e801] [cursor=pointer]:
+                        - generic [ref=f5e802]: 
+                      - button "Delete" [ref=f5e804] [cursor=pointer]:
+                        - generic [ref=f5e805]: 
+                  - row [ref=f5e806]:
+                    - cell "TEX-006" [ref=f5e807]
+                    - cell "Elastic Band (per m)" [ref=f5e808]
+                    - cell "Fabrics & Trims" [ref=f5e809]
+                    - cell "Textiles & Apparel" [ref=f5e810]
+                    - cell "MTR" [ref=f5e811]
+                    - cell "PKR 30.00" [ref=f5e812]
+                    - cell "PKR 20.00" [ref=f5e813]
+                    - cell "0" [ref=f5e814]
+                    - cell "Active" [ref=f5e816]
+                    - cell [ref=f5e818]:
+                      - button "Edit" [ref=f5e820] [cursor=pointer]:
+                        - generic [ref=f5e821]: 
+                      - button "Delete" [ref=f5e823] [cursor=pointer]:
+                        - generic [ref=f5e824]: 
+                  - row [ref=f5e825]:
+                    - cell "AGR-001" [ref=f5e826]
+                    - cell "Urea Fertilizer 50kg" [ref=f5e827]
+                    - cell "Farm Inputs" [ref=f5e828]
+                    - cell "Agriculture" [ref=f5e829]
+                    - cell "PCS" [ref=f5e830]
+                    - cell "PKR 4,600.00" [ref=f5e831]
+                    - cell "PKR 4,100.00" [ref=f5e832]
+                    - cell "0" [ref=f5e833]
+                    - cell "Active" [ref=f5e835]
+                    - cell [ref=f5e837]:
+                      - button "Edit" [ref=f5e839] [cursor=pointer]:
+                        - generic [ref=f5e840]: 
+                      - button "Delete" [ref=f5e842] [cursor=pointer]:
+                        - generic [ref=f5e843]: 
+                  - row [ref=f5e844]:
+                    - cell "AGR-002" [ref=f5e845]
+                    - cell "Wheat Seed (per kg)" [ref=f5e846]
+                    - cell "Farm Inputs" [ref=f5e847]
+                    - cell "Agriculture" [ref=f5e848]
+                    - cell "KG" [ref=f5e849]
+                    - cell "PKR 140.00" [ref=f5e850]
+                    - cell "PKR 110.00" [ref=f5e851]
+                    - cell "0" [ref=f5e852]
+                    - cell "Active" [ref=f5e854]
+                    - cell [ref=f5e856]:
+                      - button "Edit" [ref=f5e858] [cursor=pointer]:
+                        - generic [ref=f5e859]: 
+                      - button "Delete" [ref=f5e861] [cursor=pointer]:
+                        - generic [ref=f5e862]: 
+                  - row [ref=f5e863]:
+                    - cell "AGR-003" [ref=f5e864]
+                    - cell "Pesticide Spray 1L" [ref=f5e865]
+                    - cell "Farm Inputs" [ref=f5e866]
+                    - cell "Agriculture" [ref=f5e867]
+                    - cell "LTR" [ref=f5e868]
+                    - cell "PKR 1,800.00" [ref=f5e869]
+                    - cell "PKR 1,350.00" [ref=f5e870]
+                    - cell "0" [ref=f5e871]
+                    - cell "Active" [ref=f5e873]
+                    - cell [ref=f5e875]:
+                      - button "Edit" [ref=f5e877] [cursor=pointer]:
+                        - generic [ref=f5e878]: 
+                      - button "Delete" [ref=f5e880] [cursor=pointer]:
+                        - generic [ref=f5e881]: 
+                  - row [ref=f5e882]:
+                    - cell "AGR-004" [ref=f5e883]
+                    - cell "Drip Irrigation Pipe (per m)" [ref=f5e884]
+                    - cell "Farm Inputs" [ref=f5e885]
+                    - cell "Agriculture" [ref=f5e886]
+                    - cell "MTR" [ref=f5e887]
+                    - cell "PKR 45.00" [ref=f5e888]
+                    - cell "PKR 32.00" [ref=f5e889]
+                    - cell "0" [ref=f5e890]
+                    - cell "Active" [ref=f5e892]
+                    - cell [ref=f5e894]:
+                      - button "Edit" [ref=f5e896] [cursor=pointer]:
+                        - generic [ref=f5e897]: 
+                      - button "Delete" [ref=f5e899] [cursor=pointer]:
+                        - generic [ref=f5e900]: 
+                  - row [ref=f5e901]:
+                    - cell "AGR-005" [ref=f5e902]
+                    - cell "Hand Sprayer 16L" [ref=f5e903]
+                    - cell "Farm Inputs" [ref=f5e904]
+                    - cell "Agriculture" [ref=f5e905]
+                    - cell "PCS" [ref=f5e906]
+                    - cell "PKR 3,200.00" [ref=f5e907]
+                    - cell "PKR 2,400.00" [ref=f5e908]
+                    - cell "0" [ref=f5e909]
+                    - cell "Active" [ref=f5e911]
+                    - cell [ref=f5e913]:
+                      - button "Edit" [ref=f5e915] [cursor=pointer]:
+                        - generic [ref=f5e916]: 
+                      - button "Delete" [ref=f5e918] [cursor=pointer]:
+                        - generic [ref=f5e919]: 
+                  - row [ref=f5e920]:
+                    - cell "AGR-006" [ref=f5e921]
+                    - cell "Organic Compost 25kg" [ref=f5e922]
+                    - cell "Farm Inputs" [ref=f5e923]
+                    - cell "Agriculture" [ref=f5e924]
+                    - cell "PCS" [ref=f5e925]
+                    - cell "PKR 1,100.00" [ref=f5e926]
+                    - cell "PKR 800.00" [ref=f5e927]
+                    - cell "0" [ref=f5e928]
+                    - cell "Active" [ref=f5e930]
+                    - cell [ref=f5e932]:
+                      - button "Edit" [ref=f5e934] [cursor=pointer]:
+                        - generic [ref=f5e935]: 
+                      - button "Delete" [ref=f5e937] [cursor=pointer]:
+                        - generic [ref=f5e938]: 
+                  - row [ref=f5e939]:
+                    - cell "FB-001" [ref=f5e940]
+                    - cell "Basmati Rice 5kg" [ref=f5e941]
+                    - cell "Food Ingredients & Beverages" [ref=f5e942]
+                    - cell "Food & Beverage" [ref=f5e943]
+                    - cell "PCS" [ref=f5e944]
+                    - cell "PKR 1,850.00" [ref=f5e945]
+                    - cell "PKR 1,550.00" [ref=f5e946]
+                    - cell "0" [ref=f5e947]
+                    - cell "Active" [ref=f5e949]
+                    - cell [ref=f5e951]:
+                      - button "Edit" [ref=f5e953] [cursor=pointer]:
+                        - generic [ref=f5e954]: 
+                      - button "Delete" [ref=f5e956] [cursor=pointer]:
+                        - generic [ref=f5e957]: 
+                  - row [ref=f5e958]:
+                    - cell "FB-002" [ref=f5e959]
+                    - cell "Cooking Oil 5L" [ref=f5e960]
+                    - cell "Food Ingredients & Beverages" [ref=f5e961]
+                    - cell "Food & Beverage" [ref=f5e962]
+                    - cell "LTR" [ref=f5e963]
+                    - cell "PKR 2,900.00" [ref=f5e964]
+                    - cell "PKR 2,550.00" [ref=f5e965]
+                    - cell "1" [ref=f5e966]
+                    - cell "Active" [ref=f5e968]
+                    - cell [ref=f5e970]:
+                      - button "Edit" [ref=f5e972] [cursor=pointer]:
+                        - generic [ref=f5e973]: 
+                      - button "Delete" [ref=f5e975] [cursor=pointer]:
+                        - generic [ref=f5e976]: 
+                  - row [ref=f5e977]:
+                    - cell "FB-003" [ref=f5e978]
+                    - cell "Black Tea 1kg" [ref=f5e979]
+                    - cell "Food Ingredients & Beverages" [ref=f5e980]
+                    - cell "Food & Beverage" [ref=f5e981]
+                    - cell "KG" [ref=f5e982]
+                    - cell "PKR 1,700.00" [ref=f5e983]
+                    - cell "PKR 1,400.00" [ref=f5e984]
+                    - cell "1" [ref=f5e985]
+                    - cell "Active" [ref=f5e987]
+                    - cell [ref=f5e989]:
+                      - button "Edit" [ref=f5e991] [cursor=pointer]:
+                        - generic [ref=f5e992]: 
+                      - button "Delete" [ref=f5e994] [cursor=pointer]:
+                        - generic [ref=f5e995]: 
+                  - row [ref=f5e996]:
+                    - cell "FB-004" [ref=f5e997]
+                    - cell "Mineral Water 1.5L (Pack of 6)" [ref=f5e998]
+                    - cell "Food Ingredients & Beverages" [ref=f5e999]
+                    - cell "Food & Beverage" [ref=f5e1000]
+                    - cell "PKT" [ref=f5e1001]
+                    - cell "PKR 420.00" [ref=f5e1002]
+                    - cell "PKR 330.00" [ref=f5e1003]
+                    - cell "1" [ref=f5e1004]
+                    - cell "Active" [ref=f5e1006]
+                    - cell [ref=f5e1008]:
+                      - button "Edit" [ref=f5e1010] [cursor=pointer]:
+                        - generic [ref=f5e1011]: 
+                      - button "Delete" [ref=f5e1013] [cursor=pointer]:
+                        - generic [ref=f5e1014]: 
+                  - row [ref=f5e1015]:
+                    - cell "FB-005" [ref=f5e1016]
+                    - cell "Sugar 1kg" [ref=f5e1017]
+                    - cell "Food Ingredients & Beverages" [ref=f5e1018]
+                    - cell "Food & Beverage" [ref=f5e1019]
+                    - cell "KG" [ref=f5e1020]
+                    - cell "PKR 170.00" [ref=f5e1021]
+                    - cell "PKR 145.00" [ref=f5e1022]
+                    - cell "1" [ref=f5e1023]
+                    - cell "Active" [ref=f5e1025]
+                    - cell [ref=f5e1027]:
+                      - button "Edit" [ref=f5e1029] [cursor=pointer]:
+                        - generic [ref=f5e1030]: 
+                      - button "Delete" [ref=f5e1032] [cursor=pointer]:
+                        - generic [ref=f5e1033]: 
+                  - row [ref=f5e1034]:
+                    - cell "FB-006" [ref=f5e1035]
+                    - cell "Fruit Juice 1L" [ref=f5e1036]
+                    - cell "Food Ingredients & Beverages" [ref=f5e1037]
+                    - cell "Food & Beverage" [ref=f5e1038]
+                    - cell "LTR" [ref=f5e1039]
+                    - cell "PKR 320.00" [ref=f5e1040]
+                    - cell "PKR 240.00" [ref=f5e1041]
+                    - cell "1" [ref=f5e1042]
+                    - cell "Active" [ref=f5e1044]
+                    - cell [ref=f5e1046]:
+                      - button "Edit" [ref=f5e1048] [cursor=pointer]:
+                        - generic [ref=f5e1049]: 
+                      - button "Delete" [ref=f5e1051] [cursor=pointer]:
+                        - generic [ref=f5e1052]: 
+                  - row [ref=f5e1053]:
+                    - cell "GRC-001" [ref=f5e1054]
+                    - cell "Basmati Rice 5kg" [ref=f5e1055]
+                    - cell "Grocery & Staples" [ref=f5e1056]
+                    - cell "Retail" [ref=f5e1057]
+                    - cell "PKT" [ref=f5e1058]
+                    - cell "PKR 2,400.00" [ref=f5e1059]
+                    - cell "PKR 2,000.00" [ref=f5e1060]
+                    - cell "1" [ref=f5e1061]
+                    - cell "Active" [ref=f5e1063]
+                    - cell [ref=f5e1065]:
+                      - button "Edit" [ref=f5e1067] [cursor=pointer]:
+                        - generic [ref=f5e1068]: 
+                      - button "Delete" [ref=f5e1070] [cursor=pointer]:
+                        - generic [ref=f5e1071]: 
+                  - row [ref=f5e1072]:
+                    - cell "GRC-002" [ref=f5e1073]
+                    - cell "Wheat Flour 10kg" [ref=f5e1074]
+                    - cell "Grocery & Staples" [ref=f5e1075]
+                    - cell "Retail" [ref=f5e1076]
+                    - cell "PKT" [ref=f5e1077]
+                    - cell "PKR 1,500.00" [ref=f5e1078]
+                    - cell "PKR 1,300.00" [ref=f5e1079]
+                    - cell "1" [ref=f5e1080]
+                    - cell "Active" [ref=f5e1082]
+                    - cell [ref=f5e1084]:
+                      - button "Edit" [ref=f5e1086] [cursor=pointer]:
+                        - generic [ref=f5e1087]: 
+                      - button "Delete" [ref=f5e1089] [cursor=pointer]:
+                        - generic [ref=f5e1090]: 
+                  - row [ref=f5e1091]:
+                    - cell "GRC-003" [ref=f5e1092]
+                    - cell "Cooking Oil 5 Litre" [ref=f5e1093]
+                    - cell "Grocery & Staples" [ref=f5e1094]
+                    - cell "Retail" [ref=f5e1095]
+                    - cell "PCS" [ref=f5e1096]
+                    - cell "PKR 2,900.00" [ref=f5e1097]
+                    - cell "PKR 2,600.00" [ref=f5e1098]
+                    - cell "1" [ref=f5e1099]
+                    - cell "Active" [ref=f5e1101]
+                    - cell [ref=f5e1103]:
+                      - button "Edit" [ref=f5e1105] [cursor=pointer]:
+                        - generic [ref=f5e1106]: 
+                      - button "Delete" [ref=f5e1108] [cursor=pointer]:
+                        - generic [ref=f5e1109]: 
+                  - row [ref=f5e1110]:
+                    - cell "GRC-004" [ref=f5e1111]
+                    - cell "White Sugar 1kg" [ref=f5e1112]
+                    - cell "Grocery & Staples" [ref=f5e1113]
+                    - cell "Retail" [ref=f5e1114]
+                    - cell "PKT" [ref=f5e1115]
+                    - cell "PKR 180.00" [ref=f5e1116]
+                    - cell "PKR 160.00" [ref=f5e1117]
+                    - cell "1" [ref=f5e1118]
+                    - cell "Active" [ref=f5e1120]
+                    - cell [ref=f5e1122]:
+                      - button "Edit" [ref=f5e1124] [cursor=pointer]:
+                        - generic [ref=f5e1125]: 
+                      - button "Delete" [ref=f5e1127] [cursor=pointer]:
+                        - generic [ref=f5e1128]: 
+                  - row [ref=f5e1129]:
+                    - cell "GRC-005" [ref=f5e1130]
+                    - cell "Black Tea 900g" [ref=f5e1131]
+                    - cell "Grocery & Staples" [ref=f5e1132]
+                    - cell "Retail" [ref=f5e1133]
+                    - cell "PKT" [ref=f5e1134]
+                    - cell "PKR 1,750.00" [ref=f5e1135]
+                    - cell "PKR 1,500.00" [ref=f5e1136]
+                    - cell "1" [ref=f5e1137]
+                    - cell "Active" [ref=f5e1139]
+                    - cell [ref=f5e1141]:
+                      - button "Edit" [ref=f5e1143] [cursor=pointer]:
+                        - generic [ref=f5e1144]: 
+                      - button "Delete" [ref=f5e1146] [cursor=pointer]:
+                        - generic [ref=f5e1147]: 
+                  - row [ref=f5e1148]:
+                    - cell "GRC-006" [ref=f5e1149]
+                    - cell "Iodized Salt 800g" [ref=f5e1150]
+                    - cell "Grocery & Staples" [ref=f5e1151]
+                    - cell "Retail" [ref=f5e1152]
+                    - cell "PKT" [ref=f5e1153]
+                    - cell "PKR 60.00" [ref=f5e1154]
+                    - cell "PKR 45.00" [ref=f5e1155]
+                    - cell "1" [ref=f5e1156]
+                    - cell "Active" [ref=f5e1158]
+                    - cell [ref=f5e1160]:
+                      - button "Edit" [ref=f5e1162] [cursor=pointer]:
+                        - generic [ref=f5e1163]: 
+                      - button "Delete" [ref=f5e1165] [cursor=pointer]:
+                        - generic [ref=f5e1166]: 
+                  - row [ref=f5e1167]:
+                    - cell "GROC-007" [ref=f5e1168]
+                    - cell "Handwash" [ref=f5e1169]
+                    - cell "Grocery & Staples" [ref=f5e1170]
+                    - cell "Retail" [ref=f5e1171]
+                    - cell "KG" [ref=f5e1172]
+                    - cell "PKR 220.00" [ref=f5e1173]
+                    - cell "PKR 210.00" [ref=f5e1174]
+                    - cell "0" [ref=f5e1175]
+                    - cell "Active" [ref=f5e1177]
+                    - cell [ref=f5e1179]:
+                      - button "Edit" [ref=f5e1181] [cursor=pointer]:
+                        - generic [ref=f5e1182]: 
+                      - button "Delete" [ref=f5e1184] [cursor=pointer]:
+                        - generic [ref=f5e1185]: 
+              - generic [ref=f5e173]:
+                - button "First Page" [disabled]
+                - button "Previous Page" [disabled]
+                - generic [ref=f5e1186]:
+                  - button "1" [ref=f5e1187] [cursor=pointer]
+                  - button "2" [ref=f5e1188] [cursor=pointer]
+                  - button "3" [ref=f5e1189] [cursor=pointer]
+                - button "Next Page" [ref=f5e1190] [cursor=pointer]
+                - button "Last Page" [ref=f5e1194] [cursor=pointer]
+                - generic [ref=f5e1198] [cursor=pointer]:
+                  - combobox "Rows per page" [ref=f5e1199]: "50"
+                  - button "dropdown trigger" [ref=f5e1200]
+        - dialog "Add catalog product" [ref=f5e1205]:
+          - generic [ref=f5e1208]:
+            - generic [ref=f5e1209]: Add catalog product
+            - button [ref=f5e1212] [cursor=pointer]
+          - generic [ref=f5e1217]:
+            - generic [ref=f5e1218]:
+              - generic [ref=f5e1219]: Industry *
+              - generic [ref=f5e1220] [cursor=pointer]:
+                - combobox "Food & Beverage" [ref=f5e1342]
+                - button "dropdown trigger" [ref=f5e1222]
+            - generic [ref=f5e1226]:
+              - generic [ref=f5e1227]: Category *
+              - generic [ref=f5e1343] [cursor=pointer]:
+                - combobox "Choose" [expanded] [ref=f5e1344]
+                - button "dropdown trigger" [expanded] [ref=f5e1345]
+            - generic [ref=f5e1228]:
+              - generic [ref=f5e1229]: Code
+              - textbox "Code" [ref=f5e1230]
+              - generic [ref=f5e1231]: Unique in the category. Left empty, one is made.
+            - generic [ref=f5e1232]:
+              - generic [ref=f5e1233]: Name *
+              - textbox "Name *" [ref=f5e1234]
+            - generic [ref=f5e1235]:
+              - generic [ref=f5e1236]: Description
+              - textbox "Description" [ref=f5e1237]
+            - generic [ref=f5e1238]:
+              - generic [ref=f5e1239]: Unit of measure *
+              - combobox "Unit of measure *" [ref=f5e1240]
+            - generic [ref=f5e1241]:
+              - generic [ref=f5e1242]: Sale price
+              - spinbutton "Sale price" [ref=f5e1243]
+            - generic [ref=f5e1244]:
+              - generic [ref=f5e1245]: Cost price
+              - spinbutton "Cost price" [ref=f5e1246]
+            - generic [ref=f5e1247]:
+              - generic [ref=f5e1248]: Currency
+              - textbox "Currency" [ref=f5e1249]:
+                - /placeholder: PKR
+              - generic [ref=f5e1250]: Prices are copied only to organizations with this base currency.
+            - generic [ref=f5e1251]:
+              - generic [ref=f5e1252]: Tax code
+              - textbox "Tax code" [ref=f5e1253]
+            - generic [ref=f5e1254]:
+              - generic [ref=f5e1255]: Barcode
+              - textbox "Barcode" [ref=f5e1256]
+            - generic [ref=f5e1257]:
+              - generic [ref=f5e1258]: Brand
+              - textbox "Brand" [ref=f5e1259]
+            - generic [ref=f5e1260]:
+              - generic [ref=f5e1261]: Manufacturer
+              - textbox "Manufacturer" [ref=f5e1262]
+            - generic [ref=f5e1263]:
+              - generic [ref=f5e1264]: Tags
+              - textbox "Tags" [ref=f5e1265]:
+                - /placeholder: office, chair
+              - generic [ref=f5e1266]: Separate with commas.
+            - generic [ref=f5e1267]:
+              - generic [ref=f5e1268]: Minimum stock
+              - spinbutton "Minimum stock" [ref=f5e1269]
+            - generic [ref=f5e1270]:
+              - generic [ref=f5e1271]: Reorder quantity
+              - spinbutton "Reorder quantity" [ref=f5e1272]
+            - generic [ref=f5e1273]:
+              - generic [ref=f5e1274]: Status
+              - generic [ref=f5e1275] [cursor=pointer]:
+                - combobox "Active" [ref=f5e1276]
+                - button "dropdown trigger" [ref=f5e1277]
+          - generic [ref=f5e1281]:
+            - button "Cancel" [ref=f5e1283] [cursor=pointer]
+            - button " Save" [disabled] [ref=f5e1286]:
+              - generic [ref=f5e1287]: 
+              - generic [ref=f5e1288]: Save
+      - generic [ref=f5e175]:
+        - text: All Rights Reserved To
+        - link "Loading" [ref=f5e176] [cursor=pointer]:
+          - /url: https://primeng.org
+  - searchbox [active] [ref=f5e1355]:
+    - listbox "Option List" [ref=f5e1356]:
+      - option "Food Ingredients & Beverages" [ref=f5e1358] [cursor=pointer]

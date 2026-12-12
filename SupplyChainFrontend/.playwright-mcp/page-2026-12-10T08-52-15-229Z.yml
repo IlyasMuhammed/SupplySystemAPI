@@ -1,0 +1,10 @@
+- generic [ref=f15e4]:
+  - generic [ref=f15e5]:
+    - generic [ref=f15e6]: 
+    - text: SMS POS
+  - heading "Point of Sale is not switched on" [level=1] [ref=f15e7]
+  - paragraph [ref=f15e8]: Your organization does not have the Point of Sale module enabled. An administrator can switch it on in Settings › Modules (it needs Inventory, Customers and Finance).
+  - generic [ref=f15e9]:
+    - button "Check again" [active] [ref=f15e10] [cursor=pointer]
+    - link "Back to the portal" [ref=f15e11] [cursor=pointer]:
+      - /url: /portal/dashboard
