@@ -20,7 +20,7 @@ import { CATALOG_ROUTES } from './catalog-admin.shared';
 
 const blank = (industryCode: string | null): CatalogCategoryRequest => ({
   industryCode: industryCode ?? '', categoryCode: '', categoryName: '', parentCategoryCode: null,
-  description: null, iconName: null, isActive: true, sortOrder: 0
+  description: null, iconName: null, isActive: true, sortOrder: 0, autoAddToNewOrganizations: true
 });
 
 /** A51 screen 2: the catalog categories. The industry and code of a category are fixed once it is saved. */
@@ -63,7 +63,9 @@ const blank = (industryCode: string | null): CatalogCategoryRequest => ({
               <i class="pi pi-angle-right ob-mu" *ngIf="r.depth"></i> {{ r.categoryName }}<div class="ob-mu ob-sm" *ngIf="r.description">{{ r.description }}</div></td>
             <td>{{ r.industryCode }}</td>
             <td>{{ r.productCount }}</td>
-            <td><span class="sf-pill" [ngClass]="r.isActive ? 'ok' : ''">{{ r.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td><span class="sf-pill" [ngClass]="r.isActive ? 'ok' : ''">{{ r.isActive ? 'Active' : 'Inactive' }}</span>
+              <span class="sf-pill" *ngIf="!r.autoAddToNewOrganizations" [attr.data-testid]="'manual-' + r.categoryCode"
+                    pTooltip="Not added to new organizations automatically">Manual only</span></td>
             <td>{{ r.sortOrder }}</td>
             <td>
               <p-button icon="pi pi-box" [text]="true" size="small" ariaLabel="View products" pTooltip="View products"
@@ -112,6 +114,11 @@ const blank = (industryCode: string | null): CatalogCategoryRequest => ({
     <div class="sf-fld">
       <div class="ob-row"><p-checkbox [binary]="true" [(ngModel)]="form.isActive" inputId="cc-active" data-testid="f-active"></p-checkbox>
         <label for="cc-active">Active</label></div>
+    </div>
+    <div class="sf-fld span-2">
+      <div class="ob-row"><p-checkbox [binary]="true" [(ngModel)]="form.autoAddToNewOrganizations" inputId="cc-auto" data-testid="f-auto-add"></p-checkbox>
+        <label for="cc-auto">Add to new organizations automatically</label></div>
+      <span class="sf-mu">When off, its products and those of its sub-categories are copied only when someone imports them.</span>
     </div>
   </div>
   <div class="ob-note er" *ngIf="dialogError" data-testid="dialog-error"><i class="pi pi-times-circle"></i><div>{{ dialogError }}</div></div>
@@ -173,7 +180,8 @@ export class CatalogCategoriesComponent implements OnInit {
     this.editing = r;
     this.form = {
       industryCode: r.industryCode, categoryCode: r.categoryCode, categoryName: r.categoryName, parentCategoryCode: r.parentCategoryCode,
-      description: r.description, iconName: r.iconName, isActive: r.isActive, sortOrder: r.sortOrder
+      description: r.description, iconName: r.iconName, isActive: r.isActive, sortOrder: r.sortOrder,
+      autoAddToNewOrganizations: r.autoAddToNewOrganizations
     };
     this.dialogError = '';
     this.dialogOpen = true;

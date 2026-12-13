@@ -31,6 +31,8 @@ export interface CatalogCategory {
   productCount: number;
   isActive: boolean;
   sortOrder: number;
+  /** D-39: setting up an organization copies this category's products by itself. */
+  autoAddToNewOrganizations: boolean;
 }
 
 export interface CatalogCategoryRequest {
@@ -42,6 +44,7 @@ export interface CatalogCategoryRequest {
   iconName: string | null;
   isActive: boolean;
   sortOrder: number;
+  autoAddToNewOrganizations: boolean;
 }
 
 export interface CatalogProduct {

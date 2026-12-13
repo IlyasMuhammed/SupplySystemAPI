@@ -226,14 +226,17 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
 
     /// <summary>
     /// Every active product of the industry's catalog, except those the organization already has a copy of, even a
-    /// deactivated one: an automatic load never brings back something that was removed.
+    /// deactivated one: an automatic load never brings back something that was removed. Categories switched off for
+    /// automatic adding (D-39), and everything under them, are left out.
     /// </summary>
     public async Task<IndustryProductLoad?> LoadAsync(Guid organizationId, string industryCode, int userId, CancellationToken ct = default)
     {
         if (Org != organizationId) throw new InvalidOperationException("Products can only be loaded into the current organization.");
         var code = industryCode.Trim().ToUpperInvariant();
+        var manualOnly = await ManualOnlyCategoryIdsAsync(code, ct);
         var products = await _db.CatalogProducts.AsNoTracking()
-            .Where(p => p.Status == CatalogProductStatus.Active && p.Category.IsActive && p.Category.IndustryCode == code)
+            .Where(p => p.Status == CatalogProductStatus.Active && p.Category.IsActive && p.Category.IndustryCode == code
+                        && !manualOnly.Contains(p.CatalogCategoryId))
             .OrderBy(p => p.Category.SortOrder).ThenBy(p => p.Code)
             .Select(p => new { p.Id, p.CatalogCategoryId }).ToListAsync(ct);
         if (products.Count == 0) return null;
@@ -292,6 +295,23 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /// <summary>D-39 — the industry's categories that are not added automatically, themselves or through a parent.</summary>
+    private async Task<List<int>> ManualOnlyCategoryIdsAsync(string industryCode, CancellationToken ct)
+    {
+        var categories = await _db.CatalogCategories.AsNoTracking().Where(c => c.IndustryCode == industryCode)
+            .Select(c => new { c.Id, c.CategoryCode, c.ParentCategoryCode, c.AutoAddToNewOrganizations }).ToListAsync(ct);
+        var byCode = categories.ToDictionary(c => c.CategoryCode, StringComparer.OrdinalIgnoreCase);
+
+        return categories.Where(category =>
+        {
+            var seen = new HashSet<int>(); // parent codes are free text, so guard against a loop
+            for (var c = category; c is not null && seen.Add(c.Id);
+                 c = c.ParentCategoryCode is { } parent ? byCode.GetValueOrDefault(parent) : null)
+                if (!c.AutoAddToNewOrganizations) return true;
+            return false;
+        }).Select(c => c.Id).ToList();
+    }
 
     /// <summary>Active categories of the organization's industry; all of them when it has none (D-11).</summary>
     private async Task<IQueryable<CatalogCategory>> VisibleCategoriesAsync(Guid org, CancellationToken ct)

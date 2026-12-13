@@ -84,6 +84,19 @@ describe('A51 catalog (super admin screens)', () => {
     expect(req.request.body.categoryCode).toBe('OFF');
   });
 
+  it('categories: a new one is added automatically unless switched off, and an edit keeps the saved choice', () => {
+    const c = TestBed.createComponent(CatalogCategoriesComponent).componentInstance;
+    c.openNew();
+    expect(c.form.autoAddToNewOrganizations).toBeTrue();
+
+    c.openEdit({ id: 4, industryCode: 'P123', categoryCode: 'PH123', categoryName: 'Medicine', parentCategoryCode: null,
+      description: null, iconName: null, productCount: 0, isActive: true, sortOrder: 0, autoAddToNewOrganizations: false });
+    c.save();
+
+    const req = http.expectOne(`${base}/categories/4`);
+    expect(req.request.body.autoAddToNewOrganizations).toBeFalse();
+  });
+
   it('products: opens on the category from the link, and a price needs a currency', () => {
     const f = TestBed.createComponent(CatalogProductsComponent);
     f.detectChanges();

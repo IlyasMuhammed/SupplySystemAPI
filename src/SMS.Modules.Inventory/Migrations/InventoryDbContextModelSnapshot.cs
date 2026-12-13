@@ -508,6 +508,9 @@ namespace SMS.Modules.Inventory.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AutoAddToNewOrganizations")
+                        .HasColumnType("bit");
+
                     b.Property<string>("CategoryCode")
                         .IsRequired()
                         .HasMaxLength(20)

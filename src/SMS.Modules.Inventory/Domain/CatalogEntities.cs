@@ -31,6 +31,9 @@ internal class CatalogCategory
     public int ProductCount { get; set; }
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
+    /// <summary>D-39 — whether setting up an organization copies this category's products into it by itself. Off also covers its
+    /// sub-categories. Organizations can still import them from the catalog.</summary>
+    public bool AutoAddToNewOrganizations { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public string CreatedBy { get; set; } = string.Empty;
     public DateTime? ModifiedAt { get; set; }

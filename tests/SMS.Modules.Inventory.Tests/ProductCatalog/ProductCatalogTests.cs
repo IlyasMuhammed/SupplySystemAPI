@@ -44,6 +44,9 @@ public sealed class CatalogDatabase : IAsyncLifetime
         var names = new A51_SuggestionCategoryNames { ActiveProvider = "Microsoft.EntityFrameworkCore.SqlServer" };
         await Harness.ApplyUpAsync(names);
         await Harness.ApplyUpAsync(names);
+        var autoAdd = new A51_CategoryAutoAdd { ActiveProvider = "Microsoft.EntityFrameworkCore.SqlServer" };
+        await Harness.ApplyUpAsync(autoAdd);
+        await Harness.ApplyUpAsync(autoAdd);
     }
 
     public async Task DisposeAsync()
@@ -222,6 +225,63 @@ public sealed class ProductCatalogTests : IClassFixture<CatalogDatabase>
         (await Tenant(org, industry).Service.LoadAsync(org, industry, 7, CancellationToken.None))!.Imported.Should().Be(0);
         (await Tenant(org, industry).Db.Products.CountAsync(p => p.OrganizationId == org)).Should().Be(3);
         (await Tenant(org, industry).Service.LoadAsync(org, Unique("I"), 7, CancellationToken.None)).Should().BeNull("that industry has no catalog");
+    }
+
+    [SqlServerFact]
+    public async Task The_automatic_load_leaves_out_a_manual_only_category_and_what_is_under_it()
+    {
+        var industry = Unique("I");
+        var (automatic, _) = await NewCategoryAsync(2, industry);
+        var (manual, manualProducts) = await NewCategoryAsync(3, industry);
+        var (child, _) = await NewCategoryAsync(1, industry);
+        await Admin().UpdateCategoryAsync(child.Id, new() { ParentCategoryCode = manual.CategoryCode }, "admin");
+        (await Admin().UpdateCategoryAsync(manual.Id, new() { AutoAddToNewOrganizations = false }, "admin"))
+            .AutoAddToNewOrganizations.Should().BeFalse();
+        var org = Guid.NewGuid();
+
+        var load = await Tenant(org, industry).Service.LoadAsync(org, industry, 7, CancellationToken.None);
+
+        load!.Imported.Should().Be(2, "only the automatic category's products");
+        (await Tenant(org, industry).Db.Products.CountAsync(p => p.OrganizationId == org)).Should().Be(2);
+        var byHand = await Tenant(org, industry).Service.ImportAsync(manual.Id, [manualProducts[0].Id], 7, "user");
+        byHand.Imported.Should().Be(1, "the organization can still pick from a manual-only category");
+        automatic.AutoAddToNewOrganizations.Should().BeTrue("a new category is automatic unless said otherwise");
+    }
+
+    [SqlServerFact]
+    public async Task An_industry_whose_categories_are_all_manual_only_loads_nothing_and_an_edit_keeps_the_choice()
+    {
+        var industry = Unique("I");
+        var (category, _) = await NewCategoryAsync(2, industry);
+        await Admin().UpdateCategoryAsync(category.Id, new() { AutoAddToNewOrganizations = false }, "admin");
+
+        var renamed = await Admin().UpdateCategoryAsync(category.Id, new() { CategoryName = "Renamed" }, "admin");
+
+        renamed.AutoAddToNewOrganizations.Should().BeFalse();
+        var org = Guid.NewGuid();
+        (await Tenant(org, industry).Service.LoadAsync(org, industry, 7, CancellationToken.None)).Should().BeNull();
+        (await Tenant(org, industry).Db.Products.CountAsync(p => p.OrganizationId == org)).Should().Be(0);
+    }
+
+    [SqlServerFact]
+    public async Task The_migration_switches_off_only_pharmacy_medicine_and_only_once()
+    {
+        await using var sql = await InventorySqlServerHarness.CreateAsync();
+        var admin = new CatalogService(sql.NewContext(Guid.Empty, superAdmin: true));
+        foreach (var (industry, code) in new[] { ("P123", "PH123"), ("P123", "SURGICAL"), ("TRADING", "PH123") })
+            await admin.CreateCategoryAsync(new() { IndustryCode = industry, CategoryCode = code, CategoryName = code }, "admin");
+        await sql.ExecuteAsync("ALTER TABLE [inventory].[CatalogCategories] DROP COLUMN [AutoAddToNewOrganizations];");
+        var migration = new A51_CategoryAutoAdd { ActiveProvider = "Microsoft.EntityFrameworkCore.SqlServer" };
+
+        async Task<List<string>> ManualOnlyAsync() => await sql.NewContext(Guid.Empty, superAdmin: true).CatalogCategories
+            .Where(c => !c.AutoAddToNewOrganizations).Select(c => c.IndustryCode + "/" + c.CategoryCode).ToListAsync();
+
+        await sql.ApplyUpAsync(migration);
+        (await ManualOnlyAsync()).Should().Equal("P123/PH123");
+
+        await sql.ExecuteAsync("UPDATE [inventory].[CatalogCategories] SET [AutoAddToNewOrganizations] = 1;");
+        await sql.ApplyUpAsync(migration);
+        (await ManualOnlyAsync()).Should().BeEmpty("a later choice is not overwritten");
     }
 
     [SqlServerFact]

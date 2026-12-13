@@ -18,6 +18,7 @@ public sealed record CatalogCategoryDto
     public int ProductCount { get; init; }
     public bool IsActive { get; init; }
     public int SortOrder { get; init; }
+    public bool AutoAddToNewOrganizations { get; init; }
 }
 
 public class CatalogCategoryRequest
@@ -31,6 +32,8 @@ public class CatalogCategoryRequest
     public string? IconName { get; set; }
     public bool? IsActive { get; set; }
     public int? SortOrder { get; set; }
+    /// <summary>D-39. Null on create means yes; null on update leaves it as it is.</summary>
+    public bool? AutoAddToNewOrganizations { get; set; }
 }
 
 public sealed record CatalogProductDto

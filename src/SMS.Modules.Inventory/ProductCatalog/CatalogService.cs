@@ -53,6 +53,7 @@ internal sealed partial class CatalogService : ICatalogService
             IconName           = Optional(request.IconName, "Icon name", 50),
             IsActive           = request.IsActive ?? true,
             SortOrder          = request.SortOrder ?? 0,
+            AutoAddToNewOrganizations = request.AutoAddToNewOrganizations ?? true,
             CreatedBy          = user
         };
         _db.CatalogCategories.Add(entity);
@@ -69,6 +70,7 @@ internal sealed partial class CatalogService : ICatalogService
         if (request.IconName is not null) entity.IconName = Optional(request.IconName, "Icon name", 50);
         if (request.IsActive is { } active) entity.IsActive = active;
         if (request.SortOrder is { } sort) entity.SortOrder = sort;
+        if (request.AutoAddToNewOrganizations is { } autoAdd) entity.AutoAddToNewOrganizations = autoAdd;
         entity.ModifiedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
         return ToDto(entity);
@@ -380,7 +382,8 @@ internal sealed partial class CatalogService : ICatalogService
     {
         Id = c.Id, IndustryCode = c.IndustryCode, CategoryCode = c.CategoryCode, CategoryName = c.CategoryName,
         ParentCategoryCode = c.ParentCategoryCode, Description = c.Description, IconName = c.IconName,
-        ProductCount = c.ProductCount, IsActive = c.IsActive, SortOrder = c.SortOrder
+        ProductCount = c.ProductCount, IsActive = c.IsActive, SortOrder = c.SortOrder,
+        AutoAddToNewOrganizations = c.AutoAddToNewOrganizations
     };
 
     private static CatalogProductDto ToDto(CatalogProduct p) => new()
