@@ -288,6 +288,12 @@
       </div>
     </section>
 
+    <!-- Pharmacy — medicine details (MODULE_PHARMACY only) -->
+    <section class="sf-card" *ngIf="pharmacy" data-testid="medicine-card">
+      <div class="sf-ch"><h2>Medicine details</h2></div>
+      <app-medicine-fields [group]="medicineForm"></app-medicine-fields>
+    </section>
+
     <!-- A36-P1-05 — Service settings (SERVICE products only) -->
     <section class="sf-card" *ngIf="isService" data-testid="service-settings-card">
       <div class="sf-ch"><h2>Service settings</h2></div>

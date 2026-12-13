@@ -53,6 +53,8 @@ import { QboSyncBadgeComponent } from '../../../../shared/components/qbo-sync-ba
 import { QboSyncStatusStore } from '../../../../shared/components/qbo-sync-badge/qbo-sync-status.store';
 import { AuthService } from '../../../service/auth.service';
 import { TenantService } from '../../../service/tenant.service';
+import { MedicineFieldsComponent, medicineFormValue, medicineGroup } from '../medicine-fields/medicine-fields.component';
+import { MEDICINE_FIELDS, PHARMACY_MODULE, medicinePayload } from '../../../../shared/medicine';
 import { VariantRouteFieldComponent } from './variant-route-field/variant-route-field.component';
 import { LeadTimesTabComponent } from './lead-times-tab/lead-times-tab.component';
 import { PricelistGridComponent } from '../../../../shared/supplier-pricelist/pricelist-grid.component';
@@ -83,7 +85,7 @@ const LEAD_TIME_CALCULATE_CODES = [
     DialogModule, InputTextModule, TextareaModule, InputNumberModule,
     DividerModule, TooltipModule, ConfirmDialogModule, DropdownModule, TableModule,
     CheckboxModule, CalendarModule, DynamicAttributeFormComponent, BomManagerComponent, QboSyncBadgeComponent,
-    VariantRouteFieldComponent, LeadTimesTabComponent, ServiceSettingsFieldsComponent, ProductRoutesPanelComponent,
+    VariantRouteFieldComponent, LeadTimesTabComponent, ServiceSettingsFieldsComponent, MedicineFieldsComponent, ProductRoutesPanelComponent,
     ProductPosTabComponent, PricelistGridComponent, ...FLOW
   ],
   templateUrl: './product-detail.component.html',
@@ -235,6 +237,10 @@ export class ProductDetailComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly tenantService = inject(TenantService);
   get routesEnabled(): boolean { return this.tenantService.hasFeature('MODULE_LOGISTICS'); }
+  /** Medicine details are shown and sent only with the Pharmacy module. */
+  get pharmacy(): boolean { return this.tenantService.hasFeature(PHARMACY_MODULE); }
+  get medicineForm(): FormGroup { return this.editForm.get('medicine') as FormGroup; }
+  readonly medicineFields = MEDICINE_FIELDS;
   get canAssignRoute(): boolean { return this.authService.hasPermission('FULFILLMENT_ROUTE_ASSIGN'); }
 
   // A34 — make-to-order routes are offered only for MANUFACTURE products (D-3) in MODULE_MANUFACTURING orgs (D-9).
@@ -364,6 +370,7 @@ export class ProductDetailComponent implements OnInit {
       description:    [''],
       brand:          [''],
       model:          [''],
+      medicine:       medicineGroup(),
       categoryId:     [null],
       subCategoryId:  [null],
       uomCode:        [null],
@@ -530,6 +537,7 @@ export class ProductDetailComponent implements OnInit {
       name:           this.product.name,
       description:    this.product.description    ?? '',
       brand:          this.product.brand          ?? '',
+      medicine:       medicineFormValue(this.product.medicine),
       categoryId:     this.product.categoryId     ?? null,
       subCategoryId:  this.product.subCategoryId  ?? null,
       uomCode:        this.product.uomCode        ?? null,
@@ -602,6 +610,7 @@ export class ProductDetailComponent implements OnInit {
       name:          raw.name          || undefined,
       description:   raw.description   || undefined,
       brand:         raw.brand         || undefined,
+      medicine:      this.pharmacy ? medicinePayload(raw.medicine) : undefined,
       categoryId:    raw.categoryId    ?? undefined,
       subCategoryId: raw.subCategoryId ?? undefined,
       uomCode:       raw.uomCode       ?? undefined,

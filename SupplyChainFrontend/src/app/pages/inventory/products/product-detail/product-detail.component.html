@@ -116,6 +116,12 @@
               <div class="cell-label">Brand</div>
               <div class="cell-value {{ !product.brand ? 'muted' : '' }}">{{ product.brand || '—' }}</div>
             </div>
+            <ng-container *ngIf="pharmacy">
+              <div class="detail-cell" *ngFor="let f of medicineFields" [attr.data-testid]="'view-med-' + f.key">
+                <div class="cell-label">{{ f.label }}</div>
+                <div class="cell-value {{ !product.medicine?.[f.key] ? 'muted' : '' }}">{{ product.medicine?.[f.key] || '—' }}</div>
+              </div>
+            </ng-container>
             <div class="detail-cell">
               <div class="cell-label">Barcode</div>
               <div class="cell-value {{ !defaultVariant?.barcode ? 'muted' : 'mono' }}">{{ defaultVariant?.barcode || '—' }}</div>
@@ -896,6 +902,14 @@
                 </label>
               </div>
             </div>
+
+            <!-- Pharmacy — medicine details (MODULE_PHARMACY only) -->
+            <ng-container *ngIf="pharmacy">
+              <p-divider align="left" type="solid" styleClass="section-divider">
+                <span class="section-divider-label"><i class="pi pi-plus-circle"></i> Medicine details</span>
+              </p-divider>
+              <app-medicine-fields [group]="medicineForm" data-testid="edit-medicine"></app-medicine-fields>
+            </ng-container>
 
             <!-- A36-P1-05 — Service settings (SERVICE products only) -->
             <ng-container *ngIf="editIsService">

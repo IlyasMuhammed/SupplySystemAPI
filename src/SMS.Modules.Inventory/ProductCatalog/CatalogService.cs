@@ -2,6 +2,9 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SMS.Modules.Inventory.Data;
 using SMS.Modules.Inventory.Domain;
+using SMS.Modules.Inventory.Models;
+using SMS.Shared.Common;
+using SMS.Shared.Onboarding;
 using SMS.Shared.Exceptions;
 using SMS.Shared.Pagination;
 
@@ -15,7 +18,18 @@ internal sealed partial class CatalogService : ICatalogService
 {
     private readonly InventoryDbContext _db;
 
-    public CatalogService(InventoryDbContext db) => _db = db;
+    private readonly IIndustryCatalog? _industries;
+
+    public CatalogService(InventoryDbContext db, IIndustryCatalog? industries = null)
+    {
+        _db = db;
+        _industries = industries;
+    }
+
+    /// <summary>The industry whose default modules include Pharmacy (the built-in one, or one the super admin set up).</summary>
+    internal async Task<bool> IsPharmacyIndustryAsync(string industryCode, CancellationToken ct) =>
+        industryCode.Equals("PHARMACY", StringComparison.OrdinalIgnoreCase)
+        || (_industries is not null && (await _industries.GetDefaultModulesAsync(industryCode, ct))?.Contains(ModuleCodes.Pharmacy) == true);
 
     [GeneratedRegex("^[A-Z0-9_-]+$")]
     private static partial Regex CodePattern();
@@ -31,7 +45,10 @@ internal sealed partial class CatalogService : ICatalogService
             query = query.Where(c => c.IndustryCode == industry);
         }
         var rows = await query.OrderBy(c => c.IndustryCode).ThenBy(c => c.SortOrder).ThenBy(c => c.CategoryName).ToListAsync(ct);
-        return rows.Select(ToDto).ToList();
+        var pharmacy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var industry in rows.Select(r => r.IndustryCode).Distinct(StringComparer.OrdinalIgnoreCase))
+            if (await IsPharmacyIndustryAsync(industry, ct)) pharmacy.Add(industry);
+        return rows.Select(r => ToDto(r) with { HasMedicineFields = pharmacy.Contains(r.IndustryCode) }).ToList();
     }
 
     public async Task<CatalogCategoryDto> CreateCategoryAsync(CatalogCategoryRequest request, string user, CancellationToken ct = default)
@@ -58,7 +75,7 @@ internal sealed partial class CatalogService : ICatalogService
         };
         _db.CatalogCategories.Add(entity);
         await _db.SaveChangesAsync(ct);
-        return ToDto(entity);
+        return ToDto(entity) with { HasMedicineFields = await IsPharmacyIndustryAsync(entity.IndustryCode, ct) };
     }
 
     public async Task<CatalogCategoryDto> UpdateCategoryAsync(int id, CatalogCategoryRequest request, string user, CancellationToken ct = default)
@@ -73,7 +90,7 @@ internal sealed partial class CatalogService : ICatalogService
         if (request.AutoAddToNewOrganizations is { } autoAdd) entity.AutoAddToNewOrganizations = autoAdd;
         entity.ModifiedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
-        return ToDto(entity);
+        return ToDto(entity) with { HasMedicineFields = await IsPharmacyIndustryAsync(entity.IndustryCode, ct) };
     }
 
     public async Task DeleteCategoryAsync(int id, CancellationToken ct = default)
@@ -93,7 +110,7 @@ internal sealed partial class CatalogService : ICatalogService
 
     public async Task<PaginatedResponse<CatalogProductDto>> ListProductsAsync(CatalogProductFilter filter, CancellationToken ct = default)
     {
-        var query = _db.CatalogProducts.AsNoTracking().Include(p => p.Category).AsQueryable();
+        var query = _db.CatalogProducts.AsNoTracking().Include(p => p.Category).Include(p => p.Pharma).AsQueryable();
         if (!string.IsNullOrWhiteSpace(filter.IndustryCode))
         {
             var industry = filter.IndustryCode.Trim().ToUpperInvariant();
@@ -106,7 +123,8 @@ internal sealed partial class CatalogService : ICatalogService
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var term = filter.Search.Trim();
-            query = query.Where(p => p.Name.Contains(term) || p.Code.Contains(term));
+            query = query.Where(p => p.Name.Contains(term) || p.Code.Contains(term)
+                || (p.Pharma != null && p.Pharma.GenericName != null && p.Pharma.GenericName.Contains(term)));
         }
 
         var page = Math.Max(1, filter.Page);
@@ -332,6 +350,8 @@ internal sealed partial class CatalogService : ICatalogService
         entity.Tags              = Optional(request.Tags, "Tags", 500);
         entity.DefaultMinStock   = request.DefaultMinStock;
         entity.DefaultReorderQty = request.DefaultReorderQty;
+        // Dropping the reference deletes the row: it cannot exist without its product.
+        if (request.Medicine is not null) entity.Pharma = request.Medicine.ApplyTo(entity.Pharma);
 
         if (!string.IsNullOrWhiteSpace(request.Status))
         {
@@ -357,7 +377,7 @@ internal sealed partial class CatalogService : ICatalogService
         ?? throw new NotFoundException("Catalog category not found.");
 
     private async Task<CatalogProduct> FindProductAsync(int id, CancellationToken ct) =>
-        await _db.CatalogProducts.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id, ct)
+        await _db.CatalogProducts.Include(p => p.Category).Include(p => p.Pharma).FirstOrDefaultAsync(p => p.Id == id, ct)
         ?? throw new NotFoundException("Catalog product not found.");
 
     private static string Required(string? value, string label, int max) =>
@@ -393,6 +413,7 @@ internal sealed partial class CatalogService : ICatalogService
         DefaultUomCode = p.DefaultUomCode, DefaultSalePrice = p.DefaultSalePrice, DefaultCostPrice = p.DefaultCostPrice,
         CurrencyCode = p.CurrencyCode, DefaultTaxCode = p.DefaultTaxCode, DefaultBarcode = p.DefaultBarcode, Brand = p.Brand,
         Manufacturer = p.Manufacturer, Tags = p.Tags, DefaultMinStock = p.DefaultMinStock, DefaultReorderQty = p.DefaultReorderQty,
-        ImportCount = p.ImportCount, SourceTenantName = p.SourceTenantName, Status = p.Status
+        ImportCount = p.ImportCount, SourceTenantName = p.SourceTenantName, Status = p.Status,
+        Medicine = MedicineDetails.Of(p.Pharma)
     };
 }

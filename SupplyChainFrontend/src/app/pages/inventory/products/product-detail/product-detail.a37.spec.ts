@@ -147,4 +147,23 @@ describe('ProductDetailComponent — A37 module-dependent sections', () => {
     await setup({}, ALL, 0, ['INVENTORY_VIEW']);
     expect(tabHeaders().some(h => h.includes('Routes'))).toBeFalse();
   });
+
+  it('Pharmacy: medicine details are shown, edited and sent only with the module', async () => {
+    const medicine = { genericName: 'Amoxicillin', strength: '250 mg' };
+    await setup({ medicine }, ['MODULE_PHARMACY']);
+    expect(q('view-med-genericName')!.textContent).toContain('Amoxicillin');
+    component.openEditDialog();
+    expect(component.editForm.value.medicine.strength).toBe('250 mg');
+    component.editForm.patchValue({ medicine: { strength: '' , genericName: '' } });
+    component.saveEdit();
+    // All blank is sent, not left out: that is what removes them.
+    expect(inventory.patchProduct.calls.mostRecent().args[1].medicine).toEqual(
+      { genericName: null, strength: null, dosageForm: null, packSize: null, drapRegNo: null });
+
+    await setup({}, []);
+    expect(q('view-med-genericName')).toBeNull();
+    component.openEditDialog();
+    component.saveEdit();
+    expect(inventory.patchProduct.calls.mostRecent().args[1].medicine).toBeUndefined();
+  });
 });

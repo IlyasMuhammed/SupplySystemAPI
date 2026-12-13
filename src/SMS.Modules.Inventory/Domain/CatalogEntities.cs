@@ -75,6 +75,7 @@ internal class CatalogProduct
     public string? DeletedBy { get; set; }
 
     public CatalogCategory Category { get; set; } = null!;
+    public CatalogProductPharmaDetail? Pharma { get; set; }
 }
 
 internal class CatalogProductImport : ITenantScopedEntity

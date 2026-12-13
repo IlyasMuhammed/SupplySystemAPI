@@ -770,6 +770,36 @@ namespace SMS.Modules.Inventory.Migrations
                     b.ToTable("CatalogProductImports", "inventory");
                 });
 
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogProductPharmaDetail", b =>
+                {
+                    b.Property<int>("CatalogProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DosageForm")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DrapRegNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("GenericName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("PackSize")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Strength")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("CatalogProductId");
+
+                    b.ToTable("CatalogProductPharmaDetails", "inventory");
+                });
+
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogSuggestion", b =>
                 {
                     b.Property<int>("Id")
@@ -813,10 +843,6 @@ namespace SMS.Modules.Inventory.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("SubCategoryName")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<string>("ProductName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -848,6 +874,10 @@ namespace SMS.Modules.Inventory.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SubCategoryName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int?>("SuggestedCatalogCategoryId")
                         .HasColumnType("int");
@@ -1461,6 +1491,41 @@ namespace SMS.Modules.Inventory.Migrations
                     b.HasIndex("OrganizationId", "ModifiedAt");
 
                     b.ToTable("ProductCategories", "inventory");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.ProductPharmaDetail", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DosageForm")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DrapRegNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("GenericName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PackSize")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Strength")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("ProductId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("ProductPharmaDetails", "inventory");
                 });
 
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.ProductSearchIndex", b =>
@@ -2360,6 +2425,15 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Navigation("TenantProduct");
                 });
 
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogProductPharmaDetail", b =>
+                {
+                    b.HasOne("SMS.Modules.Inventory.Domain.CatalogProduct", null)
+                        .WithOne("Pharma")
+                        .HasForeignKey("SMS.Modules.Inventory.Domain.CatalogProductPharmaDetail", "CatalogProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogSuggestion", b =>
                 {
                     b.HasOne("SMS.Modules.Inventory.Domain.CatalogProduct", "ApprovedCatalogProduct")
@@ -2474,6 +2548,15 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Navigation("DefaultProductionWarehouse");
 
                     b.Navigation("SubCategory");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.ProductPharmaDetail", b =>
+                {
+                    b.HasOne("SMS.Modules.Inventory.Domain.Product", null)
+                        .WithOne("Pharma")
+                        .HasForeignKey("SMS.Modules.Inventory.Domain.ProductPharmaDetail", "ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.ProductSearchIndex", b =>
@@ -2647,6 +2730,11 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Navigation("Products");
                 });
 
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogProduct", b =>
+                {
+                    b.Navigation("Pharma");
+                });
+
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.InventoryItem", b =>
                 {
                     b.Navigation("Adjustments");
@@ -2654,6 +2742,8 @@ namespace SMS.Modules.Inventory.Migrations
 
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.Product", b =>
                 {
+                    b.Navigation("Pharma");
+
                     b.Navigation("Variants");
                 });
 

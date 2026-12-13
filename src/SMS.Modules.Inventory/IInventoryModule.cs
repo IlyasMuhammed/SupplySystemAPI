@@ -128,6 +128,7 @@ public static class InventoryModuleExtensions
         // (docs/data-import). UNIT lives in Lookups; the opening-date provider and product ledger are Finance's (optional).
         services.AddScoped<IImportTarget, Import.ProductCategoryImportTarget>();
         services.AddScoped<IImportTarget, Import.ProductImportTarget>();
+        services.AddScoped<IImportTarget, Import.MedicineDetailsImportTarget>();
         services.AddScoped<IImportTarget, Import.WarehouseImportTarget>();
         services.AddScoped<IImportTarget, Import.WarehouseLocationImportTarget>();
         services.AddScoped<IImportTarget, Import.PricingRuleImportTarget>();
@@ -158,7 +159,8 @@ public static class InventoryModuleExtensions
             sp.GetRequiredService<IInventoryService>(),
             sp.GetService<SMS.Shared.Onboarding.IOrganizationSetupSummaries>(),
             sp.GetService<ICustomerBalanceLookup>(),
-            sp.GetService<SMS.Shared.Onboarding.IIndustryOptions>()));
+            sp.GetService<SMS.Shared.Onboarding.IIndustryOptions>(),
+            sp.GetService<IModuleGate>()));
         services.AddScoped<SMS.Shared.Onboarding.IIndustryProductLoader>(sp =>
             (ProductCatalog.TenantCatalogService)sp.GetRequiredService<ProductCatalog.ITenantCatalogService>());
         services.AddScoped<StaleRateAlertJob>();

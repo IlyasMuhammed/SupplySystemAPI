@@ -140,6 +140,7 @@ internal sealed class InventoryService : IInventoryService
         var org = _tenantContext?.OrganizationId is { } o && o != Guid.Empty ? o : detail.OrganizationId;
         var manufacturing = await IsEnabledAsync(org, ModuleCodes.Manufacturing);
         var services      = await IsEnabledAsync(org, ModuleCodes.Services);
+        detail.Medicine   = await IsEnabledAsync(org, ModuleCodes.Pharmacy) ? detail.Medicine ?? new MedicineDetails() : null;
 
         // One reader call serves A36's hasActiveServiceBom and both blocks; asked only when an active BOM can matter.
         var serviceBom = detail.ProductType == ProductType.Service && detail.HasServiceBom;
@@ -211,8 +212,18 @@ internal sealed class InventoryService : IInventoryService
         }
     }
 
+    /// <summary>A person may only write medicine details with the Pharmacy module on. A catalog copy carries them either way.</summary>
+    private async Task EnsureMedicineAllowedAsync(MedicineDetails? medicine)
+    {
+        if (medicine is null || medicine.IsEmpty) return;
+        var org = _tenantContext?.OrganizationId ?? Guid.Empty;
+        if (!await IsEnabledAsync(org, ModuleCodes.Pharmacy))
+            throw new BadRequestException("Medicine details need the Pharmacy module.");
+    }
+
     public async Task<(int id, string sku)> CreateProductAsync(CreateProductRequest req, int userId)
     {
+        if (req.CatalogImport is null) await EnsureMedicineAllowedAsync(req.Medicine);
         var result = await _repo.CreateProductAsync(req, userId);
         await EnqueueRebuildForProductVariantsAsync(result.id);
         await PublishProductToQuickBooksAsync(result.id);
@@ -269,6 +280,10 @@ internal sealed class InventoryService : IInventoryService
 
     public async Task<bool> PatchProductAsync(int id, PatchProductRequest req)
     {
+        // Without the module an all-blank object is ignored, so it cannot wipe details kept from before.
+        var org = _tenantContext?.OrganizationId ?? Guid.Empty;
+        if (req.Medicine is { IsEmpty: true } && !await IsEnabledAsync(org, ModuleCodes.Pharmacy)) req.Medicine = null;
+        await EnsureMedicineAllowedAsync(req.Medicine);
         var ok = await _repo.PatchProductAsync(id, req);
         // Product-level fields (name, brand, category) are denormalised into every one of the
         // product's variants' search rows, so a product patch must reindex all of them too —

@@ -72,6 +72,13 @@ describe('A51 catalog (organization screens)', () => {
       expect(emitted).toHaveBeenCalled();
     });
 
+    it('shows a medicine\'s salt and strength when the server sends them', () => {
+      api.preview.and.returnValue(ok([product(1, { medicine: { genericName: 'Ibuprofen', strength: '400 mg' } }), product(2)]));
+      open();
+      expect(document.querySelector('[data-testid="med-P1"]')!.textContent).toContain('Ibuprofen \u00b7 400 mg');
+      expect(document.querySelector('[data-testid="med-P2"]')).toBeNull();
+    });
+
     it('says when prices will not be copied', () => {
       api.preview.and.returnValue(ok([product(1, { pricesWillBeCopied: false })]));
       expect(open().componentInstance.pricesSkipped).toBeTrue();

@@ -8,6 +8,7 @@ import {
   CatalogImportResult, CatalogPreviewProduct, ProductCatalogService, TenantCatalogCategory
 } from '../../../services/product-catalog.service';
 import { onboardingError } from '../../onboarding/onboarding.shared';
+import { medicineSummary } from '../../../shared/medicine';
 
 /**
  * A51 screen 8: choose the products of one catalog category and copy them into the organization. Used by the catalog
@@ -56,6 +57,7 @@ import { onboardingError } from '../../onboarding/onboarding.shared';
                               [attr.data-testid]="'pick-' + p.code"></p-checkbox>
                 </td>
                 <td>{{ p.name }}<div class="ob-mu ob-sm" *ngIf="p.brand">{{ p.brand }}</div>
+                  <div class="ob-mu ob-sm" *ngIf="summary(p.medicine)" [attr.data-testid]="'med-' + p.code">{{ summary(p.medicine) }}</div>
                   <div class="ob-mu ob-sm" *ngIf="p.nameInUse" [attr.data-testid]="'name-used-' + p.code">You already have a product with this name.</div></td>
                 <td class="sf-mono">{{ p.code }}</td>
                 <td>{{ p.uomCode }}</td>
@@ -85,6 +87,7 @@ import { onboardingError } from '../../onboarding/onboarding.shared';
 })
 export class CatalogImportDialogComponent {
   private readonly api = inject(ProductCatalogService);
+  readonly summary = medicineSummary;
 
   /** The category to show; null keeps the dialog closed. */
   @Input() set category(value: TenantCatalogCategory | null) {

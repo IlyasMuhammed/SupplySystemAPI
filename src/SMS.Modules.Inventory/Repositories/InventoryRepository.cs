@@ -426,6 +426,11 @@ internal sealed class InventoryRepository : IInventoryRepository
                 Notes               = p.Notes,
                 ImageUrl            = p.ImageUrl,
                 IndustryCode        = p.IndustryCode,
+                Medicine            = p.Pharma == null ? null : new MedicineDetails
+                {
+                    GenericName = p.Pharma.GenericName, Strength = p.Pharma.Strength, DosageForm = p.Pharma.DosageForm,
+                    PackSize = p.Pharma.PackSize, DrapRegNo = p.Pharma.DrapRegNo
+                },
                 Status              = p.Status,
                 CreatedDate         = p.CreatedDate,
                 UpdatedDate         = p.UpdatedDate,
@@ -701,6 +706,7 @@ internal sealed class InventoryRepository : IInventoryRepository
         Notes               = req.Notes,
         ImageUrl            = req.ImageUrl,
         IndustryCode        = IndustryCodeOf(req.IndustryCode),
+        Pharma              = req.Medicine?.ApplyTo<ProductPharmaDetail>(null),
         Status              = "ACTIVE",
         IsActive            = true,
         CreatedDate         = DateTime.UtcNow,
@@ -966,6 +972,17 @@ internal sealed class InventoryRepository : IInventoryRepository
         if (req.ImageUrl          is not null) entity.ImageUrl          = req.ImageUrl;
         if (req.Status            is not null) entity.Status            = req.Status;
         if (req.IndustryCode      is not null) entity.IndustryCode      = IndustryCodeOf(req.IndustryCode);
+        if (req.Medicine is not null)
+        {
+            var details = await _db.ProductPharmaDetails.FirstOrDefaultAsync(d => d.ProductId == entity.Id);
+            var kept = req.Medicine.ApplyTo(details);
+            if (kept is null) { if (details is not null) _db.ProductPharmaDetails.Remove(details); }
+            else if (details is null)
+            {
+                kept.OrganizationId = entity.OrganizationId; // the product's, whoever is editing
+                entity.Pharma = kept;
+            }
+        }
 
         if (req.ProductType is not null || req.SupplyMethod is not null ||
             req.IsSaleable.HasValue || req.IsPurchasable.HasValue || req.IsStockable.HasValue ||

@@ -3,6 +3,7 @@ using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using SMS.Modules.Inventory.Data;
 using SMS.Modules.Inventory.Domain;
+using SMS.Modules.Inventory.Models;
 using SMS.Shared.Exceptions;
 
 namespace SMS.Modules.Inventory.ProductCatalog;
@@ -28,6 +29,9 @@ internal sealed class CatalogExcelService : ICatalogExcelService
     internal static readonly string[] Columns =
         ["Code", "Name", "Description", "UoM", "SalePrice", "CostPrice", "Currency", "TaxCode", "Brand", "Manufacturer", "Tags", "MinStock", "ReorderQty", "Barcode"];
 
+    /// <summary>Added to a pharmacy category's sheet.</summary>
+    internal static readonly string[] MedicineColumns = ["GenericName", "Strength", "DosageForm", "PackSize", "DrapRegNo"];
+
     private static readonly string[] RequiredColumns = ["Code", "Name", "UoM"];
     private const int MaxRows = 2000;
 
@@ -43,14 +47,16 @@ internal sealed class CatalogExcelService : ICatalogExcelService
     public async Task<(byte[] Content, string FileName)> ExportAsync(int categoryId, CancellationToken ct = default)
     {
         var category = await FindAsync(categoryId, ct);
-        var products = await _db.CatalogProducts.AsNoTracking()
+        var products = await _db.CatalogProducts.AsNoTracking().Include(p => p.Pharma)
             .Where(p => p.CatalogCategoryId == categoryId && p.Status != CatalogProductStatus.Deleted)
             .OrderBy(p => p.Code).ToListAsync(ct);
 
         using var book = new XLWorkbook();
         var sheet = book.Worksheets.Add("Products");
-        for (var c = 0; c < Columns.Length; c++) sheet.Cell(1, c + 1).Value = Columns[c];
-        var header = sheet.Range(1, 1, 1, Columns.Length);
+        var medicine = products.Any(p => p.Pharma is not null) || await _catalog.IsPharmacyIndustryAsync(category.IndustryCode, ct);
+        string[] columns = medicine ? [.. Columns, .. MedicineColumns] : Columns;
+        for (var c = 0; c < columns.Length; c++) sheet.Cell(1, c + 1).Value = columns[c];
+        var header = sheet.Range(1, 1, 1, columns.Length);
         header.Style.Font.Bold = true;
         header.Style.Fill.BackgroundColor = XLColor.LightGray;
 
@@ -63,6 +69,8 @@ internal sealed class CatalogExcelService : ICatalogExcelService
                 p.Code, p.Name, p.Description, p.DefaultUomCode, p.DefaultSalePrice, p.DefaultCostPrice, p.CurrencyCode,
                 p.DefaultTaxCode, p.Brand, p.Manufacturer, p.Tags, p.DefaultMinStock, p.DefaultReorderQty, p.DefaultBarcode
             ];
+            if (medicine)
+                values = [.. values, p.Pharma?.GenericName, p.Pharma?.Strength, p.Pharma?.DosageForm, p.Pharma?.PackSize, p.Pharma?.DrapRegNo];
             for (var c = 0; c < values.Length; c++) sheet.Cell(row, c + 1).Value = values[c];
         }
         sheet.SheetView.FreezeRows(1);
@@ -131,7 +139,12 @@ internal sealed class CatalogExcelService : ICatalogExcelService
                         Tags = Text("Tags"),
                         DefaultMinStock = (int?)Number(row, headers, "MinStock"),
                         DefaultReorderQty = (int?)Number(row, headers, "ReorderQty"),
-                        DefaultBarcode = Text("Barcode")
+                        DefaultBarcode = Text("Barcode"),
+                        Medicine = new MedicineDetails
+                        {
+                            GenericName = Text("GenericName"), Strength = Text("Strength"), DosageForm = Text("DosageForm"),
+                            PackSize = Text("PackSize"), DrapRegNo = Text("DrapRegNo")
+                        }
                     }, category, user, inFile, ct);
                     _db.CatalogProducts.Add(product);
                     result.Imported++;

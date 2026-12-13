@@ -34,6 +34,9 @@ import { FLOW } from '../../../../shared/flow';
 import {
   ServiceSettingsFieldsComponent, clearServiceSettingsUnlessService, serviceSettingsControls, serviceSettingsPayload
 } from '../service-settings-fields/service-settings-fields.component';
+import { MedicineFieldsComponent, medicineFormValue, medicineGroup } from '../medicine-fields/medicine-fields.component';
+import { PHARMACY_MODULE, hasMedicine, medicinePayload } from '../../../../shared/medicine';
+import { TenantService } from '../../../service/tenant.service';
 
 // UOM options from FSD Section 6.5 — static, no API call needed
 const UOM_OPTIONS = [
@@ -54,7 +57,7 @@ const UOM_OPTIONS = [
     CommonModule, ReactiveFormsModule,
     ButtonModule, InputTextModule, TextareaModule, CardModule, ToastModule,
     DropdownModule, InputNumberModule, DividerModule, CheckboxModule, TooltipModule,
-    DynamicAttributeFormComponent, ServiceSettingsFieldsComponent,
+    DynamicAttributeFormComponent, ServiceSettingsFieldsComponent, MedicineFieldsComponent,
     ...FLOW
   ],
   templateUrl: './product-create.component.html',
@@ -139,8 +142,13 @@ export class ProductCreateComponent implements OnInit {
     private supplierService: SupplierService,
     private attachmentService: AttachmentService,
     private catalogService: ProductCatalogService,
-    private messageService: MessageService
+    private messageService: MessageService,
+    private tenantService: TenantService
   ) {}
+
+  /** Medicine details are shown and sent only with the Pharmacy module. */
+  get pharmacy(): boolean { return this.tenantService.hasFeature(PHARMACY_MODULE); }
+  get medicineForm(): FormGroup { return this.productForm.get('medicine') as FormGroup; }
 
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
@@ -174,6 +182,7 @@ export class ProductCreateComponent implements OnInit {
       subCategoryId:       [null],
       brand:               [''],
       uomCode:             [null],
+      medicine:            medicineGroup(),
 
       // Pricing (default variant) — required only when creating; edit shows it read-only.
       purchasePrice:       [null, this.isEditMode ? [] : [Validators.required, Validators.min(0)]],
@@ -405,7 +414,8 @@ export class ProductCreateComponent implements OnInit {
             leadTimeDays:        p.leadTimeDays        ?? null,
             preferredSupplierId: p.preferredSupplierId ?? null,
             notes:               p.notes               ?? '',
-            imageUrl:            p.imageUrl            ?? ''
+            imageUrl:            p.imageUrl            ?? '',
+            medicine:            medicineFormValue(p.medicine)
           });
 
           if (p.categoryId) {
@@ -452,6 +462,7 @@ export class ProductCreateComponent implements OnInit {
         subCategoryId:       raw.subCategoryId       ?? undefined,
         brand:               raw.brand               || undefined,
         uomCode:             raw.uomCode             ?? undefined,
+        medicine:            this.pharmacy ? medicinePayload(raw.medicine) : undefined,
         weightKg:            raw.weightKg            ?? undefined,
         dimensions:          raw.dimensions          || undefined,
         shelfLifeDays:       raw.shelfLifeDays       ?? undefined,
@@ -555,6 +566,7 @@ export class ProductCreateComponent implements OnInit {
         subCategoryId:       raw.subCategoryId       ?? undefined,
         brand:               raw.brand               || undefined,
         uomCode:             raw.uomCode             ?? undefined,
+        medicine:            this.pharmacy && hasMedicine(raw.medicine) ? medicinePayload(raw.medicine) : undefined,
         variants:            variantsPayload,
         weightKg:            raw.weightKg            ?? undefined,
         dimensions:          raw.dimensions          || undefined,

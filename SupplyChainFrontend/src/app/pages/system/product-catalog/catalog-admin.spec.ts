@@ -273,4 +273,22 @@ describe('A51 catalog (super admin screens)', () => {
       expect(c.canConfirm).toBeTrue();
     });
   });
+
+  it('products: medicine details are asked only for a pharmacy category, and sent with it', () => {
+    const c = TestBed.createComponent(CatalogProductsComponent).componentInstance;
+    c.categories = [{ id: 1, industryCode: 'PHARMACY', hasMedicineFields: true }, { id: 2, industryCode: 'TRADING' }] as any;
+
+    c.openEdit({ ...catalogProduct, medicine: { genericName: 'Paracetamol' } });
+    expect(c.medicineForm).toBeTrue();
+    c.medicine.strength = ' 500 mg ';
+    c.save();
+    expect(http.expectOne(`${base}/products/9`).request.body.medicine).toEqual(
+      { genericName: 'Paracetamol', strength: '500 mg', dosageForm: null, packSize: null, drapRegNo: null });
+
+    c.saving = false;
+    c.openEdit({ ...catalogProduct, catalogCategoryId: 2 });
+    expect(c.medicineForm).toBeFalse();
+    c.save();
+    expect(http.expectOne(`${base}/products/9`).request.body.medicine).toBeUndefined();
+  });
 });

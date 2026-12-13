@@ -38,6 +38,8 @@ internal class ProductSubCategory : ITenantScopedEntity
 
 internal class Product : ITenantScopedEntity, IHasModifiedAt
 {
+    /// <summary>Medicine details; null for anything that is not a medicine.</summary>
+    public ProductPharmaDetail? Pharma { get; set; }
     public int Id { get; set; }
     public Guid Uuid { get; set; } = Guid.NewGuid();
     public Guid OrganizationId { get; set; }

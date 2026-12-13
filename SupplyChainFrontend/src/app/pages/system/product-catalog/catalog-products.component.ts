@@ -16,13 +16,14 @@ import {
 } from '../../../services/product-catalog.service';
 import { IndustriesService } from '../../../services/industries.service';
 import { FLOW } from '../../../shared/flow';
+import { MEDICINE_FIELDS, MedicineDetails, medicinePayload, medicineSummary } from '../../../shared/medicine';
 import { errorResult, onboardingError } from '../../onboarding/onboarding.shared';
 import { CATALOG_PRODUCT_STATUSES, CATALOG_ROUTES, statusTone } from './catalog-admin.shared';
 
 const blank = (categoryId: number | null): CatalogProductRequest => ({
   catalogCategoryId: categoryId ?? 0, code: '', name: '', description: null, defaultUomCode: '', defaultSalePrice: null,
   defaultCostPrice: null, currencyCode: null, defaultTaxCode: null, defaultBarcode: null, brand: null, manufacturer: null,
-  tags: null, defaultMinStock: null, defaultReorderQty: null, status: 'Active'
+  tags: null, defaultMinStock: null, defaultReorderQty: null, status: 'Active', medicine: {}
 });
 
 const text = (v: string | null | undefined) => v?.trim() || null;
@@ -83,6 +84,7 @@ const num = (v: unknown) => v === null || v === undefined || v === '' ? null : N
           <tr [attr.data-testid]="'row-' + r.code">
             <td class="sf-mono">{{ r.code }}</td>
             <td>{{ r.name }}
+              <div class="ob-mu ob-sm" *ngIf="summary(r.medicine)" [attr.data-testid]="'med-' + r.code">{{ summary(r.medicine) }}</div>
               <span class="sf-pill vi" *ngIf="r.sourceTenantName" [attr.data-testid]="'source-' + r.code">From {{ r.sourceTenantName }}</span></td>
             <td>{{ r.categoryName }}</td>
             <td>{{ industryName(r.industryCode) }}</td>
@@ -148,6 +150,12 @@ const num = (v: unknown) => v === null || v === undefined || v === '' ? null : N
       <input pInputText id="cp-name" [(ngModel)]="form.name" maxlength="200" data-testid="f-name" /></div>
     <div class="sf-fld span-2"><label for="cp-desc">Description</label>
       <textarea pTextarea id="cp-desc" rows="2" [(ngModel)]="form.description" maxlength="1000" data-testid="f-description"></textarea></div>
+    <ng-container *ngIf="medicineForm">
+      <div class="sf-fld" *ngFor="let f of medicineFields" [class.span-2]="f.key === 'genericName'">
+        <label [for]="'cp-med-' + f.key">{{ f.label }}</label>
+        <input pInputText [id]="'cp-med-' + f.key" [(ngModel)]="medicine[f.key]" [attr.maxlength]="f.max" [placeholder]="f.placeholder"
+               [attr.data-testid]="'f-med-' + f.key" /></div>
+    </ng-container>
     <div class="sf-fld"><label class="sf-req" for="cp-uom">Unit of measure</label>
       <input pInputText id="cp-uom" [(ngModel)]="form.defaultUomCode" maxlength="20" list="catalog-uoms" data-testid="f-uom" />
       <datalist id="catalog-uoms"><option *ngFor="let u of uoms" [value]="u"></option></datalist></div>
@@ -219,6 +227,9 @@ export class CatalogProductsComponent implements OnInit {
   dialogOpen = false;
   editing: CatalogProduct | null = null;
   form: CatalogProductRequest = blank(null);
+  medicine: MedicineDetails = {};
+  readonly medicineFields = MEDICINE_FIELDS;
+  readonly summary = medicineSummary;
   saving = false;
   dialogError = '';
 
@@ -251,6 +262,9 @@ export class CatalogProductsComponent implements OnInit {
   onFormIndustry(): void {
     if (!this.formCategories.some(c => c.id === this.form.catalogCategoryId)) this.form.catalogCategoryId = 0;
   }
+
+  /** Asked only for a category whose industry is a pharmacy one. */
+  get medicineForm(): boolean { return !!this.categories.find(c => c.id === this.form.catalogCategoryId)?.hasMedicineFields; }
 
   get canSave(): boolean {
     return !this.saving && !!this.form.catalogCategoryId && !!this.form.name?.trim() && !!this.form.defaultUomCode?.trim()
@@ -306,6 +320,7 @@ export class CatalogProductsComponent implements OnInit {
   openNew(): void {
     this.editing = null;
     this.form = blank(this.categoryId);
+    this.medicine = {};
     this.formIndustry = this.categories.find(c => c.id === this.categoryId)?.industryCode ?? this.industry;
     this.dialogError = '';
     this.dialogOpen = true;
@@ -315,6 +330,7 @@ export class CatalogProductsComponent implements OnInit {
     this.editing = r;
     const { id, categoryName, industryCode, importCount, sourceTenantName, ...rest } = r;
     this.form = { ...rest };
+    this.medicine = { ...r.medicine };
     this.formIndustry = industryCode;
     this.dialogError = '';
     this.dialogOpen = true;
@@ -339,7 +355,9 @@ export class CatalogProductsComponent implements OnInit {
       tags: text(f.tags),
       defaultMinStock: num(f.defaultMinStock),
       defaultReorderQty: num(f.defaultReorderQty),
-      status: f.status
+      status: f.status,
+      // Outside a pharmacy category the product's saved details go back as they were.
+      medicine: this.medicineForm ? medicinePayload(this.medicine) : f.medicine
     };
     this.saving = true;
     this.dialogError = '';

@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import type { ApiResponse } from '../pages/service/auth.service';
+import type { MedicineDetails } from '../shared/medicine';
 
 // A51 Product Catalog. Super admin: api/system/product-catalog. Organization: api/product-catalog.
 
@@ -33,6 +34,8 @@ export interface CatalogCategory {
   sortOrder: number;
   /** D-39: setting up an organization copies this category's products by itself. */
   autoAddToNewOrganizations: boolean;
+  /** The category's industry is a pharmacy one: its products carry medicine details. */
+  hasMedicineFields?: boolean;
 }
 
 export interface CatalogCategoryRequest {
@@ -69,6 +72,7 @@ export interface CatalogProduct {
   importCount: number;
   sourceTenantName: string | null;
   status: string;
+  medicine?: MedicineDetails | null;
 }
 
 export type CatalogProductRequest = Omit<CatalogProduct, 'id' | 'categoryName' | 'industryCode' | 'importCount' | 'sourceTenantName'>;
@@ -221,6 +225,8 @@ export interface CatalogPreviewProduct {
   alreadyImported: boolean;
   tenantProductId: number | null;
   nameInUse: boolean;
+  /** Sent only to an organization with the Pharmacy module. */
+  medicine?: MedicineDetails | null;
 }
 
 export interface CatalogImportResult {

@@ -108,7 +108,7 @@ export function unmappedRequired(rows: MappingRow[], fields: ImportField[], exem
 }
 
 const ICONS: Record<string, string> = {
-  UNIT: 'pi-sliders-h', PRODUCT_CATEGORY: 'pi-tags', PRODUCT: 'pi-box', WAREHOUSE: 'pi-warehouse', WAREHOUSE_LOCATION: 'pi-map-marker',
+  UNIT: 'pi-sliders-h', MEDICINE_DETAILS: 'pi-plus-circle', PRODUCT_CATEGORY: 'pi-tags', PRODUCT: 'pi-box', WAREHOUSE: 'pi-warehouse', WAREHOUSE_LOCATION: 'pi-map-marker',
   TAX_CODE: 'pi-percentage', CUSTOMER: 'pi-users', SUPPLIER: 'pi-building', SUPPLIER_CONTACT: 'pi-id-card', PRICING_RULE: 'pi-dollar',
   OPENING_STOCK: 'pi-database', CUSTOMER_OPENING_BALANCE: 'pi-wallet', SUPPLIER_OPENING_BALANCE: 'pi-credit-card'
 };

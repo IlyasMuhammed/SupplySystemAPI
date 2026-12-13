@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import type { MedicineDetails } from '../shared/medicine';
 
 // ── Shared response wrappers ──────────────────────────────────────────────────
 export interface ApiResponse<T = null> {
@@ -110,6 +111,8 @@ export interface ProductListItemModel {
 }
 
 export interface ProductDetailModel extends ProductListItemModel {
+  /** Sent only with the Pharmacy module. */
+  medicine?: MedicineDetails;
   description?: string;
   weightKg?: number;
   dimensions?: string;
@@ -265,6 +268,8 @@ export interface ProductListFilter {
 }
 
 export interface CreateProductRequest {
+  /** Pharmacy module only. */
+  medicine?: MedicineDetails;
   industryCode?: string;
   sku?: string;
   name: string;
@@ -316,6 +321,8 @@ export interface CreateProductRequest {
 }
 
 export interface PatchProductRequest {
+  /** Pharmacy module only. Omitted: unchanged; all blank: removed. */
+  medicine?: MedicineDetails;
   industryCode?: string;
   name?: string;
   shortName?: string;

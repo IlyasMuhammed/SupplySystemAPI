@@ -13,7 +13,9 @@ public static class ImportEntityTypes
         SupplierContact = "SUPPLIER_CONTACT", PricingRule = "PRICING_RULE", OpeningStock = "OPENING_STOCK",
         CustomerOpeningBalance = "CUSTOMER_OPENING_BALANCE", SupplierOpeningBalance = "SUPPLIER_OPENING_BALANCE",
         /// <summary>A49 E-14.</summary>
-        Employee = "HRM_EMPLOYEE";
+        Employee = "HRM_EMPLOYEE",
+        /// <summary>Medicine details of existing products (Pharmacy module).</summary>
+        MedicineDetails = "MEDICINE_DETAILS";
 }
 
 /// <summary>Field kinds (spec field_type): TEXT INTEGER DECIMAL DATE BOOLEAN LOOKUP EMAIL PHONE CURRENCY.</summary>

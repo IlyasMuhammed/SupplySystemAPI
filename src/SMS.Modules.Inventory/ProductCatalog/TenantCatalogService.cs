@@ -22,11 +22,13 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
     private readonly IOrganizationSetupSummaries? _setups;
     private readonly ICustomerBalanceLookup? _currency;
     private readonly IIndustryOptions? _industries;
+    private readonly IModuleGate? _modules;
 
     public TenantCatalogService(InventoryDbContext db, ITenantContext tenant, IInventoryService inventory,
         IOrganizationSetupSummaries? setups = null, ICustomerBalanceLookup? currency = null,
-        IIndustryOptions? industries = null)
+        IIndustryOptions? industries = null, IModuleGate? modules = null)
     {
+        _modules = modules;
         _industries = industries;
         _db = db;
         _tenant = tenant;
@@ -90,6 +92,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
         var imports = await ImportsOfAsync(org, products.Select(p => p.Id).ToList(), ct);
         var names = await ActiveNamesAsync(org, ct);
         var currency = await BaseCurrencyAsync(org, ct);
+        var pharmacy = _modules is null || await _modules.IsEnabledAsync(org, ModuleCodes.Pharmacy, ct);
 
         return products.Select(p => new CatalogProductPreviewDto
         {
@@ -105,7 +108,8 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
             PricesWillBeCopied = SameCurrency(p, currency),
             AlreadyImported = imports.ContainsKey(p.Id),
             TenantProductId = imports.TryGetValue(p.Id, out var productId) ? productId : null,
-            NameInUse = !imports.ContainsKey(p.Id) && names.Contains(p.Name.Trim())
+            NameInUse = !imports.ContainsKey(p.Id) && names.Contains(p.Name.Trim()),
+            Medicine = pharmacy ? MedicineDetails.Of(p.Pharma) : null
         }).ToList();
     }
 
@@ -170,6 +174,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
                 PurchasePrice = copyPrices ? product.DefaultCostPrice ?? 0m : 0m,
                 SellingPrice  = copyPrices ? product.DefaultSalePrice : null,
                 Barcode       = null, // BR-51-006
+                Medicine      = MedicineDetails.Of(product.Pharma),
                 CatalogImport = new CatalogImportOrigin(product.Id, user)
             }));
         }
@@ -335,7 +340,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
         ?? throw new NotFoundException("Catalog category not found.");
 
     private Task<List<CatalogProduct>> ActiveProductsAsync(int categoryId, CancellationToken ct) =>
-        _db.CatalogProducts.AsNoTracking()
+        _db.CatalogProducts.AsNoTracking().Include(p => p.Pharma)
             .Where(p => p.CatalogCategoryId == categoryId && p.Status == CatalogProductStatus.Active)
             .OrderBy(p => p.Code).ToListAsync(ct);
 

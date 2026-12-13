@@ -175,6 +175,10 @@ public class ProductDetailModel : ProductListItemModel
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ProductServiceSettingsModel? ServiceSettings { get; set; }
 
+    /// <summary>Medicine details — present (possibly blank) only while the Pharmacy module is on; set by InventoryService.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MedicineDetails? Medicine { get; set; }
+
     // The product's organization — whose modules decide the two blocks above. Internal, so never serialized.
     internal Guid OrganizationId { get; set; }
 }
@@ -456,6 +460,8 @@ public class CreateProductRequest
     public decimal? PurchasePrice { get; set; }
     public decimal? SellingPrice { get; set; }
     public string? Barcode { get; set; }
+    /// <summary>Medicine details (Pharmacy module).</summary>
+    public MedicineDetails? Medicine { get; set; }
 }
 
 public class PatchProductRequest
@@ -483,6 +489,8 @@ public class PatchProductRequest
     public string? Notes { get; set; }
     public string? ImageUrl { get; set; }
     public string? Status { get; set; }
+    /// <summary>Medicine details (Pharmacy module). Omitted = unchanged; all blank removes them.</summary>
+    public MedicineDetails? Medicine { get; set; }
     // A30 §6 — overlaid on the current classification and validated as a whole, so a type change
     // that needs a different supply method must send both.
     public string? ProductType { get; set; }

@@ -31,6 +31,8 @@ public sealed class CatalogDatabase : IAsyncLifetime
             DROP TABLE [inventory].[CatalogSuggestions];
             DROP TABLE [inventory].[CatalogProductImports];
             DROP TABLE [inventory].[CatalogOrgSettings];
+            DROP TABLE [inventory].[CatalogProductPharmaDetails];
+            DROP TABLE [inventory].[ProductPharmaDetails];
             DROP TABLE [inventory].[CatalogProducts];
             DROP TABLE [inventory].[CatalogCategories];
             ALTER TABLE [inventory].[Products] DROP COLUMN [CatalogProductId], [IsCatalogImport], [SuggestedToCatalog], [SuggestedAt], [IndustryCode];
@@ -47,6 +49,9 @@ public sealed class CatalogDatabase : IAsyncLifetime
         var autoAdd = new A51_CategoryAutoAdd { ActiveProvider = "Microsoft.EntityFrameworkCore.SqlServer" };
         await Harness.ApplyUpAsync(autoAdd);
         await Harness.ApplyUpAsync(autoAdd);
+        var medicine = new Pharmacy_MedicineDetails { ActiveProvider = "Microsoft.EntityFrameworkCore.SqlServer" };
+        await Harness.ApplyUpAsync(medicine);
+        await Harness.ApplyUpAsync(medicine);
     }
 
     public async Task DisposeAsync()

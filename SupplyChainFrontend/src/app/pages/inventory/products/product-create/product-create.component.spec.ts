@@ -8,6 +8,7 @@ import { InventoryService } from '../../../../services/inventory.service';
 import { SupplierService } from '../../../../services/supplier.service';
 import { AttachmentService } from '../../../../services/attachment.service';
 import { ProductCatalogService } from '../../../../services/product-catalog.service';
+import { TenantService } from '../../../service/tenant.service';
 
 /** A36-P1-05 — the Service settings card on the product create page. */
 describe('ProductCreateComponent — A36 service settings', () => {
@@ -15,6 +16,8 @@ describe('ProductCreateComponent — A36 service settings', () => {
   let component: ProductCreateComponent;
   let el: HTMLElement;
   let inventory: jasmine.SpyObj<InventoryService>;
+  /** The organization's modules, as the test wants them. */
+  let features: string[] = [];
 
   const ok = (result: unknown) => of({ success: true, message: '', result } as any);
 
@@ -35,7 +38,8 @@ describe('ProductCreateComponent — A36 service settings', () => {
         { provide: ProductCatalogService, useValue: { industries: () => ok({
           industries: [{ code: 'TRADING', name: 'Trading' }, { code: 'SERVICES', name: 'Services' }], defaultIndustryCode: 'TRADING' }) } },
         { provide: SupplierService, useValue: { getSuppliers: () => ok({ data: [] }) } },
-        { provide: AttachmentService, useValue: { resolveUrl: (u: string) => u } }
+        { provide: AttachmentService, useValue: { resolveUrl: (u: string) => u } },
+        { provide: TenantService, useValue: { hasFeature: (c: string) => features.includes(c) } }
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(ProductCreateComponent);
@@ -122,5 +126,42 @@ describe('ProductCreateComponent — A36 service settings', () => {
     const toast = spyOn((component as any).messageService, 'add');
     component.onSubmit();
     expect(toast).toHaveBeenCalledWith(jasmine.objectContaining({ detail: message }));
+  });
+
+  describe('Pharmacy medicine details', () => {
+    const rebuild = () => {
+      fixture = TestBed.createComponent(ProductCreateComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      el = fixture.nativeElement;
+    };
+    afterEach(() => features = []);
+
+    it('are neither shown nor sent without the Pharmacy module', () => {
+      expect(el.querySelector('[data-testid="medicine-card"]')).toBeNull();
+      fillRequired();
+      component.productForm.patchValue({ medicine: { genericName: 'Paracetamol' } });
+      component.onSubmit();
+      expect(inventory.createProduct.calls.mostRecent().args[0].medicine).toBeUndefined();
+    });
+
+    it('are shown with the module, and sent trimmed with blanks as null', () => {
+      features = ['MODULE_PHARMACY'];
+      rebuild();
+      expect(el.querySelector('[data-testid="medicine-card"]')).not.toBeNull();
+      fillRequired();
+      component.productForm.patchValue({ medicine: { genericName: ' Paracetamol ', strength: '500 mg' } });
+      component.onSubmit();
+      expect(inventory.createProduct.calls.mostRecent().args[0].medicine).toEqual(
+        { genericName: 'Paracetamol', strength: '500 mg', dosageForm: null, packSize: null, drapRegNo: null });
+    });
+
+    it('send nothing when all are left blank', () => {
+      features = ['MODULE_PHARMACY'];
+      rebuild();
+      fillRequired();
+      component.onSubmit();
+      expect(inventory.createProduct.calls.mostRecent().args[0].medicine).toBeUndefined();
+    });
   });
 });

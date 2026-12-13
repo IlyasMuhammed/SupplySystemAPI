@@ -19,6 +19,8 @@ public sealed record CatalogCategoryDto
     public bool IsActive { get; init; }
     public int SortOrder { get; init; }
     public bool AutoAddToNewOrganizations { get; init; }
+    /// <summary>The category belongs to a pharmacy industry: its products carry medicine details.</summary>
+    public bool HasMedicineFields { get; init; }
 }
 
 public class CatalogCategoryRequest
@@ -60,6 +62,7 @@ public sealed record CatalogProductDto
     public int ImportCount { get; init; }
     public string? SourceTenantName { get; init; }
     public string Status { get; init; } = "";
+    public SMS.Modules.Inventory.Models.MedicineDetails? Medicine { get; init; }
 }
 
 public class CatalogProductRequest
@@ -82,6 +85,8 @@ public class CatalogProductRequest
     public int? DefaultReorderQty { get; set; }
     /// <summary>Active, Draft or Deprecated. Delete and restore have their own routes.</summary>
     public string? Status { get; set; }
+    /// <summary>Medicine details. Left out on an update = unchanged; all blank removes them.</summary>
+    public SMS.Modules.Inventory.Models.MedicineDetails? Medicine { get; set; }
 }
 
 public sealed class CatalogProductFilter
@@ -146,6 +151,8 @@ public sealed record CatalogProductPreviewDto
     public int? TenantProductId { get; init; }
     /// <summary>D-9 — an active product already has this name, so an import would skip it.</summary>
     public bool NameInUse { get; init; }
+    /// <summary>Given only to an organization with the Pharmacy module.</summary>
+    public SMS.Modules.Inventory.Models.MedicineDetails? Medicine { get; init; }
 }
 
 public sealed class ImportCatalogRequest
