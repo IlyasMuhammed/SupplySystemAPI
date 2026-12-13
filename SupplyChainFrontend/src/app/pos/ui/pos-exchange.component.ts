@@ -171,11 +171,18 @@ export class PosExchangeComponent implements OnInit {
             return;
         }
         this.flow.addNew(item, 1);
+        this.showRefusal();
+    }
+
+    private showRefusal(): void {
+        const why = this.flow.refusal();
+        if (why) this.error.set(why);
     }
 
     confirmWeight(): void {
         const item = this.weighItem();
         if (item && this.weighQty && this.weighQty > 0) this.flow.addNew(item, this.weighQty);
+        this.showRefusal();
         this.weighItem.set(null);
     }
 

@@ -15,6 +15,10 @@ import { FLOW } from '../../../shared/flow';
 import { onboardingError } from '../../onboarding/onboarding.shared';
 import { CatalogImportDialogComponent } from './catalog-import-dialog.component';
 
+/** The history endpoint sends no more rows than this. */
+export const HISTORY_LIMIT = 1000;
+const NAMES_SHOWN = 20;
+
 export interface ImportBatch { key: string; at: string; category: string; by: string; products: CatalogImportHistoryRow[]; }
 
 /** A batch is one import: the same category, person and minute. */
@@ -71,8 +75,8 @@ export function importBatches(rows: CatalogImportHistoryRow[]): ImportBatch[] {
             <span class="sf-pill ok" *ngIf="isComplete(c)" [attr.data-testid]="'full-' + c.categoryCode">Fully imported</span>
           </div>
           <p class="ob-mu ob-sm" *ngIf="c.depth">In {{ parentName(c) }}</p>
-          <p class="ob-mu ob-sm">{{ c.description || (c.productCount + ' products') }}</p>
-          <p class="ob-sm" [attr.data-testid]="'progress-' + c.categoryCode">{{ c.importedCount }} of {{ c.productCount }} imported</p>
+          <p class="ob-mu ob-sm">{{ c.description || ((c.productCount | number) + ' products') }}</p>
+          <p class="ob-sm" [attr.data-testid]="'progress-' + c.categoryCode">{{ c.importedCount | number }} of {{ c.productCount | number }} imported</p>
           <p-progressbar [value]="percent(c)" [showValue]="false" [style]="{ height: '6px' }"></p-progressbar>
           <div class="ob-row" style="margin-top:.75rem">
             <p-button [label]="canImport && !isComplete(c) ? 'Import' : 'View'" size="small" [outlined]="!canImport || isComplete(c)"
@@ -96,6 +100,8 @@ export function importBatches(rows: CatalogImportHistoryRow[]): ImportBatch[] {
     <ng-container *ngIf="tab === 'history'">
       <div class="sf-card sf-empty" *ngIf="historyLoading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
       <div class="sf-card sf-empty" *ngIf="!historyLoading && !batches.length" data-testid="history-empty">Nothing imported yet.</div>
+      <p class="ob-mu ob-sm" *ngIf="!historyLoading && historyCapped" data-testid="history-capped">
+        Only the latest {{ historyLimit | number }} imported products are listed, so the oldest import shown may be incomplete.</p>
       <div class="sf-card p0 ob-scroll" *ngIf="!historyLoading && batches.length">
         <table class="ob-matrix" style="width:100%;min-width:40rem">
           <thead><tr><th style="text-align:left">Date</th><th style="text-align:left">Category</th><th style="text-align:left">Products imported</th>
@@ -104,8 +110,8 @@ export function importBatches(rows: CatalogImportHistoryRow[]): ImportBatch[] {
             <tr *ngFor="let b of batches" data-testid="batch">
               <td>{{ utc(b.at) | date:'d MMM y, HH:mm' }}</td>
               <td>{{ b.category }}</td>
-              <td><b>{{ b.products.length }}</b>
-                <div class="ob-mu ob-sm"><span *ngFor="let p of b.products; let last = last">{{ p.productName }}{{ last ? '' : ', ' }}</span></div></td>
+              <td><b>{{ b.products.length | number }}</b>
+                <div class="ob-mu ob-sm">{{ names(b) }}</div></td>
               <td>{{ b.by }}</td>
             </tr>
           </tbody>
@@ -133,6 +139,8 @@ export class CatalogBrowserComponent implements OnInit {
   open: TenantCatalogCategory | null = null;
   batches: ImportBatch[] = [];
   historyLoading = false;
+  historyCapped = false;
+  readonly historyLimit = HISTORY_LIMIT;
   shareSuggestions: boolean | null = null;
   savingShare = false;
 
@@ -169,9 +177,19 @@ export class CatalogBrowserComponent implements OnInit {
     this.tab = 'history';
     this.historyLoading = true;
     this.api.history().subscribe({
-      next: r => { this.historyLoading = false; this.batches = importBatches(r?.result ?? []); },
+      next: r => {
+        this.historyLoading = false;
+        this.batches = importBatches(r?.result ?? []);
+        this.historyCapped = (r?.result?.length ?? 0) >= HISTORY_LIMIT;
+      },
       error: err => { this.historyLoading = false; this.error = onboardingError(err, 'The import history could not be loaded.'); }
     });
+  }
+
+  names(b: ImportBatch): string {
+    const shown = b.products.slice(0, NAMES_SHOWN).map(p => p.productName).join(', ');
+    const more = b.products.length - NAMES_SHOWN;
+    return more > 0 ? `${shown} and ${more} more` : shown;
   }
 
   onClosed(e: { done: boolean }): void {

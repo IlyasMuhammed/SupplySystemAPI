@@ -37,8 +37,11 @@
                     <div class="ctl">
                         <button class="pos-btn" type="button" (click)="cart.increment(l.localLineId, -1)" [disabled]="l.isWeighable" aria-label="Less" data-testid="pos-minus"><i class="pi pi-minus"></i></button>
                         <button class="pos-btn ghost q" type="button" (click)="editQty(l)" aria-label="Quantity">{{ l.quantity | posQty }}</button>
-                        <button class="pos-btn" type="button" (click)="cart.increment(l.localLineId, 1)" [disabled]="l.isWeighable" aria-label="More" data-testid="pos-plus"><i class="pi pi-plus"></i></button>
+                        <button class="pos-btn" type="button" (click)="more(l)" [disabled]="l.isWeighable" aria-label="More" data-testid="pos-plus"><i class="pi pi-plus"></i></button>
                         <span class="grow"></span>
+                        @if (swappable().has(l.variantUuid)) {
+                            <button class="pos-btn ghost" type="button" (click)="lineAlternatives(l)" aria-label="Alternatives" title="Alternatives" data-testid="pos-alternatives"><i class="pi pi-arrow-right-arrow-left"></i></button>
+                        }
                         @if (canDiscount()) {
                             <button class="pos-btn ghost" type="button" (click)="openDiscount(l)" aria-label="Line discount" data-testid="pos-line-discount"><i class="pi pi-percentage"></i></button>
                         }
@@ -96,6 +99,26 @@
         <button type="button" [class.on]="mobileTab() === 'more'" (click)="mobileTab.set('more')"><i class="pi pi-ellipsis-h"></i>More</button>
     </nav>
 </div>
+
+<!-- Pharmacy: same salt, strength and form -->
+<p-dialog [visible]="!!alternativesFor()" (onHide)="alternativesFor.set(null)" (visibleChange)="!$event && alternativesFor.set(null)" [modal]="true" header="Alternatives" [style]="{ width: 'min(520px, 95vw)' }">
+    @if (alternativesFor(); as target) {
+        <div class="stack" data-testid="pos-alternatives-dialog">
+            @if (target.reason) { <p class="err-text">{{ target.reason }}</p> }
+            <p class="faint">{{ salt(target.item) }} — instead of {{ label(target.item) }}</p>
+            <div class="result">
+                @for (a of alternatives(); track a.variantUuid) {
+                    <button class="pos-btn block" type="button" style="flex: 0 0 auto; gap: .75rem; justify-content: space-between; text-align: left" [disabled]="shelf.block(a.variantUuid, 1, a.name) !== null" (click)="pickAlternative(a)" [attr.data-testid]="'pos-alternative-' + a.sku">
+                        <span><strong>{{ label(a) }}</strong><br /><span class="faint">{{ available(a.variantUuid) | posQty }} in stock @if (shelf.of(a.variantUuid)?.nearExpiry; as soon) { · expires {{ expiry(soon) }} }</span></span>
+                        <span>{{ a.price | posMoney }}</span>
+                    </button>
+                } @empty {
+                    <p class="faint">No other medicine with the same salt, strength and form.</p>
+                }
+            </div>
+        </div>
+    }
+</p-dialog>
 
 <!-- weighable quantity -->
 <p-dialog [visible]="!!weighItem()" (onHide)="weighItem.set(null)" (visibleChange)="!$event && weighItem.set(null)" [modal]="true" [header]="weighItem() ? label(weighItem()!) : ''" [style]="{ width: 'min(380px, 95vw)' }">

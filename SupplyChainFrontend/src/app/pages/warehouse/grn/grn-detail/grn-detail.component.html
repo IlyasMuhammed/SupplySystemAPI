@@ -222,8 +222,14 @@
               </span>
               <ng-template #noRejection><span class="rejection-empty text-secondary">—</span></ng-template>
             </td>
-            <td>{{ line.batchNumber || '—' }}</td>
-            <td>{{ line.expiryDate ? (line.expiryDate | date:'dd MMM yyyy') : '—' }}</td>
+            <td>
+              {{ line.batchNumber || '—' }}
+              <small *ngIf="line.requiresBatch && !line.batchNumber && line.qtyReceived > 0" class="text-danger" data-testid="grn-batch-required">Required</small>
+            </td>
+            <td>
+              {{ line.expiryDate ? (line.expiryDate | date:'dd MMM yyyy') : '—' }}
+              <small *ngIf="line.requiresBatch && !line.expiryDate && line.qtyReceived > 0" class="text-danger">Required</small>
+            </td>
             <td class="text-right">{{ line.unitCost != null ? (line.unitCost | number:'1.2-2') : '—' }}</td>
             <td>
               <span *ngIf="line.qcResult" class="qc-badge" [class]="'qc-' + line.qcResult.toLowerCase()">
@@ -607,14 +613,15 @@
           <small class="hint">Your own check on what arrived — the QC department's formal inspection happens later, after this GRN is submitted.</small>
         </div>
         <div class="field">
-          <label>Batch Number</label>
+          <label>Batch Number <span class="required" *ngIf="editingLine?.requiresBatch">*</span></label>
           <input pInputText formControlName="batchNumber" placeholder="e.g. BATCH-2025-01" class="full-width" maxlength="50" />
         </div>
         <div class="field">
-          <label>Expiry Date</label>
+          <label>Expiry Date <span class="required" *ngIf="editingLine?.requiresBatch">*</span></label>
           <p-calendar formControlName="expiryDate" [showIcon]="true"
                       dateFormat="dd M yy" styleClass="full-width"
                       placeholder="Select expiry date"></p-calendar>
+          <small class="hint" *ngIf="editingLine?.requiresBatch">A medicine: batch number and expiry date are needed, and expired stock cannot be received.</small>
         </div>
         <div class="field">
           <label>Unit Cost</label>

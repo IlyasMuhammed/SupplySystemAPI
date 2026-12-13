@@ -8,7 +8,7 @@ describe('A39 Dexie v2 upgrade (sms-pos)', () => {
         await Dexie.delete(name);
     });
 
-    it('opens an A38 (v1) database as v2 without losing any row and adds the A39 tables', async () => {
+    it('opens an A38 (v1) database as the current version without losing any row and adds the A39 tables', async () => {
         // An A38 device: only version 1 exists.
         const v1 = new Dexie(name);
         v1.version(1).stores(POS_DB_V1);
@@ -23,7 +23,7 @@ describe('A39 Dexie v2 upgrade (sms-pos)', () => {
 
         const db = new PosDatabase(name);
         await db.open();
-        expect(db.verno).toBe(2);
+        expect(db.verno).toBe(3);
         expect((await db.orders.get('o1'))?.syncStatus).toBe('pending');
         expect(await db.catalog.where('barcode').equals('1').count()).toBe(1);
         expect(await db.staffPins.count()).toBe(1);
@@ -37,6 +37,19 @@ describe('A39 Dexie v2 upgrade (sms-pos)', () => {
         expect(await db.storeCredits.where('customerUuid').equals('c-1').count()).toBe(1);
         expect(await db.returns.where('originalOrderLocalId').equals('o1').count()).toBe(1);
         expect(await db.returnReasons.orderBy('sortOrder').count()).toBe(1);
+        db.close();
+    });
+
+    it('makes a pharmacy pull its catalogue again, for the medicine details', async () => {
+        const v1 = new Dexie(name);
+        v1.version(1).stores(POS_DB_V1);
+        await v1.open();
+        await v1.table('config').bulkPut([{ key: 'catalogSince', value: 'cursor-1' }, { key: 'enabledModules', value: ['MODULE_POS', 'MODULE_PHARMACY'] }]);
+        v1.close();
+
+        const db = new PosDatabase(name);
+        await db.open();
+        expect(await db.getConfig('catalogSince')).toBeUndefined();
         db.close();
     });
 });

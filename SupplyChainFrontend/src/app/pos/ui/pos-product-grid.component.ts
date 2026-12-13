@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { itemLabel } from '../core/pos-cart.service';
 import { PosDb } from '../core/pos-db';
+import { expiryLabel, saltLine, saltTerms } from '../core/pos-pharmacy';
+import { PosShelf } from '../core/pos-shelf.service';
 import { CatalogCategory, CatalogItem } from '../core/pos.models';
 import { PosSync } from '../core/pos-sync.service';
 import { PosMoneyPipe, PosQtyPipe } from './pos-money.pipe';
@@ -19,7 +21,7 @@ const LOW_STOCK = 10;
 const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777', '#16a34a', '#0891b2', '#ea580c'];
 
 /**
- * A38 §17.2 product grid (search by name/SKU/barcode, categories incl. favourites, tiles with stock badges), shared by the
+ * A38 §17.2 product grid (search by name/SKU/barcode and, for medicines, salt; categories incl. favourites, tiles with stock badges), shared by the
  * selling screen and the A39 exchange screen. Emits the tapped item; Enter with no single match emits the typed code so
  * the host can look it up as a barcode/SKU.
  */
@@ -46,7 +48,7 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
                     display: inline-flex; align-items: center; gap: .35rem; scroll-snap-align: start;
                 }
             }
-            .grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; align-content: start; }
+            .grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); grid-auto-rows: max-content; gap: .6rem; align-content: start; }
             .tile {
                 min-height: 128px; display: flex; flex-direction: column; gap: .25rem; text-align: left; padding: .6rem .7rem;
                 border-radius: var(--sms-radius); border: 1px solid var(--sms-border); border-top: 4px solid var(--sms-primary-soft-border);
@@ -67,6 +69,7 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
                 &.out .nm { color: var(--sms-danger); }
                 .st.out { background: var(--sms-danger); color: #fff; font-size: .8rem; font-weight: 700; }
             }
+            .salt { font-size: .76rem; line-height: 1.2; color: var(--sms-text-muted); }
             .empty { padding: 2rem 1rem; text-align: center; color: var(--sms-text-faint); }
             @media (max-width: 767.98px) { .grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } }
         `
@@ -99,7 +102,14 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
                     @if (i.imageUrl) { <img [src]="i.imageUrl" alt="" loading="lazy" /> }
                     <span class="nm">{{ label(i) }}</span>
                     <span class="pr">{{ i.price | posMoney }}@if (i.isWeighable) { <span class="faint"> / {{ i.uomCode || 'kg' }}</span> }</span>
-                    @if (isOut(i)) {
+                    @if (i.genericName) { <span class="salt" data-testid="pos-salt">{{ salt(i) }}</span> }
+                    @if (shelfOf(i); as sh) {
+                        @if (expiredOnly(i)) { <span class="st out" data-testid="pos-expired"><i class="pi pi-ban"></i> Expired</span> }
+                        @else if (sh.nearExpiry) { <span class="st low" data-testid="pos-near-expiry">Exp {{ expiry(sh.nearExpiry) }}</span> }
+                    }
+                    @if (expiredOnly(i)) {
+                        <!-- "Expired" above says why it cannot be sold -->
+                    } @else if (isOut(i)) {
                         <span class="st out" data-testid="pos-out-of-stock"><i class="pi pi-ban"></i> Out of stock</span>
                     } @else if (i.isStockable === false) {
                         <span class="st na" data-testid="pos-not-tracked">Not stock-tracked</span>
@@ -120,6 +130,13 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
 export class PosProductGridComponent {
     private readonly db = inject(PosDb);
     private readonly sync = inject(PosSync);
+    private readonly shelf = inject(PosShelf);
+
+    readonly salt = saltLine;
+    readonly expiry = expiryLabel;
+    shelfOf = (i: CatalogItem) => this.shelf.of(i.variantUuid);
+    /** All that is on the shelf is expired. */
+    expiredOnly = (i: CatalogItem) => { const s = this.shelfOf(i); return !!s && s.expired > 0 && s.sellable <= 0; };
 
     readonly showCamera = input(false);
     /** data-testid prefix: the selling screen keeps the A38 ids (`pos-`). */
@@ -149,11 +166,13 @@ export class PosProductGridComponent {
         const cat = this.activeCat();
         let list = this.items();
         if (q) {
+            const salts = saltTerms(q);
             list = list.filter(
                 i =>
                     i.name.toLowerCase().includes(q) ||
                     (i.posName ?? '').toLowerCase().includes(q) ||
                     (i.variantName ?? '').toLowerCase().includes(q) ||
+                    salts.some(s => (i.genericName ?? '').toLowerCase().includes(s)) ||
                     i.sku.toLowerCase().includes(q) ||
                     (i.barcode ?? '').toLowerCase() === q
             );
@@ -185,6 +204,7 @@ export class PosProductGridComponent {
 
     private async loadStock(): Promise<void> {
         const rows = await this.db.stock.toArray();
+        await this.shelf.refresh();
         this.stock.set(new Map(rows.map(r => [r.variantUuid, r.available])));
         this.stockLoaded.set(true);
     }

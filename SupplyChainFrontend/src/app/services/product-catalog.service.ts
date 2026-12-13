@@ -229,12 +229,66 @@ export interface CatalogPreviewProduct {
   medicine?: MedicineDetails | null;
 }
 
+/** One page of a category's preview, with the whole category's counts beside it. */
+export interface CatalogPreviewPage {
+  items: CatalogPreviewProduct[];
+  /** How many products match the search (the whole category without one). */
+  total: number;
+  page: number;
+  pageSize: number;
+  categoryTotal: number;
+  importedTotal: number;
+}
+
 export interface CatalogImportResult {
   totalSelected: number;
   imported: number;
   skipped: number;
   importedProductNames: string[];
   skippedItems: { catalogProductId: number; name: string; reason: string }[];
+}
+
+/** What the super admin sends into an organization: one catalog category, optionally narrowed. */
+export interface CatalogSyncRequest {
+  organizationId: string;
+  catalogCategoryId: number;
+  manufacturer?: string | null;
+  search?: string | null;
+  catalogProductIds?: number[] | null;
+}
+
+export interface CatalogSyncPreview {
+  total: number;
+  new: number;
+  update: number;
+  unchanged: number;
+  /** Copies with values the organization changed, which are kept. */
+  keptOwnEdits: number;
+  skipped: number;
+  /** Copies whose catalog price changed; the organization's price is not touched. */
+  priceChanges: number;
+  pricesWillBeCopied: boolean;
+  /** At most 50, the ones needing a look first. */
+  samples: { code: string; name: string; action: 'New' | 'Update' | 'Unchanged' | 'Skip'; note: string | null }[];
+}
+
+export interface CatalogSyncRun {
+  id: number;
+  organizationId: string;
+  catalogCategoryId: number;
+  categoryName: string;
+  status: 'Queued' | 'Running' | 'Completed' | 'Failed';
+  total: number;
+  processed: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  skipped: number;
+  messages: string[];
+  requestedBy: string;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
 }
 
 export interface CatalogImportHistoryRow {
@@ -310,6 +364,28 @@ export class ProductCatalogAdminService {
     return this.http.post<ApiResponse<CatalogExcelResult>>(`${this.base}/products/import`, form);
   }
 
+  syncManufacturers(categoryId: number): Observable<ApiResponse<string[]>> {
+    return this.http.get<ApiResponse<string[]>>(`${this.base}/sync/manufacturers`, { params: new HttpParams().set('categoryId', categoryId) });
+  }
+
+  syncPreview(request: CatalogSyncRequest): Observable<ApiResponse<CatalogSyncPreview>> {
+    return this.http.post<ApiResponse<CatalogSyncPreview>>(`${this.base}/sync/preview`, request);
+  }
+
+  /** 409 while a run for the organization is still going. */
+  startSync(request: CatalogSyncRequest): Observable<ApiResponse<CatalogSyncRun>> {
+    return this.http.post<ApiResponse<CatalogSyncRun>>(`${this.base}/sync`, request);
+  }
+
+  /** The latest 50 runs, newest first. */
+  syncRuns(organizationId: string): Observable<ApiResponse<CatalogSyncRun[]>> {
+    return this.http.get<ApiResponse<CatalogSyncRun[]>>(`${this.base}/sync/runs`, { params: new HttpParams().set('organizationId', organizationId) });
+  }
+
+  syncRun(id: number): Observable<ApiResponse<CatalogSyncRun>> {
+    return this.http.get<ApiResponse<CatalogSyncRun>>(`${this.base}/sync/runs/${id}`);
+  }
+
   suggestions(status: string, page: number, pageSize: number): Observable<ApiResponse<CatalogPage<CatalogSuggestion>>> {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
     if (status) params = params.set('status', status);
@@ -367,8 +443,11 @@ export class ProductCatalogService {
     return this.http.get<ApiResponse<TenantCatalogCategory[]>>(`${this.base}/categories`);
   }
 
-  preview(categoryId: number): Observable<ApiResponse<CatalogPreviewProduct[]>> {
-    return this.http.get<ApiResponse<CatalogPreviewProduct[]>>(`${this.base}/categories/${categoryId}/products`);
+  /** Paged and searched on the server: a category can hold tens of thousands of products. */
+  preview(categoryId: number, search = '', page = 1, pageSize = 100): Observable<ApiResponse<CatalogPreviewPage>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (search) params = params.set('search', search);
+    return this.http.get<ApiResponse<CatalogPreviewPage>>(`${this.base}/categories/${categoryId}/products`, { params });
   }
 
   /** `catalogProductIds` null imports every product of the category that is not imported yet. */

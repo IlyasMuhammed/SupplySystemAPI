@@ -19,6 +19,7 @@ import { FLOW } from '../../../shared/flow';
 import { MEDICINE_FIELDS, MedicineDetails, medicinePayload, medicineSummary } from '../../../shared/medicine';
 import { errorResult, onboardingError } from '../../onboarding/onboarding.shared';
 import { CATALOG_PRODUCT_STATUSES, CATALOG_ROUTES, statusTone } from './catalog-admin.shared';
+import { CatalogSyncDialogComponent } from './catalog-sync-dialog.component';
 
 const blank = (categoryId: number | null): CatalogProductRequest => ({
   catalogCategoryId: categoryId ?? 0, code: '', name: '', description: null, defaultUomCode: '', defaultSalePrice: null,
@@ -34,7 +35,7 @@ const num = (v: unknown) => v === null || v === undefined || v === '' ? null : N
   selector: 'app-catalog-products',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, SelectModule, TableModule,
-    TextareaModule, ToastModule, ...FLOW],
+    TextareaModule, ToastModule, ...FLOW, CatalogSyncDialogComponent],
   providers: [ConfirmationService, MessageService],
   styleUrls: ['../../onboarding/onboarding.scss'],
   template: `
@@ -47,6 +48,8 @@ const num = (v: unknown) => v === null || v === undefined || v === '' ? null : N
     <p-button label="Import from Excel" icon="pi pi-upload" [text]="true" [disabled]="!categories.length" [loading]="uploading"
               (onClick)="openImport()" data-testid="excel-import"></p-button>
     <p-button label="Export to Excel" icon="pi pi-download" [text]="true" [disabled]="!categoryId" (onClick)="exportExcel()" data-testid="excel-export"></p-button>
+    <p-button label="Sync to organization" icon="pi pi-sync" [text]="true" [disabled]="!categories.length" (onClick)="syncOpen = true"
+              data-testid="sync-open"></p-button>
     <span class="sf-end"><p-button label="Refresh" icon="pi pi-refresh" [text]="true" [loading]="loading" (onClick)="load()"></p-button></span>
   </div>
   <div class="sf-body">
@@ -110,6 +113,8 @@ const num = (v: unknown) => v === null || v === undefined || v === '' ? null : N
     </div>
   </div>
 </sf-page>
+
+<app-catalog-sync-dialog *ngIf="syncOpen" [categories]="categories" [initialCategoryId]="categoryId" (closed)="syncOpen = false"></app-catalog-sync-dialog>
 
 <p-dialog [(visible)]="excelOpen" [modal]="true" header="Import products from Excel" [style]="{ width: '34rem', maxWidth: '96vw' }">
   <div class="sf-fields" data-testid="excel-dialog">
@@ -219,6 +224,8 @@ export class CatalogProductsComponent implements OnInit {
   uploading = false;
   error = '';
   excel: CatalogExcelResult | null = null;
+
+  syncOpen = false;
 
   excelOpen = false;
   excelIndustry: string | null = null;

@@ -3,6 +3,7 @@ import { Tender, changeTotal, creditAmount, tenderError } from './pos-calculator
 import { PosApi } from './pos-api.service';
 import { PosAuth } from './pos-auth.service';
 import { PosCart, newId } from './pos-cart.service';
+import { PosShelf } from './pos-shelf.service';
 import { PosConnectivity } from './pos-connectivity.service';
 import { PosDb } from './pos-db';
 import { PosHttpError } from './pos-http.service';
@@ -41,6 +42,7 @@ export class PosOrders {
     private readonly db = inject(PosDb);
     private readonly api = inject(PosApi);
     private readonly cart = inject(PosCart);
+    private readonly shelf = inject(PosShelf);
     private readonly state = inject(PosState);
     private readonly auth = inject(PosAuth);
     private readonly shifts = inject(PosShifts);
@@ -148,6 +150,11 @@ export class PosOrders {
 
     /** Saves the sale and pushes it. Resolves with the stored order; rejects with SaleRefusedError on an online refusal. */
     async completeSale(input: CompleteSaleInput): Promise<LocalOrder> {
+        await this.shelf.refresh();
+        for (const line of this.cart.lines()) {
+            const why = this.shelf.block(line.variantUuid, this.cart.quantityOf(line.variantUuid), line.name);
+            if (why) throw new SaleRefusedError(why);
+        }
         const order = this.buildOrder(input);
         // Resolve the session uuid now when it is known.
         if (order.sessionLocalId) {
@@ -181,6 +188,8 @@ export class PosOrders {
 
         this.cart.clear();
         await this.sync.refreshCounts();
+        if (!order.payload.isOffline) void this.sync.pullStockIfDated().then(() => this.shelf.refresh());
+        else await this.shelf.refresh();
         if (order.payload.isOffline && this.conn.online()) void this.sync.pushAll();
         return (await this.db.orders.get(order.localId)) ?? order;
     }

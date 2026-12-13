@@ -3,6 +3,7 @@ import { Tender, calculateOrder, tenderError } from './pos-calculator';
 import { PosApi } from './pos-api.service';
 import { PosAuth } from './pos-auth.service';
 import { CartLine, itemLabel, newId } from './pos-cart.service';
+import { PosShelf } from './pos-shelf.service';
 import { PosConnectivity } from './pos-connectivity.service';
 import { PosDb } from './pos-db';
 import { PosHttpError, isNetworkError } from './pos-http.service';
@@ -85,6 +86,7 @@ export class ReturnRefusedError extends Error {
 @Injectable({ providedIn: 'root' })
 export class PosReturnFlow {
     private readonly api = inject(PosApi);
+    private readonly shelf = inject(PosShelf);
     private readonly db = inject(PosDb);
     private readonly state = inject(PosState);
     private readonly auth = inject(PosAuth);
@@ -293,6 +295,15 @@ export class PosReturnFlow {
 
     // ── exchange cart ────────────────────────────────────────────────────────
 
+    /** Why the last new item was refused (expired stock). */
+    readonly refusal = signal<string | null>(null);
+
+    private allowed(variantUuid: string, quantity: number, name: string): boolean {
+        const why = this.shelf.block(variantUuid, quantity, name);
+        this.refusal.set(why);
+        return why === null;
+    }
+
     addNew(item: CatalogItem, quantity = 1): void {
         const qty = item.isWeighable ? Math.round(quantity * 1000) / 1000 : Math.max(1, Math.round(quantity));
         const existing = this.newLines().find(l => l.variantUuid === item.variantUuid && !l.isWeighable);
@@ -300,6 +311,7 @@ export class PosReturnFlow {
             this.setNewQty(existing.localLineId, existing.quantity + qty);
             return;
         }
+        if (!this.allowed(item.variantUuid, qty, itemLabel(item))) return;
         this.newLines.update(ls => [
             ...ls,
             { localLineId: newId(), variantUuid: item.variantUuid, name: itemLabel(item), sku: item.sku, barcode: item.barcode ?? null, uomCode: item.uomCode ?? null, unitPrice: item.price, quantity: qty, discountType: 'NONE', discountValue: 0, note: null, isWeighable: item.isWeighable }
@@ -311,6 +323,8 @@ export class PosReturnFlow {
             this.newLines.update(ls => ls.filter(l => l.localLineId !== localLineId));
             return;
         }
+        const line = this.newLines().find(l => l.localLineId === localLineId);
+        if (line && quantity > line.quantity && !this.allowed(line.variantUuid, quantity, line.name)) return;
         this.newLines.update(ls => ls.map(l => (l.localLineId === localLineId ? { ...l, quantity: l.isWeighable ? Math.round(quantity * 1000) / 1000 : Math.round(quantity) } : l)));
     }
 

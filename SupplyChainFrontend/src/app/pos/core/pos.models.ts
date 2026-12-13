@@ -576,6 +576,11 @@ export interface CatalogItem {
     /** False for items that hold no stock (prepared food, services): never flagged out of stock. Absent on an older cached catalogue = stockable. */
     isStockable?: boolean;
     modifiedAt: string;
+    /** Medicine details (Pharmacy module only). Items sharing a matchKey are alternatives. */
+    genericName?: string | null;
+    strength?: string | null;
+    dosageForm?: string | null;
+    matchKey?: string | null;
 }
 
 export interface CatalogCategory {
@@ -618,9 +623,24 @@ export interface CustomerPage {
     customers: SyncCustomer[];
 }
 
+export interface StockBatch {
+    batchNumber?: string | null;
+    /** yyyy-mm-dd; sellable through this day. */
+    expiryDate: string;
+    quantity: number;
+}
+
+export interface StockRow {
+    variantUuid: string;
+    available: number;
+    /** Pharmacy module only (null or absent otherwise): free stock without an expiry date, and the dated batches. */
+    undated?: number | null;
+    batches?: StockBatch[] | null;
+}
+
 export interface StockSnapshot {
     serverTime: string;
-    items: { variantUuid: string; available: number }[];
+    items: StockRow[];
 }
 
 export interface StaffPin {

@@ -10,6 +10,7 @@ import {
     LocalSession,
     ReturnReason,
     StaffPin,
+    StockRow,
     StoreCredit,
     SyncCustomer,
     SyncLogEntry
@@ -18,10 +19,14 @@ import {
 /** IndexedDB name; tests provide a unique one per spec. */
 export const POS_DB_NAME = new InjectionToken<string>('POS_DB_NAME', { providedIn: 'root', factory: () => 'sms-pos' });
 
-export interface StockRow {
-    variantUuid: string;
-    available: number;
-}
+export type { StockRow };
+
+/** Version 3 (Pharmacy): alternatives are looked up by their match key. */
+export const POS_DB_V3_CHANGED = {
+    catalog: 'variantUuid, barcode, sku, categoryId, isFavorite, matchKey'
+};
+
+const PHARMACY_MODULE = 'MODULE_PHARMACY';
 
 /** A38 schema (version 1). */
 export const POS_DB_V1 = {
@@ -70,6 +75,11 @@ export class PosDatabase extends Dexie {
         this.version(1).stores(POS_DB_V1);
         // A39: v2 only adds tables — every v1 table and row is kept (Dexie carries earlier versions' stores forward).
         this.version(2).stores(POS_DB_V2_ADDED);
+        this.version(3).stores(POS_DB_V3_CHANGED).upgrade(async tx => {
+            // A pharmacy's cached items have no medicine details yet: pull the whole catalogue again.
+            const modules = (await tx.table('config').get('enabledModules'))?.value as string[] | undefined;
+            if (modules?.includes(PHARMACY_MODULE)) await tx.table('config').delete('catalogSince');
+        });
     }
 
     async getConfig<T>(key: string): Promise<T | undefined> {

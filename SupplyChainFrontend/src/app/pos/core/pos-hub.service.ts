@@ -163,8 +163,11 @@ export class PosHub {
             this.sync.catalogVersion.update(v => v + 1);
         });
         on('StockUpdated', async (p: { variantUuid: string; available: number }) => {
-            await this.db.stock.put({ variantUuid: p.variantUuid, available: p.available });
+            const row = await this.db.stock.get(p.variantUuid);
+            await this.db.stock.put({ ...row, variantUuid: p.variantUuid, available: p.available });
             this.sync.stockVersion.update(v => v + 1);
+            // A pharmacy's batches moved too, and the event does not say which.
+            if (row?.batches) await this.sync.pullStockIfDated();
         });
         on('ProductUpdated', async () => {
             const t = this.state.terminal();

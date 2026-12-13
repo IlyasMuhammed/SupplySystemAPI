@@ -78,6 +78,7 @@ import { WarehouseDetailComponent } from './inventory/warehouses/warehouse-detai
 import { StockAdjustmentsComponent } from './inventory/stock-adjustments/stock-adjustments.component';
 import { MasterProductLedgerComponent } from './inventory/master-product-ledger/master-product-ledger.component';
 import { ReorderAlertsComponent } from './inventory/reorder-alerts/reorder-alerts.component';
+import { ExpiryStockComponent } from './inventory/expiry-stock/expiry-stock.component';
 import { CategoryListComponent } from './inventory/categories/category-list.component';
 import { CategoryAttributesConfigComponent } from './inventory/category-attributes-config/category-attributes-config.component';
 import { ProfileComponent } from './profile/profile.component';
@@ -612,6 +613,8 @@ export default [
       canActivate: [permissionGuard(P.INVENTORY_VIEW, P.STOCK_MANAGE)] },
     { path: 'inventory/reorder-alerts', component: ReorderAlertsComponent,
       canActivate: [permissionGuard(P.REORDER_MANAGE, P.INVENTORY_VIEW)] },
+    { path: 'inventory/expiry-stock', component: ExpiryStockComponent,
+      canActivate: [permissionGuard(P.INVENTORY_VIEW)] },
     { path: 'inventory/categories', component: CategoryListComponent,
       canActivate: [permissionGuard(P.INVENTORY_VIEW, P.STOCK_MANAGE)] },
     { path: 'inventory/categories/:id/attributes', component: CategoryAttributesConfigComponent,

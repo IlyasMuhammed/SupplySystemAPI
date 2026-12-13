@@ -270,6 +270,8 @@ export interface GrnLineModel {
   binUuid?: string;
   batchNumber?: string;
   expiryDate?: string;
+  /** A medicine of a pharmacy: batch number and expiry date are required. */
+  requiresBatch?: boolean;
   unitCost?: number;
   hasVariance: boolean;
   qcResult?: string;

@@ -435,6 +435,13 @@ export class AppMenu {
                     routerLink: ['/portal/pages/inventory/reorder-alerts'],
                     featureCode: 'MODULE_INVENTORY',
                     permRequired: ['REORDER_MANAGE', 'INVENTORY_VIEW']
+                },
+                {
+                    label: 'Expiry Stock',
+                    icon: 'pi pi-fw pi-calendar-times',
+                    routerLink: ['/portal/pages/inventory/expiry-stock'],
+                    featureCode: 'MODULE_PHARMACY',
+                    permRequired: ['INVENTORY_VIEW']
                 }
             ]
         },

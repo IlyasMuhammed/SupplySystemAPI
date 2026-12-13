@@ -44,14 +44,14 @@ describe('A38 PosCart', () => {
     });
 
     it('removes a line when its quantity goes to zero', () => {
-        const line = cart.add(catalogItem());
+        const line = cart.add(catalogItem())!;
         cart.increment(line.localLineId, -1);
         expect(cart.isEmpty()).toBeTrue();
     });
 
     it('computes totals with the store tax rate (§1)', () => {
         cart.add(catalogItem({ price: 100 }), 2);
-        const l2 = cart.add(catalogItem({ variantUuid: 'v-2', sku: 'B', price: 50.25 }));
+        const l2 = cart.add(catalogItem({ variantUuid: 'v-2', sku: 'B', price: 50.25 }))!;
         cart.setLineDiscount(l2.localLineId, 'PERCENT', 10);
         const t = cart.totals();
         expect(t.subtotal).toBe(245.22);
@@ -68,7 +68,7 @@ describe('A38 PosCart', () => {
     });
 
     it('clamps a percent discount at 100 and drops non-positive discounts', () => {
-        const l = cart.add(catalogItem());
+        const l = cart.add(catalogItem())!;
         cart.setLineDiscount(l.localLineId, 'PERCENT', 150);
         expect(cart.lines()[0].discountValue).toBe(100);
         cart.setOrderDiscount('AMOUNT', -5);

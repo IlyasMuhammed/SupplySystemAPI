@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -7,6 +7,8 @@ import { TooltipModule } from 'primeng/tooltip';
 import { PosAuth } from '../core/pos-auth.service';
 import { CartLine, PosCart, itemLabel } from '../core/pos-cart.service';
 import { PosDb } from '../core/pos-db';
+import { alternativesOf, expiryLabel, saltLine } from '../core/pos-pharmacy';
+import { PosShelf } from '../core/pos-shelf.service';
 import { POS_TOAST_KEY } from '../core/pos-hub.service';
 import { isWalkIn } from '../core/pos-payment-rules';
 import { KeyboardWedgeDetector, hasBarcodeDetector } from '../core/pos-scanner';
@@ -36,6 +38,75 @@ export class PosSellComponent implements OnDestroy {
     private readonly db = inject(PosDb);
     private readonly router = inject(Router);
     private readonly messages = inject(MessageService);
+    readonly shelf = inject(PosShelf);
+
+    // ── Pharmacy: alternatives ──
+    readonly salt = saltLine;
+    readonly expiry = expiryLabel;
+    /** The medicine whose alternatives are shown, and the cart line a pick replaces. */
+    readonly alternativesFor = signal<{ item: CatalogItem; lineId: string | null; reason: string | null } | null>(null);
+    readonly alternatives = signal<CatalogItem[]>([]);
+    /** Cart lines that are medicines with at least one alternative. */
+    readonly swappable = signal<ReadonlySet<string>>(new Set());
+
+    private readonly watchCart = effect(() => void this.markSwappable(this.cart.lines()));
+
+    private async markSwappable(lines: CartLine[]): Promise<void> {
+        const found = new Set<string>();
+        for (const line of lines) {
+            const item = await this.db.catalog.get(line.variantUuid);
+            if (item?.matchKey && (await this.db.catalog.where('matchKey').equals(item.matchKey).count()) > 1) found.add(line.variantUuid);
+        }
+        this.swappable.set(found);
+    }
+
+    async showAlternatives(item: CatalogItem, lineId: string | null = null, reason: string | null = null): Promise<void> {
+        await this.shelf.refresh();
+        const same = item.matchKey ? await this.db.catalog.where('matchKey').equals(item.matchKey).toArray() : [];
+        this.alternatives.set(alternativesOf(item, same, v => this.available(v)));
+        this.alternativesFor.set({ item, lineId, reason });
+    }
+
+    async lineAlternatives(line: CartLine): Promise<void> {
+        const item = await this.db.catalog.get(line.variantUuid);
+        if (item) await this.showAlternatives(item, line.localLineId);
+    }
+
+    /** Units that can be sold now. */
+    available(variantUuid: string): number {
+        return this.shelf.of(variantUuid)?.sellable ?? this.shelf.rows().get(variantUuid)?.available ?? 0;
+    }
+
+    pickAlternative(item: CatalogItem): void {
+        const target = this.alternativesFor();
+        const replaced = target?.lineId ? this.cart.lines().find(l => l.localLineId === target.lineId) : null;
+        this.alternativesFor.set(null);
+        const added = this.cart.add(item, replaced?.quantity ?? 1);
+        if (!added) {
+            this.toast('error', 'Cannot sell', this.cart.refusal()!);
+            return;
+        }
+        if (replaced) this.cart.remove(replaced.localLineId);
+    }
+
+    /** Adds to the cart, saying why when it may not be sold and offering what may be instead. */
+    private addToCart(item: CatalogItem, quantity: number, barcode?: string | null): void {
+        const added = this.cart.add(item, quantity, barcode);
+        if (!added) {
+            const why = this.cart.refusal()!;
+            if (item.matchKey) void this.showAlternatives(item, null, why);
+            else this.toast('error', 'Cannot sell', why);
+            return;
+        }
+        const soon = this.shelf.of(item.variantUuid)?.nearExpiry;
+        if (soon) this.toast('warn', 'Expires soon', `${itemLabel(item)}: this batch expires on ${expiryLabel(soon)}.`);
+    }
+
+    more(line: CartLine): void {
+        this.cart.increment(line.localLineId, 1);
+        const why = this.cart.refusal();
+        if (why) this.toast('error', 'Cannot sell', why);
+    }
 
     @ViewChild('video') video?: ElementRef<HTMLVideoElement>;
 
@@ -88,12 +159,12 @@ export class PosSellComponent implements OnDestroy {
             this.weighQty = null;
             return;
         }
-        this.cart.add(item, 1, barcode);
+        this.addToCart(item, 1, barcode);
     }
 
     confirmWeight(): void {
         const item = this.weighItem();
-        if (item && this.weighQty && this.weighQty > 0) this.cart.add(item, this.weighQty);
+        if (item && this.weighQty && this.weighQty > 0) this.addToCart(item, this.weighQty);
         this.weighItem.set(null);
     }
 
@@ -147,7 +218,7 @@ export class PosSellComponent implements OnDestroy {
     }
 
     private anyDialogOpen(): boolean {
-        return !!(this.weighItem() || this.qtyLine() || this.discountTarget() || this.customerOpen() || this.noteOpen() || this.cameraOpen());
+        return !!(this.weighItem() || this.qtyLine() || this.discountTarget() || this.alternativesFor() || this.customerOpen() || this.noteOpen() || this.cameraOpen());
     }
 
     // ── cart lines ──────────────────────────────────────────────────────────
@@ -167,7 +238,12 @@ export class PosSellComponent implements OnDestroy {
 
     confirmQty(): void {
         const line = this.qtyLine();
-        if (line && this.qtyValue !== null) this.cart.setQuantity(line.localLineId, this.qtyValue);
+        if (line && this.qtyValue !== null) {
+            this.cart.refusal.set(null);
+            this.cart.setQuantity(line.localLineId, this.qtyValue);
+            const why = this.cart.refusal();
+            if (why) this.toast('error', 'Cannot sell', why);
+        }
         this.qtyLine.set(null);
     }
 

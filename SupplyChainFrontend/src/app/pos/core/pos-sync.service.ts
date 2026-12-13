@@ -271,6 +271,16 @@ export class PosSync implements OnDestroy {
         this.stockVersion.update(v => v + 1);
     }
 
+    /** Pharmacy: batch figures are only as good as the last snapshot, so take a new one after this till moved stock. */
+    async pullStockIfDated(): Promise<void> {
+        if (!(await this.db.stock.filter(r => !!r.batches).count())) return;
+        try {
+            await this.pullStock();
+        } catch {
+            /* the next timed snapshot catches up */
+        }
+    }
+
     // ── push ──────────────────────────────────────────────────────────────────
 
     /** Push sessions, cash movements and orders that are due. Single-flight; never throws. */
@@ -304,6 +314,11 @@ export class PosSync implements OnDestroy {
     async pushOrders(includeErrors = false): Promise<void> {
         const rows = (await this.db.orders.orderBy('createdAtLocal').toArray()).filter(o => this.due(o, includeErrors));
         if (!rows.length) return;
+        await this.pushOrderRows(rows);
+        await this.pullStockIfDated();
+    }
+
+    private async pushOrderRows(rows: LocalOrder[]): Promise<void> {
         for (let i = 0; i < rows.length; i += BATCH_SIZE) {
             const chunk = rows.slice(i, i + BATCH_SIZE);
             const payloads = await Promise.all(chunk.map(o => this.payloadFor(o)));

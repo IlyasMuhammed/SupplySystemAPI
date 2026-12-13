@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { calculateOrder } from './pos-calculator';
 import { PosAuth } from './pos-auth.service';
+import { PosShelf } from './pos-shelf.service';
 import { CatalogItem, DiscountType, SyncCustomer } from './pos.models';
 import { PosState } from './pos-state.service';
 
@@ -38,6 +39,10 @@ export function itemLabel(i: Pick<CatalogItem, 'posName' | 'name' | 'variantName
 @Injectable({ providedIn: 'root' })
 export class PosCart {
     private readonly state = inject(PosState);
+    private readonly shelf = inject(PosShelf);
+
+    /** Why the last add or quantity change was refused (expired stock). */
+    readonly refusal = signal<string | null>(null);
 
     readonly lines = signal<CartLine[]>([]);
     readonly orderDiscountType = signal<DiscountType>('NONE');
@@ -64,9 +69,18 @@ export class PosCart {
         inject(PosAuth).cashierChanged$.subscribe(() => this.clear());
     }
 
-    /** Adds an item; a plain (non-weighable, undiscounted) line of the same variant is incremented instead. */
-    add(item: CatalogItem, quantity = 1, barcode?: string | null): CartLine {
+    /** Units of an item already in the cart, across its lines. */
+    quantityOf(variantUuid: string, exceptLineId?: string): number {
+        return this.lines().filter(l => l.variantUuid === variantUuid && l.localLineId !== exceptLineId).reduce((s, l) => s + l.quantity, 0);
+    }
+
+    /**
+     * Adds an item; a plain (non-weighable, undiscounted) line of the same variant is incremented instead.
+     * Null when it may not be sold (see {@link refusal}).
+     */
+    add(item: CatalogItem, quantity = 1, barcode?: string | null): CartLine | null {
         const qty = item.isWeighable ? round3(quantity) : Math.max(1, Math.round(quantity));
+        if (!this.allowed(item.variantUuid, this.quantityOf(item.variantUuid) + qty, itemLabel(item))) return null;
         if (!item.isWeighable) {
             const existing = this.lines().find(l => l.variantUuid === item.variantUuid && !l.isWeighable && l.discountType === 'NONE' && l.unitPrice === item.price);
             if (existing) {
@@ -97,12 +111,21 @@ export class PosCart {
             this.remove(localLineId);
             return;
         }
+        const line = this.lines().find(l => l.localLineId === localLineId);
+        // Taking some off is always fine; only asking for more is checked.
+        if (line && quantity > line.quantity && !this.allowed(line.variantUuid, this.quantityOf(line.variantUuid, localLineId) + quantity, line.name)) return;
         this.lines.update(ls => ls.map(l => (l.localLineId === localLineId ? { ...l, quantity: l.isWeighable ? round3(quantity) : Math.round(quantity) } : l)));
     }
 
     increment(localLineId: string, by = 1): void {
         const l = this.lines().find(x => x.localLineId === localLineId);
         if (l) this.setQuantity(localLineId, l.quantity + by);
+    }
+
+    private allowed(variantUuid: string, quantity: number, name: string): boolean {
+        const why = this.shelf.block(variantUuid, quantity, name);
+        this.refusal.set(why);
+        return why === null;
     }
 
     remove(localLineId: string): void {

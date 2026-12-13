@@ -1,8 +1,8 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { CatalogImportHistoryRow, CatalogPreviewProduct, ProductCatalogService, TenantCatalogCategory } from '../../../services/product-catalog.service';
+import { CatalogImportHistoryRow, CatalogPreviewPage, CatalogPreviewProduct, ProductCatalogService, TenantCatalogCategory } from '../../../services/product-catalog.service';
 import { ModuleService } from '../../../services/module.service';
 import { AuthService } from '../../service/auth.service';
 import { CatalogBrowserComponent, importBatches } from './catalog-browser.component';
@@ -19,6 +19,11 @@ const product = (id: number, over: Partial<CatalogPreviewProduct> = {}): Catalog
 
 const ok = <T>(result: T) => of({ success: true, message: '', result });
 
+const preview = (items: CatalogPreviewProduct[], over: Partial<CatalogPreviewPage> = {}) => ok<CatalogPreviewPage>({
+  items, total: items.length, page: 1, pageSize: 100, categoryTotal: items.length,
+  importedTotal: items.filter(p => p.alreadyImported).length, ...over
+});
+
 describe('A51 catalog (organization screens)', () => {
   let api: jasmine.SpyObj<ProductCatalogService>;
   let permissions: Set<string>;
@@ -28,7 +33,7 @@ describe('A51 catalog (organization screens)', () => {
     api = jasmine.createSpyObj<ProductCatalogService>('ProductCatalogService',
       ['categories', 'preview', 'import', 'history', 'settings', 'saveSettings']);
     api.categories.and.returnValue(ok([category(1, 'OFF'), category(2, 'ELEC', 2, 2)]));
-    api.preview.and.returnValue(ok([product(1), product(2, { alreadyImported: true }), product(3, { nameInUse: true })]));
+    api.preview.and.returnValue(preview([product(1), product(2, { alreadyImported: true }), product(3, { nameInUse: true })]));
     api.import.and.returnValue(ok({ totalSelected: 1, imported: 1, skipped: 0, importedProductNames: ['Product 1'], skippedItems: [] }));
     api.settings.and.returnValue(ok({ shareSuggestions: false }));
     api.saveSettings.and.returnValue(ok({ shareSuggestions: true }));
@@ -72,15 +77,57 @@ describe('A51 catalog (organization screens)', () => {
       expect(emitted).toHaveBeenCalled();
     });
 
+    const large = (items: CatalogPreviewProduct[]) => preview(items, { total: 22000, categoryTotal: 22000, importedTotal: 500 });
+
+    it('counts the whole category, not the page', () => {
+      api.preview.and.returnValue(large([product(1)]));
+      const c = open().componentInstance;
+      expect(api.preview).toHaveBeenCalledWith(1, '', 1, 100);
+      expect(c.remaining).toBe(21500);
+      expect(document.querySelector('[data-testid="import-counts"]')!.textContent).toContain('500 of 22,000 already imported');
+      expect(document.querySelector('[data-testid="import-all"]')!.textContent).toContain('21,500');
+    });
+
+    it('pages on the server and keeps the selection across pages', () => {
+      api.preview.and.returnValue(large([product(1)]));
+      const c = open().componentInstance;
+      c.toggleAll(true);
+
+      api.preview.and.returnValue(large([product(101), product(102)]));
+      c.onPage({ first: 100, rows: 100 });
+      expect(api.preview).toHaveBeenCalledWith(1, '', 2, 100);
+      expect(c.allSelected).toBeFalse();
+      c.toggleAll(true);
+      expect(c.selectedIds).toEqual([1, 101, 102]);
+      c.toggleAll(false);
+      expect(c.selectedIds).toEqual([1]);
+
+      c.runImport(c.selectedIds);
+      expect(api.import).toHaveBeenCalledWith(1, [1]);
+    });
+
+    it('searches on the server from the first page, and import all still means the whole category', fakeAsync(() => {
+      api.preview.and.returnValue(large([product(1)]));
+      const c = open().componentInstance;
+      c.onPage({ first: 200, rows: 100 });
+      api.preview.calls.reset();
+      c.onSearch('pan');
+      c.onSearch('pana');
+      tick(400);
+      expect(api.preview.calls.allArgs()).toEqual([[1, 'pana', 1, 100]]);
+      c.runImport(null);
+      expect(api.import).toHaveBeenCalledWith(1, null);
+    }));
+
     it('shows a medicine\'s salt and strength when the server sends them', () => {
-      api.preview.and.returnValue(ok([product(1, { medicine: { genericName: 'Ibuprofen', strength: '400 mg' } }), product(2)]));
+      api.preview.and.returnValue(preview([product(1, { medicine: { genericName: 'Ibuprofen', strength: '400 mg' } }), product(2)]));
       open();
       expect(document.querySelector('[data-testid="med-P1"]')!.textContent).toContain('Ibuprofen \u00b7 400 mg');
       expect(document.querySelector('[data-testid="med-P2"]')).toBeNull();
     });
 
     it('says when prices will not be copied', () => {
-      api.preview.and.returnValue(ok([product(1, { pricesWillBeCopied: false })]));
+      api.preview.and.returnValue(preview([product(1, { pricesWillBeCopied: false })]));
       expect(open().componentInstance.pricesSkipped).toBeTrue();
     });
 
@@ -122,6 +169,16 @@ describe('A51 catalog (organization screens)', () => {
       c.saveSharing(true);
       expect(api.saveSettings).toHaveBeenCalledWith(true);
       expect(c.shareSuggestions).toBeTrue();
+    });
+
+    it('says when the history is cut off and shortens long product lists', () => {
+      const rows = Array.from({ length: 1000 }, (_, i): CatalogImportHistoryRow =>
+        ({ importedAt: '2026-12-08T10:00:00', importedBy: 'a@b', categoryName: 'Office', productName: 'N' + i, tenantProductId: i, tenantSku: 'S' }));
+      api.history.and.returnValue(ok(rows));
+      const c = create().componentInstance;
+      c.showHistory();
+      expect(c.historyCapped).toBeTrue();
+      expect(c.names(c.batches[0])).toContain('and 980 more');
     });
 
     it('only an administrator may change sharing', () => {
