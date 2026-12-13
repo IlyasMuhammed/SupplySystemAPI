@@ -135,7 +135,7 @@ internal sealed class PosPostingService : IPosPostingService
         var lines = Group(order.Lines);
         PosStockPosting Posting(string type, bool outbound, int userId, List<PosStockLine>? only = null) =>
             new(order.OrganizationId, store.WarehouseUuid, order.Uuid, order.OrderNumber, type, outbound, only ?? lines, userId,
-                SaleDate(order));
+                SaleDate(order), store.Timezone);
 
         if (order.OrderType == PosOrderType.Return)
         {

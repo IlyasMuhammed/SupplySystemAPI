@@ -31,14 +31,18 @@ internal sealed class MivService : IMivService
 
     private readonly IStockReservationService _reservations;
 
+    private readonly IOrganizationTimeZoneLookup? _zones;
+
     public MivService(
         MaterialDbContext       db,
         InventoryDbContext      inv,
         IInventoryLedgerService ledger,
         ICostAllocationService  cost,
         IStockReservationService reservations,
-        IBackgroundJobClient    jobs)
+        IBackgroundJobClient    jobs,
+        IOrganizationTimeZoneLookup? zones = null)
     {
+        _zones        = zones;
         _db     = db;
         _inv    = inv;
         _ledger = ledger;
@@ -311,6 +315,8 @@ internal sealed class MivService : IMivService
             voucherLines.Add(voucherLine);
         }
 
+        await EnsureNotExpiredAsync(voucherLines);
+
         var mivUuid = Guid.NewGuid();
         _db.MaterialIssueVouchers.Add(new MaterialIssueVoucher
         {
@@ -329,6 +335,29 @@ internal sealed class MivService : IMivService
 
         await _db.SaveChangesAsync();
         return mivUuid;
+    }
+
+    /// <summary>Expired stock is not issued, whether it was picked by batch or sits under the line's hold. No override.</summary>
+    private async Task EnsureNotExpiredAsync(IEnumerable<MaterialIssueVoucherLine> lines)
+    {
+        var picked = new Dictionary<int, string>();
+        foreach (var line in lines)
+        {
+            if (line.BatchSerials.Count == 0) picked[line.InventoryItemId] = line.ItemDescription;
+            foreach (var bs in line.BatchSerials) picked[bs.InventoryItemId] = line.ItemDescription;
+        }
+
+        var ids   = picked.Keys.ToList();
+        var dated = await _inv.InventoryItems.AsNoTracking()
+            .Where(i => ids.Contains(i.Id) && i.ExpiryDate != null)
+            .Select(i => new { i.Id, i.OrganizationId, i.BatchNumber, i.ExpiryDate })
+            .ToListAsync();
+        if (dated.Count == 0) return;
+
+        var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, dated[0].OrganizationId);
+        if (dated.FirstOrDefault(d => calendar.IsExpired(d.ExpiryDate)) is { } expired)
+            throw new UnprocessableEntityException(
+                $"Line '{picked[expired.Id]}': batch {expired.BatchNumber ?? "(no batch number)"} has expired and cannot be issued.");
     }
 
     // ── Get by UUID ───────────────────────────────────────────────────────────
@@ -568,6 +597,9 @@ internal sealed class MivService : IMivService
             .CountAsync(c => c.CreatedDate.Year == mcrYear);
 
         var now = DateTime.UtcNow;
+
+        // A batch can expire between the draft and its posting.
+        await EnsureNotExpiredAsync(miv.Lines);
 
         // Wrap all effects in the EF execution strategy so EnableRetryOnFailure does not
         // conflict with the user-managed transaction.  Both DbContexts share a single

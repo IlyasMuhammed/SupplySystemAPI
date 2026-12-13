@@ -1,13 +1,36 @@
 using Microsoft.EntityFrameworkCore;
 using SMS.Modules.Inventory.Data;
+using SMS.Shared.Common;
 
 namespace SMS.Modules.Inventory.Services;
 
 internal sealed class StockAvailabilityService : IStockAvailabilityService
 {
-    private readonly InventoryDbContext _db;
+    private readonly InventoryDbContext           _db;
+    private readonly IOrganizationTimeZoneLookup? _zones;
 
-    public StockAvailabilityService(InventoryDbContext db) => _db = db;
+    public StockAvailabilityService(InventoryDbContext db, IOrganizationTimeZoneLookup? zones = null)
+    {
+        _db    = db;
+        _zones = zones;
+    }
+
+    /// <summary>What an expired row has free cannot be requested, so it is not offered as available.</summary>
+    private async Task<List<StockAvailabilityDto>> WithoutExpiredAsync(List<StockAvailabilityDto> rows)
+    {
+        var ids = rows.Select(r => r.InventoryItemId).ToList();
+        var dated = await _db.InventoryItems.AsNoTracking()
+            .Where(i => ids.Contains(i.Id) && i.ExpiryDate != null)
+            .Select(i => new { i.Id, i.OrganizationId, i.ExpiryDate })
+            .ToListAsync();
+        if (dated.Count == 0) return rows;
+
+        var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, dated[0].OrganizationId);
+        var expired  = dated.Where(d => calendar.IsExpired(d.ExpiryDate)).Select(d => d.Id).ToHashSet();
+        foreach (var row in rows.Where(r => expired.Contains(r.InventoryItemId) && r.QtyAvailable > 0m))
+            row.QtyAvailable = 0m;
+        return rows;
+    }
 
     public async Task<IReadOnlyList<StockAvailabilityDto>> GetAvailabilityAsync(
         Guid variantUuid, Guid? warehouseUuid = null)
@@ -18,7 +41,7 @@ internal sealed class StockAvailabilityService : IStockAvailabilityService
         if (warehouseUuid.HasValue)
             query = query.Where(i => i.Warehouse.Uuid == warehouseUuid.Value);
 
-        return await query
+        var rows = await query
             .Select(i => new StockAvailabilityDto
             {
                 InventoryItemId = i.Id,
@@ -32,6 +55,8 @@ internal sealed class StockAvailabilityService : IStockAvailabilityService
                 ReorderPoint    = i.ReorderPoint
             })
             .ToListAsync();
+
+        return await WithoutExpiredAsync(rows);
     }
 
     public async Task<IReadOnlyList<StockAvailabilityDto>> GetAvailabilityForVariantsAsync(
@@ -43,7 +68,7 @@ internal sealed class StockAvailabilityService : IStockAvailabilityService
         if (warehouseUuid.HasValue)
             query = query.Where(i => i.Warehouse.Uuid == warehouseUuid.Value);
 
-        return await query
+        var rows = await query
             .Select(i => new StockAvailabilityDto
             {
                 InventoryItemId = i.Id,
@@ -57,5 +82,7 @@ internal sealed class StockAvailabilityService : IStockAvailabilityService
                 ReorderPoint    = i.ReorderPoint
             })
             .ToListAsync();
+
+        return await WithoutExpiredAsync(rows);
     }
 }

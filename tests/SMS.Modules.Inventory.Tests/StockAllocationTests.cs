@@ -109,8 +109,8 @@ public class StockAllocationTests
         // same item in two batches refused a line for 60 — stock that was on the shelf and free.
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        var a  = await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2027, 1, 1));
-        var b  = await SeedRow(h, wh, 30m, batch: "B-B", expiry: new DateTime(2026, 1, 1));
+        var a  = await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2031, 1, 1));
+        var b  = await SeedRow(h, wh, 30m, batch: "B-B", expiry: new DateTime(2030, 1, 1));
 
         var source = Guid.NewGuid();
         var result = await h.Service.ReserveAsync(
@@ -208,9 +208,9 @@ public class StockAllocationTests
         // to know which carton is older once it is on the shelf.
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        await SeedRow(h, wh, 50m, batch: "LATE",  expiry: new DateTime(2028, 6, 1));
-        await SeedRow(h, wh, 50m, batch: "SOON",  expiry: new DateTime(2026, 6, 1));
-        await SeedRow(h, wh, 50m, batch: "MID",   expiry: new DateTime(2027, 6, 1));
+        await SeedRow(h, wh, 50m, batch: "LATE",  expiry: new DateTime(2032, 6, 1));
+        await SeedRow(h, wh, 50m, batch: "SOON",  expiry: new DateTime(2030, 6, 1));
+        await SeedRow(h, wh, 50m, batch: "MID",   expiry: new DateTime(2031, 6, 1));
 
         var source = Guid.NewGuid();
         await h.Service.ReserveAsync(
@@ -274,8 +274,8 @@ public class StockAllocationTests
     {
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        var a  = await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2026, 1, 1));
-        var b  = await SeedRow(h, wh, 40m, batch: "B-B", expiry: new DateTime(2027, 1, 1));
+        var a  = await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2030, 1, 1));
+        var b  = await SeedRow(h, wh, 40m, batch: "B-B", expiry: new DateTime(2031, 1, 1));
 
         await h.Service.ReserveAsync(
             ReservationSourceType.Delivery, Guid.NewGuid(),
@@ -339,8 +339,8 @@ public class StockAllocationTests
     {
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        var a  = await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2026, 1, 1));
-        var b  = await SeedRow(h, wh, 40m, batch: "B-B", expiry: new DateTime(2027, 1, 1));
+        var a  = await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2030, 1, 1));
+        var b  = await SeedRow(h, wh, 40m, batch: "B-B", expiry: new DateTime(2031, 1, 1));
 
         var source = Guid.NewGuid();
         await h.Service.ReserveAsync(
@@ -363,8 +363,8 @@ public class StockAllocationTests
     {
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        await SeedRow(h, wh, 30m, batch: "B-SOON", expiry: new DateTime(2026, 1, 1));
-        await SeedRow(h, wh, 40m, batch: "B-LATE", expiry: new DateTime(2027, 1, 1));
+        await SeedRow(h, wh, 30m, batch: "B-SOON", expiry: new DateTime(2030, 1, 1));
+        await SeedRow(h, wh, 40m, batch: "B-LATE", expiry: new DateTime(2031, 1, 1));
 
         var source   = Guid.NewGuid();
         var lineUuid = Guid.NewGuid();
@@ -379,7 +379,7 @@ public class StockAllocationTests
 
         allocations[0].BatchNumber.Should().Be("B-SOON");
         allocations[0].Quantity.Should().Be(30m);
-        allocations[0].ExpiryDate.Should().Be(new DateTime(2026, 1, 1));
+        allocations[0].ExpiryDate.Should().Be(new DateTime(2030, 1, 1));
         allocations[0].WarehouseName.Should().Be("Central");
         allocations[0].SourceLineUuid.Should().Be(lineUuid);
         allocations[0].BinCode.Should().BeNull("this stock has not been put away to a bin");
@@ -506,8 +506,8 @@ public class StockAllocationTests
         // held across several bins, and a shortfall belongs to the bin it happened in.
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        var a  = await SeedRow(h, wh, 30m, batch: "B-A", expiry: new DateTime(2026, 1, 1));
-        var b  = await SeedRow(h, wh, 30m, batch: "B-B", expiry: new DateTime(2027, 1, 1));
+        var a  = await SeedRow(h, wh, 30m, batch: "B-A", expiry: new DateTime(2030, 1, 1));
+        var b  = await SeedRow(h, wh, 30m, batch: "B-B", expiry: new DateTime(2031, 1, 1));
 
         var source = Guid.NewGuid();
         await h.Service.ReserveAsync(
@@ -607,9 +607,9 @@ public class StockAllocationTests
         // cases by source type, exactly as StockReservation's own doc comment says it shouldn't.
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        await SeedRow(h, wh, 50m, batch: "LATE", expiry: new DateTime(2028, 6, 1));
-        await SeedRow(h, wh, 50m, batch: "SOON", expiry: new DateTime(2026, 6, 1));
-        await SeedRow(h, wh, 50m, batch: "MID",  expiry: new DateTime(2027, 6, 1));
+        await SeedRow(h, wh, 50m, batch: "LATE", expiry: new DateTime(2032, 6, 1));
+        await SeedRow(h, wh, 50m, batch: "SOON", expiry: new DateTime(2030, 6, 1));
+        await SeedRow(h, wh, 50m, batch: "MID",  expiry: new DateTime(2031, 6, 1));
 
         var source = Guid.NewGuid();
         var result = await h.Service.ReserveAsync(
@@ -630,8 +630,8 @@ public class StockAllocationTests
     {
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2027, 1, 1));
-        await SeedRow(h, wh, 30m, batch: "B-B", expiry: new DateTime(2026, 1, 1));
+        await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2031, 1, 1));
+        await SeedRow(h, wh, 30m, batch: "B-B", expiry: new DateTime(2030, 1, 1));
 
         var source = Guid.NewGuid();
         var result = await h.Service.ReserveAsync(
@@ -678,8 +678,8 @@ public class StockAllocationTests
     {
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2027, 1, 1));
-        await SeedRow(h, wh, 30m, batch: "B-B", expiry: new DateTime(2026, 1, 1));
+        await SeedRow(h, wh, 40m, batch: "B-A", expiry: new DateTime(2031, 1, 1));
+        await SeedRow(h, wh, 30m, batch: "B-B", expiry: new DateTime(2030, 1, 1));
 
         var expiresAt = DateTime.UtcNow.AddHours(72);
         var source = Guid.NewGuid();

@@ -38,11 +38,14 @@ internal sealed class ProductionMaterialIssueService : IProductionMaterialIssueS
     private readonly IDocumentNumberGenerator   _numbers;
     private readonly IProductionOrderRepository _orders;
     private readonly IBackgroundJobClient?      _jobs;
+    private readonly IOrganizationTimeZoneLookup? _zones;
 
     public ProductionMaterialIssueService(
         MaterialDbContext db, InventoryDbContext inv, IInventoryLedgerService ledger, IAllocationEngine engine,
-        IDocumentNumberGenerator numbers, IProductionOrderRepository orders, IBackgroundJobClient? jobs = null)
+        IDocumentNumberGenerator numbers, IProductionOrderRepository orders, IBackgroundJobClient? jobs = null,
+        IOrganizationTimeZoneLookup? zones = null)
     {
+        _zones   = zones;
         _db      = db;
         _inv     = inv;
         _ledger  = ledger;
@@ -311,7 +314,7 @@ internal sealed class ProductionMaterialIssueService : IProductionMaterialIssueS
         MaterialStockMovements.DeductOnHandAsync(_inv, _ledger, variantUuid, warehouseUuid, quantity,
             new MaterialStockMovements.Reference(InventoryTransactionType.ProductionIssue, "PRODUCTION_ISSUE", issue.UUID, issue.IssueNumber,
                 issue.ConfirmedBy ?? issue.CreatedBy),
-            reversalNote is null ? $"Production issue {issue.IssueNumber}" : $"Reversal: {reversalNote}", ct);
+            reversalNote is null ? $"Production issue {issue.IssueNumber}" : $"Reversal: {reversalNote}", ct, _zones);
 
     /// <summary>RETURN — gives issued material back to stock.</summary>
     private Task ReturnStockAsync(

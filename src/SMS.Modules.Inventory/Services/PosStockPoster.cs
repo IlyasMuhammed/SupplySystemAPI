@@ -29,13 +29,15 @@ internal sealed class PosStockPoster : IPosStockPoster
     /// <summary>Ledger note on a sale that found only expired stock left; a repeat posting reads it back.</summary>
     private const string ExpiredNote = "expired stock not picked";
 
-    private readonly InventoryDbContext      _db;
-    private readonly IInventoryLedgerService _ledger;
+    private readonly InventoryDbContext           _db;
+    private readonly IInventoryLedgerService      _ledger;
+    private readonly IOrganizationTimeZoneLookup? _zones;
 
-    public PosStockPoster(InventoryDbContext db, IInventoryLedgerService ledger)
+    public PosStockPoster(InventoryDbContext db, IInventoryLedgerService ledger, IOrganizationTimeZoneLookup? zones = null)
     {
         _db     = db;
         _ledger = ledger;
+        _zones  = zones;
     }
 
     public async Task<PosStockResult> PostAsync(PosStockPosting posting, CancellationToken ct = default)
@@ -80,14 +82,15 @@ internal sealed class PosStockPoster : IPosStockPoster
         }
 
         // Expired stock is not available to sell; what an expired row owes (below zero) still counts.
-        var today = DateTime.UtcNow.Date;
-
-        return await query
-            .GroupBy(i => i.Variant.Uuid)
-            .Select(g => new PosStockLevel(g.Key, g.Sum(i =>
-                i.ExpiryDate != null && i.ExpiryDate < today && i.QtyOnHand - i.QtyReserved > 0m
-                    ? 0m : i.QtyOnHand - i.QtyReserved)))
+        var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, organizationId, ct);
+        var rows = await query
+            .Select(i => new { VariantUuid = i.Variant.Uuid, i.ExpiryDate, Free = i.QtyOnHand - i.QtyReserved })
             .ToListAsync(ct);
+
+        return rows
+            .GroupBy(r => r.VariantUuid)
+            .Select(g => new PosStockLevel(g.Key, g.Sum(r => calendar.IsExpired(r.ExpiryDate) ? Math.Min(0m, r.Free) : r.Free)))
+            .ToList();
     }
 
     // ── Posting ───────────────────────────────────────────────────────────────
@@ -146,7 +149,10 @@ internal sealed class PosStockPoster : IPosStockPoster
 
         var negative = new List<Guid>();
         var expired  = new List<Guid>();
-        var soldOn   = (posting.SoldAt ?? DateTime.UtcNow).Date;
+        var soldAt   = posting.SoldAt ?? DateTime.UtcNow;
+        var calendar = string.IsNullOrWhiteSpace(posting.TimeZoneId)
+            ? await ExpiryCalendar.ForOrganizationAsync(_zones, org, ct, soldAt)
+            : ExpiryCalendar.At(soldAt, posting.TimeZoneId);
 
         await InTransactionAsync(async () =>
         {
@@ -163,12 +169,12 @@ internal sealed class PosStockPoster : IPosStockPoster
 
                 // Read before deducting: did this sale need more than the unexpired stock, with expired stock on the shelf?
                 var soldPastExpiry = posting.IsOutbound
-                    && rows.Any(r => IsExpired(r, soldOn) && r.QtyOnHand - r.QtyReserved > 0m)
-                    && rows.Where(r => !IsExpired(r, soldOn)).Sum(r => Math.Max(0m, r.QtyOnHand - r.QtyReserved)) < quantity;
+                    && rows.Any(r => calendar.IsExpired(r.ExpiryDate) && r.QtyOnHand - r.QtyReserved > 0m)
+                    && rows.Where(r => !calendar.IsExpired(r.ExpiryDate)).Sum(r => Math.Max(0m, r.QtyOnHand - r.QtyReserved)) < quantity;
                 if (soldPastExpiry) expired.Add(variantUuid);
 
                 var moves = posting.IsOutbound
-                    ? Deduct(rows, variant, warehouse.Id, org, quantity, soldOn)
+                    ? Deduct(rows, variant, warehouse.Id, org, quantity, calendar)
                     : AddBack(rows, variant, warehouse.Id, org, quantity);
 
                 foreach (var (item, qty, unitCost) in moves)
@@ -208,9 +214,6 @@ internal sealed class PosStockPoster : IPosStockPoster
         return new PosStockResult(negative) { ExpiredVariantUuids = expired };
     }
 
-    /// <summary>A row is sellable through its expiry date; a row with no expiry date never expires.</summary>
-    private static bool IsExpired(InventoryItem row, DateTime soldOn) => row.ExpiryDate is { } expiry && expiry.Date < soldOn;
-
     private async Task<List<Guid>> ExpiredFlaggedAsync(PosStockPosting posting, CancellationToken ct)
     {
         var variantIds = await _db.InventoryLedgerEntries.IgnoreQueryFilters().AsNoTracking()
@@ -228,13 +231,13 @@ internal sealed class PosStockPoster : IPosStockPoster
 
     /// <summary>Free unexpired stock first (FEFO, then oldest row); the rest goes negative on the default row.</summary>
     private List<(InventoryItem Item, decimal Qty, decimal UnitCost)> Deduct(
-        List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, decimal quantity, DateTime soldOn)
+        List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, decimal quantity, ExpiryCalendar calendar)
     {
         var taken     = new Dictionary<InventoryItem, decimal>();
         var remaining = quantity;
         var now       = DateTime.UtcNow;
 
-        foreach (var row in rows.Where(r => !IsExpired(r, soldOn)).OrderBy(r => r.ExpiryDate ?? DateTime.MaxValue).ThenBy(r => r.Id))
+        foreach (var row in rows.Where(r => !calendar.IsExpired(r.ExpiryDate)).OrderBy(r => r.ExpiryDate ?? DateTime.MaxValue).ThenBy(r => r.Id))
         {
             if (remaining <= 0m) break;
             var free = row.QtyOnHand - row.QtyReserved;

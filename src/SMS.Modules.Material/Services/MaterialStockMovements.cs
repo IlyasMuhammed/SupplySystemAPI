@@ -5,6 +5,7 @@ using SMS.Modules.Inventory.Domain;
 using SMS.Modules.Inventory.Models;
 using SMS.Modules.Inventory.Services;
 using SMS.Modules.Material.Data;
+using SMS.Shared.Common;
 using SMS.Shared.Exceptions;
 
 namespace SMS.Modules.Material.Services;
@@ -20,10 +21,10 @@ internal static class MaterialStockMovements
     /// <summary>What a ledger line is about: the movement's type, the document and who posted it.</summary>
     internal sealed record Reference(string TransactionType, string ReferenceType, Guid ReferenceId, string ReferenceNumber, int CreatedBy);
 
-    /// <summary>Takes <paramref name="quantity"/> out of on-hand stock, FEFO; returns the last unit cost seen.</summary>
+    /// <summary>Takes <paramref name="quantity"/> out of unexpired on-hand stock, FEFO; returns the last unit cost seen.</summary>
     public static async Task<decimal> DeductOnHandAsync(
         InventoryDbContext inv, IInventoryLedgerService ledger, Guid variantUuid, Guid warehouseUuid, decimal quantity,
-        Reference reference, string notes, CancellationToken ct)
+        Reference reference, string notes, CancellationToken ct, IOrganizationTimeZoneLookup? zones = null)
     {
         if (quantity <= 0) return 0m;
 
@@ -37,9 +38,14 @@ internal static class MaterialStockMovements
             .OrderBy(i => i.ExpiryDate ?? DateTime.MaxValue).ThenBy(i => i.Id)
             .ToListAsync(ct);
 
+        var calendar     = await ExpiryCalendar.ForOrganizationAsync(zones, variant.OrganizationId, ct);
+        var expiredStock = rows.Any(r => calendar.IsExpired(r.ExpiryDate) && r.QtyOnHand > 0m);
+        rows = rows.Where(r => !calendar.IsExpired(r.ExpiryDate)).ToList();
+
         var totalFree = rows.Sum(r => Math.Max(0m, r.QtyOnHand));
         if (totalFree < quantity)
-            throw new BadRequestException($"Only {totalFree:0.####} of variant {variant.Sku} is on hand in {warehouse.Name}.");
+            throw new BadRequestException($"Only {totalFree:0.####} of variant {variant.Sku} is on hand in {warehouse.Name}."
+                + (expiredStock ? " Expired stock is not counted." : ""));
 
         var remaining = quantity;
         var lastCost  = 0m;

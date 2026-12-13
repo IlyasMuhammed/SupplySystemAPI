@@ -395,8 +395,8 @@ public class FulfillmentIntegrationTests
     {
         var w     = NewWorld();
         var cable = await SeedVariant(w, "CAB-4MM", "4mm cable",
-            ("B-SOON", new DateTime(2026, 12, 1), 60m),
-            ("B-LATE", new DateTime(2028, 12, 1), 40m));
+            ("B-SOON", new DateTime(2030, 12, 1), 60m),
+            ("B-LATE", new DateTime(2032, 12, 1), 40m));
         var order = await ConfirmOrder(w, "SHIP", (cable, 100m));
         (await Counters(w, cable)).Should().Be((100m, 100m));
 

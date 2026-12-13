@@ -3,6 +3,7 @@ using SMS.Modules.Inventory.Data;
 using SMS.Modules.Inventory.Domain;
 using SMS.Modules.Inventory.Models;
 using SMS.Shared.Common;
+using SMS.Shared.Exceptions;
 
 namespace SMS.Modules.Inventory.Services;
 
@@ -17,13 +18,15 @@ namespace SMS.Modules.Inventory.Services;
 /// </summary>
 internal sealed class GoodsIssuePoster : IGoodsIssuePoster
 {
-    private readonly InventoryDbContext      _db;
-    private readonly IInventoryLedgerService _ledger;
+    private readonly InventoryDbContext           _db;
+    private readonly IInventoryLedgerService      _ledger;
+    private readonly IOrganizationTimeZoneLookup? _zones;
 
-    public GoodsIssuePoster(InventoryDbContext db, IInventoryLedgerService ledger)
+    public GoodsIssuePoster(InventoryDbContext db, IInventoryLedgerService ledger, IOrganizationTimeZoneLookup? zones = null)
     {
         _db     = db;
         _ledger = ledger;
+        _zones  = zones;
     }
 
     public async Task<GoodsIssueResult> PostAsync(
@@ -49,6 +52,13 @@ internal sealed class GoodsIssuePoster : IGoodsIssuePoster
         // Nothing held. A document issued once has no active holds left, so a retry lands here and
         // deducts nothing — which is the only form of idempotence that matters for this operation.
         if (held.Count == 0) return new GoodsIssueResult(0, 0m, 0m);
+
+        // A batch can expire between being held and being issued. It does not leave, and nobody can override that.
+        var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, held[0].OrganizationId, ct);
+        if (held.Select(r => r.InventoryItem).FirstOrDefault(i => calendar.IsExpired(i?.ExpiryDate)) is { } expired)
+            throw new ConflictException(
+                $"Batch {expired.BatchNumber ?? "(no batch number)"} of {expired.Variant.Sku} has expired. " +
+                "Release the hold and reserve unexpired stock; expired stock cannot be issued.");
 
         var isTransfer = posting.ToWarehouseUuid is not null;
 

@@ -93,6 +93,26 @@ public class StockReservationServiceTests
     // ── Reserving ──────────────────────────────────────────────────────────────
 
     [Fact]
+    public async Task An_expired_batch_is_neither_offered_nor_reserved()
+    {
+        var h = NewHarness();
+        var (variant, warehouse, itemId) = await SeedStock(h, onHand: 10m);
+        var item = await h.Db.InventoryItems.SingleAsync(i => i.Id == itemId);
+        item.BatchNumber = "B-OLD";
+        item.ExpiryDate  = DateTime.UtcNow.Date.AddDays(-3);
+        await h.Db.SaveChangesAsync();
+        h.Db.ChangeTracker.Clear();
+
+        var available = await h.Service.GetAvailableAsync([variant], warehouse);
+        var result    = await h.Service.ReserveAsync(
+            ReservationSourceType.Delivery, Guid.NewGuid(), [new ReservationRequest(variant, warehouse, 2m)], User);
+
+        available.Should().ContainSingle().Which.Available.Should().Be(0m);
+        result.Succeeded.Should().BeFalse();
+        (await ReservedOn(h, itemId)).Should().Be(0m);
+    }
+
+    [Fact]
     public async Task Reserving_records_the_hold_and_increments_the_counter()
     {
         var h = NewHarness();
@@ -511,11 +531,11 @@ public class StockReservationServiceTests
         var h = NewHarness();
         var (variant, warehouse, soonId) = await SeedStock(h, onHand: 30m);
         var soon = await h.Db.InventoryItems.SingleAsync(i => i.Id == soonId);
-        soon.BatchNumber = "B-SOON"; soon.ExpiryDate = new DateTime(2026, 1, 1);
+        soon.BatchNumber = "B-SOON"; soon.ExpiryDate = new DateTime(2030, 1, 1);
         h.Db.InventoryItems.Add(new InventoryItem
         {
             Uuid = Guid.NewGuid(), VariantId = soon.VariantId, WarehouseId = soon.WarehouseId,
-            BatchNumber = "B-LATE", ExpiryDate = new DateTime(2028, 1, 1), QtyOnHand = 40m
+            BatchNumber = "B-LATE", ExpiryDate = new DateTime(2032, 1, 1), QtyOnHand = 40m
         });
         await h.Db.SaveChangesAsync();
         h.Db.ChangeTracker.Clear();

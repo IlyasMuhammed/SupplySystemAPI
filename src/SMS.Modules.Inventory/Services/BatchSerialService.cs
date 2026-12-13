@@ -1,13 +1,19 @@
 using Microsoft.EntityFrameworkCore;
 using SMS.Modules.Inventory.Data;
+using SMS.Shared.Common;
 
 namespace SMS.Modules.Inventory.Services;
 
 internal sealed class BatchSerialService : IBatchSerialService
 {
-    private readonly InventoryDbContext _db;
+    private readonly InventoryDbContext           _db;
+    private readonly IOrganizationTimeZoneLookup? _zones;
 
-    public BatchSerialService(InventoryDbContext db) => _db = db;
+    public BatchSerialService(InventoryDbContext db, IOrganizationTimeZoneLookup? zones = null)
+    {
+        _db    = db;
+        _zones = zones;
+    }
 
     public async Task<AvailableBatchesResponse> GetAvailableBatchesAsync(Guid variantUuid, Guid? warehouseUuid = null)
     {
@@ -23,6 +29,17 @@ internal sealed class BatchSerialService : IBatchSerialService
 
         if (warehouseUuid.HasValue)
             query = query.Where(i => i.Warehouse.Uuid == warehouseUuid.Value);
+
+        // Expired stock cannot be issued, so it is not offered. The picker lists one organization's rows.
+        var dated = await query.Where(i => i.ExpiryDate != null)
+            .Select(i => new { i.Id, i.OrganizationId, i.ExpiryDate })
+            .ToListAsync();
+        if (dated.Count > 0)
+        {
+            var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, dated[0].OrganizationId);
+            var expired  = dated.Where(d => calendar.IsExpired(d.ExpiryDate)).Select(d => d.Id).ToList();
+            query = query.Where(i => !expired.Contains(i.Id));
+        }
 
         // Batch/serial tracking is still decided at the parent product level (not per variant).
         var isBatchTracked  = variant.Product.IsBatchTracked;

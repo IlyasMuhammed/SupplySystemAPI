@@ -96,6 +96,19 @@ public class PosStockPosterTests
         (await h.RowsAsync(v, w)).Single(r => r.Id == row.Id).QtyOnHand.Should().Be(3m);
     }
 
+    [Theory]
+    // A date saved without a time: sold at 20:00 UTC on it is already the next day in Karachi, still that day in UTC.
+    [InlineData("2026-03-10T00:00:00", "2026-03-10T20:00:00", "Asia/Karachi", true)]
+    [InlineData("2026-03-10T00:00:00", "2026-03-10T20:00:00", null,           false)]
+    [InlineData("2026-03-10T00:00:00", "2026-03-10T18:00:00", "Asia/Karachi", false)]
+    // 10 March picked on a screen in Karachi is stored as 19:00 UTC on the 9th; it is still sellable on the 10th.
+    [InlineData("2026-03-09T19:00:00", "2026-03-10T08:00:00", "Asia/Karachi", false)]
+    [InlineData("2026-03-09T19:00:00", "2026-03-10T20:00:00", "Asia/Karachi", true)]
+    public void Expiry_is_judged_on_the_business_s_own_calendar(string expiry, string at, string? zone, bool expired) =>
+        ExpiryCalendar.At(DateTime.Parse(at, System.Globalization.CultureInfo.InvariantCulture), zone)
+            .IsExpired(DateTime.Parse(expiry, System.Globalization.CultureInfo.InvariantCulture))
+            .Should().Be(expired);
+
     [Fact]
     public async Task Stock_levels_leave_expired_stock_out()
     {

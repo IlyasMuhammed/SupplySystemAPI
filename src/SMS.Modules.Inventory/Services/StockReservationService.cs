@@ -22,9 +22,14 @@ namespace SMS.Modules.Inventory.Services;
 /// </summary>
 internal sealed class StockReservationService : IStockReservationService
 {
-    private readonly InventoryDbContext _db;
+    private readonly InventoryDbContext           _db;
+    private readonly IOrganizationTimeZoneLookup? _zones;
 
-    public StockReservationService(InventoryDbContext db) => _db = db;
+    public StockReservationService(InventoryDbContext db, IOrganizationTimeZoneLookup? zones = null)
+    {
+        _db    = db;
+        _zones = zones;
+    }
 
     public async Task<ReservationResult> ReserveAsync(
         string sourceType,
@@ -70,7 +75,7 @@ internal sealed class StockReservationService : IStockReservationService
                 continue;
             }
 
-            var candidates = await CandidatesAsync(request, ct);
+            var (candidates, expiredLeftOut) = await CandidatesAsync(request, ct);
             var allocation = Allocate(candidates, request.Quantity, claimed);
 
             if (allocation.Shortfall > 0)
@@ -78,9 +83,9 @@ internal sealed class StockReservationService : IStockReservationService
                 lines.Add(new ReservationLineResult(
                     request.VariantUuid, request.SourceLineUuid, request.Quantity, 0,
                     allocation.Shortfall, allocation.Available,
-                    allocation.Available <= 0 && candidates.Count == 0
+                    allocation.Available <= 0 && candidates.Count == 0 && !expiredLeftOut
                         ? "No stock record exists for this item in the requested warehouse."
-                        : $"Only {allocation.Available:0.###} available."));
+                        : $"Only {allocation.Available:0.###} available." + (expiredLeftOut ? " Expired stock is not counted." : "")));
                 continue;
             }
 
@@ -287,6 +292,10 @@ internal sealed class StockReservationService : IStockReservationService
             .Include(r => r.InventoryItem)
             .ToListAsync(ct);
 
+        // A hold on stock that has since expired stays where it is: the new owner reserves good stock instead.
+        var calendar = await CalendarForAsync(held.Select(r => r.InventoryItem!).ToList(), ct);
+        held = held.Where(r => !calendar.IsExpired(r.InventoryItem!.ExpiryDate)).ToList();
+
         if (held.Count == 0) return 0m;
 
         // Same order the pick list walks them (GetAllocationsAsync), so a partial hand-over takes
@@ -413,7 +422,8 @@ internal sealed class StockReservationService : IStockReservationService
         if (warehouseUuid is { } uuid)
             query = query.Where(i => i.Warehouse.Uuid == uuid);
 
-        var items = await query.ToListAsync(ct);
+        var items    = await query.ToListAsync(ct);
+        var calendar = await CalendarForAsync(items, ct);
 
         return items
             .GroupBy(i => i.Variant.Uuid)
@@ -421,7 +431,7 @@ internal sealed class StockReservationService : IStockReservationService
             {
                 // The same choice a reservation would make, so the figure shown is the figure a
                 // reservation is measured against.
-                var best = BestWarehouse(g.ToList(), null);
+                var best = BestWarehouse(g.Where(i => !calendar.IsExpired(i.ExpiryDate)).ToList(), null);
 
                 return best is null
                     ? new VariantAvailability(g.Key, null, null, 0m)
@@ -712,7 +722,14 @@ internal sealed class StockReservationService : IStockReservationService
         }
     }
 
-    private async Task<List<InventoryItem>> CandidatesAsync(ReservationRequest request, CancellationToken ct)
+    /// <summary>The rows of one organization share one calendar.</summary>
+    private Task<ExpiryCalendar> CalendarForAsync(IReadOnlyList<InventoryItem> rows, CancellationToken ct) =>
+        rows.Any(r => r.ExpiryDate != null)
+            ? ExpiryCalendar.ForOrganizationAsync(_zones, rows[0].OrganizationId, ct)
+            : Task.FromResult(ExpiryCalendar.At(DateTime.UtcNow, null));
+
+    /// <summary>The rows a request may be held on: expired ones are left out, and the caller is told when there were any.</summary>
+    private async Task<(List<InventoryItem> Rows, bool ExpiredLeftOut)> CandidatesAsync(ReservationRequest request, CancellationToken ct)
     {
         var query = _db.InventoryItems
             .Include(i => i.Warehouse)
@@ -721,6 +738,10 @@ internal sealed class StockReservationService : IStockReservationService
         if (request.WarehouseUuid is { } warehouseUuid)
             query = query.Where(i => i.Warehouse.Uuid == warehouseUuid);
 
-        return await query.ToListAsync(ct);
+        var rows     = await query.ToListAsync(ct);
+        var calendar = await CalendarForAsync(rows, ct);
+        var sellable = rows.Where(r => !calendar.IsExpired(r.ExpiryDate)).ToList();
+
+        return (sellable, rows.Any(r => calendar.IsExpired(r.ExpiryDate) && Free(r) > 0m));
     }
 }

@@ -133,6 +133,27 @@ public class GoodsIssuePosterTests
     }
 
     [Fact]
+    public async Task Stock_that_expired_while_held_is_not_issued()
+    {
+        var h  = await NewHarness();
+        var wh = await NewWarehouse(h, "Central");
+        var id = await SeedRow(h, wh, 10m, batch: "B-1", expiry: DateTime.UtcNow.Date.AddDays(30));
+        var source = Guid.NewGuid();
+        await h.Reservations.ReserveAsync(
+            ReservationSourceType.Delivery, source, [new ReservationRequest(h.VariantUuid, wh, 4m)], User);
+
+        var item = await h.Db.InventoryItems.SingleAsync(i => i.Id == id);
+        item.ExpiryDate = DateTime.UtcNow.Date.AddDays(-3);
+        await h.Db.SaveChangesAsync();
+        h.Db.ChangeTracker.Clear();
+
+        var issue = () => h.Poster.PostAsync(ReservationSourceType.Delivery, source, Posting(), User);
+
+        (await issue.Should().ThrowAsync<SMS.Shared.Exceptions.ConflictException>()).Which.Message.Should().Contain("B-1");
+        (await Row(h, id)).QtyOnHand.Should().Be(10m, "nothing left the shelf");
+    }
+
+    [Fact]
     public async Task A_ledger_entry_records_the_movement_against_the_delivery()
     {
         var h  = await NewHarness();
@@ -169,8 +190,8 @@ public class GoodsIssuePosterTests
         // the stock that leaves the books differ from the stock that left the building.
         var h  = await NewHarness();
         var wh = await NewWarehouse(h, "Central");
-        var soon = await SeedRow(h, wh, 30m, batch: "B-SOON", expiry: new DateTime(2026, 1, 1));
-        var late = await SeedRow(h, wh, 40m, batch: "B-LATE", expiry: new DateTime(2028, 1, 1));
+        var soon = await SeedRow(h, wh, 30m, batch: "B-SOON", expiry: new DateTime(2030, 1, 1));
+        var late = await SeedRow(h, wh, 40m, batch: "B-LATE", expiry: new DateTime(2032, 1, 1));
 
         var source = Guid.NewGuid();
         await h.Reservations.ReserveAsync(

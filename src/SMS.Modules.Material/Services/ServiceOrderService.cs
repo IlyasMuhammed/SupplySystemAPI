@@ -485,7 +485,7 @@ internal sealed partial class ServiceOrderService : IServiceOrderService, IServi
 
                 var consumed = await Engine.ConsumeAsync(allocation.Uuid, take, userId, ct);
                 unitCost = await MaterialStockMovements.DeductOnHandAsync(_inv, Ledger, smr.MaterialVariantUuid, allocation.WarehouseUuid, consumed,
-                    reference, $"Service issue {issue.IssueNumber} for {order.ServiceNumber}", ct);
+                    reference, $"Service issue {issue.IssueNumber} for {order.ServiceNumber}", ct, _services.GetService<IOrganizationTimeZoneLookup>());
                 remaining -= consumed;
                 issued    += consumed;
             }

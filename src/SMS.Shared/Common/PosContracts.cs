@@ -88,7 +88,9 @@ public sealed record PosStockPosting(
     Guid OrganizationId, Guid WarehouseUuid, Guid SourceUuid, string SourceNumber, string TransactionType, bool IsOutbound,
     IReadOnlyList<PosStockLine> Lines, int UserId,
     /// <summary>When the sale was rung up (an offline sale reaches the server later); expiry is judged at this time. Null = now.</summary>
-    DateTime? SoldAt = null);
+    DateTime? SoldAt = null,
+    /// <summary>The store's time zone, for the expiry date; empty = the organization's.</summary>
+    string? TimeZoneId = null);
 
 /// <summary>Variants whose on-hand went below zero in the store warehouse because of this posting.</summary>
 public sealed record PosStockResult(IReadOnlyList<Guid> NegativeVariantUuids)
