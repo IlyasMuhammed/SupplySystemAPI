@@ -58,6 +58,9 @@ internal sealed class InventoryLedgerService : IInventoryLedgerService
             UnitCost         = cmd.UnitCost,
             TransactionValue = qty * cmd.UnitCost,
             Notes            = cmd.Notes,
+            BatchNumber      = cmd.BatchNumber,
+            ExpiryDate       = cmd.ExpiryDate,
+            OriginSourceUuid = cmd.OriginSourceUuid,
             CreatedBy        = cmd.CreatedBy,
             CreatedAt        = DateTime.UtcNow
         });

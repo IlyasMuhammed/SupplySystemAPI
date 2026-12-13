@@ -5,6 +5,7 @@ using SMS.Modules.Inventory.Data;
 using SMS.Modules.Warehouse.Data;
 using SMS.Modules.Warehouse.Domain;
 using SMS.Modules.Warehouse.Models;
+using SMS.Modules.Warehouse.Services;
 using SMS.Shared.Common;
 using SMS.Shared.Exceptions;
 using SMS.Shared.Pagination;
@@ -20,8 +21,14 @@ internal sealed class GrnRepository : IGrnRepository
     private const decimal OverReceiptTolerance = 1.03m;
     private const decimal VarianceThreshold    = 0.05m;
 
-    public GrnRepository(WarehouseDbContext wh, DemandDbContext demand, InventoryDbContext inv, IAuditService audit)
+    private readonly IModuleGate? _modules;
+    private readonly IOrganizationTimeZoneLookup? _zones;
+
+    public GrnRepository(WarehouseDbContext wh, DemandDbContext demand, InventoryDbContext inv, IAuditService audit,
+        IModuleGate? modules = null, IOrganizationTimeZoneLookup? zones = null)
     {
+        _modules = modules;
+        _zones   = zones;
         _wh     = wh;
         _demand = demand;
         _inv    = inv;
@@ -391,6 +398,14 @@ internal sealed class GrnRepository : IGrnRepository
                 string.Join(", ", uncheckedLines.Select(l => l.ItemDescription)) +
                 ". Record Pass/Fail/Partial for each line before submitting.");
 
+        if (_inv is not null)
+        {
+            var medicines = await PharmacyReceipt.MedicineVariantsAsync(_inv, _modules, grn.OrganizationId, grn.Lines.Select(l => l.VariantUuid));
+            if (medicines.Count > 0)
+                PharmacyReceipt.Require(grn.Lines, medicines,
+                    await ExpiryCalendar.ForOrganizationAsync(_zones, grn.OrganizationId), l => l.QtyReceived);
+        }
+
         grn.IsPartialReceipt = grn.Lines.Any(l => l.QtyReceived < l.QtyOrdered);
         grn.ModifiedBy       = modifiedBy;
         grn.ModifiedDate     = DateTime.UtcNow;
@@ -493,6 +508,9 @@ internal sealed class GrnRepository : IGrnRepository
                 variantInfo[r.Uuid] = (r.Sku, r.VariantName, r.ProductName, r.ProductUuid, r.ImageUrl);
         }
 
+        var medicines = _inv is null ? new HashSet<Guid>()
+            : await PharmacyReceipt.MedicineVariantsAsync(_inv, _modules, grn.OrganizationId, grn.Lines.Select(l => l.VariantUuid));
+
         return new GrnDetailModel
         {
             UUID                  = grn.UUID,
@@ -560,6 +578,7 @@ internal sealed class GrnRepository : IGrnRepository
                 BinUuid          = l.BinUuid,
                 BatchNumber      = l.BatchNumber,
                 ExpiryDate       = l.ExpiryDate,
+                RequiresBatch    = l.VariantUuid is { } v && medicines.Contains(v),
                 UnitCost         = l.UnitCost,
                 HasVariance      = l.HasVariance,
                 QcResult         = l.QcResult,

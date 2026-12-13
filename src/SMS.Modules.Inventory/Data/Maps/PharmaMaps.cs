@@ -25,6 +25,8 @@ internal sealed class ProductPharmaDetailMap : IEntityTypeConfiguration<ProductP
         b.HasKey(x => x.ProductId);
         b.Property(x => x.ProductId).ValueGeneratedNever();
         PharmaColumns.Configure(b);
+        b.Property(x => x.MatchKey).HasMaxLength(MedicineMatchKey.MaxLength);
+        b.HasIndex(x => new { x.OrganizationId, x.MatchKey });
         b.HasOne<Product>().WithOne(x => x.Pharma)
             .HasForeignKey<ProductPharmaDetail>(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
     }

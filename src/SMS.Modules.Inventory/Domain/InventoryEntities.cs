@@ -548,6 +548,11 @@ internal class InventoryLedgerEntry : ITenantScopedEntity
     public string? Notes { get; set; }
     public int CreatedBy { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>The batch a counter sale or return moved, so returned units go back to it.</summary>
+    public string? BatchNumber { get; set; }
+    public DateTime? ExpiryDate { get; set; }
+    /// <summary>On a return or void: the sale it reverses.</summary>
+    public Guid? OriginSourceUuid { get; set; }
 
     public ProductVariant Variant { get; set; } = null!;
     public Warehouse Warehouse { get; set; } = null!;

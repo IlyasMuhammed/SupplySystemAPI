@@ -90,7 +90,9 @@ public sealed record PosStockPosting(
     /// <summary>When the sale was rung up (an offline sale reaches the server later); expiry is judged at this time. Null = now.</summary>
     DateTime? SoldAt = null,
     /// <summary>The store's time zone, for the expiry date; empty = the organization's.</summary>
-    string? TimeZoneId = null);
+    string? TimeZoneId = null,
+    /// <summary>For a return or a void: the sale's source uuid, so a pharmacy gets the units back on the batches they left.</summary>
+    Guid? OriginalSourceUuid = null);
 
 /// <summary>Variants whose on-hand went below zero in the store warehouse because of this posting.</summary>
 public sealed record PosStockResult(IReadOnlyList<Guid> NegativeVariantUuids)
@@ -99,7 +101,19 @@ public sealed record PosStockResult(IReadOnlyList<Guid> NegativeVariantUuids)
     public IReadOnlyList<Guid> ExpiredVariantUuids { get; init; } = [];
 }
 
-public sealed record PosStockLevel(Guid VariantUuid, decimal Available);
+public sealed record PosStockLevel(Guid VariantUuid, decimal Available)
+{
+    /// <summary>Free stock that carries no expiry date.</summary>
+    public decimal Undated { get; init; }
+
+    /// <summary>
+    /// The expiry-dated stock, expired batches included, so a till can judge expiry on its own date while offline.
+    /// Null unless the organization runs the Pharmacy module.
+    /// </summary>
+    public IReadOnlyList<PosStockBatch>? Batches { get; init; }
+}
+
+public sealed record PosStockBatch(string? BatchNumber, DateOnly ExpiryDate, decimal Quantity);
 
 /// <summary>
 /// A38 C9/D-9 — POS stock postings. Outbound postings never refuse for lack of stock: on-hand may go negative (flagged).
@@ -118,7 +132,9 @@ public sealed record PosCatalogVariant(
     int? CategoryId, string? CategoryName, string? UomCode, decimal Price, string? ImageUrl,
     bool IsActive, bool IsSaleable, bool IsAvailableForPos, DateTime ModifiedAt,
     // False for prepared food, services and the like: they move no stock, so the till never shows them as "out of stock".
-    bool IsStockable = true);
+    bool IsStockable = true,
+    // Medicine details, filled only for an organization with the Pharmacy module. Same MatchKey = alternatives.
+    string? GenericName = null, string? Strength = null, string? DosageForm = null, string? MatchKey = null);
 
 /// <summary>Inventory's read side for POS: variants (with their product) changed strictly after <c>since</c>, oldest first.</summary>
 public interface IPosCatalogSource

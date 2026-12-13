@@ -112,7 +112,8 @@ internal sealed class PosSyncService : IPosSyncService
                 CategoryName = categoryId is { } c ? categoryNames.GetValueOrDefault(c) ?? (c == v.CategoryId ? v.CategoryName : null) : null,
                 UomCode = v.UomCode, Price = v.Price, ImageUrl = s?.ImageUrl ?? v.ImageUrl, Color = s?.Color,
                 IsWeighable = s?.IsWeighable ?? false, IsFavorite = s?.IsFavorite ?? false, SortOrder = s?.SortOrder ?? 0,
-                IsActive = PosOrderService.IsUsable(v, s), IsStockable = v.IsStockable, ModifiedAt = Later(v.ModifiedAt, s?.ModifiedAt)
+                IsActive = PosOrderService.IsUsable(v, s), IsStockable = v.IsStockable, ModifiedAt = Later(v.ModifiedAt, s?.ModifiedAt),
+                GenericName = v.GenericName, Strength = v.Strength, DosageForm = v.DosageForm, MatchKey = v.MatchKey
             };
         }).OrderBy(i => i.ModifiedAt).ThenBy(i => i.Sku).ToList();
 
@@ -138,7 +139,13 @@ internal sealed class PosSyncService : IPosSyncService
         return new PosStockSnapshotModel
         {
             ServerTime = _read.UtcNow,
-            Items = levels.Select(l => new PosStockItemModel { VariantUuid = l.VariantUuid, Available = l.Available }).ToList()
+            Items = levels.Select(l => new PosStockItemModel
+            {
+                VariantUuid = l.VariantUuid, Available = l.Available,
+                Undated = l.Batches is null ? null : l.Undated,
+                Batches = l.Batches?.Select(b => new PosStockBatchModel
+                    { BatchNumber = b.BatchNumber, ExpiryDate = b.ExpiryDate, Quantity = b.Quantity }).ToList()
+            }).ToList()
         };
     }
 

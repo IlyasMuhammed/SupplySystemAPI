@@ -24,6 +24,8 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
     private readonly IProductLedgerService? _productLedger;
     private readonly DemandDbContext? _demand;
     private readonly IAllocationEngine? _allocation;
+    private readonly IModuleGate? _modules;
+    private readonly IOrganizationTimeZoneLookup? _zones;
     private readonly ILogger<EfGrnInventoryPoster>? _logger;
 
     /// <param name="productLedger">
@@ -42,8 +44,11 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
     public EfGrnInventoryPoster(
         InventoryDbContext inv, IInventoryLedgerService ledger,
         IProductLedgerService? productLedger = null, DemandDbContext? demand = null,
-        IAllocationEngine? allocation = null, ILogger<EfGrnInventoryPoster>? logger = null)
+        IAllocationEngine? allocation = null, ILogger<EfGrnInventoryPoster>? logger = null,
+        IModuleGate? modules = null, IOrganizationTimeZoneLookup? zones = null)
     {
+        _modules       = modules;
+        _zones         = zones;
         _inv           = inv;
         _ledger        = ledger;
         _productLedger = productLedger;
@@ -103,6 +108,12 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
                 "Edit the GRN to select the matching product/variant for each line before approving.");
         }
 
+        // Pharmacy: the backstop for the submit-time rule (a line may have been linked to its medicine since).
+        var medicines = await PharmacyReceipt.MedicineVariantsAsync(_inv, _modules, grn.OrganizationId, grn.Lines.Select(l => l.VariantUuid));
+        if (medicines.Count > 0)
+            PharmacyReceipt.Require(grn.Lines, medicines,
+                await ExpiryCalendar.ForOrganizationAsync(_zones, grn.OrganizationId), l => l.PostedQty);
+
         // Read before the transaction opens, on Demand's own connection, so it cannot wait on a lock the
         // transaction holds.
         var purchasePrices = _productLedger is null ? null : await PurchaseOrderPricesAsync(grn);
@@ -125,6 +136,8 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
                     .FirstOrDefaultAsync(v => v.Uuid == line.VariantUuid!.Value);
                 if (variant is null) continue;
                 var product = variant.Product;
+                var medicine = medicines.Contains(variant.Uuid);
+                if (medicine) product.IsBatchTracked = true; // so each batch keeps its own stock and expiry
 
                 // Look up the correct InventoryItem row for this GRN line.
                 // For batch-tracked products, each batch gets its own row (key: VariantId+WarehouseId+BatchNumber).
@@ -174,7 +187,10 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
                 else
                 {
                     item.QtyOnHand  += effectiveQty;
-                    if (line.ExpiryDate.HasValue) item.ExpiryDate = line.ExpiryDate;
+                    // A later date typed against a batch already on the shelf must not bring expired medicine back to life.
+                    if (line.ExpiryDate.HasValue
+                        && !(medicine && item.QtyOnHand - effectiveQty > 0m && item.ExpiryDate < line.ExpiryDate))
+                        item.ExpiryDate = line.ExpiryDate;
                     if (line.UnitCost.HasValue)   item.UnitCost   = line.UnitCost;
                     item.LastUpdated = DateTime.UtcNow;
                 }
@@ -190,6 +206,8 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
                     QuantityIn      = effectiveQty,
                     UnitCost        = line.UnitCost ?? 0m,
                     Notes           = $"GRN receipt: {line.ItemDescription}",
+                    BatchNumber     = item.BatchNumber,
+                    ExpiryDate      = item.ExpiryDate,
                     CreatedBy       = approvedBy,
                     // FSD Addendum 24 (ML-003): goods flow from the supplier into this warehouse.
                     SourceType      = "SUPPLIER",

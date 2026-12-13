@@ -421,6 +421,11 @@ public class PosCatalogItemModel
     /// <summary>False for items that hold no stock (prepared food, services): the till does not flag them as out of stock.</summary>
     public bool     IsStockable  { get; set; } = true;
     public DateTime ModifiedAt   { get; set; }
+    /// <summary>Medicine details (Pharmacy module only). Items sharing a MatchKey are alternatives.</summary>
+    public string?  GenericName  { get; set; }
+    public string?  Strength     { get; set; }
+    public string?  DosageForm   { get; set; }
+    public string?  MatchKey     { get; set; }
 }
 
 public class PosCategoryModel
@@ -440,6 +445,16 @@ public class PosStockItemModel
 {
     public Guid    VariantUuid { get; set; }
     public decimal Available   { get; set; }
+    /// <summary>Pharmacy module only (null otherwise): free stock without an expiry date, and the dated batches.</summary>
+    public decimal? Undated { get; set; }
+    public List<PosStockBatchModel>? Batches { get; set; }
+}
+
+public class PosStockBatchModel
+{
+    public string?  BatchNumber { get; set; }
+    public DateOnly ExpiryDate  { get; set; }
+    public decimal  Quantity    { get; set; }
 }
 
 public class PosCustomersPageModel

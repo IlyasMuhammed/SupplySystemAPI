@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SMS.Modules.Inventory.Data;
+using SMS.Modules.Inventory.Domain;
 using SMS.Shared.Common;
 
 namespace SMS.Modules.Inventory.Services;
@@ -13,13 +14,19 @@ namespace SMS.Modules.Inventory.Services;
 internal sealed class PosCatalogSource : IPosCatalogSource
 {
     private readonly InventoryDbContext _db;
+    private readonly IModuleGate?       _modules;
 
-    public PosCatalogSource(InventoryDbContext db) => _db = db;
+    public PosCatalogSource(InventoryDbContext db, IModuleGate? modules = null)
+    {
+        _db      = db;
+        _modules = modules;
+    }
 
     // Member-init (not a constructor) so EF can keep composing Where/OrderBy on the projection.
     private sealed class Row
     {
         public int      VariantId         { get; init; }
+        public int      ProductId         { get; init; }
         public Guid     VariantUuid       { get; init; }
         public Guid     ProductUuid       { get; init; }
         public string   Sku               { get; init; } = string.Empty;
@@ -44,7 +51,7 @@ internal sealed class PosCatalogSource : IPosCatalogSource
         where v.OrganizationId == organizationId && p.OrganizationId == organizationId
         select new Row
         {
-            VariantId = v.Id, VariantUuid = v.Uuid, ProductUuid = p.Uuid, Sku = v.Sku, ProductName = p.Name,
+            VariantId = v.Id, ProductId = p.Id, VariantUuid = v.Uuid, ProductUuid = p.Uuid, Sku = v.Sku, ProductName = p.Name,
             VariantName = v.IsDefault ? null : v.VariantName, Barcode = v.Barcode, CategoryId = p.CategoryId,
             UomCode = p.UomCode, SellingPrice = v.SellingPrice, ImageUrl = p.ImageUrl,
             VariantActive = v.IsActive, ProductActive = p.IsActive, IsSaleable = p.IsSaleable,
@@ -120,11 +127,22 @@ internal sealed class PosCatalogSource : IPosCatalogSource
                 .Where(c => c.OrganizationId == organizationId && categoryIds.Contains(c.Id))
                 .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
 
+        var medicines = new Dictionary<int, ProductPharmaDetail>();
+        if (_modules is not null && await _modules.IsEnabledAsync(organizationId, ModuleCodes.Pharmacy, ct))
+        {
+            var productIds = rows.Select(r => r.ProductId).Distinct().ToList();
+            medicines = await _db.ProductPharmaDetails.IgnoreQueryFilters().AsNoTracking()
+                .Where(d => d.OrganizationId == organizationId && productIds.Contains(d.ProductId))
+                .ToDictionaryAsync(d => d.ProductId, ct);
+        }
+
         return rows.Select(r => new PosCatalogVariant(
             r.VariantUuid, r.ProductUuid, r.Sku, r.ProductName, r.VariantName, r.Barcode,
             r.CategoryId, r.CategoryId is { } id ? categories.GetValueOrDefault(id) : null,
             r.UomCode, r.SellingPrice ?? 0m, r.ImageUrl,
             r.VariantActive && r.ProductActive, r.IsSaleable, r.IsAvailableForPos,
-            DateTime.SpecifyKind(r.ModifiedAt, DateTimeKind.Utc), r.IsStockable)).ToList();
+            DateTime.SpecifyKind(r.ModifiedAt, DateTimeKind.Utc), r.IsStockable,
+            medicines.GetValueOrDefault(r.ProductId)?.GenericName, medicines.GetValueOrDefault(r.ProductId)?.Strength,
+            medicines.GetValueOrDefault(r.ProductId)?.DosageForm, medicines.GetValueOrDefault(r.ProductId)?.MatchKey)).ToList();
     }
 }

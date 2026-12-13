@@ -398,7 +398,7 @@ public class ProductListFilter
 // ── Product requests ──────────────────────────────────────────────────────────
 
 /// <summary>A51 — the catalog product a new product is a copy of.</summary>
-internal sealed record CatalogImportOrigin(int CatalogProductId, string ImportedBy);
+internal sealed record CatalogImportOrigin(int CatalogProductId, string ImportedBy, string? SyncedValues = null, bool SellAtTill = false);
 
 public class CreateProductRequest
 {

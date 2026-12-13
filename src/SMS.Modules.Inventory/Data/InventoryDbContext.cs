@@ -51,6 +51,7 @@ internal sealed class InventoryDbContext : DbContext, ITenantScopedDbContext
     internal DbSet<CatalogProductImport> CatalogProductImports => Set<CatalogProductImport>();
     internal DbSet<CatalogSuggestion> CatalogSuggestions => Set<CatalogSuggestion>();
     internal DbSet<CatalogOrgSettings> CatalogOrgSettings => Set<CatalogOrgSettings>();
+    internal DbSet<CatalogSyncRun> CatalogSyncRuns => Set<CatalogSyncRun>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -69,10 +70,27 @@ internal sealed class InventoryDbContext : DbContext, ITenantScopedDbContext
         optionsBuilder.AddInterceptors(PosChangeTransactionInterceptor.Instance);
     }
 
+    private void StampMedicineMatchKeys()
+    {
+        var changed = ChangeTracker.Entries<ProductPharmaDetail>()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
+        if (changed.Count == 0) return;
+
+        foreach (var entry in changed.Where(e => e.State != EntityState.Deleted))
+            entry.Entity.MatchKey = MedicineMatchKey.Of(entry.Entity.GenericName, entry.Entity.Strength, entry.Entity.DosageForm);
+
+        // Tills pull products changed since their last sync: a change to the details has to count as one.
+        var ids = changed.Select(e => e.Entity.ProductId).ToHashSet();
+        foreach (var product in ChangeTracker.Entries<Product>().ToList())
+            if (product.State is EntityState.Unchanged or EntityState.Modified && ids.Contains(product.Entity.Id))
+                product.Entity.ModifiedAt = DateTime.UtcNow;
+    }
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         this.StampTenantScopedEntities(_tenantContext);
         this.StampModifiedAt(); // A37 D-16
+        StampMedicineMatchKeys();
         var changes = CollectPosChanges();
         var result  = base.SaveChanges(acceptAllChangesOnSuccess);
         if (changes is not null) AfterPosSaveAsync(changes, CancellationToken.None).GetAwaiter().GetResult();
@@ -83,6 +101,7 @@ internal sealed class InventoryDbContext : DbContext, ITenantScopedDbContext
     {
         this.StampTenantScopedEntities(_tenantContext);
         this.StampModifiedAt(); // A37 D-16
+        StampMedicineMatchKeys();
         var changes = CollectPosChanges();
         var result  = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         if (changes is not null) await AfterPosSaveAsync(changes, cancellationToken);

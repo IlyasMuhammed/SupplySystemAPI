@@ -161,6 +161,8 @@ internal sealed class FakeStock : IPosStockPoster
     public List<Guid> Expired { get; } = [];
     public Dictionary<Guid, decimal> Levels { get; } = [];
     public List<Guid> WarehousesAsked { get; } = [];
+    /// <summary>Levels with batches, as a pharmacy's stock reports them.</summary>
+    public Dictionary<Guid, PosStockLevel> Dated { get; } = [];
 
     public Task<PosStockResult> PostAsync(PosStockPosting posting, CancellationToken ct = default)
     {
@@ -177,7 +179,8 @@ internal sealed class FakeStock : IPosStockPoster
     {
         WarehousesAsked.Add(warehouseUuid);
         return Task.FromResult<IReadOnlyList<PosStockLevel>>(Levels.Where(l => variantUuids == null || variantUuids.Contains(l.Key))
-            .Select(l => new PosStockLevel(l.Key, l.Value)).ToList());
+            .Select(l => new PosStockLevel(l.Key, l.Value))
+            .Concat(Dated.Where(l => variantUuids == null || variantUuids.Contains(l.Key)).Select(l => l.Value)).ToList());
     }
 }
 
@@ -346,7 +349,7 @@ internal sealed class PosHarness
         Posting  = new PosPostingService(Db, Stock, Finance, Notifications, Clock);
         Changes  = new PosChangeListener(Db, Hub, Catalog, Stock, Customers, Balances);
         Orders   = new PosOrderService(Db, Tenant, Read, Numbers, Totals, Posting, Catalog, Customers, Balances, Pins, Gate, Notifications, Finance, Changes,
-            hub: Hub);
+            hub: Hub, stock: Stock);
         Settings = new PosSettingsService(Db, Tenant, Catalog, Customers, Changes, Clock);
         Sync     = new PosSyncService(Db, Tenant, Read, Catalog, Stock, Customers, Balances, Pins, Gate);
         Policies = new PosReturnPolicyService(Db, Tenant, Read, Hub);

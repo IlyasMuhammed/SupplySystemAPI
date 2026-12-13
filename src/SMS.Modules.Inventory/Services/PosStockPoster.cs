@@ -15,8 +15,8 @@ namespace SMS.Modules.Inventory.Services;
 /// date, judged at the time of the sale). Whatever is still owed goes onto the variant's default row (no batch,
 /// no serial — created when missing), which may go below zero. Other documents' reservations are never consumed and their
 /// QtyReserved is never touched.</item>
-/// <item><b>Return / void (IN)</b> puts the units back on the default row (not the batches the sale took — the ledger does
-/// not record which inventory row a movement hit, and a refunded unit is re-shelved anyway).</item>
+/// <item><b>Return / void (IN)</b> puts the units back on the default row. With the Pharmacy module they go back to the
+/// batches the sale took them from (the ledger records each movement's batch), earliest expiry first.</item>
 /// <item>One ledger row per inventory row touched, CUSTOMER ⇄ WAREHOUSE so the master product ledger mirrors it,
 /// reference = the POS document. Idempotent per (SourceUuid, TransactionType): a repeat posts nothing.</item>
 /// <item>Non-stockable products (services) move no stock.</item>
@@ -32,13 +32,19 @@ internal sealed class PosStockPoster : IPosStockPoster
     private readonly InventoryDbContext           _db;
     private readonly IInventoryLedgerService      _ledger;
     private readonly IOrganizationTimeZoneLookup? _zones;
+    private readonly IModuleGate?                 _modules;
 
-    public PosStockPoster(InventoryDbContext db, IInventoryLedgerService ledger, IOrganizationTimeZoneLookup? zones = null)
+    public PosStockPoster(InventoryDbContext db, IInventoryLedgerService ledger, IOrganizationTimeZoneLookup? zones = null,
+        IModuleGate? modules = null)
     {
-        _db     = db;
-        _ledger = ledger;
-        _zones  = zones;
+        _db      = db;
+        _ledger  = ledger;
+        _zones   = zones;
+        _modules = modules;
     }
+
+    private async Task<bool> IsPharmacyAsync(Guid org, CancellationToken ct) =>
+        _modules is not null && await _modules.IsEnabledAsync(org, ModuleCodes.Pharmacy, ct);
 
     public async Task<PosStockResult> PostAsync(PosStockPosting posting, CancellationToken ct = default)
     {
@@ -84,12 +90,25 @@ internal sealed class PosStockPoster : IPosStockPoster
         // Expired stock is not available to sell; what an expired row owes (below zero) still counts.
         var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, organizationId, ct);
         var rows = await query
-            .Select(i => new { VariantUuid = i.Variant.Uuid, i.ExpiryDate, Free = i.QtyOnHand - i.QtyReserved })
+            .Select(i => new { VariantUuid = i.Variant.Uuid, i.BatchNumber, i.ExpiryDate, Free = i.QtyOnHand - i.QtyReserved })
             .ToListAsync(ct);
+        var pharmacy = await IsPharmacyAsync(organizationId, ct);
 
         return rows
             .GroupBy(r => r.VariantUuid)
-            .Select(g => new PosStockLevel(g.Key, g.Sum(r => calendar.IsExpired(r.ExpiryDate) ? Math.Min(0m, r.Free) : r.Free)))
+            .Select(g =>
+            {
+                var level = new PosStockLevel(g.Key, g.Sum(r => calendar.IsExpired(r.ExpiryDate) ? Math.Min(0m, r.Free) : r.Free));
+                if (!pharmacy) return level;
+                return level with
+                {
+                    Undated = g.Where(r => r.ExpiryDate is null).Sum(r => Math.Max(0m, r.Free)),
+                    Batches = g.Where(r => r.ExpiryDate is not null && r.Free > 0m)
+                        .Select(r => new PosStockBatch(r.BatchNumber, calendar.DayOf(r.ExpiryDate!.Value), r.Free))
+                        .OrderBy(b => b.ExpiryDate).ThenBy(b => b.BatchNumber)
+                        .ToList()
+                };
+            })
             .ToList();
     }
 
@@ -149,6 +168,8 @@ internal sealed class PosStockPoster : IPosStockPoster
 
         var negative = new List<Guid>();
         var expired  = new List<Guid>();
+        var origin   = posting.IsOutbound ? null : posting.OriginalSourceUuid;
+        var toBatches = origin is not null && await IsPharmacyAsync(org, ct);
         var soldAt   = posting.SoldAt ?? DateTime.UtcNow;
         var calendar = string.IsNullOrWhiteSpace(posting.TimeZoneId)
             ? await ExpiryCalendar.ForOrganizationAsync(_zones, org, ct, soldAt)
@@ -175,7 +196,8 @@ internal sealed class PosStockPoster : IPosStockPoster
 
                 var moves = posting.IsOutbound
                     ? Deduct(rows, variant, warehouse.Id, org, quantity, calendar)
-                    : AddBack(rows, variant, warehouse.Id, org, quantity);
+                    : AddBack(rows, variant, warehouse.Id, org, quantity,
+                        toBatches ? await BatchesSoldAsync(org, origin!.Value, variant.Id, ct) : []);
 
                 foreach (var (item, qty, unitCost) in moves)
                 {
@@ -193,6 +215,9 @@ internal sealed class PosStockPoster : IPosStockPoster
                         Notes           = (item.BatchNumber is { } batch ? $"POS {posting.SourceNumber}, batch {batch}" : $"POS {posting.SourceNumber}")
                                           + (soldPastExpiry ? $", {ExpiredNote}" : string.Empty),
                         CreatedBy       = posting.UserId,
+                        BatchNumber     = item.BatchNumber,
+                        ExpiryDate      = item.ExpiryDate,
+                        OriginSourceUuid = origin,
                         SourceType      = posting.IsOutbound ? "WAREHOUSE" : "CUSTOMER",
                         SourceName      = posting.IsOutbound ? warehouse.Name : "POS customer",
                         DestinationType = posting.IsOutbound ? "CUSTOMER" : "WAREHOUSE",
@@ -264,16 +289,76 @@ internal sealed class PosStockPoster : IPosStockPoster
         return taken.Select(t => (t.Key, t.Value, t.Key.UnitCost ?? FallbackCost(variant))).ToList();
     }
 
-    private List<(InventoryItem Item, decimal Qty, decimal UnitCost)> AddBack(
-        List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, decimal quantity)
+    private sealed record SoldBatch(string BatchNumber, DateTime? ExpiryDate, decimal Outstanding);
+
+    /// <summary>What the sale took from each batch, less what earlier returns of it already gave back.</summary>
+    private async Task<List<SoldBatch>> BatchesSoldAsync(Guid org, Guid saleSource, int variantId, CancellationToken ct)
     {
-        var cost = AverageCost(rows) ?? FallbackCost(variant);
-        var row  = DefaultRow(rows, variant, warehouseId, org, cost);
+        var entries = await _db.InventoryLedgerEntries.IgnoreQueryFilters().AsNoTracking()
+            .Where(e => e.OrganizationId == org && e.VariantId == variantId && e.BatchNumber != null
+                     && ((e.ReferenceId == saleSource && e.TransactionType == PosStockTransactionType.Sale)
+                         || e.OriginSourceUuid == saleSource))
+            .Select(e => new { e.BatchNumber, e.ExpiryDate, e.QuantityIn, e.QuantityOut })
+            .ToListAsync(ct);
 
-        row.QtyOnHand  += quantity;
-        row.LastUpdated = DateTime.UtcNow;
+        return entries
+            .GroupBy(e => e.BatchNumber!)
+            .Select(g => new SoldBatch(g.Key, g.Max(e => e.ExpiryDate), g.Sum(e => (e.QuantityOut ?? 0m) - (e.QuantityIn ?? 0m))))
+            .Where(b => b.Outstanding > 0m)
+            .OrderBy(b => b.ExpiryDate ?? DateTime.MaxValue).ThenBy(b => b.BatchNumber)
+            .ToList();
+    }
 
-        return [(row, quantity, row.UnitCost ?? cost)];
+    private List<(InventoryItem Item, decimal Qty, decimal UnitCost)> AddBack(
+        List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, decimal quantity, List<SoldBatch> batches)
+    {
+        var cost      = AverageCost(rows) ?? FallbackCost(variant);
+        var moves     = new List<(InventoryItem, decimal, decimal)>();
+        var remaining = quantity;
+
+        foreach (var batch in batches)
+        {
+            if (remaining <= 0m) break;
+            var take = Math.Min(batch.Outstanding, remaining);
+            var row  = BatchRow(rows, variant, warehouseId, org, batch, cost);
+            row.QtyOnHand  += take;
+            row.LastUpdated = DateTime.UtcNow;
+            moves.Add((row, take, row.UnitCost ?? cost));
+            remaining -= take;
+        }
+
+        if (remaining > 0m)
+        {
+            var row = DefaultRow(rows, variant, warehouseId, org, cost);
+            row.QtyOnHand  += remaining;
+            row.LastUpdated = DateTime.UtcNow;
+            moves.Add((row, remaining, row.UnitCost ?? cost));
+        }
+
+        return moves;
+    }
+
+    /// <summary>The batch's row in this warehouse (a cross-store return may be the first of it here).</summary>
+    private InventoryItem BatchRow(List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, SoldBatch batch,
+        decimal unitCost)
+    {
+        var row = rows.FirstOrDefault(r => r.BatchNumber == batch.BatchNumber);
+        if (row is not null) return row;
+
+        row = new InventoryItem
+        {
+            Uuid           = Guid.NewGuid(),
+            OrganizationId = org,
+            VariantId      = variant.Id,
+            WarehouseId    = warehouseId,
+            BatchNumber    = batch.BatchNumber,
+            ExpiryDate     = batch.ExpiryDate,
+            UnitCost       = unitCost,
+            LastUpdated    = DateTime.UtcNow
+        };
+        _db.InventoryItems.Add(row);
+        rows.Add(row);
+        return row;
     }
 
     /// <summary>The variant's un-batched, un-serialled row in the warehouse (one per variant/warehouse by unique index).</summary>

@@ -22,6 +22,9 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
     private readonly IOrganizationSetupSummaries? _setups;
     private readonly ICustomerBalanceLookup? _currency;
     private readonly IIndustryOptions? _industries;
+    /// <summary>The most one import request copies.</summary>
+    internal const int MaxImportAtOnce = 2000;
+
     private readonly IModuleGate? _modules;
 
     public TenantCatalogService(InventoryDbContext db, ITenantContext tenant, IInventoryService inventory,
@@ -84,17 +87,34 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
         return new CatalogIndustriesDto(industries, industries.FirstOrDefault(i => i.Code.Equals(own, StringComparison.OrdinalIgnoreCase))?.Code);
     }
 
-    public async Task<List<CatalogProductPreviewDto>> PreviewAsync(int catalogCategoryId, CancellationToken ct = default)
+    public async Task<CatalogPreviewPage> PreviewAsync(int catalogCategoryId, string? search = null, int page = 1, int pageSize = 100,
+        CancellationToken ct = default)
     {
         var org = Org;
         await FindVisibleCategoryAsync(org, catalogCategoryId, ct);
-        var products = await ActiveProductsAsync(catalogCategoryId, ct);
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 500);
+
+        var all = _db.CatalogProducts.AsNoTracking()
+            .Where(p => p.CatalogCategoryId == catalogCategoryId && p.Status == CatalogProductStatus.Active);
+        var categoryTotal = await all.CountAsync(ct);
+        var importedTotal = await _db.CatalogProductImports.IgnoreQueryFilters().CountAsync(i => i.OrganizationId == org
+            && i.CatalogProduct.CatalogCategoryId == catalogCategoryId && i.CatalogProduct.Status == CatalogProductStatus.Active, ct);
+
+        var matching = all;
+        var term = search?.Trim();
+        if (!string.IsNullOrEmpty(term))
+            matching = matching.Where(p => p.Name.Contains(term) || p.Code.Contains(term)
+                || (p.Pharma != null && p.Pharma.GenericName != null && p.Pharma.GenericName.Contains(term)));
+        var total = string.IsNullOrEmpty(term) ? categoryTotal : await matching.CountAsync(ct);
+        var products = await matching.Include(p => p.Pharma).OrderBy(p => p.Code)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var imports = await ImportsOfAsync(org, products.Select(p => p.Id).ToList(), ct);
         var names = await ActiveNamesAsync(org, ct);
         var currency = await BaseCurrencyAsync(org, ct);
         var pharmacy = _modules is null || await _modules.IsEnabledAsync(org, ModuleCodes.Pharmacy, ct);
 
-        return products.Select(p => new CatalogProductPreviewDto
+        var items = products.Select(p => new CatalogProductPreviewDto
         {
             CatalogProductId = p.Id,
             Code = p.Code,
@@ -111,6 +131,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
             NameInUse = !imports.ContainsKey(p.Id) && names.Contains(p.Name.Trim()),
             Medicine = pharmacy ? MedicineDetails.Of(p.Pharma) : null
         }).ToList();
+        return new CatalogPreviewPage(items, total, page, pageSize, categoryTotal, importedTotal);
     }
 
     public async Task<CategoryImportStatus> GetStatusAsync(int catalogCategoryId, CancellationToken ct = default)
@@ -127,7 +148,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
     {
         var org = Org;
         var catalogCategory = await FindVisibleCategoryAsync(org, catalogCategoryId, ct);
-        var products = await ActiveProductsAsync(catalogCategoryId, ct);
+        var products = await ActiveProductsAsync(catalogCategoryId, ct, catalogProductIds);
 
         if (catalogProductIds is not null)
         {
@@ -137,11 +158,32 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
             if (products.Count != wanted.Count)
                 throw new BadRequestException("Some selected products are no longer available in this category. Refresh and try again.");
         }
+        else if (products.Count > MaxImportAtOnce)
+        {
+            // One web request cannot copy thousands; the super admin's sync runs in the background.
+            var have = await ImportsOfAsync(org, products.Select(p => p.Id).ToList(), ct);
+            products = products.Where(p => !have.ContainsKey(p.Id)).ToList();
+            if (products.Count > MaxImportAtOnce)
+                throw new BadRequestException($"{products.Count:N0} products are still to import, too many at once. "
+                    + $"Select up to {MaxImportAtOnce:N0}, or ask your platform administrator to sync the whole category to you.");
+        }
 
+        return await CopyAsync(catalogCategory, products, userId, user, ct);
+    }
+
+    /// <summary>
+    /// Copies the products the organization does not have yet. Also what the super admin's sync uses, which may send a
+    /// category of another industry than the organization's.
+    /// </summary>
+    internal async Task<CatalogImportResult> CopyAsync(CatalogCategory catalogCategory, List<CatalogProduct> products, int userId,
+        string user, CancellationToken ct = default)
+    {
+        var org = Org;
         var result = new CatalogImportResult { TotalSelected = products.Count };
         var imports = await ImportsOfAsync(org, products.Select(p => p.Id).ToList(), ct);
         var names = await ActiveNamesAsync(org, ct);
         var currency = await BaseCurrencyAsync(org, ct);
+        var pharmacy = _modules is not null && await _modules.IsEnabledAsync(org, ModuleCodes.Pharmacy, ct);
         int? tenantCategoryId = null;
         var pending = new List<(CatalogProduct Product, CreateProductRequest Request)>();
 
@@ -160,13 +202,14 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
 
             tenantCategoryId ??= await ResolveTenantCategoryAsync(org, catalogCategory, userId, ct);
             var copyPrices = SameCurrency(product, currency);
+            var values = CatalogCopyValues.Of(product);
 
             pending.Add((product, new CreateProductRequest
             {
                 Name          = product.Name,
                 Description   = product.Description,
                 CategoryId    = tenantCategoryId,
-                Brand         = product.Brand,
+                Brand         = values.Brand,
                 UomCode       = product.DefaultUomCode,
                 IndustryCode  = catalogCategory.IndustryCode,
                 ReorderQty    = product.DefaultReorderQty,
@@ -175,7 +218,10 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
                 SellingPrice  = copyPrices ? product.DefaultSalePrice : null,
                 Barcode       = null, // BR-51-006
                 Medicine      = MedicineDetails.Of(product.Pharma),
-                CatalogImport = new CatalogImportOrigin(product.Id, user)
+                IsBatchTracked = pharmacy && product.Pharma is not null,
+                // A pharmacy's medicines go on the till too: nobody can switch thousands of them on by hand. Only on the
+                // first copy; a later sync leaves the organization's own choice alone.
+                CatalogImport = new CatalogImportOrigin(product.Id, user, values.ToJson(), SellAtTill: pharmacy && product.Pharma is not null)
             }));
         }
 
@@ -339,10 +385,13 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
         await (await VisibleCategoriesAsync(org, ct)).FirstOrDefaultAsync(c => c.Id == id, ct)
         ?? throw new NotFoundException("Catalog category not found.");
 
-    private Task<List<CatalogProduct>> ActiveProductsAsync(int categoryId, CancellationToken ct) =>
-        _db.CatalogProducts.AsNoTracking().Include(p => p.Pharma)
-            .Where(p => p.CatalogCategoryId == categoryId && p.Status == CatalogProductStatus.Active)
-            .OrderBy(p => p.Code).ToListAsync(ct);
+    private Task<List<CatalogProduct>> ActiveProductsAsync(int categoryId, CancellationToken ct, List<int>? only = null)
+    {
+        var products = _db.CatalogProducts.AsNoTracking().Include(p => p.Pharma)
+            .Where(p => p.CatalogCategoryId == categoryId && p.Status == CatalogProductStatus.Active);
+        if (only is not null) products = products.Where(p => only.Contains(p.Id));
+        return products.OrderBy(p => p.Code).ToListAsync(ct);
+    }
 
     /// <summary>Catalog product id → the organization's copy.</summary>
     private Task<Dictionary<int, int>> ImportsOfAsync(Guid org, List<int> catalogProductIds, CancellationToken ct) =>

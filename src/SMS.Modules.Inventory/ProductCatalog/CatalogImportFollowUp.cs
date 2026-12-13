@@ -26,10 +26,7 @@ internal sealed class CatalogImportFollowUp : ICatalogImportFollowUp
         var db = scope.ServiceProvider.GetRequiredService<InventoryDbContext>();
         var index = scope.ServiceProvider.GetRequiredService<IProductSearchIndexService>();
 
-        var variantIds = await db.ProductVariants.IgnoreQueryFilters()
-            .Where(v => v.OrganizationId == organizationId && productIds.Contains(v.ProductId))
-            .Select(v => v.Id).ToListAsync();
-        foreach (var variantId in variantIds) await index.RebuildForVariantAsync(variantId);
+        await index.RebuildForProductsAsync(productIds);
 
         // Never throws; anything missed is offered again by the hourly reconciliation.
         if (scope.ServiceProvider.GetService<VariantQuickBooksPublisher>() is { } quickBooks)

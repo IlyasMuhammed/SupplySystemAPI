@@ -133,9 +133,14 @@ internal sealed class PosPostingService : IPosPostingService
         static List<PosStockLine> Group(IEnumerable<PosOrderLine> ls) =>
             ls.GroupBy(l => l.VariantUuid).Select(g => new PosStockLine(g.Key, g.Sum(l => Math.Abs(l.Quantity)))).ToList();
         var lines = Group(order.Lines);
+        // What a return or void reverses: the original sale of a return / exchange, else this order itself (a void).
+        var originalUuid = order.OriginalOrderId is { } originalId
+            ? await _db.Orders.IgnoreQueryFilters().AsNoTracking()
+                .Where(o => o.Id == originalId && o.OrganizationId == order.OrganizationId).Select(o => (Guid?)o.Uuid).FirstOrDefaultAsync(ct)
+            : order.Uuid;
         PosStockPosting Posting(string type, bool outbound, int userId, List<PosStockLine>? only = null) =>
             new(order.OrganizationId, store.WarehouseUuid, order.Uuid, order.OrderNumber, type, outbound, only ?? lines, userId,
-                SaleDate(order), store.Timezone);
+                SaleDate(order), store.Timezone, outbound ? null : originalUuid);
 
         if (order.OrderType == PosOrderType.Return)
         {

@@ -59,8 +59,9 @@ internal sealed partial class PosOrderService : IPosOrderService
         IPosCatalogSource? catalog = null, IPosCustomerSource? customers = null, ICustomerBalanceLookup? balances = null,
         IPosPinService? pins = null, IModuleGate? gate = null, INotificationService? notifications = null,
         ICounterSaleService? finance = null, IPosChangeListener? changes = null, ILogger<PosOrderService>? log = null,
-        IPosHubNotifier? hub = null)
+        IPosHubNotifier? hub = null, IPosStockPoster? stock = null)
     {
+        _stock = stock;
         _db = db; _tenant = tenant; _read = read; _numbers = numbers; _totals = totals; _posting = posting;
         _catalog = catalog; _customers = customers; _balances = balances; _pins = pins; _gate = gate;
         _notifications = notifications; _finance = finance; _changes = changes; _hub = hub;
@@ -219,6 +220,11 @@ internal sealed partial class PosOrderService : IPosOrderService
             }
             if (l.UnitPrice != v.Price && !flags.Contains(PosOrderFlag.PriceChanged)) flags.Add(PosOrderFlag.PriceChanged);
         }
+
+        // ── Pharmacy: expired stock is never sold. Nobody can override this. An offline sale has already left the counter
+        //    (the till applies the same rule there), so it is only flagged when it posts. ──
+        if (!offline)
+            await EnsureNotExpiredAsync(store, lines.Select(l => (l.VariantUuid, l.Quantity)), variants, ct);
 
         // ── discount permission of the session user ──
         var discounted = lineTypes.Select((t, i) => t != PosDiscountType.None && lines[i].DiscountValue > 0m).Any(x => x)

@@ -217,6 +217,8 @@ public class GrnLineModel
     public Guid? BinUuid { get; set; }
     public string? BatchNumber { get; set; }
     public DateTime? ExpiryDate { get; set; }
+    /// <summary>A medicine of a pharmacy: batch number and expiry date are required.</summary>
+    public bool RequiresBatch { get; set; }
     public decimal? UnitCost { get; set; }
     public bool HasVariance { get; set; }
     public string? QcResult { get; set; }

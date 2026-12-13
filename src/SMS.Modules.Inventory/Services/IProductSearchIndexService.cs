@@ -10,6 +10,9 @@ public interface IProductSearchIndexService
     // searchable attribute value data. A no-op if the variant no longer exists.
     Task RebuildForVariantAsync(int variantId);
 
+    // The same for every variant of many products at once (catalog copies and syncs).
+    Task RebuildForProductsAsync(IReadOnlyCollection<int> productIds);
+
     // Rebuilds ProductSearchIndex for every active variant — used for initial population and
     // for the admin-triggered full rebuild.
     Task RebuildAllAsync();

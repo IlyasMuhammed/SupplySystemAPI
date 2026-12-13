@@ -116,6 +116,39 @@ public sealed class ProductCatalogAdminController : ControllerBase
         Ok(ApiResponse<CatalogStatsDto>.Ok(await _catalog.GetStatsAsync(ct)));
 }
 
+/// <summary>Pharmacy — the super admin copies catalog products into a chosen organization and keeps them current.</summary>
+[ApiController]
+[Route("api/system/product-catalog/sync")]
+[RequirePermission(PermissionCodes.PLATFORM_SUPER_ADMIN)]
+[RequireSuperAdmin]
+public sealed class ProductCatalogSyncController : ControllerBase
+{
+    private readonly ICatalogTenantSyncService _sync;
+
+    public ProductCatalogSyncController(ICatalogTenantSyncService sync) => _sync = sync;
+
+    [HttpGet("manufacturers")]
+    public async Task<IActionResult> Manufacturers([FromQuery] int categoryId, CancellationToken ct) =>
+        Ok(ApiResponse<List<string>>.Ok(await _sync.ManufacturersAsync(categoryId, ct)));
+
+    [HttpPost("preview")]
+    public async Task<IActionResult> Preview([FromBody] CatalogSyncRequest request, CancellationToken ct) =>
+        Ok(ApiResponse<CatalogSyncPreview>.Ok(await _sync.PreviewAsync(request, ct)));
+
+    [HttpPost]
+    public async Task<IActionResult> Start([FromBody] CatalogSyncRequest request, CancellationToken ct) =>
+        Ok(ApiResponse<CatalogSyncRunDto>.Ok(
+            await _sync.StartAsync(request, User.GetUserId(), CatalogUser.Name(User), ct), "Sync started."));
+
+    [HttpGet("runs")]
+    public async Task<IActionResult> Runs([FromQuery] Guid? organizationId, CancellationToken ct) =>
+        Ok(ApiResponse<List<CatalogSyncRunDto>>.Ok(await _sync.RunsAsync(organizationId, ct)));
+
+    [HttpGet("runs/{id:int}")]
+    public async Task<IActionResult> Run(int id, CancellationToken ct) =>
+        Ok(ApiResponse<CatalogSyncRunDto>.Ok(await _sync.RunAsync(id, ct)));
+}
+
 /// <summary>A51 — the super admin's inbox of products organizations offered.</summary>
 [ApiController]
 [Route("api/system/product-catalog/suggestions")]
@@ -207,8 +240,9 @@ public sealed class ProductCatalogController : ControllerBase
 
     [HttpGet("categories/{id:int}/products")]
     [RequirePermission(PermissionCodes.INVENTORY_VIEW)]
-    public async Task<IActionResult> Preview(int id, CancellationToken ct) =>
-        Ok(ApiResponse<List<CatalogProductPreviewDto>>.Ok(await _catalog.PreviewAsync(id, ct)));
+    public async Task<IActionResult> Preview(int id, [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 100,
+        CancellationToken ct = default) =>
+        Ok(ApiResponse<CatalogPreviewPage>.Ok(await _catalog.PreviewAsync(id, search, page, pageSize, ct)));
 
     [HttpGet("categories/{id:int}/status")]
     [RequirePermission(PermissionCodes.INVENTORY_VIEW)]

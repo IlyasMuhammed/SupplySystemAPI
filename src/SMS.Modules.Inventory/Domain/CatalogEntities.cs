@@ -87,6 +87,9 @@ internal class CatalogProductImport : ITenantScopedEntity
     public int TenantProductId { get; set; }
     public DateTime ImportedAt { get; set; } = DateTime.UtcNow;
     public string ImportedBy { get; set; } = string.Empty;
+    /// <summary>The catalog's values as last given to the copy (JSON); null on copies made before syncing existed.</summary>
+    public string? SyncedValues { get; set; }
+    public DateTime? SyncedAt { get; set; }
 
     public CatalogProduct CatalogProduct { get; set; } = null!;
     public Product TenantProduct { get; set; } = null!;

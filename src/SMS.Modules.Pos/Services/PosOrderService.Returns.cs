@@ -247,6 +247,8 @@ internal sealed partial class PosOrderService
                 }
                 if (l.UnitPrice != v.Price && !flags.Contains(PosOrderFlag.PriceChanged)) flags.Add(PosOrderFlag.PriceChanged);
             }
+            if (!offline)
+                await EnsureNotExpiredAsync(store, newLines.Select(l => (l.VariantUuid, l.Quantity)), variants, ct);
             var discounted = newLineTypes.Select((t, i) => t != PosDiscountType.None && newLines[i].DiscountValue > 0m).Any(x => x)
                              || (orderDiscountType != PosDiscountType.None && ex.OrderDiscountValue > 0m);
             if (discounted && !caller.Has(PosPermissions.OrderDiscount))

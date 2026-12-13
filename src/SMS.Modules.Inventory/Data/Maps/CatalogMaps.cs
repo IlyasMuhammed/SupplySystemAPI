@@ -72,6 +72,22 @@ internal sealed class CatalogProductImportMap : IEntityTypeConfiguration<Catalog
     }
 }
 
+internal sealed class CatalogSyncRunMap : IEntityTypeConfiguration<CatalogSyncRun>
+{
+    public void Configure(EntityTypeBuilder<CatalogSyncRun> b)
+    {
+        b.ToTable("CatalogSyncRuns");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.CategoryName).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        b.Property(x => x.RequestedBy).HasMaxLength(100).IsRequired();
+        // Only one run at a time may work on an organization.
+        b.HasIndex(x => x.TargetOrganizationId).IsUnique().HasFilter("[Status] IN ('Queued','Running')")
+            .HasDatabaseName("UQ_CSR_ActiveRun");
+        b.HasIndex(x => new { x.TargetOrganizationId, x.CreatedAt }).HasDatabaseName("IX_CSR_Org");
+    }
+}
+
 internal sealed class CatalogSuggestionMap : IEntityTypeConfiguration<CatalogSuggestion>
 {
     public void Configure(EntityTypeBuilder<CatalogSuggestion> b)

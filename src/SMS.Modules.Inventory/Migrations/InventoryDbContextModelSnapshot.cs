@@ -752,6 +752,12 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("SyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SyncedValues")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("TenantProductId")
                         .HasColumnType("int");
 
@@ -911,6 +917,85 @@ namespace SMS.Modules.Inventory.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.CatalogSyncRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CatalogCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CategoryName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Created")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Messages")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Processed")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("RequestedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Selection")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Skipped")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TargetOrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Total")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Unchanged")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Updated")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetOrganizationId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CSR_ActiveRun")
+                        .HasFilter("[Status] IN ('Queued','Running')");
+
+                    b.HasIndex("TargetOrganizationId", "CreatedAt")
+                        .HasDatabaseName("IX_CSR_Org");
+
+                    b.ToTable("CatalogSyncRuns", "inventory");
+                });
+
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.CategoryAttribute", b =>
                 {
                     b.Property<int>("Id")
@@ -1047,6 +1132,10 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Property<decimal>("BalanceAfter")
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<string>("BatchNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -1055,11 +1144,17 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("OriginSourceUuid")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal?>("QuantityIn")
@@ -1106,6 +1201,9 @@ namespace SMS.Modules.Inventory.Migrations
                     b.HasKey("LedgerId");
 
                     b.HasIndex("OrganizationId");
+
+                    b.HasIndex("OriginSourceUuid")
+                        .HasFilter("[OriginSourceUuid] IS NOT NULL");
 
                     b.HasIndex("WarehouseId");
 
@@ -1510,6 +1608,10 @@ namespace SMS.Modules.Inventory.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("MatchKey")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1523,7 +1625,7 @@ namespace SMS.Modules.Inventory.Migrations
 
                     b.HasKey("ProductId");
 
-                    b.HasIndex("OrganizationId");
+                    b.HasIndex("OrganizationId", "MatchKey");
 
                     b.ToTable("ProductPharmaDetails", "inventory");
                 });

@@ -28,6 +28,7 @@ public sealed class CatalogDatabase : IAsyncLifetime
         if (!InventorySqlServerHarness.IsAvailable) return;
         Harness = await InventorySqlServerHarness.CreateAsync();
         await Harness.ExecuteAsync("""
+            DROP TABLE [inventory].[CatalogSyncRuns];
             DROP TABLE [inventory].[CatalogSuggestions];
             DROP TABLE [inventory].[CatalogProductImports];
             DROP TABLE [inventory].[CatalogOrgSettings];
@@ -52,6 +53,9 @@ public sealed class CatalogDatabase : IAsyncLifetime
         var medicine = new Pharmacy_MedicineDetails { ActiveProvider = "Microsoft.EntityFrameworkCore.SqlServer" };
         await Harness.ApplyUpAsync(medicine);
         await Harness.ApplyUpAsync(medicine);
+        var sync = new Pharmacy_CatalogSync { ActiveProvider = "Microsoft.EntityFrameworkCore.SqlServer" };
+        await Harness.ApplyUpAsync(sync);
+        await Harness.ApplyUpAsync(sync);
     }
 
     public async Task DisposeAsync()
@@ -360,7 +364,7 @@ public sealed class ProductCatalogTests : IClassFixture<CatalogDatabase>
         var (category, products) = await NewCategoryAsync(1);
         var (service, db, _) = Tenant(Guid.NewGuid(), currency: "AED");
 
-        (await service.PreviewAsync(category.Id)).Single().PricesWillBeCopied.Should().BeFalse();
+        (await service.PreviewAsync(category.Id)).Items.Single().PricesWillBeCopied.Should().BeFalse();
         await service.ImportAsync(category.Id, [products[0].Id], 1, "u");
 
         var variant = await db.ProductVariants.AsNoTracking().SingleAsync();
@@ -420,7 +424,7 @@ public sealed class ProductCatalogTests : IClassFixture<CatalogDatabase>
         var kept = await Tenant(org).Db.Products.SingleAsync();
         kept.Name.Should().Be("My own name");
         kept.IsActive.Should().BeTrue();
-        (await Tenant(org).Service.PreviewAsync(category.Id)).Should().ContainSingle().Which.CatalogProductId.Should().Be(products[1].Id);
+        (await Tenant(org).Service.PreviewAsync(category.Id)).Items.Should().ContainSingle().Which.CatalogProductId.Should().Be(products[1].Id);
         await Tenant(Guid.NewGuid()).Service.Invoking(s => s.ImportAsync(category.Id, [products[0].Id], 1, "u"))
             .Should().ThrowAsync<BadRequestException>();
     }

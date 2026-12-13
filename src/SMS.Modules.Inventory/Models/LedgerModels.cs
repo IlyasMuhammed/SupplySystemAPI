@@ -13,6 +13,9 @@ public class LedgerEntryCommand
     public decimal UnitCost { get; set; }
     public string? Notes { get; set; }
     public int CreatedBy { get; set; }
+    public string? BatchNumber { get; set; }
+    public DateTime? ExpiryDate { get; set; }
+    public Guid? OriginSourceUuid { get; set; }
 
     // FSD Addendum 24 (ML-003) — when both are set, CreateEntryAsync also mirrors this movement
     // into the organization-wide master product ledger (SMS.Modules.Finance, via a Shared-defined

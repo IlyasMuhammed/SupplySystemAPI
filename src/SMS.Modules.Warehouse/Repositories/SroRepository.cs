@@ -338,8 +338,14 @@ internal sealed class SroRepository : ISroRepository
                             .FirstOrDefaultAsync(v => v.Product.Uuid == line.ProductUuid!.Value && v.IsDefault);
                         if (variant is null) continue;
 
-                        var item = await _inv.InventoryItems
-                            .FirstOrDefaultAsync(i => i.VariantId == variant.Id && i.WarehouseId == warehouse.Id);
+                        // A line raised from a goods receipt goes back out of the batch that receipt brought in, not
+                        // whichever row comes first: returning expired stock must not take the fresh batch instead.
+                        var batch = line.GrnLineUuid is { } grnLine
+                            ? await _wh.GrnLines.Where(l => l.UUID == grnLine).Select(l => l.BatchNumber).FirstOrDefaultAsync()
+                            : null;
+                        var rows = _inv.InventoryItems.Where(i => i.VariantId == variant.Id && i.WarehouseId == warehouse.Id);
+                        var item = (string.IsNullOrWhiteSpace(batch) ? null : await rows.FirstOrDefaultAsync(i => i.BatchNumber == batch))
+                                   ?? await rows.FirstOrDefaultAsync();
                         if (item is null) continue;
 
                         item.QtyOnHand  -= line.QtyToReturn;
@@ -356,6 +362,8 @@ internal sealed class SroRepository : ISroRepository
                             QuantityOut     = line.QtyToReturn,
                             UnitCost        = line.UnitCost ?? 0m,
                             Notes           = $"Supplier return dispatch: {line.ItemDescription}",
+                            BatchNumber     = item.BatchNumber,
+                            ExpiryDate      = item.ExpiryDate,
                             CreatedBy       = userId,
                             // FSD Addendum 24 (ML-003): stock leaves this warehouse back to the supplier.
                             SourceType      = "WAREHOUSE",

@@ -735,12 +735,18 @@ internal sealed class InventoryRepository : IInventoryRepository
     {
         entity.CatalogProductId = origin.CatalogProductId;
         entity.IsCatalogImport  = true;
-        foreach (var variant in entity.Variants) variant.IsAvailableForRetail = true;
+        foreach (var variant in entity.Variants)
+        {
+            variant.IsAvailableForRetail = true;
+            if (origin.SellAtTill) variant.IsAvailableForPos = true;
+        }
         _db.CatalogProductImports.Add(new CatalogProductImport
         {
             CatalogProductId = origin.CatalogProductId,
             TenantProduct    = entity,
-            ImportedBy       = origin.ImportedBy
+            ImportedBy       = origin.ImportedBy,
+            SyncedValues     = origin.SyncedValues,
+            SyncedAt         = origin.SyncedValues is null ? null : DateTime.UtcNow
         });
     }
 

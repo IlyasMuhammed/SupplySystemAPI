@@ -134,6 +134,10 @@ public sealed record TenantCatalogCategoryDto
     public int ImportedCount { get; init; }
 }
 
+/// <summary>One page of a category's preview, with the whole category's counts beside it.</summary>
+public sealed record CatalogPreviewPage(List<CatalogProductPreviewDto> Items, int Total, int Page, int PageSize,
+    int CategoryTotal, int ImportedTotal);
+
 public sealed record CatalogProductPreviewDto
 {
     public int CatalogProductId { get; init; }
@@ -207,7 +211,7 @@ public interface ITenantCatalogService
 {
     Task<List<TenantCatalogCategoryDto>> GetCategoriesAsync(CancellationToken ct = default);
     Task<CatalogIndustriesDto> GetIndustriesAsync(CancellationToken ct = default);
-    Task<List<CatalogProductPreviewDto>> PreviewAsync(int catalogCategoryId, CancellationToken ct = default);
+    Task<CatalogPreviewPage> PreviewAsync(int catalogCategoryId, string? search = null, int page = 1, int pageSize = 100, CancellationToken ct = default);
     Task<CategoryImportStatus> GetStatusAsync(int catalogCategoryId, CancellationToken ct = default);
     Task<CatalogImportResult> ImportAsync(int catalogCategoryId, List<int>? catalogProductIds, int userId, string user, CancellationToken ct = default);
     Task<List<ImportHistoryDto>> GetHistoryAsync(CancellationToken ct = default);

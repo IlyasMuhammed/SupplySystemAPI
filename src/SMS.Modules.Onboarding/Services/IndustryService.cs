@@ -200,7 +200,11 @@ internal sealed class IndustrySeeder
         ("SA", "TRADING"), ("SA", "SERVICES"),
     ];
 
-    internal const string PharmacyPreset = "MODULE_INVENTORY,MODULE_SUPPLIERS,MODULE_DEMAND,MODULE_FINANCE,MODULE_CUSTOMERS,MODULE_POS,MODULE_HRM,MODULE_PHARMACY";
+    /// <summary>Warehouse receives goods with their batch and expiry and returns them to the distributor; Reports shows expiry.</summary>
+    internal const string PharmacyPreset = "MODULE_INVENTORY,MODULE_WAREHOUSE,MODULE_SUPPLIERS,MODULE_DEMAND,MODULE_FINANCE,MODULE_CUSTOMERS,MODULE_POS,MODULE_REPORTS,MODULE_HRM,MODULE_PHARMACY";
+
+    /// <summary>The preset as first seeded; a row still holding exactly this has not been edited and moves to the current one.</summary>
+    private const string FirstPharmacyPreset = "MODULE_INVENTORY,MODULE_SUPPLIERS,MODULE_DEMAND,MODULE_FINANCE,MODULE_CUSTOMERS,MODULE_POS,MODULE_HRM,MODULE_PHARMACY";
 
     private readonly OnboardingDbContext _db;
 
@@ -232,7 +236,8 @@ internal sealed class IndustrySeeder
         }
 
         // A preset for Pharmacy where nobody has set one (never overwrites a value, even a deliberate clear is a null the next start refills once).
-        var pharmacy = await _db.Industries.Where(i => i.DefaultModuleCodes == null && i.Name.ToLower() == "pharmacy").ToListAsync(ct);
+        var pharmacy = await _db.Industries.Where(i => i.Name.ToLower() == "pharmacy"
+            && (i.DefaultModuleCodes == null || i.DefaultModuleCodes == FirstPharmacyPreset)).ToListAsync(ct);
         foreach (var i in pharmacy) i.DefaultModuleCodes = PharmacyPreset;
 
         if (added > 0 || pharmacy.Count > 0) await _db.SaveChangesAsync(ct);

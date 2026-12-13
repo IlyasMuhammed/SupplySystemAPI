@@ -149,8 +149,8 @@ public sealed class MedicineDetailsTests : IClassFixture<CatalogDatabase>
                 Inventory(org, pharmacy), setups.Object, modules: Gate(pharmacy).Object);
         }
 
-        (await Tenant(true).PreviewAsync(category.Id)).Single().Medicine!.GenericName.Should().Be("Paracetamol");
-        (await Tenant(false).PreviewAsync(category.Id)).Single().Medicine.Should().BeNull();
+        (await Tenant(true).PreviewAsync(category.Id)).Items.Single().Medicine!.GenericName.Should().Be("Paracetamol");
+        (await Tenant(false).PreviewAsync(category.Id)).Items.Single().Medicine.Should().BeNull();
 
         var result = await Tenant(true).ImportAsync(category.Id, [product.Id], 1, "u@x.test");
 

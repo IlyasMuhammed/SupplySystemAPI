@@ -124,6 +124,7 @@ public static class InventoryModuleExtensions
         // IPosChangeListener (POS-B) is resolved optionally by InventoryDbContext after each save / commit.
         services.AddScoped<IPosStockPoster, PosStockPoster>();
         services.AddScoped<IPosCatalogSource, PosCatalogSource>();
+        services.AddScoped<IExpiryStockService, ExpiryStockService>();
         // A40 (TINV) — what the Import module can load into Inventory, each through this module's own rules
         // (docs/data-import). UNIT lives in Lookups; the opening-date provider and product ledger are Finance's (optional).
         services.AddScoped<IImportTarget, Import.ProductCategoryImportTarget>();
@@ -161,6 +162,12 @@ public static class InventoryModuleExtensions
             sp.GetService<ICustomerBalanceLookup>(),
             sp.GetService<SMS.Shared.Onboarding.IIndustryOptions>(),
             sp.GetService<IModuleGate>()));
+        services.AddScoped<ProductCatalog.ICatalogTenantSyncService>(sp => new ProductCatalog.CatalogTenantSyncService(
+            sp.GetRequiredService<InventoryDbContext>(), sp.GetRequiredService<IBackgroundJobClient>(),
+            sp.GetRequiredService<IOrganizationDirectory>(), sp.GetService<IModuleGate>(), sp.GetService<ICustomerBalanceLookup>()));
+        services.AddScoped<ProductCatalog.ICatalogTenantSyncJob>(sp => new ProductCatalog.CatalogTenantSyncJob(
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ProductCatalog.CatalogTenantSyncJob>>()));
         services.AddScoped<SMS.Shared.Onboarding.IIndustryProductLoader>(sp =>
             (ProductCatalog.TenantCatalogService)sp.GetRequiredService<ProductCatalog.ITenantCatalogService>());
         services.AddScoped<StaleRateAlertJob>();

@@ -19,6 +19,9 @@ public sealed class ExpiryCalendar
 
     public bool IsExpired(DateTime? expiryDate) => expiryDate is { } expiry && ExpiryDay(expiry) < Today;
 
+    /// <summary>The day printed on the pack, as this business reads a stored expiry.</summary>
+    public DateOnly DayOf(DateTime stored) => DateOnly.FromDateTime(ExpiryDay(stored));
+
     /// <summary>
     /// The day printed on the pack. A date saved without a time is that day. A date saved with a time is a local midnight
     /// sent as UTC (the goods-receipt screens do this), so it is read back in the business's zone.

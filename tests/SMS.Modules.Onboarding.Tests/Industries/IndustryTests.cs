@@ -90,7 +90,7 @@ public sealed class IndustryTests
         var (db, _) = await SeededAsync();
         var catalog = new IndustryCatalog(db);
 
-        (await catalog.GetDefaultModulesAsync(" pharmacy ")).Should().Contain(["MODULE_PHARMACY", "MODULE_POS", "MODULE_SUPPLIERS", "MODULE_DEMAND"]);
+        (await catalog.GetDefaultModulesAsync(" pharmacy ")).Should().Contain(["MODULE_PHARMACY", "MODULE_POS", "MODULE_SUPPLIERS", "MODULE_DEMAND", "MODULE_WAREHOUSE", "MODULE_REPORTS"]);
         (await catalog.GetDefaultModulesAsync("RETAIL")).Should().BeEmpty();
         (await catalog.GetDefaultModulesAsync("NOPE")).Should().BeNull();
     }

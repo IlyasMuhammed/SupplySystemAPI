@@ -20,6 +20,8 @@ internal class ProductPharmaDetail : PharmaFields, ITenantScopedEntity
 {
     public int ProductId { get; set; }
     public Guid OrganizationId { get; set; }
+    /// <summary>Set on save (see <see cref="MedicineMatchKey"/>): products sharing it are alternatives.</summary>
+    public string? MatchKey { get; set; }
 }
 
 internal class CatalogProductPharmaDetail : PharmaFields
