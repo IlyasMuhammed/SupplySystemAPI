@@ -28,6 +28,7 @@ internal sealed class TenancyService : ITenancyService
     private readonly IPlanService? _plans;
     // A51 P7 — country / industry / setup status for the list and detail (OrganizationSetups lives in Onboarding).
     private readonly IOrganizationSetupSummaries? _setupSummaries;
+    private readonly IOrganizationIndustryStore? _industryStore;
 
     /// <param name="currencies">
     /// Lookups' currency catalog, to check a base currency exists. Optional: a host (or a test) without the
@@ -41,8 +42,10 @@ internal sealed class TenancyService : ITenancyService
         ICurrencyCodeLookup? currencies = null, IEnumerable<IOrganizationProvisionedHandler>? provisioned = null,
         ILogger<TenancyService>? log = null, IOrganizationCurrencySettingsService? currencySettings = null,
         IEnumerable<IModuleEnablementGuard>? guards = null, ICountryLookup? countries = null, IIndustryCatalog? industries = null,
-        IOrganizationDefaultsApplier? defaults = null, IPlanService? plans = null, IOrganizationSetupSummaries? setupSummaries = null)
+        IOrganizationDefaultsApplier? defaults = null, IPlanService? plans = null, IOrganizationSetupSummaries? setupSummaries = null,
+        IOrganizationIndustryStore? industryStore = null)
     {
+        _industryStore = industryStore;
         _setupSummaries = setupSummaries;
         _countries = countries;
         _industries = industries;
@@ -113,6 +116,8 @@ internal sealed class TenancyService : ITenancyService
         if (req.BaseCurrency is { } baseCurrency)
             await EnsureCurrencyUsableAsync(baseCurrency);
         var region = await ResolveRegionAsync(req);
+        if (req.ModuleCodes is null && region.IndustryType is not null && _industries is not null)
+            req.IndustryDefaultModules = await _industries.GetDefaultModulesAsync(region.IndustryType);
 
         var result = await _repo.CreateOrganizationWithAdminAsync(req, createdBy);
         result.Plan = req.Plan;
@@ -361,6 +366,53 @@ internal sealed class TenancyService : ITenancyService
     {
         plan = await ResolvePlanAsync(plan);
         return await _repo.PatchPlanAsync(id, plan, modifiedBy);
+    }
+
+    public Task<IndustryChangeResult?> PreviewIndustryChangeAsync(Guid id, string? industryType) =>
+        ChangeIndustryAsync(id, industryType, 0, preview: true);
+
+    public Task<IndustryChangeResult?> ChangeIndustryAsync(Guid id, string? industryType, int modifiedBy) =>
+        ChangeIndustryAsync(id, industryType, modifiedBy, preview: false);
+
+    /// <summary>
+    /// Records the organization's new industry and licenses what that industry adds, within the plan. Nothing is removed and
+    /// the default data is not re-run.
+    /// </summary>
+    private async Task<IndustryChangeResult?> ChangeIndustryAsync(Guid id, string? industryType, int modifiedBy, bool preview)
+    {
+        if (_industries is null || _industryStore is null)
+            throw new BadRequestException("The industry list is not available, so the industry cannot be changed.");
+        var industry = (industryType ?? "").Trim().ToUpperInvariant();
+        if (industry.Length == 0) throw new BadRequestException("Choose an industry.");
+        if (!await _repo.OrganizationExistsAsync(id)) return null;
+
+        var current = _setupSummaries is null ? null : (await _setupSummaries.GetAsync([id])).GetValueOrDefault(id);
+        if (current?.CountryCode is { } country)
+        {
+            var availability = await _industries.CheckAsync(country, industry);
+            if (availability != IndustryAvailability.Available)
+                throw new BadRequestException(availability switch
+                {
+                    IndustryAvailability.Unknown  => $"Industry '{industry}' does not exist.",
+                    IndustryAvailability.Inactive => $"Industry '{industry}' is not active.",
+                    _                             => $"Industry '{industry}' is not offered in {country}."
+                });
+        }
+        var defaults = await _industries.GetDefaultModulesAsync(industry)
+            ?? throw new BadRequestException($"Industry '{industry}' does not exist or is not active.");
+
+        var changes = await _repo.AddIndustryModulesAsync(id, defaults, modifiedBy, industry, preview);
+        if (changes is null) return null;
+        if (!preview)
+        {
+            await _industryStore.SetIndustryAsync(id, industry, modifiedBy);
+            _snapshots.Invalidate(id);
+        }
+        return new IndustryChangeResult
+        {
+            OrganizationId = id, CurrentIndustry = current?.IndustryType, NewIndustry = industry, Preview = preview,
+            Added = changes.Added, Skipped = changes.Skipped
+        };
     }
 
     public async Task<bool> ApplyPlanTemplateAsync(Guid id, int modifiedBy)

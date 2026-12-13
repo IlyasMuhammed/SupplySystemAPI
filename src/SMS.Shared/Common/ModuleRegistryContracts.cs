@@ -38,6 +38,8 @@ public static class ModuleCodes
     public const string Hrm            = "MODULE_HRM";
     /// <summary>A50 — Tenant onboarding: setup wizard, default data, templates, sample data, checklist (core, always on — D-9).</summary>
     public const string Onboarding     = "MODULE_ONBOARDING";
+    /// <summary>Pharmacy industry module: in no plan, licensed with the industry (or by hand).</summary>
+    public const string Pharmacy       = "MODULE_PHARMACY";
 
     // Sub-features that are enforced on real endpoints (API-CONTRACT §1.3).
     public const string BomManagement      = "FEATURE_BOM_MANAGEMENT";

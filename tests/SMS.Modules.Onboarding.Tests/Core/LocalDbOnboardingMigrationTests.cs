@@ -112,10 +112,10 @@ public sealed class LocalDbOnboardingMigrationTests : IDisposable
             """);
         await using (var db = Db(_dbName)) await db.Database.MigrateAsync();
 
-        await using (var db = Db(_dbName)) (await new SMS.Modules.Onboarding.Services.IndustrySeeder(db).SeedAsync()).Should().Be(12);
+        await using (var db = Db(_dbName)) (await new SMS.Modules.Onboarding.Services.IndustrySeeder(db).SeedAsync()).Should().Be(14);
         await using (var db = Db(_dbName)) (await new SMS.Modules.Onboarding.Services.IndustrySeeder(db).SeedAsync()).Should().Be(0);
-        (await CountAsync(_dbName, "SELECT COUNT(*) FROM [onboarding].[Industries]")).Should().Be(4);
-        (await CountAsync(_dbName, "SELECT COUNT(*) FROM [onboarding].[CountryIndustries]")).Should().Be(8);
+        (await CountAsync(_dbName, "SELECT COUNT(*) FROM [onboarding].[Industries]")).Should().Be(5);
+        (await CountAsync(_dbName, "SELECT COUNT(*) FROM [onboarding].[CountryIndustries]")).Should().Be(9);
         (await CountAsync(_dbName, "SELECT COUNT(*) FROM sys.indexes WHERE name IN ('UQ_Industries_Code','UQ_CountryIndustries_Key')")).Should().Be(2);
 
         await FluentActions.Invoking(() => ExecAsync(_dbName, "INSERT INTO [onboarding].[Industries] ([Code],[Name],[IsActive],[SortOrder],[CreatedAt],[ModifiedAt]) VALUES ('TRADING','x',1,0,SYSUTCDATETIME(),SYSUTCDATETIME())"))

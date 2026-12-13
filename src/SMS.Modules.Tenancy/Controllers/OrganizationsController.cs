@@ -100,6 +100,25 @@ public class OrganizationsController : ControllerBase
             : NotFound(ApiResponse.Fail(StaticResponseMessage.recordNotFound));
     }
 
+    // Change of industry: the preview writes nothing; applying records the industry and licenses what it adds, never removing.
+    [HttpGet("{id:guid}/industry-change")]
+    public async Task<IActionResult> PreviewIndustryChange(Guid id, [FromQuery] string? industryType)
+    {
+        var result = await _svc.PreviewIndustryChangeAsync(id, industryType);
+        return result is not null
+            ? Ok(ApiResponse<IndustryChangeResult>.Ok(result))
+            : NotFound(ApiResponse.Fail(StaticResponseMessage.recordNotFound));
+    }
+
+    [HttpPost("{id:guid}/industry-change")]
+    public async Task<IActionResult> ChangeIndustry(Guid id, [FromBody] ChangeIndustryRequest req)
+    {
+        var result = await _svc.ChangeIndustryAsync(id, req.IndustryType, User.GetUserId());
+        return result is not null
+            ? Ok(ApiResponse<IndustryChangeResult>.Ok(result, "Industry changed."))
+            : NotFound(ApiResponse.Fail(StaticResponseMessage.recordNotFound));
+    }
+
     // ── Feature toggles (moved here from FeaturesController — the ticket's route is nested
     // under Organizations, not a separate Features sub-resource) ─────────────────────────
 

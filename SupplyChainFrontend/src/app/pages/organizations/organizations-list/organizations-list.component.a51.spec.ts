@@ -243,8 +243,8 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     expect(service.create.calls.mostRecent().args[0].moduleCodes).toEqual(['MODULE_SUPPLIERS']);
   });
 
-  it('industry preset: pre-ticks exactly the preset modules with a hint; Plan defaults still restores the plan set', async () => {
-    const d = a51Doubles(undefined, { PK: [industry('PHARMACY', 'Pharmacy', { defaultModuleCodes: ['MODULE_POS', 'MODULE_NOPE'] })] });
+  it('industry preset: pre-ticks the preset modules the plan includes, plus the industry\'s own; Plan defaults still restores the plan set', async () => {
+    const d = a51Doubles(undefined, { PK: [industry('PHARMACY', 'Pharmacy', { defaultModuleCodes: ['MODULE_SUPPLIERS', 'MODULE_POS', 'MODULE_PHARMACY', 'MODULE_NOPE'] })] });
     await setup(undefined, d);
     component.openNew();
     fillBasics();
@@ -252,12 +252,14 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     component.form.get('industryType')!.setValue('PHARMACY');
     component.moduleChoices = [
       { id: 'm2', featureCode: 'MODULE_SUPPLIERS', featureName: 'Supplier Management', category: 'MODULE', isCore: false, displayOrder: 20 } as any,
-      { id: 'p', featureCode: 'MODULE_POS', featureName: 'Point of Sale', category: 'MODULE', isCore: false, displayOrder: 90 } as any
+      { id: 'p', featureCode: 'MODULE_POS', featureName: 'Point of Sale', category: 'MODULE', isCore: false, displayOrder: 90 } as any,
+      { id: 'ph', featureCode: 'MODULE_PHARMACY', featureName: 'Pharmacy', category: 'MODULE', isCore: false, displayOrder: 148, isIndustryOnly: true } as any
     ];
     (component as any).planDefaults = new Map([['BASIC', new Set(['MODULE_SUPPLIERS'])]]);
 
     (component as any).preselectModules();
-    expect([...component.selectedModules]).toEqual(['MODULE_POS']);
+    expect([...component.selectedModules]).toEqual(['MODULE_SUPPLIERS', 'MODULE_PHARMACY']);
+    expect(component.presetNotInPlan).toEqual(['Point of Sale']);
     expect(component.presetIndustryName).toBe('Pharmacy');
     expect(component.presetSkipped).toEqual(['MODULE_NOPE']);
 

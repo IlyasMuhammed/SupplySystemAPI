@@ -56,11 +56,13 @@ internal sealed class TenantSetupService : ITenantSetupService
     private readonly IOrganizationNameLookup? _names;
     private readonly ILogger<TenantSetupService>? _logger;
     private readonly IIndustryProductLoader? _products;
+    private readonly IIndustryModuleSwitch? _moduleSwitch;
 
     public TenantSetupService(OnboardingDbContext db, ISetupDefaultsService defaults, SetupPayloadValidator validator, ITenantContext tenant,
         ISetupUserInviter inviter, IModuleGate? gate = null, IOnboardingProgress? progress = null, IOrganizationNameLookup? names = null,
-        ILogger<TenantSetupService>? logger = null, IIndustryProductLoader? products = null)
+        ILogger<TenantSetupService>? logger = null, IIndustryProductLoader? products = null, IIndustryModuleSwitch? moduleSwitch = null)
     {
+        _moduleSwitch = moduleSwitch;
         _products = products;
         _db = db;
         _defaults = defaults;
@@ -228,6 +230,9 @@ internal sealed class TenantSetupService : ITenantSetupService
         }
         if (setup.SetupStatus == SetupStatuses.NotStarted) setup.SetupStatus = SetupStatuses.InProgress;
         await SaveAsync(ct);
+
+        // Before the categories, so a module switched on here gets its default data too.
+        if (!skipping) await SwitchOnIndustryModulesAsync(org, industry, userId, ct);
 
         var resolved = await _defaults.ResolveAllAsync(country, industry, ct);
         var overrides = Normalize(request.PayloadOverrides);
@@ -620,6 +625,23 @@ internal sealed class TenantSetupService : ITenantSetupService
     // ── helpers ──
 
     /// <summary>The org's setup row; created NotStarted if the provisioning handler missed it (the migration backfilled older orgs).</summary>
+    /// <summary>Switches on the industry's default modules the organization is licensed for. The wizard licenses nothing.</summary>
+    private async Task SwitchOnIndustryModulesAsync(Guid org, string industry, int? userId, CancellationToken ct)
+    {
+        if (_moduleSwitch is null) return;
+        try
+        {
+            var codes = await _db.Industries.AsNoTracking().Where(i => i.Code == industry && i.IsActive)
+                .Select(i => i.DefaultModuleCodes).FirstOrDefaultAsync(ct);
+            if (codes?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 0 } modules)
+                await _moduleSwitch.SwitchOnLicensedAsync(org, modules, userId, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogWarning(ex, "The {Industry} modules of organization {Org} could not be switched on.", industry, org);
+        }
+    }
+
     private async Task<OrganizationSetup> GetOrCreateAsync(CancellationToken ct)
     {
         var org = OrgId;

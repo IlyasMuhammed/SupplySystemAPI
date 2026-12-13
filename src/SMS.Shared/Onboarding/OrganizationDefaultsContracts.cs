@@ -18,6 +18,9 @@ public enum IndustryAvailability
 public interface IIndustryCatalog
 {
     Task<IndustryAvailability> CheckAsync(string countryCode, string industryCode, CancellationToken ct = default);
+    /// <summary>The industry's default module codes (may be empty); null when there is no active industry with that code.</summary>
+    Task<IReadOnlyList<string>?> GetDefaultModulesAsync(string industryCode, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<string>?>(null);
 }
 
 /// <summary>Pack levels of the A50 fallback chain, most specific first.</summary>
@@ -136,6 +139,23 @@ public interface IOrganizationSetupSummaries
 {
     /// <summary>One query for all the given organizations; organizations without a setup row are absent from the result.</summary>
     Task<Dictionary<Guid, OrganizationSetupSummary>> GetAsync(IReadOnlyCollection<Guid> organizationIds, CancellationToken ct = default);
+}
+
+/// <summary>The industry recorded on an organization's setup (Onboarding). Recording it licenses and seeds nothing.</summary>
+public interface IOrganizationIndustryStore
+{
+    Task SetIndustryAsync(Guid organizationId, string industryCode, int? userId, CancellationToken ct = default);
+}
+
+/// <summary>The setup wizard's module switching (Tenancy): it licenses nothing.</summary>
+public interface IIndustryModuleSwitch
+{
+    /// <summary>
+    /// Switches on those of the modules that the organization is licensed for, has off and never switched off itself; a module
+    /// whose dependency is off or whose guard refuses stays off. Returns the codes switched on.
+    /// </summary>
+    Task<IReadOnlyList<string>> SwitchOnLicensedAsync(Guid organizationId, IReadOnlyCollection<string> moduleCodes, int? userId,
+        CancellationToken ct = default);
 }
 
 /// <summary>A51 Product Catalog — what loading an industry's standard products did.</summary>

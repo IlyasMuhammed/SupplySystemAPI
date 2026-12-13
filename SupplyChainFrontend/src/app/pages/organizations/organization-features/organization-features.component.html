@@ -6,6 +6,8 @@
     <span class="sf-sep"></span>
     <p-button label="Reset to Plan Defaults" icon="pi pi-refresh" [text]="true"
               [loading]="isApplyingTemplate" (onClick)="confirmApplyPlanTemplate()"></p-button>
+    <p-button label="Change industry" icon="pi pi-briefcase" [text]="true" [disabled]="!org"
+              (onClick)="showIndustryDialog = true" data-testid="change-industry"></p-button>
   </div>
 
   <!-- ── Header ────────────────────────────────────────────────────────────── -->
@@ -165,6 +167,10 @@
     </div>
   </div>
 </ng-template>
+
+<app-industry-change *ngIf="showIndustryDialog && org" [orgId]="orgId" [countryCode]="org.countryCode ?? null"
+                     [currentIndustry]="org.industryType ?? null"
+                     (changed)="onIndustryChanged()" (closed)="showIndustryDialog = false"></app-industry-change>
 
 <p-confirmDialog [style]="{width:'460px'}"></p-confirmDialog>
 <p-toast></p-toast>

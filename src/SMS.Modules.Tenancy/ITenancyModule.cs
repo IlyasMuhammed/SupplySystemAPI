@@ -54,6 +54,7 @@ public static class TenancyModuleExtensions
         // A37 — module registry: org-admin module switches, the jobs' module gate, the daily grace expiry.
         services.AddScoped<IModuleRegistryService, ModuleRegistryService>();
         services.AddScoped<IModuleGate, ModuleGate>();
+        services.AddScoped<SMS.Shared.Onboarding.IIndustryModuleSwitch, IndustryModuleSwitch>();
         // A49 D-14, FD-9
         services.AddScoped<IModuleLicenceReader, ModuleLicenceReader>();
         services.AddScoped<IModuleProfileService, ModuleProfileService>();

@@ -54,7 +54,8 @@ internal sealed class ModuleRegistryService : IModuleRegistryService
         var states = await ModuleState.LoadAsync(_db, orgId, track: false, ct);
         var names = await UserNamesAsync(states.Select(s => s.Row?.DisabledBy));
         var now = Now;
-        return states.Where(s => s.IsModule && !IsHidden(s.Code))
+        // An industry module the organization does not hold is not theirs to see (a retail organization sees no Pharmacy).
+        return states.Where(s => s.IsModule && !IsHidden(s.Code) && (s.IsLicensed || !TenancyFeatureCatalog.IsIndustryOnly(s.Code)))
             .Select(s => BuildCard(states, s, names, now))
             .OrderBy(c => ModuleState.SortRank(c.Status)).ThenBy(c => c.DisplayOrder)
             .ToList();

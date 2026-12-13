@@ -112,6 +112,8 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
   presetIndustryName: string | null = null;
   /** Preset modules that were left unticked because they are Coming Soon, hidden or unknown. */
   presetSkipped: string[] = [];
+  /** Preset modules that were left unticked because the chosen plan does not include them. */
+  presetNotInPlan: string[] = [];
   isLoadingIndustries = false;
   industriesError = '';
   /** The zone the chosen country defaults to - offered first in the timezone list. */
@@ -501,10 +503,15 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
     const preset = industry?.modules ?? [];
     this.presetIndustryName = null;
     this.presetSkipped = [];
+    this.presetNotInPlan = [];
     if (!industry || !preset.length) { this.useAllPlanDefaults(); return; }
-    const usable = new Set(this.moduleChoices.filter(m => !this.isComingSoon(m)).map(m => m.featureCode));
-    this.selectedModules = new Set(preset.filter(c => usable.has(c)));
+    const usable = new Map(this.moduleChoices.filter(m => !this.isComingSoon(m)).map(m => [m.featureCode, m]));
+    // The plan limits the industry's modules; an industry's own modules are in no plan and come with the industry.
+    const plan = this.planDefaults.get(String(this.form.get('plan')?.value ?? '').toUpperCase());
+    const inPlan = (c: string) => !plan || plan.has(c) || !!usable.get(c)?.isIndustryOnly;
+    this.selectedModules = new Set(preset.filter(c => usable.has(c) && inPlan(c)));
     this.presetSkipped = preset.filter(c => !usable.has(c));
+    this.presetNotInPlan = preset.filter(c => usable.has(c) && !inPlan(c)).map(c => usable.get(c)!.featureName);
     this.presetIndustryName = industry.label;
   }
 
@@ -512,6 +519,7 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
   useAllPlanDefaults() {
     this.presetIndustryName = null;
     this.presetSkipped = [];
+    this.presetNotInPlan = [];
     const defaults = this.planDefaults.get(String(this.form.get('plan')?.value ?? '').toUpperCase());
     this.selectedModules = new Set(this.moduleChoices
       .filter(m => !this.isComingSoon(m) && defaults?.has(m.featureCode)).map(m => m.featureCode));

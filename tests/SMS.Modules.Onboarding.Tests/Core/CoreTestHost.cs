@@ -22,6 +22,7 @@ internal sealed class CoreTestHost
     public FakeProgress Progress { get; } = new();
     public List<FakeSeeder> Seeders { get; } = new();
     public PackCatalog Catalog { get; set; } = new([], null);
+    public IIndustryModuleSwitch? ModuleSwitch { get; set; }
 
     public OnboardingDbContext Db(Guid org, bool superAdmin = false) =>
         new(new DbContextOptionsBuilder<OnboardingDbContext>().UseInMemoryDatabase(_dbName)
@@ -43,7 +44,7 @@ internal sealed class CoreTestHost
     {
         var db = Db(org);
         foreach (var s in Seeders) s.Org = org;
-        return new TenantSetupService(db, Defaults(db), Validator(), new StaticTenantContext { OrganizationId = org }, Inviter, Gate, Progress);
+        return new TenantSetupService(db, Defaults(db), Validator(), new StaticTenantContext { OrganizationId = org }, Inviter, Gate, Progress, moduleSwitch: ModuleSwitch);
     }
 
     /// <summary>Adds a SetupDefault row directly (super admin data).</summary>

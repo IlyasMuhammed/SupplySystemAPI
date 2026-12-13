@@ -190,16 +190,17 @@ internal sealed class IndustrySeeder
         ("MANUFACTURING", "Manufacturing", "Producing goods from raw materials or components.", 2),
         ("SERVICES",      "Services",      "Professional and field services billed by time or job.", 3),
         ("RETAIL",        "Retail",        "Selling to consumers through stores or counters.", 4),
+        ("PHARMACY",      "Pharmacy",      "Selling medicines through pharmacy counters.", 5),
     ];
 
     internal static readonly (string Country, string Industry)[] CountryIndustries =
     [
-        ("PK", "TRADING"), ("PK", "MANUFACTURING"), ("PK", "SERVICES"), ("PK", "RETAIL"),
+        ("PK", "TRADING"), ("PK", "MANUFACTURING"), ("PK", "SERVICES"), ("PK", "RETAIL"), ("PK", "PHARMACY"),
         ("AE", "TRADING"), ("AE", "SERVICES"),
         ("SA", "TRADING"), ("SA", "SERVICES"),
     ];
 
-    internal const string PharmacyPreset = "MODULE_INVENTORY,MODULE_FINANCE,MODULE_CUSTOMERS,MODULE_POS,MODULE_HRM";
+    internal const string PharmacyPreset = "MODULE_INVENTORY,MODULE_FINANCE,MODULE_CUSTOMERS,MODULE_POS,MODULE_HRM,MODULE_PHARMACY";
 
     private readonly OnboardingDbContext _db;
 
@@ -210,14 +211,21 @@ internal sealed class IndustrySeeder
     {
         var added = 0;
         var codes = (await _db.Industries.Select(i => i.Code).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var (code, name, description, sort) in Industries.Where(i => !codes.Contains(i.Code)))
+        var names = (await _db.Industries.Select(i => i.Name).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // Names are unique too: a super admin's own "Pharmacy" (under any code) is that industry.
+        foreach (var (code, name, description, sort) in Industries.Where(i => !codes.Contains(i.Code) && !names.Contains(i.Name)))
         {
-            _db.Industries.Add(new Industry { Code = code, Name = name, Description = description, SortOrder = sort });
+            codes.Add(code);
+            _db.Industries.Add(new Industry
+            {
+                Code = code, Name = name, Description = description, SortOrder = sort,
+                DefaultModuleCodes = code == "PHARMACY" ? PharmacyPreset : null
+            });
             added++;
         }
 
         var links = (await _db.CountryIndustries.Select(c => c.CountryCode + "|" + c.IndustryCode).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var (country, industry) in CountryIndustries.Where(c => !links.Contains(c.Country + "|" + c.Industry)))
+        foreach (var (country, industry) in CountryIndustries.Where(c => codes.Contains(c.Industry) && !links.Contains(c.Country + "|" + c.Industry)))
         {
             _db.CountryIndustries.Add(new CountryIndustry { CountryCode = country, IndustryCode = industry });
             added++;

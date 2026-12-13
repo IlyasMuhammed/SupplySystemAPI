@@ -15,6 +15,7 @@ import {
 } from '../../../services/organizations.service';
 import type { PlanApplyFeatureItem, PlanApplyOrgResult } from '../../../services/features-admin.service';
 import { moduleName } from '../../../services/module.models';
+import { IndustryChangeComponent } from './industry-change.component';
 
 /** One feature row: the model (its checkbox binds `f.isEnabled` = the licence) plus labels computed once per load. */
 export interface FeatureRowVm {
@@ -84,7 +85,7 @@ const ACTIONS: Record<string, [string, FlowTone]> = {
   standalone: true,
   imports: [
     CommonModule, RouterModule, FormsModule,
-    ButtonModule, CheckboxModule, TagModule, ToastModule, ConfirmDialogModule, TooltipModule, ...FLOW
+    ButtonModule, CheckboxModule, TagModule, ToastModule, ConfirmDialogModule, TooltipModule, IndustryChangeComponent, ...FLOW
   ],
   templateUrl: './organization-features.component.html',
   styleUrls: ['./organization-features.component.scss'],
@@ -97,6 +98,7 @@ export class OrganizationFeaturesComponent implements OnInit {
   isLoading = true;
   savingCode: string | null = null;
   isApplyingTemplate = false;
+  showIndustryDialog = false;
   /** A51 P7: what the last Reset to Plan Defaults added, removed and skipped (Coming Soon features are skipped, not licensed). */
   lastReset: PlanApplyOrgResult | null = null;
 
@@ -388,6 +390,13 @@ export class OrganizationFeaturesComponent implements OnInit {
       graceDays: e.graceDays ?? null,
       notes: e.notes ?? null
     };
+  }
+
+  onIndustryChanged() {
+    this.showIndustryDialog = false;
+    this.messageService.add({ severity: 'success', summary: 'Industry changed', detail: 'What the industry adds was licensed. Nothing was removed.' });
+    this.historyLoaded = false;
+    this.load();
   }
 
   confirmApplyPlanTemplate() {

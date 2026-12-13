@@ -68,6 +68,16 @@ export function setupStatusSeverity(s?: string | null): 'success' | 'info' | 'wa
   }
 }
 
+/** What changing an organization's industry adds (preview) or added; modules are never removed. */
+export interface IndustryChangeResult {
+  organizationId: string;
+  currentIndustry?: string | null;
+  newIndustry: string;
+  preview: boolean;
+  added: PlanApplyFeatureItem[];
+  skipped: PlanApplyFeatureItem[];
+}
+
 export interface OrganizationDetailModel {
   id: string;
   orgCode: string;
@@ -349,6 +359,14 @@ export class OrganizationsService {
   }
 
   /** Reset to Plan Defaults. A51 P7: the answer lists what was added / removed / skipped (Coming Soon features are skipped). */
+  previewIndustryChange(id: string, industryType: string): Observable<ApiResponse<IndustryChangeResult | null>> {
+    return this.http.get<ApiResponse<IndustryChangeResult | null>>(`${BASE}/${id}/industry-change`, { params: { industryType } });
+  }
+
+  changeIndustry(id: string, industryType: string): Observable<ApiResponse<IndustryChangeResult | null>> {
+    return this.http.post<ApiResponse<IndustryChangeResult | null>>(`${BASE}/${id}/industry-change`, { industryType });
+  }
+
   applyPlanTemplate(id: string): Observable<ApiResponse<PlanApplyOrgResult | null>> {
     return this.http.post<ApiResponse<PlanApplyOrgResult | null>>(`${BASE}/${id}/apply-plan-template`, {});
   }

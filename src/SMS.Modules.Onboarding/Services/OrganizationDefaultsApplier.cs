@@ -19,6 +19,15 @@ internal sealed class IndustryCatalog : IIndustryCatalog
 
     public IndustryCatalog(OnboardingDbContext db) => _db = db;
 
+    public async Task<IReadOnlyList<string>?> GetDefaultModulesAsync(string industryCode, CancellationToken ct = default)
+    {
+        var code = (industryCode ?? string.Empty).Trim().ToUpperInvariant();
+        var industry = await _db.Industries.AsNoTracking().Where(i => i.Code == code && i.IsActive)
+            .Select(i => new { i.DefaultModuleCodes }).FirstOrDefaultAsync(ct);
+        return industry is null ? null
+            : industry.DefaultModuleCodes?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+    }
+
     public async Task<IndustryAvailability> CheckAsync(string countryCode, string industryCode, CancellationToken ct = default)
     {
         var country = (countryCode ?? string.Empty).Trim().ToUpperInvariant();

@@ -24,6 +24,8 @@ export interface FeatureDefinitionModel {
   /** Live | Beta | ComingSoon | Deprecated. */
   status?: string;
   isVisible?: boolean;
+  /** A module that belongs to an industry: no plan includes it. */
+  isIndustryOnly?: boolean;
 }
 
 export interface PlanFeatureTemplateItem {

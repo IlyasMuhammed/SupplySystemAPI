@@ -20,6 +20,8 @@ public class CreateOrganizationRequest
     // must be offered in that country (Industries / CountryIndustries masters).
     public string? CountryCode { get; set; }
     public string? IndustryType { get; set; }
+    /// <summary>The chosen industry's default modules, filled by the server; used only when no ModuleCodes are sent.</summary>
+    internal IReadOnlyCollection<string>? IndustryDefaultModules { get; set; }
     /// <summary>Optional alias of <see cref="Plan"/> (the A51 spec's name for it); wins over Plan when both are sent.</summary>
     public string? PlanCode { get; set; }
 
@@ -269,6 +271,24 @@ public class FeatureDefinitionModel
     public string Status { get; set; } = "Live";
     public bool IsVisible { get; set; } = true;
     public string? Icon { get; set; }
+    /// <summary>A module that belongs to an industry: no plan includes it.</summary>
+    public bool IsIndustryOnly { get; set; }
+}
+
+public class ChangeIndustryRequest
+{
+    public string? IndustryType { get; set; }
+}
+
+/// <summary>What changing an organization's industry adds (Preview) or added. Modules are never removed.</summary>
+public class IndustryChangeResult
+{
+    public Guid OrganizationId { get; set; }
+    public string? CurrentIndustry { get; set; }
+    public string NewIndustry { get; set; } = string.Empty;
+    public bool Preview { get; set; }
+    public List<PlanApplyFeatureItem> Added { get; set; } = [];
+    public List<PlanApplyFeatureItem> Skipped { get; set; } = [];
 }
 
 // Merged catalog + one org's toggle state — backs the feature-management screen.

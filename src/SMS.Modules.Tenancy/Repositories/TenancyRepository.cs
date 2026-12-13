@@ -143,7 +143,11 @@ internal sealed class TenancyRepository : ITenancyRepository
             var templates = await PlanTemplateSource.LoadByDefinitionIdAsync(_db, req.Plan);
 
             // The modules the super admin ticked at creation (plus what they depend on); null keeps the plan's defaults.
-            var chosen = req.ModuleCodes is null ? null : ExpandWithDependencies(req.ModuleCodes);
+            // Without a ticked list, the industry's default modules decide, limited by the plan.
+            var picked = req.ModuleCodes ?? (IEnumerable<string>?)IndustryLicensing.Modules(req.IndustryDefaultModules,
+                features.Where(f => templates.TryGetValue(f.Id, out var on) && on).Select(f => f.FeatureCode)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase));
+            var chosen = picked is null ? null : IndustryLicensing.WithDependencies(picked);
             var licensedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var skippedModules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var skippedComing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -160,7 +164,8 @@ internal sealed class TenancyRepository : ITenancyRepository
                         ? chosen.Contains(feature.FeatureCode)
                         : licensedCodes.Contains(feature.ParentModuleCode);
                     isEnabledByDefault = feature.IsAvailable
-                        && (feature.IsCore || (inChosenModule && (feature.ParentModuleCode is null || isEnabledByDefault)));
+                        && (feature.IsCore || (inChosenModule && (feature.ParentModuleCode is null || isEnabledByDefault
+                            || TenancyFeatureCatalog.IsIndustryOnly(feature.ParentModuleCode))));
                     if (isEnabledByDefault) licensedCodes.Add(feature.FeatureCode);
                 }
                 // A51 P7 (A51-D10) — a NEW organization is not licensed for a feature that is ComingSoon or hidden (nobody is grandfathered
@@ -230,20 +235,6 @@ internal sealed class TenancyRepository : ITenancyRepository
         });
 
         return result;
-    }
-
-    /// <summary>The ticked modules plus everything they depend on (e.g. Manufacturing needs Inventory), repeated until stable.</summary>
-    private static HashSet<string> ExpandWithDependencies(IEnumerable<string> codes)
-    {
-        var set = new HashSet<string>(codes, StringComparer.OrdinalIgnoreCase);
-        bool changed;
-        do
-        {
-            changed = false;
-            foreach (var (dependent, requiredBy) in TenancyFeatureCatalog.Dependencies)
-                if (set.Contains(dependent) && set.Add(requiredBy)) changed = true;
-        } while (changed);
-        return set;
     }
 
     public async Task<bool> UpdateOrganizationAsync(Guid id, UpdateOrganizationRequest req, int modifiedBy)
@@ -322,13 +313,54 @@ internal sealed class TenancyRepository : ITenancyRepository
         return decision.Result;
     }
 
+    public async Task<PlanApplyOrgResult?> AddIndustryModulesAsync(
+        Guid id, IReadOnlyCollection<string> industryDefaults, int modifiedBy, string industryCode, bool preview)
+    {
+        var org = await _db.Organizations.FirstOrDefaultAsync(o => o.Id == id);
+        if (org is null) return null;
+
+        var planIncluded = await PlanTemplateSource.LoadCodesAsync(_db, org.Plan);
+        var writer = await OrgFeatureWriter.LoadAsync(_db, id, DateTime.UtcNow);
+        var states = writer.States.ToList();
+        var licensed = states.Where(s => s.IsLicensed).Select(s => s.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Only what the organization does not hold: nothing it has is switched, and nothing is ever removed.
+        var wanted = IndustryLicensing.Modules(industryDefaults, planIncluded) ?? [];
+        var target = IndustryLicensing.WithDependencies(wanted).Where(c => !licensed.Contains(c))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        target.UnionWith(states
+            .Where(s => s.Definition.ParentModuleCode is { } parent && target.Contains(parent)
+                        && (s.Definition.IsCore || planIncluded.Contains(s.Code) || TenancyFeatureCatalog.IsIndustryOnly(parent)))
+            .Select(s => s.Code).ToList());
+
+        var decision = PlanApplier.Plan(states, target, full: false, org.Plan);
+        foreach (var code in industryDefaults.Where(c => !wanted.Contains(c) && !licensed.Contains(c)))
+            if (writer.Find(code) is { } state)
+                decision.Result.Skipped.Add(new PlanApplyFeatureItem
+                {
+                    FeatureCode = state.Code, FeatureName = state.Name, Reason = "NotInPlan", Detail = $"The {org.Plan} plan does not include it."
+                });
+        decision.Result.OrganizationId = org.Id;
+        decision.Result.OrgCode = org.OrgCode;
+        decision.Result.OrgName = org.OrgName;
+
+        if (!preview)
+        {
+            PlanApplier.Apply(writer, decision, modifiedBy, $"Industry changed to {industryCode}.");
+            if (decision.AddCodes.Any(c => TenancyFeatureCatalog.BomManagementDrivers.Contains(c, StringComparer.OrdinalIgnoreCase)))
+                writer.ApplyBomRule("the industry change");
+            await _db.SaveChangesAsync();
+        }
+        return decision.Result;
+    }
+
     public Task<bool> OrganizationExistsAsync(Guid orgId) => _db.Organizations.AnyAsync(o => o.Id == orgId);
 
     // ── Feature catalog / toggles ────────────────────────────────────────────
 
     public async Task<List<FeatureDefinitionModel>> GetFeatureCatalogAsync()
     {
-        return await _db.FeatureDefinitions
+        var catalog = await _db.FeatureDefinitions
             .OrderBy(f => f.Category).ThenBy(f => f.DisplayOrder)
             .Select(f => new FeatureDefinitionModel
             {
@@ -345,6 +377,9 @@ internal sealed class TenancyRepository : ITenancyRepository
                 Icon         = f.Icon
             })
             .ToListAsync();
+        foreach (var model in catalog)
+            model.IsIndustryOnly = TenancyFeatureCatalog.IsIndustryOnly(model.FeatureCode);
+        return catalog;
     }
 
     public async Task<List<PlanFeatureTemplateModel>> GetPlanTemplatesAsync()

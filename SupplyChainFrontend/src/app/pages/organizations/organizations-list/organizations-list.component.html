@@ -384,7 +384,7 @@
   </div>
 
   <div class="dlg-body" data-testid="feature-picker">
-    <small class="dlg-hint" *ngIf="presetIndustryName" data-testid="preset-hint">Pre-selected for {{ presetIndustryName }}.<ng-container *ngIf="presetSkipped.length"> Not available yet: {{ presetSkipped.join(', ') }}.</ng-container></small>
+    <small class="dlg-hint" *ngIf="presetIndustryName" data-testid="preset-hint">Pre-selected for {{ presetIndustryName }}.<ng-container *ngIf="presetSkipped.length"> Not available yet: {{ presetSkipped.join(', ') }}.</ng-container><ng-container *ngIf="presetNotInPlan.length"> Not in the chosen plan: {{ presetNotInPlan.join(', ') }}.</ng-container></small>
     <div class="dlg-row">
       <p-button label="Plan defaults" severity="secondary" [text]="true" size="small" type="button"
                 (onClick)="useAllPlanDefaults()"></p-button>
@@ -398,7 +398,8 @@
         <p-checkbox [binary]="true" [ngModel]="selectedModules.has(m.featureCode)" [disabled]="isComingSoon(m)"
                     (ngModelChange)="toggleModule(m.featureCode, $event)" [inputId]="'pick-' + m.featureCode"></p-checkbox>
         <span><b>{{ m.featureName }}</b>
-          <span *ngIf="isComingSoon(m)" class="dlg-hint" data-testid="coming-soon-tag"> &nbsp;[Coming soon]</span><br /><small class="dlg-hint">{{ m.description }}</small></span>
+          <span *ngIf="isComingSoon(m)" class="dlg-hint" data-testid="coming-soon-tag"> &nbsp;[Coming soon]</span>
+          <span *ngIf="m.isIndustryOnly" class="dlg-hint" data-testid="industry-module-tag"> &nbsp;[Industry module]</span><br /><small class="dlg-hint">{{ m.description }}</small></span>
       </label>
     </div>
 

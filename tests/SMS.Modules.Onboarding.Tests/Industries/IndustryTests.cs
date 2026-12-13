@@ -32,17 +32,17 @@ public sealed class IndustryTests
     }
 
     [Fact]
-    public async Task Seeding_creates_four_industries_and_eight_country_links_and_is_idempotent()
+    public async Task Seeding_creates_five_industries_and_nine_country_links_and_is_idempotent()
     {
         var db = NewDb();
         var seeder = new IndustrySeeder(db);
-        (await seeder.SeedAsync()).Should().Be(4 + 8);
+        (await seeder.SeedAsync()).Should().Be(5 + 9);
         (await seeder.SeedAsync()).Should().Be(0);
         (await new IndustrySeeder(db).SeedAsync()).Should().Be(0);
 
-        (await db.Industries.CountAsync()).Should().Be(4);
-        (await db.CountryIndustries.CountAsync()).Should().Be(8);
-        db.Industries.Select(i => i.Code).Should().BeEquivalentTo("TRADING", "MANUFACTURING", "SERVICES", "RETAIL");
+        (await db.Industries.CountAsync()).Should().Be(5);
+        (await db.CountryIndustries.CountAsync()).Should().Be(9);
+        db.Industries.Select(i => i.Code).Should().BeEquivalentTo("TRADING", "MANUFACTURING", "SERVICES", "RETAIL", "PHARMACY");
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class IndustryTests
     }
 
     [Theory]
-    [InlineData("PK", new[] { "TRADING", "MANUFACTURING", "SERVICES", "RETAIL" })]
+    [InlineData("PK", new[] { "TRADING", "MANUFACTURING", "SERVICES", "RETAIL", "PHARMACY" })]
     [InlineData("ae", new[] { "TRADING", "SERVICES" })]
     [InlineData("SA", new[] { "TRADING", "SERVICES" })]
     [InlineData("US", new string[0])]
@@ -81,7 +81,32 @@ public sealed class IndustryTests
         var link = db.CountryIndustries.Single(c => c.CountryCode == "PK" && c.IndustryCode == "SERVICES");
         link.IsActive = false;
         await db.SaveChangesAsync();
-        (await svc.GetByCountryAsync("PK")).Select(i => i.Code).Should().Equal("TRADING", "MANUFACTURING");
+        (await svc.GetByCountryAsync("PK")).Select(i => i.Code).Should().Equal("TRADING", "MANUFACTURING", "PHARMACY");
+    }
+
+    [Fact]
+    public async Task The_built_in_pharmacy_brings_the_pharmacy_module_and_the_catalog_reports_it()
+    {
+        var (db, _) = await SeededAsync();
+        var catalog = new IndustryCatalog(db);
+
+        (await catalog.GetDefaultModulesAsync(" pharmacy ")).Should().Contain(["MODULE_PHARMACY", "MODULE_POS"]);
+        (await catalog.GetDefaultModulesAsync("RETAIL")).Should().BeEmpty();
+        (await catalog.GetDefaultModulesAsync("NOPE")).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_pharmacy_the_super_admin_already_made_is_not_duplicated_or_rewritten()
+    {
+        var db = NewDb();
+        db.Industries.Add(new SMS.Modules.Onboarding.Domain.Industry { Code = "CHEMIST", Name = "Pharmacy", DefaultModuleCodes = "MODULE_INVENTORY" });
+        await db.SaveChangesAsync();
+
+        await new IndustrySeeder(db).SeedAsync();
+
+        db.Industries.Select(i => i.Code).Should().NotContain("PHARMACY");
+        db.Industries.Single(i => i.Code == "CHEMIST").DefaultModuleCodes.Should().Be("MODULE_INVENTORY");
+        db.CountryIndustries.Select(c => c.IndustryCode).Should().NotContain("PHARMACY");
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using SMS.Modules.Onboarding.Domain;
@@ -326,4 +326,34 @@ public sealed class TenantSetupServiceTests
         var rows = await db.OrganizationSetups.IgnoreQueryFilters().ToListAsync();
         rows.Should().HaveCount(2).And.OnlyContain(r => r.SetupStatus == SetupStatuses.NotStarted);
     }
+
+    private sealed class RecordingSwitch : SMS.Shared.Onboarding.IIndustryModuleSwitch
+    {
+        public List<string> Asked { get; } = new();
+        public Task<IReadOnlyList<string>> SwitchOnLicensedAsync(Guid organizationId, IReadOnlyCollection<string> moduleCodes, int? userId,
+            CancellationToken ct = default)
+        {
+            Asked.AddRange(moduleCodes);
+            return Task.FromResult<IReadOnlyList<string>>([]);
+        }
+    }
+
+    [Fact]
+    public async Task Applying_the_wizard_asks_to_switch_on_the_industrys_modules_and_skipping_does_not()
+    {
+        var modules = new RecordingSwitch();
+        _host.ModuleSwitch = modules;
+        await using (var db = _host.Db(Guid.Empty, superAdmin: true))
+        {
+            db.Industries.Add(new SMS.Modules.Onboarding.Domain.Industry { Code = "PHARMACY", Name = "Pharmacy", DefaultModuleCodes = "MODULE_PHARMACY,MODULE_POS" });
+            await db.SaveChangesAsync();
+        }
+
+        await _host.Setup(Guid.NewGuid()).SkipAsync(1);
+        modules.Asked.Should().BeEmpty();
+
+        await _host.Setup(_org).ApplyAsync(new SetupApplyRequest { CountryCode = "PK", IndustryType = "pharmacy" }, 1);
+        modules.Asked.Should().Equal("MODULE_PHARMACY", "MODULE_POS");
+    }
+
 }

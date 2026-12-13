@@ -255,6 +255,24 @@ internal sealed class OrganizationSetupSummaries : IOrganizationSetupSummaries
     }
 }
 
+/// <summary>Records an organization's industry when the super admin changes it. Nothing else of its setup is touched.</summary>
+internal sealed class OrganizationIndustryStore : IOrganizationIndustryStore
+{
+    private readonly OnboardingDbContext _db;
+
+    public OrganizationIndustryStore(OnboardingDbContext db) => _db = db;
+
+    public async Task SetIndustryAsync(Guid organizationId, string industryCode, int? userId, CancellationToken ct = default)
+    {
+        var setup = await _db.OrganizationSetups.FirstOrDefaultAsync(s => s.OrganizationId == organizationId, ct);
+        if (setup is null)
+            _db.OrganizationSetups.Add(setup = new OrganizationSetup { OrganizationId = organizationId, SetupStatus = SetupStatuses.NotStarted });
+        setup.IndustryType = Defaults.SetupKey.Industry(industryCode);
+        setup.ModifiedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+    }
+}
+
 /// <summary>The industry choices other modules show (A51 Product Catalog's product form).</summary>
 internal sealed class IndustryOptions : IIndustryOptions
 {

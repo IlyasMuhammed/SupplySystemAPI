@@ -16,7 +16,10 @@ internal static class TenancyFeatureCatalog
 {
     internal sealed record Entry(
         string Code, string Name, string Category, string? Description, bool IsCore, int DisplayOrder,
-        string? Parent = null, bool IsAlwaysOn = false, bool IsAvailable = true, string? Icon = null, bool IsHidden = false);
+        string? Parent = null, bool IsAlwaysOn = false, bool IsAvailable = true, string? Icon = null, bool IsHidden = false,
+        // A module that belongs to an industry: in no plan, licensed with an industry that lists it among its default modules
+        // (or by the super admin by hand), and not shown to organizations that do not hold it.
+        bool IsIndustryOnly = false);
 
     internal const string CategoryModule  = "MODULE";
     internal const string CategoryScreen  = "SCREEN";
@@ -44,6 +47,7 @@ internal static class TenancyFeatureCatalog
         ("MODULE_POS", "MODULE_FINANCE"),
         // A41 D-6 — leads convert into customers.
         (ModuleCodes.Crm, "MODULE_CUSTOMERS"),
+        (ModuleCodes.Pharmacy, "MODULE_INVENTORY"),
     ];
 
     /// <summary>
@@ -83,6 +87,8 @@ internal static class TenancyFeatureCatalog
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ModuleCodes.QuickBooksOwnApp,
+            // Industry modules come with their industry, never with a plan, and applying a plan never removes them.
+            ModuleCodes.Pharmacy,
             // A49 D-5 — enabling HRM needs a payroll cost center (§11A.2, 422), so no plan template or backfill may switch it on,
             // for new or existing organizations. The super admin licenses the module and the sub-features wanted.
             ModuleCodes.Hrm,
@@ -138,6 +144,7 @@ internal static class TenancyFeatureCatalog
         new(ModuleCodes.Crm,          "CRM",                      CategoryModule, "Leads, opportunities, sales pipeline, activities and campaigns.",       false, 145, Icon: "pi pi-comments"),
         // A49 D-5 — built: licensed by hand (LicensedByHandOnly); no dependencies, so an HR-only organization can run it (profile P3).
         new(ModuleCodes.Hrm,          "Human Resources",          CategoryModule, "Employees, leave and attendance, payroll, recruitment, performance, training, loans and expense claims.", false, 147, Icon: "pi pi-users"),
+        new(ModuleCodes.Pharmacy,     "Pharmacy",                 CategoryModule, "Medicine details and pharmacy selling features, for pharmacy organizations.", false, 148, Icon: "pi pi-plus-circle", IsIndustryOnly: true),
         new("MODULE_MAINTENANCE",     "Maintenance",              CategoryModule, "Asset register and preventive maintenance.",                            false, 150, IsAvailable: false, Icon: "pi pi-hammer"),
         new("MODULE_ECOMMERCE",       "E-commerce",               CategoryModule, "Online storefront and web orders.",                                     false, 155, IsAvailable: false, Icon: "pi pi-globe"),
 
@@ -226,6 +233,8 @@ internal static class TenancyFeatureCatalog
         new(HrmFeatureCodes.Loans,       "Loans & Settlements",    CategoryFeature, "Employee loans, final settlements, increments and letters.",                false, 527, Parent: ModuleCodes.Hrm),
         new(HrmFeatureCodes.Expenses,    "Expense Claims",         CategoryFeature, "Employee expense claims, reimbursement and statutory remittances.",         false, 528, Parent: ModuleCodes.Hrm),
     };
+
+    internal static bool IsIndustryOnly(string? code) => code is not null && ByCode!.TryGetValue(code, out var e) && e.IsIndustryOnly;
 
     internal static readonly IReadOnlyDictionary<string, Entry> ByCode =
         Catalog.ToDictionary(e => e.Code, StringComparer.OrdinalIgnoreCase);
