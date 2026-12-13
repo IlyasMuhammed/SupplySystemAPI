@@ -158,6 +158,7 @@ internal sealed class FakeStock : IPosStockPoster
     public List<PosStockPosting> Posted { get; } = [];
     public bool Fail { get; set; }
     public List<Guid> Negatives { get; } = [];
+    public List<Guid> Expired { get; } = [];
     public Dictionary<Guid, decimal> Levels { get; } = [];
     public List<Guid> WarehousesAsked { get; } = [];
 
@@ -169,7 +170,7 @@ internal sealed class FakeStock : IPosStockPoster
             Posted.Add(posting);
             foreach (var l in posting.Lines) Levels[l.VariantUuid] = Levels.GetValueOrDefault(l.VariantUuid) + (posting.IsOutbound ? -l.Quantity : l.Quantity);
         }
-        return Task.FromResult(new PosStockResult(Negatives.ToList()));
+        return Task.FromResult(new PosStockResult(Negatives.ToList()) { ExpiredVariantUuids = Expired.ToList() });
     }
 
     public Task<IReadOnlyList<PosStockLevel>> GetLevelsAsync(Guid organizationId, Guid warehouseUuid, IReadOnlyCollection<Guid>? variantUuids = null, CancellationToken ct = default)

@@ -86,10 +86,16 @@ public sealed record PosStockLine(Guid VariantUuid, decimal Quantity);
 /// <summary>Direction OUT for POS_SALE, IN for POS_RETURN / POS_VOID.</summary>
 public sealed record PosStockPosting(
     Guid OrganizationId, Guid WarehouseUuid, Guid SourceUuid, string SourceNumber, string TransactionType, bool IsOutbound,
-    IReadOnlyList<PosStockLine> Lines, int UserId);
+    IReadOnlyList<PosStockLine> Lines, int UserId,
+    /// <summary>When the sale was rung up (an offline sale reaches the server later); expiry is judged at this time. Null = now.</summary>
+    DateTime? SoldAt = null);
 
 /// <summary>Variants whose on-hand went below zero in the store warehouse because of this posting.</summary>
-public sealed record PosStockResult(IReadOnlyList<Guid> NegativeVariantUuids);
+public sealed record PosStockResult(IReadOnlyList<Guid> NegativeVariantUuids)
+{
+    /// <summary>Variants sold beyond their unexpired stock while expired stock was in the store: the sale needs a review.</summary>
+    public IReadOnlyList<Guid> ExpiredVariantUuids { get; init; } = [];
+}
 
 public sealed record PosStockLevel(Guid VariantUuid, decimal Available);
 

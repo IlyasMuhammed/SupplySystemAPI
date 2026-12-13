@@ -18,8 +18,8 @@ namespace SMS.Modules.Pos.Services;
 /// <item>RETURN: stock POS_RETURN; finance <c>PostReturnAsync</c> against the original sale's invoice (waits — fails and
 /// is retried — until the original sale is in Finance).</item>
 /// </list>
-/// Sets StockPosted / FinancePosted / PostingError / PostingAttempts and the NEGATIVE_STOCK flag (+ a notification to the
-/// store's supervisors the first time). Never throws for a posting failure: the error is kept on the order.
+/// Sets StockPosted / FinancePosted / PostingError / PostingAttempts and the NEGATIVE_STOCK and EXPIRED_STOCK flags (+ a
+/// notification to the store's supervisors the first time). Never throws for a posting failure: the error is kept on the order.
 /// </summary>
 internal interface IPosPostingService
 {
@@ -30,6 +30,7 @@ internal interface IPosPostingService
 internal sealed class PosPostingService : IPosPostingService
 {
     internal const string NegativeStockNotification = "POS_NEGATIVE_STOCK";
+    internal const string ExpiredStockNotification = "POS_EXPIRED_STOCK";
 
     private readonly PosDbContext          _db;
     private readonly IPosStockPoster?      _stock;
@@ -58,11 +59,14 @@ internal sealed class PosPostingService : IPosPostingService
 
         var errors = new List<string>();
         IReadOnlyList<Guid> negatives = [];
+        IReadOnlyList<Guid> expired = [];
         if (!order.StockPosted)
         {
             try
             {
-                negatives = await PostStockAsync(order, store, ct);
+                var moved = await PostStockAsync(order, store, ct);
+                negatives = moved.NegativeVariantUuids;
+                expired   = moved.ExpiredVariantUuids;
                 order.StockPosted = true;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -91,6 +95,9 @@ internal sealed class PosPostingService : IPosPostingService
         var newlyNegative = negatives.Count > 0 && PosOrderType.Sells(order.OrderType) && order.Status != PosOrderStatus.Voided
                             && !order.FlagList.Contains(PosOrderFlag.NegativeStock);
         if (newlyNegative) order.AddFlag(PosOrderFlag.NegativeStock);
+        var newlyExpired = expired.Count > 0 && PosOrderType.Sells(order.OrderType) && order.Status != PosOrderStatus.Voided
+                           && !order.FlagList.Contains(PosOrderFlag.ExpiredStock);
+        if (newlyExpired) order.AddFlag(PosOrderFlag.ExpiredStock);
 
         try
         {
@@ -111,37 +118,43 @@ internal sealed class PosPostingService : IPosPostingService
                 "POS sale below zero stock",
                 $"Order {order.OrderNumber} ({store.Name}) sold {negatives.Count} product(s) below zero stock in {store.WarehouseName}.",
                 "PosOrder", order.Uuid, $"/portal/pages/pos/orders/{order.Uuid}", ct);
+        if (newlyExpired)
+            await PosSupervisors.NotifyAsync(_db, _notifications, order.OrganizationId, order.StoreId, ExpiredStockNotification,
+                "POS sale needs an expiry check",
+                $"Order {order.OrderNumber} ({store.Name}) sold {expired.Count} product(s) where only expired stock was left in {store.WarehouseName}.",
+                "PosOrder", order.Uuid, $"/portal/pages/pos/orders/{order.Uuid}", ct);
     }
 
     // ── stock ──
 
-    private async Task<IReadOnlyList<Guid>> PostStockAsync(PosOrder order, PosStore store, CancellationToken ct)
+    private async Task<PosStockResult> PostStockAsync(PosOrder order, PosStore store, CancellationToken ct)
     {
         if (_stock is null) throw new InvalidOperationException("Stock posting is not available on this server.");
         static List<PosStockLine> Group(IEnumerable<PosOrderLine> ls) =>
             ls.GroupBy(l => l.VariantUuid).Select(g => new PosStockLine(g.Key, g.Sum(l => Math.Abs(l.Quantity)))).ToList();
         var lines = Group(order.Lines);
         PosStockPosting Posting(string type, bool outbound, int userId, List<PosStockLine>? only = null) =>
-            new(order.OrganizationId, store.WarehouseUuid, order.Uuid, order.OrderNumber, type, outbound, only ?? lines, userId);
+            new(order.OrganizationId, store.WarehouseUuid, order.Uuid, order.OrderNumber, type, outbound, only ?? lines, userId,
+                SaleDate(order));
 
         if (order.OrderType == PosOrderType.Return)
         {
             await _stock.PostAsync(Posting(PosStockTransactionType.Return, false, order.CashierUserId), ct);
-            return [];
+            return new PosStockResult([]);
         }
         if (order.OrderType == PosOrderType.Exchange)
         {
             // A39 D-6 — returned items back into the processing store's warehouse, new items out; each idempotent on its type.
             await _stock.PostAsync(Posting(PosStockTransactionType.Return, false, order.CashierUserId, Group(order.Lines.Where(l => l.Quantity < 0m))), ct);
             var outLines = Group(order.Lines.Where(l => l.Quantity > 0m));
-            return outLines.Count == 0 ? []
-                : (await _stock.PostAsync(Posting(PosStockTransactionType.Sale, true, order.CashierUserId, outLines), ct)).NegativeVariantUuids;
+            return outLines.Count == 0 ? new PosStockResult([])
+                : await _stock.PostAsync(Posting(PosStockTransactionType.Sale, true, order.CashierUserId, outLines), ct);
         }
 
         var sale = await _stock.PostAsync(Posting(PosStockTransactionType.Sale, true, order.CashierUserId), ct);
-        if (order.Status != PosOrderStatus.Voided) return sale.NegativeVariantUuids;
+        if (order.Status != PosOrderStatus.Voided) return sale;
         await _stock.PostAsync(Posting(PosStockTransactionType.Void, false, order.VoidedBy ?? order.CashierUserId), ct);
-        return [];
+        return new PosStockResult([]);
     }
 
     // ── finance ──

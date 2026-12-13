@@ -31,6 +31,7 @@ export const POS_ROLE_OPTIONS: { label: string; value: PosRole }[] = [
 export const POS_FLAGS: Record<string, { label: string; tone: 'er' | 'wn' | 'in' | 'vi' | ''; hint: string }> = {
   CREDIT_OVER_LIMIT:     { label: 'Over credit limit', tone: 'er', hint: 'Sold on credit offline beyond the customer\'s limit' },
   NEGATIVE_STOCK:        { label: 'Negative stock',    tone: 'wn', hint: 'Sold more than the store warehouse had on hand' },
+  EXPIRED_STOCK:         { label: 'Expired stock',     tone: 'er', hint: 'Only expired stock was left; check what was handed to the customer' },
   OFFLINE:               { label: 'Offline',           tone: 'in', hint: 'Rung up while the terminal was offline, synced later' },
   OFFLINE_CREDIT:        { label: 'Offline credit',    tone: 'wn', hint: 'Credit sale approved offline against the cached balance' },
   PRICE_CHANGED:         { label: 'Price changed',     tone: 'vi', hint: 'The cashier\'s price differs from the current catalog price' },

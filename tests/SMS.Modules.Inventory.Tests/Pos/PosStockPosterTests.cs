@@ -33,6 +33,84 @@ public class PosStockPosterTests
     }
 
     [Fact]
+    public async Task A_sale_skips_an_expired_batch()
+    {
+        var h = new PosHarness();
+        var w = await h.WarehouseAsync();
+        var v = await h.VariantAsync(batchTracked: true);
+        var expired = await h.RowAsync(v, w, 5m, batch: "B-OLD",  expiry: DateTime.UtcNow.AddDays(-3));
+        var good    = await h.RowAsync(v, w, 5m, batch: "B-GOOD", expiry: DateTime.UtcNow.AddDays(30));
+
+        await h.Poster.PostAsync(h.Sale(w, Guid.NewGuid(), (v, 2m)));
+
+        var rows = await h.RowsAsync(v, w);
+        rows.Single(r => r.Id == expired.Id).QtyOnHand.Should().Be(5m, "expired stock is never picked");
+        rows.Single(r => r.Id == good.Id).QtyOnHand.Should().Be(3m);
+    }
+
+    [Fact]
+    public async Task A_batch_is_sellable_on_its_expiry_date()
+    {
+        var h = new PosHarness();
+        var w = await h.WarehouseAsync();
+        var v = await h.VariantAsync(batchTracked: true);
+        var row = await h.RowAsync(v, w, 5m, batch: "B-TODAY", expiry: DateTime.UtcNow.Date);
+
+        var result = await h.Poster.PostAsync(h.Sale(w, Guid.NewGuid(), (v, 2m)));
+
+        result.ExpiredVariantUuids.Should().BeEmpty();
+        (await h.RowsAsync(v, w)).Single(r => r.Id == row.Id).QtyOnHand.Should().Be(3m);
+    }
+
+    [Fact]
+    public async Task With_only_expired_stock_left_the_sale_leaves_it_on_the_shelf_and_is_reported_each_time()
+    {
+        var h = new PosHarness();
+        var w = await h.WarehouseAsync();
+        var v = await h.VariantAsync(batchTracked: true);
+        var expired = await h.RowAsync(v, w, 5m, batch: "B-OLD", expiry: DateTime.UtcNow.AddDays(-1));
+        var sale = h.Sale(w, Guid.NewGuid(), (v, 2m));
+
+        var first  = await h.Poster.PostAsync(sale);
+        var second = await h.Poster.PostAsync(sale);
+
+        first.ExpiredVariantUuids.Should().Equal(v.Uuid);
+        second.ExpiredVariantUuids.Should().Equal([v.Uuid], "a retry must still raise the flag");
+        var rows = await h.RowsAsync(v, w);
+        rows.Single(r => r.Id == expired.Id).QtyOnHand.Should().Be(5m);
+        rows.Single(r => r.BatchNumber == null).QtyOnHand.Should().Be(-2m);
+        (await h.Poster.GetLevelsAsync(h.Org, w.Uuid)).Should().ContainSingle().Which.Available.Should().Be(-2m);
+    }
+
+    [Fact]
+    public async Task An_offline_sale_is_judged_on_the_day_it_was_rung_up()
+    {
+        var h = new PosHarness();
+        var w = await h.WarehouseAsync();
+        var v = await h.VariantAsync(batchTracked: true);
+        var row = await h.RowAsync(v, w, 5m, batch: "B-1", expiry: DateTime.UtcNow.AddDays(-2));
+
+        var result = await h.Poster.PostAsync(h.Sale(w, Guid.NewGuid(), (v, 2m)) with { SoldAt = DateTime.UtcNow.AddDays(-4) });
+
+        result.ExpiredVariantUuids.Should().BeEmpty();
+        (await h.RowsAsync(v, w)).Single(r => r.Id == row.Id).QtyOnHand.Should().Be(3m);
+    }
+
+    [Fact]
+    public async Task Stock_levels_leave_expired_stock_out()
+    {
+        var h = new PosHarness();
+        var w = await h.WarehouseAsync();
+        var v = await h.VariantAsync(batchTracked: true);
+        await h.RowAsync(v, w, 5m, batch: "B-OLD",  expiry: DateTime.UtcNow.AddDays(-3));
+        await h.RowAsync(v, w, 4m, batch: "B-GOOD", expiry: DateTime.UtcNow.AddDays(30));
+
+        var levels = await h.Poster.GetLevelsAsync(h.Org, w.Uuid);
+
+        levels.Should().ContainSingle().Which.Available.Should().Be(4m);
+    }
+
+    [Fact]
     public async Task A_shortfall_goes_negative_on_a_new_default_row_and_leaves_other_reservations_alone()
     {
         var h = new PosHarness();

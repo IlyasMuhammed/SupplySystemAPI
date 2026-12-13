@@ -70,7 +70,7 @@ internal static class PosDiscountType
 internal static class PosOrderFlag
 {
     public const string Offline = "OFFLINE", OfflineCredit = "OFFLINE_CREDIT", CreditOverLimit = "CREDIT_OVER_LIMIT",
-        NegativeStock = "NEGATIVE_STOCK", PriceChanged = "PRICE_CHANGED", DiscountUnauthorized = "DISCOUNT_UNAUTHORIZED";
+        NegativeStock = "NEGATIVE_STOCK", ExpiredStock = "EXPIRED_STOCK", PriceChanged = "PRICE_CHANGED", DiscountUnauthorized = "DISCOUNT_UNAUTHORIZED";
     // A39 API-CONTRACT §0
     public const string CrossStore = "CROSS_STORE", AuthorizedOffline = "AUTHORIZED_OFFLINE", AuthorizationInvalid = "AUTHORIZATION_INVALID",
         PolicyOverriddenOffline = "POLICY_OVERRIDDEN_OFFLINE";

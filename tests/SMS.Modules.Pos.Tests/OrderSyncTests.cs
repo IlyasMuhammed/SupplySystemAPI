@@ -344,6 +344,21 @@ public class OrderSyncTests
     }
 
     [Fact]
+    public async Task A_sale_with_only_expired_stock_left_is_accepted_flagged_and_the_supervisors_notified()
+    {
+        var h = new PosHarness();
+        var (_, terminal, shift, item) = await h.SellingSetupAsync();
+        h.Stock.Expired.Add(item.VariantUuid);
+
+        var r = await h.Orders.SyncAsync(Sale(terminal, shift, [(item, 1)], 11.70m, offline: true), CashierCaller);
+
+        r.Flags.Should().Contain(PosOrderFlag.ExpiredStock);
+        h.Notifications.Sent.Where(n => n.Type == PosPostingService.ExpiredStockNotification).Should().ContainSingle()
+            .Which.UserId.Should().Be(Supervisor);
+        h.Stock.Posted.Should().ContainSingle().Which.SoldAt.Should().NotBeNull("expiry is judged when the sale was rung up");
+    }
+
+    [Fact]
     public async Task Posting_failure_keeps_the_order_and_the_retry_job_finishes_it_inside_the_tenant_scope()
     {
         var h = new PosHarness();
