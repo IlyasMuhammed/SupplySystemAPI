@@ -200,7 +200,7 @@ internal sealed class IndustrySeeder
         ("SA", "TRADING"), ("SA", "SERVICES"),
     ];
 
-    internal const string PharmacyPreset = "MODULE_INVENTORY,MODULE_FINANCE,MODULE_CUSTOMERS,MODULE_POS,MODULE_HRM,MODULE_PHARMACY";
+    internal const string PharmacyPreset = "MODULE_INVENTORY,MODULE_SUPPLIERS,MODULE_DEMAND,MODULE_FINANCE,MODULE_CUSTOMERS,MODULE_POS,MODULE_HRM,MODULE_PHARMACY";
 
     private readonly OnboardingDbContext _db;
 

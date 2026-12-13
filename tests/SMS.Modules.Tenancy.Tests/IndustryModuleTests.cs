@@ -19,7 +19,7 @@ public sealed class IndustryModuleTests : IDisposable
 {
     private const string Pharmacy = ModuleCodes.Pharmacy;
     private static readonly string[] PharmacyDefaults =
-        ["MODULE_INVENTORY", "MODULE_FINANCE", "MODULE_CUSTOMERS", "MODULE_POS", "MODULE_HRM", "MODULE_PHARMACY"];
+        ["MODULE_INVENTORY", "MODULE_SUPPLIERS", "MODULE_DEMAND", "MODULE_FINANCE", "MODULE_CUSTOMERS", "MODULE_POS", "MODULE_HRM", "MODULE_PHARMACY"];
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly DbContextOptions<TenancyDbContext> _options;
@@ -109,7 +109,9 @@ public sealed class IndustryModuleTests : IDisposable
         (await OnAsync(org, ModuleCodes.Inventory)).Should().BeTrue();
         (await OnAsync(org, ModuleCodes.Pos)).Should().Be(pos);
         (await OnAsync(org, ModuleCodes.Hrm)).Should().BeFalse("HRM is in no plan; only the super admin licenses it");
-        (await OnAsync(org, ModuleCodes.Suppliers)).Should().BeFalse("the industry does not list it");
+        (await OnAsync(org, ModuleCodes.Suppliers)).Should().BeTrue("a pharmacy buys from suppliers");
+        (await OnAsync(org, ModuleCodes.Demand)).Should().BeTrue("a pharmacy raises purchase orders");
+        (await OnAsync(org, ModuleCodes.Warehouse)).Should().BeFalse("the industry does not list it");
     }
 
     [Fact]
