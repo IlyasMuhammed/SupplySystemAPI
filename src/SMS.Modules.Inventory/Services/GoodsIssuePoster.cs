@@ -21,12 +21,15 @@ internal sealed class GoodsIssuePoster : IGoodsIssuePoster
     private readonly InventoryDbContext           _db;
     private readonly IInventoryLedgerService      _ledger;
     private readonly IOrganizationTimeZoneLookup? _zones;
+    private readonly IModuleGate?                 _modules;
 
-    public GoodsIssuePoster(InventoryDbContext db, IInventoryLedgerService ledger, IOrganizationTimeZoneLookup? zones = null)
+    public GoodsIssuePoster(InventoryDbContext db, IInventoryLedgerService ledger, IOrganizationTimeZoneLookup? zones = null,
+        IModuleGate? modules = null)
     {
-        _db     = db;
-        _ledger = ledger;
-        _zones  = zones;
+        _db      = db;
+        _ledger  = ledger;
+        _zones   = zones;
+        _modules = modules;
     }
 
     public async Task<GoodsIssueResult> PostAsync(
@@ -71,6 +74,18 @@ internal sealed class GoodsIssuePoster : IGoodsIssuePoster
                      $"The destination warehouse {posting.ToWarehouseUuid} does not exist, so the " +
                      "transfer has nowhere to land. Nothing was deducted.")
             : (int?)null;
+
+        // A medicine moves between warehouses as a known batch, so that it arrives as one.
+        if (isTransfer)
+        {
+            var medicines = await PharmacyStock.MedicineVariantIdsAsync(
+                _db, _modules, held[0].OrganizationId, held.Select(r => r.InventoryItem?.VariantId ?? 0), ct);
+            if (held.Select(r => r.InventoryItem).FirstOrDefault(i =>
+                    i is not null && medicines.Contains(i.VariantId) && (i.BatchNumber is null || i.ExpiryDate is null)) is { } unknown)
+                throw new ConflictException(
+                    $"{unknown.Variant.Sku} is a medicine and the stock held here has no batch number or expiry date, so it cannot be transferred. " +
+                    "Take it off and bring it back with both by a stock adjustment, then reserve again.");
+        }
 
         var now       = DateTime.UtcNow;
         var totalOut  = 0m;
@@ -117,6 +132,8 @@ internal sealed class GoodsIssuePoster : IGoodsIssuePoster
                     UnitCost        = unitCost,
                     Notes           = posting.Notes,
                     CreatedBy       = userId,
+                    BatchNumber     = item.BatchNumber,
+                    ExpiryDate      = item.ExpiryDate,
                     SourceType      = "WAREHOUSE",
                     SourceName      = item.Warehouse.Name,
                     DestinationType = isTransfer ? "WAREHOUSE" : "CUSTOMER",
@@ -133,6 +150,12 @@ internal sealed class GoodsIssuePoster : IGoodsIssuePoster
                 // posts only the outbound leg makes stock vanish between two warehouses.
                 var destination = await DestinationRowAsync(item, destinationId!.Value, now, ct);
 
+                // One batch number with two dates: the units arriving are never given a later date than they carried,
+                // and stock already there never gains one.
+                if (destination.QtyOnHand <= 0m) destination.ExpiryDate = item.ExpiryDate;
+                else if (item.ExpiryDate is { } sent && (destination.ExpiryDate is null || sent < destination.ExpiryDate))
+                    destination.ExpiryDate = sent;
+
                 destination.QtyOnHand  += qty;
                 destination.LastUpdated = now;
 
@@ -148,6 +171,8 @@ internal sealed class GoodsIssuePoster : IGoodsIssuePoster
                     UnitCost        = unitCost,
                     Notes           = posting.Notes,
                     CreatedBy       = userId,
+                    BatchNumber     = item.BatchNumber,
+                    ExpiryDate      = item.ExpiryDate,
                     SourceType      = "WAREHOUSE",
                     SourceName      = item.Warehouse.Name,
                     DestinationType = "WAREHOUSE",

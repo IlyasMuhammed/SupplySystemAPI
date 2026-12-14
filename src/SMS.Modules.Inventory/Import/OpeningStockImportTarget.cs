@@ -33,14 +33,20 @@ internal sealed class OpeningStockImportTarget : IImportTarget
     private readonly IOpeningBalanceDateProvider? _openingDate;
     private readonly IProductLedgerService? _productLedger;
 
+    private readonly IModuleGate? _modules;
+    private readonly IOrganizationTimeZoneLookup? _zones;
+
     public OpeningStockImportTarget(
         InventoryDbContext db, IInventoryLedgerService ledger,
-        IOpeningBalanceDateProvider? openingDate = null, IProductLedgerService? productLedger = null)
+        IOpeningBalanceDateProvider? openingDate = null, IProductLedgerService? productLedger = null,
+        IModuleGate? modules = null, IOrganizationTimeZoneLookup? zones = null)
     {
         _db            = db;
         _ledger        = ledger;
         _openingDate   = openingDate;
         _productLedger = productLedger;
+        _modules       = modules;
+        _zones         = zones;
     }
 
     /// <summary>The Finance product ledger entry type for an opening: OPENING when Finance knows one, else an ADJUSTMENT IN.</summary>
@@ -108,6 +114,11 @@ internal sealed class OpeningStockImportTarget : IImportTarget
                 var referenceId = Guid.NewGuid();
 
                 var item = await StockRowAsync(organizationId, p, ct);
+                if (p.IsMedicine)   // held by batch from now on, however the product was set up
+                {
+                    var product = await _db.Products.IgnoreQueryFilters().FirstAsync(x => x.OrganizationId == organizationId && x.Uuid == p.ProductUuid, ct);
+                    product.IsBatchTracked = true;
+                }
                 if (item is null)
                 {
                     item = new InventoryItem
@@ -153,6 +164,8 @@ internal sealed class OpeningStockImportTarget : IImportTarget
                         ? $"Opening stock at {openingDate:yyyy-MM-dd}, batch {batch} (import row {row.RowNumber})"
                         : $"Opening stock at {openingDate:yyyy-MM-dd} (import row {row.RowNumber})",
                     CreatedBy       = userId,
+                    BatchNumber     = p.BatchNumber,
+                    ExpiryDate      = p.ExpiryDate?.ToDateTime(TimeOnly.MinValue),
                     SourceType      = "OPENING_BALANCE",
                     SourceName      = "Opening stock import",
                     DestinationType = "WAREHOUSE",
@@ -205,7 +218,7 @@ internal sealed class OpeningStockImportTarget : IImportTarget
 
     private sealed record Plan(
         int VariantId, Guid VariantUuid, Guid ProductUuid, int WarehouseId, string WarehouseName, int? ZoneId, int? BinId,
-        decimal Quantity, decimal UnitCost, string? BatchNumber, DateOnly? ExpiryDate, string ReferenceNumber);
+        decimal Quantity, decimal UnitCost, string? BatchNumber, DateOnly? ExpiryDate, string ReferenceNumber, bool IsMedicine);
 
     private sealed record Checked(RowChecks Checks, Dictionary<int, Plan> Plans, DateOnly? OpeningDate);
 
@@ -254,6 +267,16 @@ internal sealed class OpeningStockImportTarget : IImportTarget
                          .Where(e => e.OrganizationId == org && e.TransactionType == TransactionType && chunk.Contains(e.VariantId))
                          .Select(e => new { e.VariantId, e.WarehouseId, e.ReferenceNumber }).ToListAsync(ct))
                 openings.Add($"{e.VariantId}|{e.WarehouseId}|{e.ReferenceNumber}");
+
+        var medicines = await PharmacyStock.MedicineVariantIdsAsync(_db, _modules, org, variantIds, ct);
+        var calendar = medicines.Count == 0 ? null : await ExpiryCalendar.ForOrganizationAsync(_zones, org, ct);
+        var held = new List<(int VariantId, int WarehouseId, string BatchNumber, DateTime ExpiryDate)>();
+        foreach (var chunk in medicines.Chunk(Chunk))
+            held.AddRange((await _db.InventoryItems.IgnoreQueryFilters().AsNoTracking()
+                    .Where(i => i.OrganizationId == org && chunk.Contains(i.VariantId) && i.BatchNumber != null
+                             && i.ExpiryDate != null && i.QtyOnHand != 0m)
+                    .Select(i => new { i.VariantId, i.WarehouseId, i.BatchNumber, i.ExpiryDate }).ToListAsync(ct))
+                .Select(i => (i.VariantId, i.WarehouseId, i.BatchNumber!, i.ExpiryDate!.Value)));
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (row, v) in rows)
@@ -310,27 +333,44 @@ internal sealed class OpeningStockImportTarget : IImportTarget
             else if (decimal.Round(unitCost.Value, 4) != unitCost) checks.Error(row, "unit_cost", "INVALID_PRECISION", "Unit cost has more than 4 decimal places.", Format(unitCost));
 
             var batch = Text(v, "batch_number");
-            if (variant is { IsBatchTracked: true } && batch is null)
-                checks.Error(row, "batch_number", ImportErrorCodes.Required, $"'{sku}' is batch-tracked: a batch number is required.");
-            if (variant is { IsBatchTracked: false } && batch is not null)
+            var isMedicine = variant is not null && medicines.Contains(variant.Id);
+            var batchTracked = isMedicine || variant is { IsBatchTracked: true };
+            if (variant is not null && batchTracked && batch is null)
+                checks.Error(row, "batch_number", ImportErrorCodes.Required, isMedicine
+                    ? $"'{sku}' is a medicine: a batch number is required."
+                    : $"'{sku}' is batch-tracked: a batch number is required.");
+            if (variant is not null && !batchTracked && batch is not null)
                 checks.Error(row, "batch_number", ImportErrorCodes.BatchNotTracked, $"'{sku}' is not batch-tracked; leave the batch number empty.", batch);
 
             var expiry = Date(v, "expiry_date", out var expiryOk);
             if (!expiryOk) checks.Error(row, "expiry_date", ImportErrorCodes.InvalidDate, "Expiry date is not a date (yyyy-MM-dd).", Text(v, "expiry_date"));
 
+            if (isMedicine && expiryOk)
+            {
+                if (expiry is not { } day)
+                    checks.Error(row, "expiry_date", ImportErrorCodes.Required, $"'{sku}' is a medicine: an expiry date is required.");
+                else if (calendar!.IsExpired(day.ToDateTime(TimeOnly.MinValue)))
+                    checks.Error(row, "expiry_date", ImportErrorCodes.OutOfRange, $"'{sku}' batch {batch} has expired and cannot be brought into stock.", Text(v, "expiry_date"));
+                else if (warehouse is not null && held.Where(h => h.VariantId == variant!.Id && h.WarehouseId == warehouse.Id
+                             && string.Equals(h.BatchNumber, batch, StringComparison.OrdinalIgnoreCase))
+                         .Select(h => (DateOnly?)calendar!.DayOf(h.ExpiryDate)).FirstOrDefault() is { } known && known != day)
+                    checks.Error(row, "expiry_date", ImportErrorCodes.OutOfRange,
+                        $"'{sku}' batch {batch} is already in stock with expiry {known:yyyy-MM-dd}. Check the date on the pack.", Text(v, "expiry_date"));
+            }
+
             if (variant is null || warehouse is null) continue;
 
-            var referenceNumber = variant.IsBatchTracked && batch is not null ? $"OPENING/{batch}" : "OPENING";
+            var referenceNumber = batchTracked && batch is not null ? $"OPENING/{batch}" : "OPENING";
             var key = $"{variant.Id}|{warehouse.Id}|{referenceNumber}";
             if (openings.Contains(key))
                 checks.Error(row, "product_sku", ImportErrorCodes.DuplicateInDb,
-                    $"Opening stock of '{sku}' in '{warehouse.Code}'{(variant.IsBatchTracked && batch is not null ? $", batch {batch}" : string.Empty)} is already recorded; an opening is imported once.", sku);
+                    $"Opening stock of '{sku}' in '{warehouse.Code}'{(batchTracked && batch is not null ? $", batch {batch}" : string.Empty)} is already recorded; an opening is imported once.", sku);
             else if (!seen.Add(key))
                 checks.Error(row, "product_sku", ImportErrorCodes.DuplicateInFile,
                     $"Opening stock of '{sku}' in '{warehouse.Code}'{(batch is not null ? $", batch {batch}" : string.Empty)} appears more than once in the file.", sku);
 
             plans[row] = new Plan(variant.Id, variant.Uuid, variant.ProductUuid, warehouse.Id, warehouse.Name, zoneId, binId,
-                quantity ?? 0m, unitCost ?? 0m, variant.IsBatchTracked ? batch : null, expiry, referenceNumber);
+                quantity ?? 0m, unitCost ?? 0m, batchTracked ? batch : null, expiry, referenceNumber, isMedicine);
         }
 
         return new Checked(checks, plans, openingDate);

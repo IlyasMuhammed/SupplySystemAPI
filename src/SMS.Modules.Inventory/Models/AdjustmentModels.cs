@@ -10,6 +10,8 @@ public class StockAdjustmentModel
     public string VariantSku { get; set; } = string.Empty;
     public string VariantName { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
+    public string? BatchNumber { get; set; }
+    public DateTime? ExpiryDate { get; set; }
     public int WarehouseId { get; set; }
     public string WarehouseName { get; set; } = string.Empty;
     public string? AdjType { get; set; }
@@ -48,6 +50,10 @@ public class CreateAdjustmentRequest
     public decimal QtyAdjusted { get; set; }
     public decimal? UnitCost { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>Pharmacy: the batch a medicine is adjusted on; the expiry date is needed for a batch not held yet.</summary>
+    public string? BatchNumber { get; set; }
+    public DateTime? ExpiryDate { get; set; }
 }
 
 public class RejectAdjustmentRequest

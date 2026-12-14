@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using SMS.Modules.Inventory.Data;
+using SMS.Modules.Inventory.Services;
 using SMS.Modules.Warehouse.Domain;
 using SMS.Shared.Common;
 using SMS.Shared.Exceptions;
@@ -13,19 +13,9 @@ namespace SMS.Modules.Warehouse.Services;
 internal static class PharmacyReceipt
 {
     /// <summary>Which of these variants are medicines of a pharmacy organization.</summary>
-    public static async Task<HashSet<Guid>> MedicineVariantsAsync(
-        InventoryDbContext inv, IModuleGate? modules, Guid organizationId, IEnumerable<Guid?> variantUuids)
-    {
-        var wanted = variantUuids.Where(v => v.HasValue).Select(v => v!.Value).Distinct().ToList();
-        if (modules is null || wanted.Count == 0 || !await modules.IsEnabledAsync(organizationId, ModuleCodes.Pharmacy))
-            return [];
-
-        var found = await inv.ProductVariants.AsNoTracking()
-            .Where(v => wanted.Contains(v.Uuid) && v.Product.Pharma != null)
-            .Select(v => v.Uuid)
-            .ToListAsync();
-        return found.ToHashSet();
-    }
+    public static Task<HashSet<Guid>> MedicineVariantsAsync(
+        InventoryDbContext inv, IModuleGate? modules, Guid organizationId, IEnumerable<Guid?> variantUuids) =>
+        PharmacyStock.MedicineVariantsAsync(inv, modules, organizationId, variantUuids);
 
     /// <summary>Refuses the lines that bring in a medicine without batch or expiry, or already expired.</summary>
     public static void Require(IEnumerable<GrnLine> lines, IReadOnlySet<Guid> medicines, ExpiryCalendar calendar,

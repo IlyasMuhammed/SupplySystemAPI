@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SMS.Modules.Inventory.Services;
 using SMS.Shared.Authorization;
@@ -20,4 +21,13 @@ public class ExpiryStockController : ControllerBase
     [RequirePermission(PermissionCodes.INVENTORY_VIEW)]
     public async Task<IActionResult> Get([FromQuery] int? days, CancellationToken ct) =>
         Ok(ApiResponse<ExpiryStockReport>.Ok(await _expiry.GetAsync(days ?? 90, ct)));
+
+    /// <summary>
+    /// Which of these variants are medicines (they need a batch and an expiry date). Any signed-in user of a pharmacy: it is
+    /// asked by the receiving and adjustment screens, whose own permissions guard the change itself.
+    /// </summary>
+    [HttpPost("api/pharmacy/medicine-variants")]
+    [Authorize]
+    public async Task<IActionResult> MedicineVariants([FromBody] List<Guid> variantUuids, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyCollection<Guid>>.Ok(await _expiry.MedicinesAmongAsync(variantUuids, ct)));
 }

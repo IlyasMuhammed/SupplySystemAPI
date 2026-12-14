@@ -16,6 +16,9 @@ public sealed record ExpiryStockReport(
 public interface IExpiryStockService
 {
     Task<ExpiryStockReport> GetAsync(int days, CancellationToken ct = default);
+
+    /// <summary>Which of these variants are medicines, so a screen can ask for their batch and expiry up front.</summary>
+    Task<IReadOnlyCollection<Guid>> MedicinesAmongAsync(IReadOnlyCollection<Guid> variantUuids, CancellationToken ct = default);
 }
 
 internal sealed class ExpiryStockService : IExpiryStockService
@@ -25,13 +28,19 @@ internal sealed class ExpiryStockService : IExpiryStockService
     private readonly InventoryDbContext _db;
     private readonly ITenantContext _tenant;
     private readonly IOrganizationTimeZoneLookup? _zones;
+    private readonly IModuleGate? _modules;
 
-    public ExpiryStockService(InventoryDbContext db, ITenantContext tenant, IOrganizationTimeZoneLookup? zones = null)
+    public ExpiryStockService(InventoryDbContext db, ITenantContext tenant, IOrganizationTimeZoneLookup? zones = null,
+        IModuleGate? modules = null)
     {
         _db = db;
         _tenant = tenant;
         _zones = zones;
+        _modules = modules;
     }
+
+    public async Task<IReadOnlyCollection<Guid>> MedicinesAmongAsync(IReadOnlyCollection<Guid> variantUuids, CancellationToken ct = default) =>
+        await PharmacyStock.MedicineVariantsAsync(_db, _modules, _tenant.OrganizationId, variantUuids.Take(1000).Select(v => (Guid?)v), ct);
 
     public async Task<ExpiryStockReport> GetAsync(int days, CancellationToken ct = default)
     {

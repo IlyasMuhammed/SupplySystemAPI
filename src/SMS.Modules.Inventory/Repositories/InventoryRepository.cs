@@ -20,10 +20,16 @@ internal sealed class InventoryRepository : IInventoryRepository
     private const decimal QTY_THRESHOLD   = 100m;
     private const decimal VALUE_THRESHOLD = 50_000m;
 
-    public InventoryRepository(InventoryDbContext db, IInventoryLedgerService ledger)
+    private readonly IModuleGate? _modules;
+    private readonly IOrganizationTimeZoneLookup? _zones;
+
+    public InventoryRepository(InventoryDbContext db, IInventoryLedgerService ledger,
+        IModuleGate? modules = null, IOrganizationTimeZoneLookup? zones = null)
     {
-        _db     = db;
-        _ledger = ledger;
+        _db      = db;
+        _ledger  = ledger;
+        _modules = modules;
+        _zones   = zones;
     }
 
     // ── Categories ────────────────────────────────────────────────────────────
@@ -1963,6 +1969,8 @@ internal sealed class InventoryRepository : IInventoryRepository
                 VariantSku      = x.variant.Sku,
                 VariantName     = x.variant.VariantName,
                 ProductName     = x.variant.Product.Name,
+                BatchNumber     = x.item.BatchNumber,
+                ExpiryDate      = x.item.ExpiryDate,
                 WarehouseId     = x.item.WarehouseId,
                 WarehouseName   = x.wh.Name,
                 AdjType         = x.adj.AdjType,
@@ -2005,8 +2013,18 @@ internal sealed class InventoryRepository : IInventoryRepository
                 .Select(w => w.Name)
                 .FirstOrDefaultAsync() ?? string.Empty;
 
-            var item = await _db.InventoryItems
-                .FirstOrDefaultAsync(i => i.VariantId == req.VariantId && i.WarehouseId == req.WarehouseId);
+            var variant = await _db.ProductVariants.AsNoTracking()
+                .Where(v => v.Id == req.VariantId)
+                .Select(v => new { v.OrganizationId, v.Sku })
+                .FirstOrDefaultAsync();
+            var isMedicine = variant is not null
+                && (await PharmacyStock.MedicineVariantIdsAsync(_db, _modules, variant.OrganizationId, [req.VariantId])).Count > 0;
+
+            // A medicine is adjusted on one batch; anything else on the product's stock row, as before.
+            var item = isMedicine
+                ? await MedicineAdjustmentRowAsync(req, variant!.OrganizationId, variant.Sku)
+                : await _db.InventoryItems
+                    .FirstOrDefaultAsync(i => i.VariantId == req.VariantId && i.WarehouseId == req.WarehouseId);
 
             if (item == null)
             {
@@ -2014,6 +2032,8 @@ internal sealed class InventoryRepository : IInventoryRepository
                 {
                     VariantId   = req.VariantId,
                     WarehouseId = req.WarehouseId,
+                    BatchNumber = isMedicine ? req.BatchNumber!.Trim() : null,
+                    ExpiryDate  = isMedicine ? req.ExpiryDate : null,
                     QtyOnHand   = 0m,
                     QtyReserved = 0m,
                     QtyOnOrder  = 0m,
@@ -2060,6 +2080,8 @@ internal sealed class InventoryRepository : IInventoryRepository
                     UnitCost        = req.UnitCost ?? 0m,
                     Notes           = req.Notes,
                     CreatedBy       = userId,
+                    BatchNumber     = item.BatchNumber,
+                    ExpiryDate      = item.ExpiryDate,
                     // FSD Addendum 24 (ML-003): an adjustment has no external counterparty — model
                     // an increase as flowing FROM the adjustment INTO the warehouse, and a decrease
                     // as flowing FROM the warehouse INTO the adjustment (write-off).
@@ -2124,6 +2146,10 @@ internal sealed class InventoryRepository : IInventoryRepository
             var item = await _db.InventoryItems.FindAsync(adjustment.InventoryItemId)
                 ?? throw new NotFoundException("InventoryItem", adjustment.InventoryItemId);
 
+            // Time has passed since a medicine adjustment was raised: the batch may have expired or been sold.
+            if ((await PharmacyStock.MedicineVariantIdsAsync(_db, _modules, item.OrganizationId, [item.VariantId])).Count > 0)
+                await RequireApprovableAsync(adjustment, item);
+
             item.QtyOnHand   += adjustment.QtyAdjusted;
             if (adjustment.UnitCost.HasValue) item.UnitCost = adjustment.UnitCost;
             item.LastUpdated  = DateTime.UtcNow;
@@ -2150,6 +2176,8 @@ internal sealed class InventoryRepository : IInventoryRepository
                 UnitCost        = adjustment.UnitCost ?? 0m,
                 Notes           = adjustment.Notes,
                 CreatedBy       = reviewerId,
+                BatchNumber     = item.BatchNumber,
+                ExpiryDate      = item.ExpiryDate,
                 // FSD Addendum 24 (ML-003) — see CreateAdjustmentAsync for the direction rationale.
                 SourceType      = adjustment.QtyAdjusted > 0 ? "ADJUSTMENT" : "WAREHOUSE",
                 SourceName      = adjustment.QtyAdjusted > 0 ? "Stock Adjustment" : warehouseName,
@@ -2161,6 +2189,63 @@ internal sealed class InventoryRepository : IInventoryRepository
             await tx.CommitAsync();
             return true;
         });
+    }
+
+    /// <summary>
+    /// The batch a medicine adjustment works on. Stock brought in needs a batch and an expiry date that has not passed, and
+    /// cannot change the date an existing batch carries. Stock taken out comes off the batch named (expired stock may be
+    /// written off) and never below zero. Null means the batch is new and the caller creates its row.
+    /// </summary>
+    private async Task<InventoryItem?> MedicineAdjustmentRowAsync(CreateAdjustmentRequest req, Guid organizationId, string sku)
+    {
+        var batch = string.IsNullOrWhiteSpace(req.BatchNumber) ? null : req.BatchNumber.Trim();
+        var row = await _db.InventoryItems.FirstOrDefaultAsync(i =>
+            i.VariantId == req.VariantId && i.WarehouseId == req.WarehouseId && i.BatchNumber == batch && i.SerialNumber == null);
+
+        if (req.QtyAdjusted <= 0m)
+        {
+            if (row is null)
+                throw new UnprocessableEntityException(batch is null
+                    ? $"'{sku}' is a medicine: give the batch number the stock is taken from."
+                    : $"'{sku}' has no batch {batch} in this warehouse.");
+            if (row.QtyOnHand + req.QtyAdjusted < 0m)
+                throw new UnprocessableEntityException(
+                    $"Only {row.QtyOnHand:0.####} of '{sku}'{(batch is null ? " without a batch number" : $" batch {batch}")} is on the shelf here.");
+            return row;
+        }
+
+        var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, organizationId);
+        var expiry = req.ExpiryDate ?? row?.ExpiryDate;
+        if (batch is null || expiry is null)
+            throw new UnprocessableEntityException($"'{sku}' is a medicine: a batch number and an expiry date are needed to bring it into stock.");
+        if (calendar.IsExpired(expiry))
+            throw new UnprocessableEntityException($"'{sku}' batch {batch} expired on {calendar.DayOf(expiry.Value):dd MMM yyyy} and cannot be brought into stock.");
+        if (row is null) return null;
+
+        if (row.ExpiryDate is { } known && calendar.DayOf(known) != calendar.DayOf(expiry.Value) && row.QtyOnHand != 0m)
+            throw new UnprocessableEntityException(
+                $"'{sku}' batch {batch} is already in stock with expiry {calendar.DayOf(known):dd MMM yyyy}. Check the date on the pack.");
+        if (row.ExpiryDate is null || row.QtyOnHand == 0m) row.ExpiryDate = expiry;
+        return row;
+    }
+
+    private async Task RequireApprovableAsync(StockAdjustment adjustment, InventoryItem item)
+    {
+        if (adjustment.QtyAdjusted < 0m)
+        {
+            if (item.QtyOnHand + adjustment.QtyAdjusted < 0m)
+                throw new UnprocessableEntityException(
+                    $"Only {item.QtyOnHand:0.####} is left in that batch. Reject this adjustment and raise it again.");
+            return;
+        }
+
+        if (item.BatchNumber is null || item.ExpiryDate is null)
+            throw new UnprocessableEntityException(
+                "This medicine adjustment has no batch number and expiry date. Reject it and raise it again with both.");
+        var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, item.OrganizationId);
+        if (calendar.IsExpired(item.ExpiryDate))
+            throw new UnprocessableEntityException(
+                $"Batch {item.BatchNumber} expired on {calendar.DayOf(item.ExpiryDate.Value):dd MMM yyyy}. Reject this adjustment.");
     }
 
     public async Task<bool> RejectAdjustmentAsync(Guid uuid, string reason, int reviewerId)
