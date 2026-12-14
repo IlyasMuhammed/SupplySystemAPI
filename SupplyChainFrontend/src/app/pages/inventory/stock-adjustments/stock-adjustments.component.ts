@@ -9,6 +9,9 @@ import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { CalendarModule } from 'primeng/calendar';
+import { TenantService } from '../../service/tenant.service';
+import { PHARMACY_MODULE } from '../../../shared/medicine';
 import { TextareaModule } from 'primeng/textarea';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
@@ -42,6 +45,7 @@ import { FLOW } from '../../../shared/flow';
     DropdownModule,
     InputTextModule,
     InputNumberModule,
+    CalendarModule,
     TextareaModule,
     ConfirmDialogModule,
     DialogModule,
@@ -70,6 +74,10 @@ export class StockAdjustmentsComponent implements OnInit {
   selectedProductName = '';
   selectedVariantSku = '';
   selectedVariantName = '';
+
+  /** Pharmacy: the picked product is a medicine, so the adjustment names its batch. */
+  isMedicine = false;
+  private medicineCheckFor: string | null = null;
 
   // ── Session history ────────────────────────────────────────────────────────
   recentAdjustments: StockAdjustmentModel[] = [];
@@ -107,7 +115,8 @@ export class StockAdjustmentsComponent implements OnInit {
     private fb: FormBuilder,
     private inventoryService: InventoryService,
     private messageService: MessageService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private tenantService: TenantService
   ) {}
 
   ngOnInit(): void {
@@ -126,7 +135,9 @@ export class StockAdjustmentsComponent implements OnInit {
       referenceDoc: [''],
       qtyAdjusted:  [null, [Validators.required, Validators.min(-999999), this.nonZeroValidator]],
       unitCost:     [null],
-      notes:        ['']
+      notes:        [''],
+      batchNumber:  [''],
+      expiryDate:   [null]
     });
   }
 
@@ -140,6 +151,27 @@ export class StockAdjustmentsComponent implements OnInit {
     if (sel.purchasePrice != null) {
       this.adjustmentForm.patchValue({ unitCost: sel.purchasePrice }, { emitEvent: false });
     }
+    this.checkMedicine(sel.variantUuid);
+  }
+
+  private checkMedicine(variantUuid: string | null): void {
+    this.isMedicine = false;
+    this.medicineCheckFor = variantUuid;
+    this.adjustmentForm.patchValue({ batchNumber: '', expiryDate: null });
+    if (!variantUuid || !this.tenantService.hasFeature(PHARMACY_MODULE)) return;
+    this.inventoryService.getMedicineVariants([variantUuid]).subscribe({
+      next: (res) => {
+        if (this.medicineCheckFor === variantUuid) this.isMedicine = !!res.result?.includes(variantUuid);
+      },
+      // Without the answer the server still refuses a medicine adjusted without its batch, and says why.
+      error: () => {}
+    });
+  }
+
+  /** The day picked, as yyyy-MM-dd: an expiry date is a calendar date, not a moment. */
+  private dayText(date: Date): string {
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
   }
 
   private nonZeroValidator(control: AbstractControl): ValidationErrors | null {
@@ -211,7 +243,9 @@ export class StockAdjustmentsComponent implements OnInit {
       referenceDoc: raw.referenceDoc || undefined,
       qtyAdjusted:  raw.qtyAdjusted,
       unitCost:     raw.unitCost    || undefined,
-      notes:        raw.notes       || undefined
+      notes:        raw.notes       || undefined,
+      batchNumber:  this.isMedicine ? raw.batchNumber?.trim() || undefined : undefined,
+      expiryDate:   this.isMedicine && raw.expiryDate && raw.qtyAdjusted > 0 ? this.dayText(raw.expiryDate) : undefined
     };
 
     this.isSubmitting = true;
@@ -238,6 +272,7 @@ export class StockAdjustmentsComponent implements OnInit {
           variantSku: this.selectedVariantSku,
           variantName: this.selectedVariantName,
           productName: this.selectedProductName,
+          batchNumber: payload.batchNumber,
           warehouseId: raw.warehouseId,
           warehouseName: this._warehouseMap.get(raw.warehouseId) ?? '',
           adjType: raw.adjType,
@@ -277,7 +312,9 @@ export class StockAdjustmentsComponent implements OnInit {
           referenceDoc: '',
           qtyAdjusted:  null,
           unitCost:     null,
-          notes:        ''
+          notes:        '',
+          batchNumber:  '',
+          expiryDate:   null
         });
         ['adjType','reason','qtyAdjusted'].forEach(f => this.adjustmentForm.get(f)?.markAsUntouched());
       },

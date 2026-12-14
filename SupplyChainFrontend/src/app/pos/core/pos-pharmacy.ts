@@ -72,6 +72,14 @@ export function alternativesOf(item: Pick<CatalogItem, 'variantUuid' | 'matchKey
         .sort((a, b) => Number(available(b.variantUuid) > 0) - Number(available(a.variantUuid) > 0) || a.price - b.price || a.name.localeCompare(b.name));
 }
 
+/**
+ * What the alternatives list shows before "show all": those with stock to sell. The catalogue can hold well over a hundred
+ * makes of one medicine, most of them never bought by this shop.
+ */
+export function inStockOnly(all: CatalogItem[], available: (variantUuid: string) => number): CatalogItem[] {
+    return all.filter(i => available(i.variantUuid) > 0);
+}
+
 /** "Paracetamol 500 mg · Tablet". */
 export function saltLine(i: Pick<CatalogItem, 'genericName' | 'strength' | 'dosageForm'>): string {
     return [[i.genericName, i.strength].filter(Boolean).join(' '), i.dosageForm].filter(Boolean).join(' · ');
@@ -91,6 +99,22 @@ const SALT_ALIASES: [string, string][] = [
     ['ciclosporin', 'cyclosporine'],
     ['amoxycillin', 'amoxicillin'],
     ['cefalexin', 'cephalexin'],
+    ['cefradine', 'cephradine'],
+    ['aciclovir', 'acyclovir'],
+    ['chlorphenamine', 'chlorpheniramine'],
+    ['hyoscine', 'scopolamine'],
+    ['glyceryl trinitrate', 'nitroglycerin'],
+    ['colecalciferol', 'cholecalciferol'],
+    ['beclometasone', 'beclomethasone'],
+    ['suxamethonium', 'succinylcholine'],
+    ['hydroxycarbamide', 'hydroxyurea'],
+    ['mesalazine', 'mesalamine'],
+    ['phenobarbitone', 'phenobarbital'],
+    ['calcipotriol', 'calcipotriene'],
+    ['ergometrine', 'ergonovine'],
+    ['methylergometrine', 'methylergonovine'],
+    ['sulphamethoxazole', 'sulfamethoxazole'],
+    ['sulphasalazine', 'sulfasalazine'],
     ['aspirin', 'acetylsalicylic'],
     ['thyroxine', 'levothyroxine']
 ];

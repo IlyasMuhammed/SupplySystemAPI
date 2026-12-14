@@ -294,6 +294,7 @@
                          placeholder="Batch #"
                          class="batch-field"
                          maxlength="50" />
+                  <small *ngIf="line.requiresBatch && !line.batchNumber && line.qtyReceived > 0" class="text-danger" data-testid="grn-batch-required">Required</small>
                 </td>
                 <td class="expiry-col">
                   <p-calendar
@@ -305,6 +306,7 @@
                     placeholder="Expiry"
                     appendTo="body">
                   </p-calendar>
+                  <small *ngIf="line.requiresBatch && !line.expiryDate && line.qtyReceived > 0" class="text-danger">Required</small>
                 </td>
                 <td class="remove-col">
                   <p-button icon="pi pi-trash" [text]="true" severity="danger" size="small"

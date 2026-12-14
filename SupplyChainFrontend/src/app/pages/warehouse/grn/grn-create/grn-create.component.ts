@@ -20,6 +20,8 @@ import { InventoryService, WarehouseModel } from '../../../../services/inventory
 import { HttpErrorResponse } from '@angular/common/http';
 import { AttachmentListComponent } from '../../../../shared/attachment-list/attachment-list.component';
 import { FLOW } from '../../../../shared/flow';
+import { TenantService } from '../../../service/tenant.service';
+import { PHARMACY_MODULE } from '../../../../shared/medicine';
 
 export interface LineInput {
   poLineUuid: string;
@@ -34,6 +36,8 @@ export interface LineInput {
   rejectionReason?: string | null;
   batchNumber?: string;
   expiryDate?: Date | null;
+  /** A medicine of a pharmacy: the receipt cannot be submitted without batch and expiry. */
+  requiresBatch?: boolean;
   // PV-004 — the variant this line is expected to receive, inherited from the PO line, plus
   // scratch state for the barcode-scan verification widget (never sent to the API — the GRN
   // line's variant is always inherited server-side from the PO line, this is a receiving-clerk
@@ -95,7 +99,8 @@ export class GrnCreateComponent implements OnInit {
     private demandService: DemandService,
     private inventoryService: InventoryService,
     private messageService: MessageService,
-    private router: Router
+    private router: Router,
+    private tenantService: TenantService
   ) {}
 
   ngOnInit() {
@@ -201,6 +206,7 @@ export class GrnCreateComponent implements OnInit {
           scanStatus:         null,
           scanMessage:        undefined
         }));
+        this.markMedicines(this.lineInputs);
         if (pending.length === 0)
           this.messageService.add({ severity: 'info', summary: 'Fully Received', detail: 'All PO lines are already fully received.' });
       },
@@ -208,6 +214,19 @@ export class GrnCreateComponent implements OnInit {
         this.loadingLines = false;
         this.messageService.add({ severity: 'warn', summary: 'Warning', detail: 'Could not load PO lines. You can still create the GRN.' });
       }
+    });
+  }
+
+  private markMedicines(lines: LineInput[]): void {
+    const uuids = lines.map(l => l.variantUuid).filter((u): u is string => !!u);
+    if (uuids.length === 0 || !this.tenantService.hasFeature(PHARMACY_MODULE)) return;
+    this.inventoryService.getMedicineVariants(uuids).subscribe({
+      next: (res) => {
+        const medicines = new Set(res.result ?? []);
+        for (const line of lines) line.requiresBatch = !!line.variantUuid && medicines.has(line.variantUuid);
+      },
+      // Without the answer the server still refuses the submission, and says which lines lack a batch.
+      error: () => {}
     });
   }
 

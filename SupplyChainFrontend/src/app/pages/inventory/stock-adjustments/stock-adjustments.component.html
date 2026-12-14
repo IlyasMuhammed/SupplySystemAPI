@@ -140,6 +140,22 @@
               </small>
             </div>
 
+            <!-- Pharmacy: the batch a medicine is adjusted on -->
+            <div class="field-row-2" *ngIf="isMedicine" data-testid="adj-medicine">
+              <div class="field">
+                <label class="field-label">
+                  Batch Number <span class="req">*</span>
+                  <span class="field-hint" *ngIf="f['qtyAdjusted'].value < 0">The batch the stock is taken from</span>
+                </label>
+                <input pInputText formControlName="batchNumber" class="w-full" maxlength="50" data-testid="adj-batch" />
+              </div>
+              <div class="field" *ngIf="!(f['qtyAdjusted'].value < 0)">
+                <label class="field-label">Expiry Date <span class="req">*</span></label>
+                <p-calendar formControlName="expiryDate" dateFormat="dd M yy" [showIcon]="true" styleClass="w-full"
+                            appendTo="body" data-testid="adj-expiry"></p-calendar>
+              </div>
+            </div>
+
             <!-- Unit Cost -->
             <div class="field">
               <label class="field-label">
@@ -212,6 +228,7 @@
 
             <div class="pending-item-meta">
               <span><i class="pi pi-warehouse"></i> {{ adj.warehouseName || '—' }}</span>
+              <span *ngIf="adj.batchNumber"><i class="pi pi-hashtag"></i> Batch {{ adj.batchNumber }}<ng-container *ngIf="adj.expiryDate">, expires {{ adj.expiryDate | date:'d MMM yyyy' }}</ng-container></span>
               <span [class]="adj.qtyAdjusted >= 0 ? 'qty-positive' : 'qty-negative'">
                 <i class="pi" [class.pi-arrow-up]="adj.qtyAdjusted >= 0" [class.pi-arrow-down]="adj.qtyAdjusted < 0"></i>
                 {{ adj.qtyAdjusted > 0 ? '+' : '' }}{{ adj.qtyAdjusted }} units

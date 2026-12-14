@@ -7,7 +7,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { PosAuth } from '../core/pos-auth.service';
 import { CartLine, PosCart, itemLabel } from '../core/pos-cart.service';
 import { PosDb } from '../core/pos-db';
-import { alternativesOf, expiryLabel, saltLine } from '../core/pos-pharmacy';
+import { alternativesOf, expiryLabel, inStockOnly, saltLine } from '../core/pos-pharmacy';
 import { PosShelf } from '../core/pos-shelf.service';
 import { POS_TOAST_KEY } from '../core/pos-hub.service';
 import { isWalkIn } from '../core/pos-payment-rules';
@@ -46,6 +46,10 @@ export class PosSellComponent implements OnDestroy {
     /** The medicine whose alternatives are shown, and the cart line a pick replaces. */
     readonly alternativesFor = signal<{ item: CatalogItem; lineId: string | null; reason: string | null } | null>(null);
     readonly alternatives = signal<CatalogItem[]>([]);
+    /** Out-of-stock makes are listed only on request. */
+    readonly showAllAlternatives = signal(false);
+    readonly inStock = computed(() => inStockOnly(this.alternatives(), v => this.available(v)));
+    readonly listedAlternatives = computed(() => (this.showAllAlternatives() ? this.alternatives() : this.inStock()));
     /** Cart lines that are medicines with at least one alternative. */
     readonly swappable = signal<ReadonlySet<string>>(new Set());
 
@@ -64,6 +68,7 @@ export class PosSellComponent implements OnDestroy {
         await this.shelf.refresh();
         const same = item.matchKey ? await this.db.catalog.where('matchKey').equals(item.matchKey).toArray() : [];
         this.alternatives.set(alternativesOf(item, same, v => this.available(v)));
+        this.showAllAlternatives.set(false);
         this.alternativesFor.set({ item, lineId, reason });
     }
 

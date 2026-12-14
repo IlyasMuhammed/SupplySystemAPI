@@ -672,6 +672,8 @@ export interface StockAdjustmentModel {
   variantSku: string;
   variantName: string;
   productName: string;
+  batchNumber?: string;
+  expiryDate?: string;
   warehouseId: number;
   warehouseName: string;
   adjType?: string;
@@ -708,6 +710,9 @@ export interface CreateAdjustmentRequest {
   qtyAdjusted: number;
   unitCost?: number;
   notes?: string;
+  /** Pharmacy: a medicine is adjusted on one batch; the expiry date (yyyy-MM-dd) is needed for a batch not held yet. */
+  batchNumber?: string;
+  expiryDate?: string;
 }
 
 export interface RejectAdjustmentRequest { reason: string; }
@@ -926,6 +931,10 @@ export class InventoryService {
   }
   createAdjustment(data: CreateAdjustmentRequest): Observable<ApiResponse<StockAdjustmentResult>> {
     return this.http.post<ApiResponse<StockAdjustmentResult>>(`${this.base}/stock-adjustments`, data);
+  }
+  /** Pharmacy module: which of these variants are medicines, needing a batch and expiry date. */
+  getMedicineVariants(variantUuids: string[]): Observable<ApiResponse<string[]>> {
+    return this.http.post<ApiResponse<string[]>>(`${this.base}/pharmacy/medicine-variants`, variantUuids);
   }
   approveAdjustment(uuid: string): Observable<ApiResponse> {
     return this.http.post<ApiResponse>(`${this.base}/stock-adjustments/${uuid}/approve`, {});

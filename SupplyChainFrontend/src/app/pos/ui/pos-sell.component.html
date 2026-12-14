@@ -107,15 +107,18 @@
             @if (target.reason) { <p class="err-text">{{ target.reason }}</p> }
             <p class="faint">{{ salt(target.item) }} — instead of {{ label(target.item) }}</p>
             <div class="result">
-                @for (a of alternatives(); track a.variantUuid) {
+                @for (a of listedAlternatives(); track a.variantUuid) {
                     <button class="pos-btn block" type="button" style="flex: 0 0 auto; gap: .75rem; justify-content: space-between; text-align: left" [disabled]="shelf.block(a.variantUuid, 1, a.name) !== null" (click)="pickAlternative(a)" [attr.data-testid]="'pos-alternative-' + a.sku">
                         <span><strong>{{ label(a) }}</strong><br /><span class="faint">{{ available(a.variantUuid) | posQty }} in stock @if (shelf.of(a.variantUuid)?.nearExpiry; as soon) { · expires {{ expiry(soon) }} }</span></span>
                         <span>{{ a.price | posMoney }}</span>
                     </button>
                 } @empty {
-                    <p class="faint">No other medicine with the same salt, strength and form.</p>
+                    <p class="faint">{{ alternatives().length ? 'None of the other makes is in stock.' : 'No other medicine with the same salt, strength and form.' }}</p>
                 }
             </div>
+            @if (!showAllAlternatives() && alternatives().length > inStock().length) {
+                <button class="pos-btn ghost block" type="button" (click)="showAllAlternatives.set(true)" data-testid="pos-alternatives-all">Show all {{ alternatives().length }}, including {{ alternatives().length - inStock().length }} out of stock</button>
+            }
         </div>
     }
 </p-dialog>

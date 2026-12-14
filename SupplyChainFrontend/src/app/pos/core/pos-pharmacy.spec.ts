@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { PosCart } from './pos-cart.service';
 import { PosDb } from './pos-db';
-import { alternativesOf, expiredBlock, saltLine, saltTerms, shelfOf } from './pos-pharmacy';
+import { alternativesOf, expiredBlock, inStockOnly, saltLine, saltTerms, shelfOf } from './pos-pharmacy';
 import { PosShelf } from './pos-shelf.service';
 import { catalogItem, clearPosStorage, dropDb, posTestProviders, syncConfig } from './pos-testing';
 import { PosState } from './pos-state.service';
@@ -47,6 +47,8 @@ describe('Pharmacy till rules', () => {
         expect(saltTerms('albuterol')).toContain('salbutamol');
         expect(saltTerms('pa')).toEqual(['pa']);
         expect(saltTerms('cefixime')).toEqual(['cefixime']);
+        expect(saltTerms('aciclovir')).toContain('acyclovir');
+        expect(saltTerms('chlorphenamine')).toContain('chlorpheniramine');
     });
 
     it('offers the same salt, strength and form, in stock first then cheapest', () => {
@@ -55,6 +57,7 @@ describe('Pharmacy till rules', () => {
         const out = item('OUT', 10);
         const found = alternativesOf(chosen, [chosen, out, item('DEAR', 90), item('CHEAP', 30), item('OTHER', 1, 'k2')], v => (v === out.variantUuid ? 0 : 4));
         expect(found.map(i => i.sku)).toEqual(['CHEAP', 'DEAR', 'OUT']);
+        expect(inStockOnly(found, v => (v === out.variantUuid ? 0 : 4)).map(i => i.sku)).toEqual(['CHEAP', 'DEAR']);
         expect(alternativesOf(catalogItem({ matchKey: null }), [chosen], () => 1)).toEqual([]);
         expect(saltLine({ genericName: 'Paracetamol', strength: '500 mg', dosageForm: 'Tablet' })).toBe('Paracetamol 500 mg · Tablet');
     });
