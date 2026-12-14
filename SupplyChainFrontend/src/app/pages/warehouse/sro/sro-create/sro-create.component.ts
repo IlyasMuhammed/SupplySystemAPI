@@ -15,7 +15,9 @@ import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { WarehouseService, CreateSroRequest, GrnDetailModel } from '../../../../services/warehouse.service';
-import { InventoryService, WarehouseModel, ProductListItemModel } from '../../../../services/inventory.service';
+import { InventoryService, WarehouseModel, ProductListItemModel, ShelfBatch } from '../../../../services/inventory.service';
+import { TenantService } from '../../../service/tenant.service';
+import { PHARMACY_MODULE } from '../../../../shared/medicine';
 import { SupplierService } from '../../../../services/supplier.service';
 import { FLOW } from '../../../../shared/flow';
 import { DemandService, PoDetailModel } from '../../../../services/demand.service';
@@ -53,6 +55,9 @@ export class SroCreateComponent implements OnInit {
   // Infinity for manual lines, where there's no source document to cap against.
   lineMaxQty: number[] = [];
 
+  /** Pharmacy: a line's product and the batches of it on the chosen warehouse's shelf. */
+  private shelf = new Map<FormGroup, { isMedicine: boolean; options: { label: string; value: string; batch: ShelfBatch }[] }>();
+
   sroTypeOptions = [
     { label: 'Post-Receipt Defect', value: 'POST_RECEIPT_DEFECT' },
     { label: 'Wrong Item',          value: 'WRONG_ITEM' },
@@ -78,8 +83,11 @@ export class SroCreateComponent implements OnInit {
     private inventoryService: InventoryService,
     private demandService: DemandService,
     private supplierService: SupplierService,
-    private messageService: MessageService
+    private messageService: MessageService,
+    private tenantService: TenantService
   ) {}
+
+  get pharmacy(): boolean { return this.tenantService.hasFeature(PHARMACY_MODULE); }
 
   ngOnInit() {
     this.form = this.fb.group({
@@ -99,6 +107,48 @@ export class SroCreateComponent implements OnInit {
     this.loadGrns();
     this.loadPos();
     this.loadWarehouses();
+    this.form.get('warehouseUuid')!.valueChanges.subscribe(() => this.loadAllBatches());
+  }
+
+  // ── Pharmacy: batches ─────────────────────────────────────────────────────
+
+  batchesOf(line: unknown) { return this.shelf.get(line as FormGroup) ?? null; }
+
+  private loadAllBatches(): void {
+    this.shelf.clear();
+    for (const line of this.linesArray.controls as FormGroup[]) {
+      if (!line.get('grnLineUuid')?.value) line.patchValue({ batchNumber: '' });
+      this.loadBatches(line);
+    }
+  }
+
+  private loadBatches(line: FormGroup): void {
+    this.shelf.delete(line);
+    const productUuid = line.get('productUuid')?.value;
+    const warehouseUuid = this.form.getRawValue().warehouseUuid;
+    // A goods receipt line already names its batch.
+    if (!this.pharmacy || !productUuid || !warehouseUuid || (line.get('grnLineUuid')?.value && line.get('batchNumber')?.value)) return;
+    this.inventoryService.getShelfBatches(productUuid, warehouseUuid).subscribe({
+      next: (res) => {
+        if (!res.result || line.get('productUuid')?.value !== productUuid) return;
+        this.shelf.set(line, {
+          isMedicine: res.result.isMedicine,
+          options: res.result.batches.map(b => ({
+            label: `${b.batchNumber} · ${b.expiryDate ? 'expires ' + b.expiryDate : 'no expiry date'} · ${b.quantity} in stock`,
+            value: b.batchNumber,
+            batch: b
+          }))
+        });
+      },
+      // Without the list the server still refuses a medicine returned without its batch, and says why.
+      error: () => {}
+    });
+  }
+
+  onBatchChange(line: unknown, batchNumber: string): void {
+    const group = line as FormGroup;
+    const picked = this.batchesOf(group)?.options.find(o => o.value === batchNumber)?.batch;
+    group.patchValue({ variantUuid: picked?.variantUuid ?? '' });
   }
 
   // ── Dropdown loaders ──────────────────────────────────────────────────────
@@ -161,11 +211,14 @@ export class SroCreateComponent implements OnInit {
 
   onProductSelected(product: ProductListItemModel, lineIndex: number) {
     this.linesArray.at(lineIndex).patchValue({
+      variantUuid:     '',
+      batchNumber:     '',
       productUuid:     product.uuid,
       itemDescription: product.name,
       unitOfMeasure:   product.uomCode || '',
       unitCost:        product.defaultVariantPurchasePrice ?? null
     });
+    this.loadBatches(this.linesArray.at(lineIndex) as FormGroup);
   }
 
   // p-inputNumber's own [max] only clamps on blur/Enter/Tab — while the user is actively typing,
@@ -181,7 +234,8 @@ export class SroCreateComponent implements OnInit {
 
   onProductInputChange(value: any, i: number) {
     if (typeof value === 'string') {
-      this.linesArray.at(i).patchValue({ itemDescription: value, productUuid: '' });
+      this.linesArray.at(i).patchValue({ itemDescription: value, productUuid: '', variantUuid: '', batchNumber: '' });
+      this.shelf.delete(this.linesArray.at(i) as FormGroup);
     }
   }
 
@@ -236,8 +290,12 @@ export class SroCreateComponent implements OnInit {
     receivedLines.forEach(l => {
       const maxQty = l.qtyAccepted > 0 ? l.qtyAccepted : l.qtyReceived;
       this.linesArray.push(this.fb.group({
+        typed:           [false],
         grnLineUuid:     [l.uuid],
+        poLineUuid:      [''],
         productUuid:     [l.productUuid || ''],
+        variantUuid:     [this.pharmacy ? l.variantUuid || '' : ''],
+        batchNumber:     [this.pharmacy ? l.batchNumber || '' : ''],
         itemDescription: [l.itemDescription, Validators.required],
         unitOfMeasure:   [l.unitOfMeasure || ''],
         qtyToReturn:     [maxQty,
@@ -252,6 +310,7 @@ export class SroCreateComponent implements OnInit {
       this.lineMaxQty.push(maxQty);
     });
     this.linesSource = 'grn';
+    this.loadAllBatches();
 
     // The header-level Return Reason defaults to 'Damaged' and stays there unless the user
     // remembers to also change it — meanwhile every line above got a real, GRN-derived reason.
@@ -317,8 +376,13 @@ export class SroCreateComponent implements OnInit {
     this.lineMaxQty = [];
     po.lines.forEach(l => {
       this.linesArray.push(this.fb.group({
+        typed:           [false],
         grnLineUuid:     [''],
-        productUuid:     [''],
+        // Pharmacy: the order line says which product this is, so dispatch can take it off the shelf.
+        poLineUuid:      [this.pharmacy ? l.uuid : ''],
+        productUuid:     [this.pharmacy ? l.productUuid || '' : ''],
+        variantUuid:     [this.pharmacy ? l.variantUuid || '' : ''],
+        batchNumber:     [''],
         itemDescription: [l.itemDescription, Validators.required],
         unitOfMeasure:   [l.unitOfMeasure || ''],
         qtyToReturn:     [l.quantity, [Validators.required, Validators.min(1), Validators.max(l.quantity)]],
@@ -330,6 +394,7 @@ export class SroCreateComponent implements OnInit {
       this.lineMaxQty.push(l.quantity);
     });
     this.linesSource = 'po';
+    this.loadAllBatches();
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -365,8 +430,12 @@ export class SroCreateComponent implements OnInit {
 
   newLine(): FormGroup {
     return this.fb.group({
+      typed:           [true],
       grnLineUuid:     [''],
+      poLineUuid:      [''],
       productUuid:     [''],
+      variantUuid:     [''],
+      batchNumber:     [''],
       itemDescription: ['', Validators.required],
       unitOfMeasure:   [''],
       qtyToReturn:     [1, [Validators.required, Validators.min(1)]],
@@ -407,7 +476,10 @@ export class SroCreateComponent implements OnInit {
       notes:              v.notes               || undefined,
       lines: (v.lines as any[]).map(l => ({
         grnLineUuid:        l.grnLineUuid        || undefined,
+        poLineUuid:         l.poLineUuid         || undefined,
         productUuid:        l.productUuid        || undefined,
+        variantUuid:        l.variantUuid        || undefined,
+        batchNumber:        l.batchNumber        || undefined,
         itemDescription:    l.itemDescription,
         unitOfMeasure:      l.unitOfMeasure       || undefined,
         qtyToReturn:        l.qtyToReturn,

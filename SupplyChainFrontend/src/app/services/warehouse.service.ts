@@ -77,7 +77,11 @@ export interface InventoryManagerRejectRequest {
 
 export interface CreateSroLineInput {
   grnLineUuid?: string;
+  poLineUuid?: string;
   productUuid?: string;
+  /** Pharmacy: the variant and batch being returned. */
+  variantUuid?: string;
+  batchNumber?: string;
   itemDescription: string;
   unitOfMeasure?: string;
   qtyToReturn: number;
@@ -149,6 +153,7 @@ export interface SroLineModel {
   lineNo: number;
   grnLineUuid?: string;
   productUuid?: string;
+  batchNumber?: string;
   itemDescription: string;
   unitOfMeasure?: string;
   qtyToReturn: number;

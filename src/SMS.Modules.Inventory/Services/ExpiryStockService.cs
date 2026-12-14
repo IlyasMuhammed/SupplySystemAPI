@@ -13,8 +13,15 @@ public sealed record ExpiryStockRow(
 public sealed record ExpiryStockReport(
     int Days, int ExpiredCount, decimal ExpiredValue, int ExpiringCount, decimal ExpiringValue, IReadOnlyList<ExpiryStockRow> Rows);
 
+public sealed record ShelfBatch(Guid VariantUuid, string Sku, string BatchNumber, DateOnly? ExpiryDate, decimal Quantity);
+
+public sealed record ShelfBatches(bool IsMedicine, IReadOnlyList<ShelfBatch> Batches);
+
 public interface IExpiryStockService
 {
+    /// <summary>The batches of a product on a warehouse's shelf, expired ones included: what a return can take back.</summary>
+    Task<ShelfBatches> BatchesAsync(Guid productUuid, Guid warehouseUuid, CancellationToken ct = default);
+
     Task<ExpiryStockReport> GetAsync(int days, CancellationToken ct = default);
 
     /// <summary>Which of these variants are medicines, so a screen can ask for their batch and expiry up front.</summary>
@@ -37,6 +44,25 @@ internal sealed class ExpiryStockService : IExpiryStockService
         _tenant = tenant;
         _zones = zones;
         _modules = modules;
+    }
+
+    public async Task<ShelfBatches> BatchesAsync(Guid productUuid, Guid warehouseUuid, CancellationToken ct = default)
+    {
+        var medicine = await _db.ProductVariants.AsNoTracking()
+            .Where(v => v.Product.Uuid == productUuid && v.Product.Pharma != null)
+            .Select(v => v.Uuid).Take(1).ToListAsync(ct);
+        var isMedicine = (await PharmacyStock.MedicineVariantsAsync(_db, _modules, _tenant.OrganizationId, medicine.Select(v => (Guid?)v), ct)).Count > 0;
+
+        var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, _tenant.OrganizationId, ct);
+        var rows = await _db.InventoryItems.AsNoTracking()
+            .Where(i => i.Variant.Product.Uuid == productUuid && i.Warehouse.Uuid == warehouseUuid && i.BatchNumber != null && i.QtyOnHand > 0)
+            .Select(i => new { VariantUuid = i.Variant.Uuid, i.Variant.Sku, i.BatchNumber, i.ExpiryDate, i.QtyOnHand })
+            .ToListAsync(ct);
+
+        return new ShelfBatches(isMedicine, rows
+            .Select(i => new ShelfBatch(i.VariantUuid, i.Sku, i.BatchNumber!, i.ExpiryDate is { } e ? calendar.DayOf(e) : null, i.QtyOnHand))
+            .OrderBy(b => b.ExpiryDate).ThenBy(b => b.BatchNumber)
+            .ToList());
     }
 
     public async Task<IReadOnlyCollection<Guid>> MedicinesAmongAsync(IReadOnlyCollection<Guid> variantUuids, CancellationToken ct = default) =>

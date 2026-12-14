@@ -30,4 +30,10 @@ public class ExpiryStockController : ControllerBase
     [Authorize]
     public async Task<IActionResult> MedicineVariants([FromBody] List<Guid> variantUuids, CancellationToken ct) =>
         Ok(ApiResponse<IReadOnlyCollection<Guid>>.Ok(await _expiry.MedicinesAmongAsync(variantUuids, ct)));
+
+    /// <summary>The batches of one product on one warehouse's shelf, for a supplier return raised by hand.</summary>
+    [HttpGet("api/pharmacy/batches")]
+    [Authorize]
+    public async Task<IActionResult> Batches([FromQuery] Guid productUuid, [FromQuery] Guid warehouseUuid, CancellationToken ct) =>
+        Ok(ApiResponse<ShelfBatches>.Ok(await _expiry.BatchesAsync(productUuid, warehouseUuid, ct)));
 }

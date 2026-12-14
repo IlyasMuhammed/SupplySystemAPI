@@ -49,6 +49,7 @@
                 <app-product-variant-picker
                   [products]="products"
                   [required]="true"
+                  [serverSearch]="productSearch"
                   (selectionChange)="onVariantSelected($event)">
                 </app-product-variant-picker>
               </div>

@@ -715,6 +715,9 @@ export interface CreateAdjustmentRequest {
   expiryDate?: string;
 }
 
+export interface ShelfBatch { variantUuid: string; sku: string; batchNumber: string; expiryDate?: string; quantity: number; }
+export interface ShelfBatches { isMedicine: boolean; batches: ShelfBatch[]; }
+
 export interface RejectAdjustmentRequest { reason: string; }
 
 export interface StockAdjustmentResult {
@@ -931,6 +934,11 @@ export class InventoryService {
   }
   createAdjustment(data: CreateAdjustmentRequest): Observable<ApiResponse<StockAdjustmentResult>> {
     return this.http.post<ApiResponse<StockAdjustmentResult>>(`${this.base}/stock-adjustments`, data);
+  }
+  /** Pharmacy module: the batches of a product on a warehouse's shelf, expired ones included. */
+  getShelfBatches(productUuid: string, warehouseUuid: string): Observable<ApiResponse<ShelfBatches>> {
+    const params = new HttpParams().set('productUuid', productUuid).set('warehouseUuid', warehouseUuid);
+    return this.http.get<ApiResponse<ShelfBatches>>(`${this.base}/pharmacy/batches`, { params });
   }
   /** Pharmacy module: which of these variants are medicines, needing a batch and expiry date. */
   getMedicineVariants(variantUuids: string[]): Observable<ApiResponse<string[]>> {

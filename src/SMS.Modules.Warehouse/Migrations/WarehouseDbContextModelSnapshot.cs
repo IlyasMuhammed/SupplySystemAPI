@@ -541,6 +541,10 @@ namespace SMS.Modules.Warehouse.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BatchNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Condition")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -591,6 +595,9 @@ namespace SMS.Modules.Warehouse.Migrations
                     b.Property<string>("UnitOfMeasure")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("VariantUuid")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 

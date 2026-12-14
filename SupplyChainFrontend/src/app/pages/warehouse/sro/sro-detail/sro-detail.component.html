@@ -93,7 +93,7 @@
         <ng-template pTemplate="body" let-line>
           <tr>
             <td>{{ line.lineNo }}</td>
-            <td>{{ line.itemDescription }}</td>
+            <td>{{ line.itemDescription }}<small *ngIf="line.batchNumber" class="sf-mu sf-sm" style="display:block">Batch {{ line.batchNumber }}</small></td>
             <td>{{ line.unitOfMeasure || '—' }}</td>
             <td class="text-right font-semibold">{{ line.qtyToReturn }}</td>
             <td>

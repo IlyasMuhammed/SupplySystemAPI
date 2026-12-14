@@ -150,6 +150,10 @@ internal class SupplierReturnOrderLine : ITenantScopedEntity
     public Guid? PoLineUuid { get; set; }
     public Guid? ProductUuid { get; set; }
 
+    // Pharmacy — the variant and batch the line takes back (null where the module is off).
+    public Guid? VariantUuid { get; set; }
+    public string? BatchNumber { get; set; }
+
     public string ItemDescription { get; set; } = string.Empty;
     public string? UnitOfMeasure { get; set; }
     public decimal QtyToReturn { get; set; }

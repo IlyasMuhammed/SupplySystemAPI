@@ -1,9 +1,12 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { DropdownModule } from 'primeng/dropdown';
 import {
   InventoryService,
+  ProductListFilter,
   ProductListItemModel,
   ProductVariantModel,
   VariantAvailabilityChannel
@@ -38,6 +41,8 @@ export interface VariantPickerSelection {
 // variant (the common case — every simple product still gets exactly one is_default=true variant
 // per PV-001), the variant dropdown auto-selects and hides itself so the user only ever sees one
 // control for single-SKU items like Cement.
+interface ProductOption { label: string; value: string; terms: string; }
+
 @Component({
   selector: 'app-product-variant-picker',
   standalone: true,
@@ -53,7 +58,8 @@ export interface VariantPickerSelection {
         [(ngModel)]="selectedProductUuid"
         (onChange)="onProductChange()"
         optionLabel="label" optionValue="value"
-        [filter]="true" filterBy="label"
+        [filter]="true" filterBy="label,terms"
+        (onFilter)="onFilter($event.filter)"
         placeholder="Select product…"
         [showClear]="!required"
         styleClass="w-full"
@@ -108,7 +114,14 @@ export class ProductVariantPickerComponent implements OnChanges {
   selectedProductUuid: string | null = null;
   selectedVariantUuid: string | null = null;
 
-  productOptions: { label: string; value: string }[] = [];
+  /**
+   * Set to also look the typed text up on the server (with these filters), for a catalogue too large to hand over whole:
+   * `products` is then only what is offered before anything is typed.
+   */
+  @Input() serverSearch: ProductListFilter | null = null;
+
+  productOptions: ProductOption[] = [];
+  private readonly typed$ = new Subject<string>();
   variantOptions: { label: string; value: string }[] = [];
   variants: ProductVariantModel[] = [];
   showVariantDropdown = false;
@@ -123,7 +136,35 @@ export class ProductVariantPickerComponent implements OnChanges {
   constructor(
     private inventoryService: InventoryService,
     private attachmentService: AttachmentService
-  ) {}
+  ) {
+    this.typed$.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(search => this.inventoryService.getProducts({ ...this.serverSearch, search, page: 1, pageSize: 50 }).pipe(
+        map(res => ({ search, found: res.result?.data ?? [] })),
+        catchError(() => of({ search, found: [] as ProductListItemModel[] })))),
+      takeUntilDestroyed()
+    ).subscribe(r => this.offer(r.search, r.found));
+  }
+
+  onFilter(text: string | null | undefined): void {
+    const search = (text ?? '').trim();
+    if (this.serverSearch && search.length >= 2) this.typed$.next(search);
+  }
+
+  /** Adds what the server found to the list; `terms` keeps a match on barcode or short name from being filtered out again. */
+  private offer(search: string, found: ProductListItemModel[]): void {
+    const foundIds = new Set(found.map(p => p.uuid));
+    const keep = this.products.filter(p => !foundIds.has(p.uuid));
+    const chosen = this.selectedProduct;
+    if (chosen && !foundIds.has(chosen.uuid) && !keep.some(p => p.uuid === chosen.uuid)) keep.push(chosen);
+    found.forEach(p => this.productsById.set(p.uuid, p));
+    this.productOptions = [...found.map(p => this.option(p, search)), ...keep.map(p => this.option(p))];
+  }
+
+  private option(p: ProductListItemModel, terms = ''): ProductOption {
+    return { label: `${p.name} (${p.sku})`, value: p.uuid, terms };
+  }
 
   resolveImageUrl(url: string): string {
     return this.attachmentService.resolveUrl(url);
@@ -134,7 +175,7 @@ export class ProductVariantPickerComponent implements OnChanges {
       this.productsById.clear();
       this.productOptions = this.products.map(p => {
         this.productsById.set(p.uuid, p);
-        return { label: `${p.name} (${p.sku})`, value: p.uuid };
+        return this.option(p);
       });
     }
 

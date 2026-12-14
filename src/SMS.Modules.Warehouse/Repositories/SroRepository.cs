@@ -27,6 +27,8 @@ internal sealed class SroRepository : ISroRepository
     private readonly ISupplierContactLookupService _supplierContact;
     private readonly ISroAckTokenService     _ackToken;
     private readonly string                  _portalBase;
+    private readonly ITenantContext          _tenant;
+    private readonly IModuleGate?            _modules;
 
     public SroRepository(
         WarehouseDbContext wh,
@@ -38,8 +40,12 @@ internal sealed class SroRepository : ISroRepository
         IUserSupplierAccessService supplierAccess,
         ISupplierContactLookupService supplierContact,
         ISroAckTokenService ackToken,
-        IConfiguration config)
+        IConfiguration config,
+        ITenantContext tenant,
+        IModuleGate? modules = null)
     {
+        _tenant  = tenant;
+        _modules = modules;
         _wh     = wh;
         _demand = demand;
         _inv    = inv;
@@ -158,6 +164,17 @@ internal sealed class SroRepository : ISroRepository
                 UnitCost          = l.UnitCost
             }).ToList()
         };
+
+        // Pharmacy: refused now, not at dispatch, when a line cannot be tied to the product and batch it takes back.
+        if (await IsPharmacyAsync())
+        {
+            foreach (var (line, input) in sro.Lines.Zip(req.Lines))
+            {
+                line.VariantUuid = input.VariantUuid;
+                line.BatchNumber = input.BatchNumber;
+            }
+            await PharmacyReturn.PlanAsync(_inv, _wh, _demand, sro.WarehouseUuid, sro.Lines.ToList());
+        }
 
         _wh.SupplierReturnOrders.Add(sro);
         await _wh.SaveChangesAsync();
@@ -318,7 +335,11 @@ internal sealed class SroRepository : ISroRepository
                 $"SRO must be in APPROVED status to dispatch. Current status: {sro.Status}.");
 
         // 1. Decrement inventory (within its own transaction)
-        if (sro.WarehouseUuid.HasValue)
+        if (await IsPharmacyAsync())
+        {
+            await DeductTiedStockAsync(sro, userId);
+        }
+        else if (sro.WarehouseUuid.HasValue)
         {
             var warehouse = await _inv.Warehouses
                 .FirstOrDefaultAsync(w => w.Uuid == sro.WarehouseUuid.Value);
@@ -415,6 +436,51 @@ internal sealed class SroRepository : ISroRepository
         {
             // Dispatch itself already succeeded — the acknowledgment link is a best-effort add-on.
         }
+    }
+
+    private async Task<bool> IsPharmacyAsync() =>
+        _modules is not null && await _modules.IsEnabledAsync(_tenant.OrganizationId, ModuleCodes.Pharmacy);
+
+    /// <summary>Pharmacy: each line comes off its own product and batch, all of them or none.</summary>
+    private async Task DeductTiedStockAsync(SupplierReturnOrder sro, int userId)
+    {
+        var strategy = _inv.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var tx = await _inv.Database.BeginTransactionAsync();
+
+            var deductions = await PharmacyReturn.PlanAsync(_inv, _wh, _demand, sro.WarehouseUuid, sro.Lines.ToList());
+            var warehouseName = await _inv.Warehouses.Where(w => w.Uuid == sro.WarehouseUuid).Select(w => w.Name).FirstAsync();
+
+            foreach (var (line, item) in deductions)
+            {
+                item.QtyOnHand  -= line.QtyToReturn;
+                item.LastUpdated = DateTime.UtcNow;
+
+                await _ledger.CreateEntryAsync(new LedgerEntryCommand
+                {
+                    VariantId       = item.VariantId,
+                    WarehouseId     = item.WarehouseId,
+                    TransactionType = "RETURN_DISPATCH",
+                    ReferenceType   = "SRO",
+                    ReferenceId     = sro.UUID,
+                    ReferenceNumber = sro.ReturnNumber,
+                    QuantityOut     = line.QtyToReturn,
+                    UnitCost        = line.UnitCost ?? item.UnitCost ?? 0m,
+                    Notes           = $"Supplier return dispatch: {line.ItemDescription}",
+                    BatchNumber     = item.BatchNumber,
+                    ExpiryDate      = item.ExpiryDate,
+                    CreatedBy       = userId,
+                    SourceType      = "WAREHOUSE",
+                    SourceName      = warehouseName,
+                    DestinationType = "SUPPLIER",
+                    DestinationName = sro.SupplierName
+                }, tx);
+                await _inv.SaveChangesAsync();   // the ledger reads the running balance from the database
+            }
+
+            await tx.CommitAsync();
+        });
     }
 
     // Reverses POLine.QtyReceived for each SRO line that traces back to a GRN line,
@@ -630,6 +696,8 @@ internal sealed class SroRepository : ISroRepository
             LineNo            = l.LineNo,
             GrnLineUuid       = l.GrnLineUuid,
             ProductUuid       = l.ProductUuid,
+            VariantUuid       = l.VariantUuid,
+            BatchNumber       = l.BatchNumber,
             ItemDescription   = l.ItemDescription,
             UnitOfMeasure     = l.UnitOfMeasure,
             QtyToReturn       = l.QtyToReturn,

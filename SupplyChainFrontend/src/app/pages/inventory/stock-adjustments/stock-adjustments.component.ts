@@ -67,6 +67,8 @@ export class StockAdjustmentsComponent implements OnInit {
 
   // ── Lookups ───────────────────────────────────────────────────────────────
   products: ProductListItemModel[] = [];
+  /** A catalogue can run to thousands: what is typed in the product box is searched on the server. */
+  readonly productSearch = { activeOnly: true };
   warehouseOptions: { label: string; value: number }[] = [];
   isLoadingLookups = true;
 

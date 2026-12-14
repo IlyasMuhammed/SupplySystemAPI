@@ -134,12 +134,12 @@
                 <label>Product / Item Description <span class="req">*</span></label>
 
                 <!-- Auto-populated from GRN or PO: read-only text -->
-                <input *ngIf="linesSource !== 'manual'"
+                <input *ngIf="!line.get('typed')?.value"
                        pInputText formControlName="itemDescription"
                        class="w-full" [readonly]="true" />
 
                 <!-- Manual line: searchable autocomplete -->
-                <p-autoComplete *ngIf="linesSource === 'manual'"
+                <p-autoComplete *ngIf="line.get('typed')?.value"
                   [(ngModel)]="lineProductSelections[i]"
                   [ngModelOptions]="{standalone: true}"
                   [suggestions]="productSuggestions"
@@ -158,13 +158,28 @@
                   </ng-template>
                 </p-autoComplete>
 
-                <small class="field-hint" *ngIf="linesSource === 'manual'">
-                  Search catalogue or type a description. Selecting a product auto-fills UOM and cost.
+                <small class="field-hint" *ngIf="line.get('typed')?.value">
+                  {{ pharmacy ? 'Search and pick the product: its stock is taken back when the return is dispatched.' : 'Search catalogue or type a description. Selecting a product auto-fills UOM and cost.' }}
                 </small>
                 <small class="error"
                        *ngIf="line.get('itemDescription')?.touched && !line.get('itemDescription')?.value">
                   Description is required.
                 </small>
+              </div>
+
+              <!-- Pharmacy: the batch being returned -->
+              <div class="form-field wide" *ngIf="pharmacy && line.get('grnLineUuid')?.value && line.get('batchNumber')?.value" data-testid="sro-grn-batch">
+                <label>Batch</label>
+                <input pInputText [value]="line.get('batchNumber')?.value" class="w-full" [readonly]="true" />
+                <small class="field-hint">From the goods receipt.</small>
+              </div>
+              <div class="form-field wide" *ngIf="batchesOf(line) as stock" data-testid="sro-batch">
+                <ng-container *ngIf="stock.isMedicine || stock.options.length">
+                  <label>Batch <span class="req" *ngIf="stock.isMedicine">*</span></label>
+                  <p-dropdown [options]="stock.options" formControlName="batchNumber" placeholder="Select the batch being returned"
+                              styleClass="w-full" appendTo="body" (onChange)="onBatchChange(line, $event.value)"></p-dropdown>
+                  <small class="error" *ngIf="!stock.options.length">No stock of this product in the chosen warehouse.</small>
+                </ng-container>
               </div>
 
               <div class="form-field">

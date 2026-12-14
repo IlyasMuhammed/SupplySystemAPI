@@ -119,6 +119,7 @@ internal sealed class SupplierReturnOrderLineMap : IEntityTypeConfiguration<Supp
     public void Configure(EntityTypeBuilder<SupplierReturnOrderLine> b)
     {
         b.ToTable("supplier_return_order_lines");
+        b.Property(x => x.BatchNumber).HasMaxLength(100);
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedOnAdd();
         b.Property(x => x.UUID).IsRequired();

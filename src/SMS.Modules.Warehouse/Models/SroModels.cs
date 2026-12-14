@@ -7,6 +7,9 @@ public class CreateSroLineInput
     public Guid? GrnLineUuid { get; set; }
     public Guid? PoLineUuid { get; set; }
     public Guid? ProductUuid { get; set; }
+    // Pharmacy — the variant and batch being returned, when the line has no goods receipt to take them from.
+    public Guid? VariantUuid { get; set; }
+    public string? BatchNumber { get; set; }
     public string ItemDescription { get; set; } = string.Empty;
     public string? UnitOfMeasure { get; set; }
     public decimal QtyToReturn { get; set; }
@@ -117,6 +120,8 @@ public class SroLineModel
     public int LineNo { get; set; }
     public Guid? GrnLineUuid { get; set; }
     public Guid? ProductUuid { get; set; }
+    public Guid? VariantUuid { get; set; }
+    public string? BatchNumber { get; set; }
     public string ItemDescription { get; set; } = string.Empty;
     public string? UnitOfMeasure { get; set; }
     public decimal QtyToReturn { get; set; }
