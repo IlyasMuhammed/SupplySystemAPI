@@ -108,6 +108,25 @@ public class ProductListAvailabilityFilterTests
         result.Data.Should().BeEmpty();
     }
 
+    // The purchasing screens ask for a saved line's product by uuid when it is not on the picker's first page.
+    [Fact]
+    public async Task UuidFilter_ReturnsThatProductOnly_EvenAnInactiveOneWhenAsked()
+    {
+        var db = new InventoryDbContext(new DbContextOptionsBuilder<InventoryDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options, new StaticTenantContext());
+        var repo = new InventoryRepository(db, new Mock<IInventoryLedgerService>().Object);
+        var wanted = await SeedProductWithOneVariantAsync(db, "WANTED");
+        await SeedProductWithOneVariantAsync(db, "OTHER");
+        wanted.IsActive = false;
+        await db.SaveChangesAsync();
+
+        var any = await repo.GetProductsAsync(new ProductListFilter { Uuid = wanted.Uuid, ActiveOnly = false });
+        var active = await repo.GetProductsAsync(new ProductListFilter { Uuid = wanted.Uuid });
+
+        any.Data.Select(p => p.Sku).Should().BeEquivalentTo(["WANTED"]);
+        active.Data.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task AnUnrecognisedChannel_IsRefused()
     {

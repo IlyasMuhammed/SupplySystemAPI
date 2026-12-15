@@ -31,6 +31,20 @@ describe('ProductVariantPickerComponent server search', () => {
         expect(picker.productOptions[0].terms).toBe('zyr');
     }));
 
+    it('looks up a saved line product that is not in the list, and keeps it when the list arrives', () => {
+        inventory.getProductById.and.returnValue(of({ success: true, message: '', result: { variants: [] } } as any));
+        picker.serverSearch = { activeOnly: true };
+        picker.productUuid = 'u-Zyrtec';
+        picker.ngOnChanges({ productUuid: {} as any });
+
+        expect(inventory.getProducts).toHaveBeenCalledOnceWith({ uuid: 'u-Zyrtec', activeOnly: false, page: 1, pageSize: 1 });
+        expect(picker.selectedProduct?.name).toBe('Zyrtec');
+
+        picker.products = [product('Aspirin')];
+        picker.ngOnChanges({ products: {} as any });
+        expect(picker.productOptions.map(o => o.value)).toEqual(['u-Aspirin', 'u-Zyrtec']);
+    });
+
     it('filters only what it was given unless server search is on', fakeAsync(() => {
         picker.onFilter('zyr');
         tick(300);

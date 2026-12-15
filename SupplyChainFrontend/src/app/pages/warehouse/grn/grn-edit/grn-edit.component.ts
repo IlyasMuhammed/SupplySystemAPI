@@ -36,6 +36,8 @@ export class GrnEditComponent implements OnInit {
   isSubmitting = false;
   warehouseOptions: { label: string; value: string }[] = [];
   products: ProductListItemModel[] = [];
+  /** What is typed in the product box is searched on the server: a catalogue can run to thousands. */
+  readonly productSearch = { activeOnly: true };
   // Per-line current selection (product + resolved variant), seeded from the loaded GRN and
   // updated as the user re-links lines via the two-level picker.
   lineSelections: (VariantPickerSelection | null)[] = [];
@@ -58,9 +60,8 @@ export class GrnEditComponent implements OnInit {
       },
       error: () => {}
     });
-    // Deliberately not filtered to activeOnly: a line already linked to a product that has since
-    // been deactivated must still show that product here, or the picker looks blank/broken even
-    // though the link is genuinely still in place.
+    // Only what is offered before typing. A linked product that is not here (beyond the first 500, or since
+    // deactivated) is looked up by the picker itself, so the line still shows it.
     this.inventoryService.getProducts({ pageSize: 500 }).subscribe({
       next: res => { this.products = res?.result?.data ?? []; },
       error: () => {}

@@ -255,6 +255,8 @@ export interface ProductListFilter {
   categoryId?: number;
   status?: string;
   search?: string;
+  /** One product by its uuid. */
+  uuid?: string;
   /** Only products with at least one active variant checked for this channel. */
   availableFor?: VariantAvailabilityChannel;
   /** A30 §6 — product type / supply method codes. */
@@ -779,6 +781,7 @@ export class InventoryService {
     if (filter.categoryId)        params = params.set('categoryId',  String(filter.categoryId));
     if (filter.status)            params = params.set('status',       filter.status);
     if (filter.search)            params = params.set('search',       filter.search);
+    if (filter.uuid)              params = params.set('uuid',         filter.uuid);
     if (filter.availableFor)      params = params.set('availableFor', filter.availableFor);
     if (filter.productType)       params = params.set('productType',  filter.productType);
     if (filter.supplyMethod)      params = params.set('supplyMethod', filter.supplyMethod);

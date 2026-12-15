@@ -378,6 +378,8 @@ public class ProductListFilter
     public int? CategoryId { get; set; }
     public string? Status { get; set; }
     public string? Search { get; set; }
+    // One product by its uuid: a picker showing a saved line whose product is not on its first page.
+    public Guid? Uuid { get; set; }
     public bool ActiveOnly { get; set; } = true;
     // A SMS.Shared.Common.VariantAvailabilityChannel value — only products with at least one
     // active variant checked for that channel are returned. Null/omitted means no such filtering.

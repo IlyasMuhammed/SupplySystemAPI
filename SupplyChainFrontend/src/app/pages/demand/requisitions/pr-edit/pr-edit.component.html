@@ -126,6 +126,7 @@
                   <label>Product</label>
                   <app-product-variant-picker
                     [products]="products"
+                    [serverSearch]="productSearch"
                     [productUuid]="line.get('productUuid')?.value"
                     [variantUuid]="line.get('variantUuid')?.value"
                     (selectionChange)="onLineVariantSelected(i, $event)">

@@ -39,6 +39,8 @@ export class QuotationEditComponent implements OnInit {
   minDate = new Date();
 
   products: ProductListItemModel[] = [];
+  /** What is typed in the product box is searched on the server: a catalogue can run to thousands. */
+  readonly productSearch = { activeOnly: true };
   loadingProducts = false;
 
   // UOM options from FSD Section 6.5 — kept identical across every line-item form (PR/Quotation/PO)

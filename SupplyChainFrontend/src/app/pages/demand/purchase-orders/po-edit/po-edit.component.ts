@@ -69,6 +69,8 @@ export class PoEditComponent implements OnInit, OnDestroy {
   supplierAuto: any = null;
 
   products: ProductListItemModel[] = [];
+  /** What is typed in the product box is searched on the server: a catalogue can run to thousands. */
+  readonly productSearch = { activeOnly: true };
   loadingProducts = false;
 
   warehouseOptions: { label: string; value: string }[] = [];

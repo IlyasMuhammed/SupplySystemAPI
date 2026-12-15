@@ -78,6 +78,8 @@ export class PoCreateComponent implements OnInit, OnDestroy {
   private supplierGradeWarningDismissed = false;
 
   products: ProductListItemModel[] = [];
+  /** What is typed in the product box is searched on the server: a catalogue can run to thousands. */
+  readonly productSearch = { activeOnly: true };
   loadingProducts = false;
 
   prOptions: { label: string; value: string }[] = [];
@@ -216,14 +218,24 @@ export class PoCreateComponent implements OnInit, OnDestroy {
       next: res => {
         this.loadingProducts = false;
         this.products = res?.result?.data ?? [];
-        if (this.prefillProductId && this.products.some(p => p.uuid === this.prefillProductId)) {
-          this.lines.at(0).patchValue({ productUuid: this.prefillProductId });
-          if (this.prefillQty) {
-            this.lines.at(0).patchValue({ quantity: this.prefillQty });
-          }
-        }
+        this.applyProductPrefill();
       },
       error: () => { this.loadingProducts = false; }
+    });
+  }
+
+  private applyProductPrefill() {
+    const id = this.prefillProductId;
+    if (!id) return;
+    const apply = () => {
+      this.lines.at(0).patchValue({ productUuid: id });
+      if (this.prefillQty) this.lines.at(0).patchValue({ quantity: this.prefillQty });
+    };
+    if (this.products.some(p => p.uuid === id)) { apply(); return; }
+    // Not on the first page: check that this one product exists. An unknown one is ignored.
+    this.inventoryService.getProducts({ uuid: id, activeOnly: true, page: 1, pageSize: 1 }).subscribe({
+      next: res => { if (res?.result?.data?.some(p => p.uuid === id)) apply(); },
+      error: () => {}
     });
   }
 

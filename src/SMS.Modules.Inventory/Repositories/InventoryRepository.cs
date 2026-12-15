@@ -278,6 +278,9 @@ internal sealed class InventoryRepository : IInventoryRepository
         if (filter.ActiveOnly)
             query = query.Where(p => p.IsActive);
 
+        if (filter.Uuid.HasValue)
+            query = query.Where(p => p.Uuid == filter.Uuid.Value);
+
         if (filter.CategoryId.HasValue)
             query = query.Where(p => p.CategoryId == filter.CategoryId.Value);
 

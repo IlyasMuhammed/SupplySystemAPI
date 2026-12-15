@@ -172,8 +172,11 @@ export class ProductVariantPickerComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['products']) {
+      // With server search the chosen product may not be in the list handed over: keep offering it.
+      const chosen = this.serverSearch ? this.selectedProduct : null;
+      const list = chosen && !this.products.some(p => p.uuid === chosen.uuid) ? [...this.products, chosen] : this.products;
       this.productsById.clear();
-      this.productOptions = this.products.map(p => {
+      this.productOptions = list.map(p => {
         this.productsById.set(p.uuid, p);
         return this.option(p);
       });
@@ -181,14 +184,33 @@ export class ProductVariantPickerComponent implements OnChanges {
 
     if (changes['productUuid'] && this.productUuid !== this.selectedProductUuid) {
       this.selectedProductUuid = this.productUuid;
-      if (this.selectedProductUuid) {
-        this.loadVariants(this.selectedProductUuid, this.variantUuid ?? null, /*emit*/ false);
-      } else {
+      if (!this.selectedProductUuid) {
         this.resetVariants();
+      } else if (this.serverSearch && !this.productsById.has(this.selectedProductUuid)) {
+        this.fetchSelected(this.selectedProductUuid);
+      } else {
+        this.loadVariants(this.selectedProductUuid, this.variantUuid ?? null, /*emit*/ false);
       }
     } else if (changes['variantUuid'] && !changes['productUuid'] && this.variantUuid !== this.selectedVariantUuid) {
       this.selectedVariantUuid = this.variantUuid;
     }
+  }
+
+  /** A saved line whose product is not on the first page (or is no longer active): look that one up. */
+  private fetchSelected(uuid: string): void {
+    this.resetVariants();
+    this.inventoryService.getProducts({ uuid, activeOnly: false, page: 1, pageSize: 1 }).subscribe({
+      next: res => {
+        const found = res.result?.data?.find(p => p.uuid === uuid);
+        if (!found || this.selectedProductUuid !== uuid) return;
+        if (!this.productsById.has(uuid)) {
+          this.productsById.set(uuid, found);
+          this.productOptions = [...this.productOptions, this.option(found)];
+        }
+        this.loadVariants(uuid, this.variantUuid ?? null, /*emit*/ false);
+      },
+      error: () => {}
+    });
   }
 
   onProductChange(): void {

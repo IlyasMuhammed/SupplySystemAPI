@@ -173,10 +173,12 @@ public class ProductsController : ControllerBase
         [FromQuery] string? routeCategory,
         [FromQuery] bool activeOnly = true,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
+        [FromQuery] int pageSize = 20,
+        [FromQuery] Guid? uuid = null)
     {
         var filter = new ProductListFilter
         {
+            Uuid = uuid,
             CategoryId = categoryId,
             Status = status,
             Search = search,

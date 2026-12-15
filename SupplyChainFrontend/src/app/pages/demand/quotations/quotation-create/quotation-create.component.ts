@@ -51,6 +51,8 @@ export class QuotationCreateComponent implements OnInit, OnDestroy {
 
   // ── Product catalogue ─────────────────────────────────────────────────────
   products: ProductListItemModel[] = [];
+  /** What is typed in the product box is searched on the server: a catalogue can run to thousands. */
+  readonly productSearch = { activeOnly: true };
   loadingProducts = false;
 
   // ── PR dropdown ───────────────────────────────────────────────────────────
@@ -153,10 +155,22 @@ export class QuotationCreateComponent implements OnInit, OnDestroy {
 
   private applyProductPrefill() {
     const id = this.prefill.productId;
+    if (!id) return;
+    const listed = this.products.find(x => x.uuid === id);
+    if (listed) { this.fillFromProduct(listed); return; }
+    // Not on the first page: ask for that one product. An unknown one is ignored, no error.
+    this.inventoryService.getProducts({ uuid: id, activeOnly: true, page: 1, pageSize: 1 }).subscribe({
+      next: res => {
+        const found = res?.result?.data?.find(x => x.uuid === id);
+        if (found) this.fillFromProduct(found);
+      },
+      error: () => {}
+    });
+  }
+
+  private fillFromProduct(p: ProductListItemModel) {
     const line = this.lines.at(0);
-    if (!id || !line || line.get('productUuid')?.value) return;
-    const p = this.products.find(x => x.uuid === id);
-    if (!p) return;                                  // unknown product: ignore, no error
+    if (!line || line.get('productUuid')?.value) return;
     line.patchValue({
       productUuid: p.uuid,
       variantUuid: this.prefill.variantUuid ?? null,

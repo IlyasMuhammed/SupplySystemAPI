@@ -85,6 +85,8 @@ export class GrnDetailComponent implements OnInit {
   showLinkProductDialog = false;
   linkingLine: GrnLineModel | null = null;
   products: ProductListItemModel[] = [];
+  /** What is typed in the product box is searched on the server: a catalogue can run to thousands. */
+  readonly productSearch = { activeOnly: true };
   selectedVariantUuid: string | null = null;
   isLoadingProducts = false;
   isLinkingProduct = false;
