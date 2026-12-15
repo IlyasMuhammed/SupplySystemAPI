@@ -40,6 +40,7 @@ public sealed class UngatedEndpointsRatchetTests : IClassFixture<SapWebApplicati
         new("AuthController", "UpdatePassword",       "the caller's own password, which it must also supply — the target is the token's user"),
         new("AuthController", "UploadProfilePicture", "the caller's own picture"),
         new("AuthController", "DeleteProfilePicture", "the caller's own picture"),
+        new("ExpiryStockController", "MedicineVariants", "which of the given variants are medicines (needing a batch and an expiry date): a yes/no flag per id that the receiving, adjustment and transfer screens ask before their own permissions guard the change; no stock levels or costs"),
         new("TenantController", "GetCurrent",         "the caller's own organization, its enabled features and the caller's own permissions — what the menu is built from"),
         new("SetupController", "Status",              "A50 D-7: the caller's own organization's setup status, which the first-login guard reads for every signed-in user; every wizard action itself requires SETUP_WIZARD_RUN"),
         new("SampleDataController", "Refs",           "A50: the caller's own organization's demo-record ids by entity type (the 'Sample' badge on list pages); tenant-scoped and reveals no record content"),

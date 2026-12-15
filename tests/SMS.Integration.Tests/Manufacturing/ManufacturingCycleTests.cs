@@ -574,6 +574,10 @@ public sealed class ManufacturingCycleTests : IClassFixture<ProcurementCycleWebA
         var submitResp = await _admin.PostAsync($"/api/grns/{grnUuid}/submit", null);
         submitResp.StatusCode.Should().Be(HttpStatusCode.OK, $"GRN submit failed: {await submitResp.Content.ReadAsStringAsync()}");
 
+        // These lines need inspection, so the receipt waits in QC. Confirming it is what submits the GRN approval;
+        // approving a receipt that is still in QC is refused.
+        await GrnReceivingCheck.ConfirmQcIfPendingAsync(_admin, grnUuid);
+
         var approveResp = await _admin.PostAsJsonAsync($"/api/grns/{grnUuid}/approve", new { Remarks = (string?)null });
         approveResp.StatusCode.Should().Be(HttpStatusCode.OK, $"GRN approve failed: {await approveResp.Content.ReadAsStringAsync()}");
     }

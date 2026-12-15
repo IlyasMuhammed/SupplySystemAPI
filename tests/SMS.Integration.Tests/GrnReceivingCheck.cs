@@ -13,6 +13,35 @@ namespace SMS.Integration.Tests;
 /// </summary>
 internal static class GrnReceivingCheck
 {
+    /// <summary>
+    /// A submitted receipt whose lines need inspection waits in PENDING_QC; confirming QC is what submits its approval, and
+    /// approving it before that is refused. This saves a Pass for each line still to inspect, then confirms QC. A receipt that
+    /// is not in QC is left alone.
+    /// </summary>
+    public static async Task ConfirmQcIfPendingAsync(HttpClient client, Guid grnUuid)
+    {
+        var read = await client.GetAsync($"/api/grns/{grnUuid}");
+        var raw = await read.Content.ReadAsStringAsync();
+        read.StatusCode.Should().Be(HttpStatusCode.OK, $"read GRN — {raw}");
+        var grn = JsonDocument.Parse(raw).RootElement.GetProperty("result");
+        if (grn.GetProperty("status").GetString() != "PENDING_QC") return;
+
+        foreach (var line in grn.GetProperty("lines").EnumerateArray())
+        {
+            var needs = line.GetProperty("requiresInspection").GetBoolean();
+            var done = line.TryGetProperty("inspectionResult", out var r) && r.ValueKind == JsonValueKind.String;
+            if (!needs || done) continue;
+
+            var inspect = await client.PostAsJsonAsync(
+                $"/api/grns/{grnUuid}/lines/{line.GetProperty("uuid").GetGuid()}/inspect",
+                new { InspectionResult = "Pass", QtyAccepted = line.GetProperty("qtyReceived").GetDecimal(), QtyRejected = 0m });
+            inspect.StatusCode.Should().Be(HttpStatusCode.OK, $"save the inspection — {await inspect.Content.ReadAsStringAsync()}");
+        }
+
+        var confirm = await client.PostAsJsonAsync($"/api/grns/{grnUuid}/qc-confirm", new { QcNotes = (string?)null });
+        confirm.StatusCode.Should().Be(HttpStatusCode.OK, $"GRN QC confirm — {await confirm.Content.ReadAsStringAsync()}");
+    }
+
     public static async Task PassAllAsync(HttpClient client, Guid grnUuid)
     {
         var read = await client.GetAsync($"/api/grns/{grnUuid}");

@@ -35,7 +35,7 @@ Sign-in-only is reviewed and deliberate (the reasons are in the ratchet list) fo
 - the QuickBooks API-key gateway, which uses its own scheme and `[RequireApiScope]`;
 - Attachments, where per-document codes are enforced in `AttachmentAccessPolicy`.
 
-**Since the pause:** `WorkflowSubmit.Submit`, `WorkflowApprovalActions.Cancel` and `Reissue` require WORKFLOW_ADMIN; GRN Approve and Reject require GRN_APPROVE, QcConfirm and QcReject require GRN_QC_CONFIRM (narrower than "GRN pages"; the grn-detail buttons follow). Still open: GrnService approve/reject without a workflow record decides a receipt in any status (a PENDING_QC one skips QC); the integration cycle tests rely on it.
+**Since the pause:** `WorkflowSubmit.Submit`, `WorkflowApprovalActions.Cancel` and `Reissue` require WORKFLOW_ADMIN; GRN Approve and Reject require GRN_APPROVE, QcConfirm and QcReject require GRN_QC_CONFIRM (narrower than "GRN pages"; the grn-detail buttons follow). GrnService approve/reject without a workflow record decide only a receipt that is awaiting approval (older receipts); a draft or PENDING_QC one is refused, so QC cannot be skipped (production always runs GRN_QC, then QC confirm submits the approval).
 
 ## Still open (155 actions; each is an `OPEN:` line in the ratchet)
 | Area | Open actions | Mapping |
@@ -129,7 +129,7 @@ Frontend first (buttons gated by status only):
 Other findings:
 - Quotation reads need only RFQ_VIEW, while their routes also admit RFQ_CREATE/MANAGE.
 - An "unassigned" workflow step lets any user act on it.
-- GrnService approve/reject fall back to a direct decision when there is no workflow (for a receipt in any status).
+- GrnService approve/reject fall back to a direct decision when there is no workflow (only for a receipt awaiting approval).
 - The frontend calls `grns/{id}/finance-approve` and `finance-reject`, which don't exist on the server.
 
 ### B. Inventory

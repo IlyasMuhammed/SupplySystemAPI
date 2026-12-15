@@ -7,6 +7,7 @@ import { ButtonModule } from 'primeng/button';
 import { DropdownModule } from 'primeng/dropdown';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { AuthService } from '../../service/auth.service';
 import { environment } from '../../../../environments/environment';
 
 export interface ExpiryStockRow {
@@ -48,7 +49,7 @@ export interface ExpiryStockReport {
                 </div>
                 <div class="flex gap-2">
                     <p-dropdown [options]="ranges" [(ngModel)]="days" (onChange)="load()" data-testid="expiry-range"></p-dropdown>
-                    <p-button label="Write off" icon="pi pi-minus-circle" [outlined]="true" routerLink="/portal/pages/inventory/stock-adjustments"></p-button>
+                    <p-button *ngIf="canWriteOff" label="Write off" icon="pi pi-minus-circle" [outlined]="true" routerLink="/portal/pages/inventory/stock-adjustments"></p-button>
                 </div>
             </div>
 
@@ -77,8 +78,9 @@ export interface ExpiryStockReport {
                         <td class="text-right">{{ r.quantity | number:'1.0-4' }}</td>
                         <td class="text-right">{{ r.value | number:'1.2-2' }}</td>
                         <td>
-                            <a *ngIf="r.grnUuid" [routerLink]="['/portal/pages/warehouse/grn', r.grnUuid]">{{ r.grnNumber }}</a>
+                            <a *ngIf="r.grnUuid && canOpenGrn" [routerLink]="['/portal/pages/warehouse/grn', r.grnUuid]">{{ r.grnNumber }}</a>
                             <span *ngIf="!r.grnUuid">—</span>
+                            <span *ngIf="r.grnUuid && !canOpenGrn">{{ r.grnNumber }}</span>
                         </td>
                     </tr>
                 </ng-template>
@@ -91,6 +93,13 @@ export interface ExpiryStockReport {
 })
 export class ExpiryStockComponent implements OnInit {
     private readonly http = inject(HttpClient);
+    private readonly authService = inject(AuthService);
+
+    // The write-off page needs STOCK_ADJUST and the receipt page one of the GRN permissions: the buttons follow their routes.
+    get canWriteOff(): boolean { return this.authService.hasPermission('STOCK_ADJUST'); }
+    get canOpenGrn(): boolean {
+        return this.authService.hasAnyPermission('GOODS_RECEIVE', 'GRN_APPROVE', 'GRN_FINANCE_APPROVE', 'GRN_QC_CONFIRM');
+    }
 
     readonly ranges = [
         { label: 'Expired only', value: 0 },

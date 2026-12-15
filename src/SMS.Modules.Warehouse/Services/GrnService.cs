@@ -122,6 +122,7 @@ internal sealed class GrnService : IGrnService
         {
             // GRN has no workflow record — approve directly.
             // Handles GRNs created before the workflow engine was properly configured.
+            await EnsureAwaitingApprovalAsync(grnUuid);
             await _docStatus.UpdateStatusAsync("GRN", grnUuid, "APPROVED");
         }
 
@@ -156,6 +157,7 @@ internal sealed class GrnService : IGrnService
             // GRN has no workflow record — reject directly.
             // Handles GRNs created before the workflow engine was properly configured
             // (mirrors the same fallback in ApproveAsync above).
+            await EnsureAwaitingApprovalAsync(grnUuid);
             await _docStatus.UpdateStatusAsync("GRN", grnUuid, "REJECTED");
         }
 
@@ -165,6 +167,17 @@ internal sealed class GrnService : IGrnService
                 grn.TraceId,
                 new TimelineEvent("GRN_REJECTED", "GRN", grnUuid, grn.GrnNumber, DateTime.UtcNow, rejectedBy, rejectionReason),
                 "GRN", grn.GrnNumber));
+    }
+
+    // "No approval in progress" also describes a draft, a receipt still in QC (GRN_QC runs first and, once confirmed, submits
+    // the GRN approval) and a closed one. Only a receipt already awaiting approval, i.e. one that predates the workflow
+    // setup, may be decided without a workflow record; QC cannot be skipped this way.
+    private async Task EnsureAwaitingApprovalAsync(Guid grnUuid)
+    {
+        var grn = await _repo.GetByIdAsync(grnUuid) ?? throw new NotFoundException("GRN", grnUuid);
+        if (grn.Status != "PENDING_APPROVAL")
+            throw new UnprocessableEntityException(
+                $"GRN {grn.GrnNumber} is not awaiting approval (status {grn.Status}).");
     }
 
     public Task<PaginatedResponse<GrnListItemModel>> GetListAsync(GrnListFilter filter) =>

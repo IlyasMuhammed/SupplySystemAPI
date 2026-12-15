@@ -345,6 +345,7 @@ internal sealed class SapKit
         }
 
         await Ok(Post($"/api/grns/{grnUuid}/submit"), "GRN submit");
+        await GrnReceivingCheck.ConfirmQcIfPendingAsync(Admin, grnUuid);
         await Ok(Post($"/api/grns/{grnUuid}/approve", new { Remarks = (string?)null }), "GRN approve");
         (await Ok(Get($"/api/grns/{grnUuid}"), "read GRN")).S("status").Should().Be("APPROVED");
         return grnUuid;

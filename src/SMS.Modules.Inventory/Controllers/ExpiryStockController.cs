@@ -31,9 +31,12 @@ public class ExpiryStockController : ControllerBase
     public async Task<IActionResult> MedicineVariants([FromBody] List<Guid> variantUuids, CancellationToken ct) =>
         Ok(ApiResponse<IReadOnlyCollection<Guid>>.Ok(await _expiry.MedicinesAmongAsync(variantUuids, ct)));
 
-    /// <summary>The batches of one product on one warehouse's shelf, for a supplier return raised by hand.</summary>
+    /// <summary>
+    /// The batches of one product on one warehouse's shelf, for a supplier return raised by hand. Stock levels, so the
+    /// stock view, or the permissions that open the supplier return pages (warehouse/sro) that ask for it.
+    /// </summary>
     [HttpGet("api/pharmacy/batches")]
-    [Authorize]
+    [RequirePermission(PermissionCodes.INVENTORY_VIEW, PermissionCodes.GOODS_RECEIVE, PermissionCodes.WAREHOUSE_TRANSFER)]
     public async Task<IActionResult> Batches([FromQuery] Guid productUuid, [FromQuery] Guid warehouseUuid, CancellationToken ct) =>
         Ok(ApiResponse<ShelfBatches>.Ok(await _expiry.BatchesAsync(productUuid, warehouseUuid, ct)));
 }
