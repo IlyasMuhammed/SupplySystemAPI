@@ -25,7 +25,6 @@ public sealed class UngatedEndpointsRatchetTests : IClassFixture<SapWebApplicati
 
     // Open lines below, by the part of docs/security/permission-sweep.md that maps them (the sweep was paused on
     // 2026-10-02 before they were gated). Auth and Finance lines belong to their own hardening work.
-    private const string GatingSweep            = "OPEN: workflow engine raw API — see docs/security/permission-sweep.md";
     private const string GatingDemandWarehouse  = "OPEN: Demand + Warehouse — see docs/security/permission-sweep.md";
     private const string GatingInventory        = "OPEN: Inventory — see docs/security/permission-sweep.md";
     private const string GatingSuppliersReports = "OPEN: Suppliers + Reports — see docs/security/permission-sweep.md";
@@ -92,10 +91,6 @@ public sealed class UngatedEndpointsRatchetTests : IClassFixture<SapWebApplicati
         // ── OPEN: not gated yet. The 2026-10-02 permission sweep was paused before these landed; the mapping each
         //    should get is in docs/security/permission-sweep.md. Each line comes off as its action gains a
         //    [RequirePermission]; The_reviewed_list_only_shrinks fails until it does. ─────────────────────
-        new("WorkflowSubmitController", "Submit", GatingSweep),
-        new("WorkflowApprovalActionsController", "Cancel", GatingSweep),
-        new("WorkflowApprovalActionsController", "Reissue", GatingSweep),
-        new("GrnsController", "ApproveGrn", GatingDemandWarehouse),
         new("GrnsController", "CreateGrn", GatingDemandWarehouse),
         new("GrnsController", "DeleteGrn", GatingDemandWarehouse),
         new("GrnsController", "GetGrnById", GatingDemandWarehouse),
@@ -103,9 +98,6 @@ public sealed class UngatedEndpointsRatchetTests : IClassFixture<SapWebApplicati
         new("GrnsController", "InspectGrnLine", GatingDemandWarehouse),
         new("GrnsController", "LinkGrnLineVariant", GatingDemandWarehouse),
         new("GrnsController", "MarkAllocationRun", GatingDemandWarehouse),
-        new("GrnsController", "QcConfirmGrn", GatingDemandWarehouse),
-        new("GrnsController", "QcRejectGrn", GatingDemandWarehouse),
-        new("GrnsController", "RejectGrn", GatingDemandWarehouse),
         new("GrnsController", "SubmitGrn", GatingDemandWarehouse),
         new("GrnsController", "UpdateGrn", GatingDemandWarehouse),
         new("GrnsController", "UpdateGrnLine", GatingDemandWarehouse),

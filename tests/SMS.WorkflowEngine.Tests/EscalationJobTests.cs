@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Moq;
+using SMS.Shared.Authorization;
 using SMS.Shared.Common;
 using SMS.WorkflowEngine.Data;
 using SMS.WorkflowEngine.Jobs;
@@ -15,7 +16,7 @@ public class WorkflowEscalationJob_Tier1_Idempotency
         Mock<IOrgChartService>?     org   = null,
         Mock<INotificationService>? notif = null)
         => new(db, (org ?? new Mock<IOrgChartService>()).Object,
-                   (notif ?? new Mock<INotificationService>()).Object);
+                   (notif ?? new Mock<INotificationService>()).Object, new Mock<IOrgUserDirectory>().Object);
 
     [Fact]
     public async Task Returns_without_changes_when_step_not_found()
@@ -75,7 +76,7 @@ public class WorkflowEscalationJob_Tier1_Escalation
         var notif = new Mock<INotificationService>();
         notif.Setup(n => n.TryCreateAsync(It.IsAny<NotificationRequest>())).Returns(Task.CompletedTask);
         org.Setup(o => o.GetSupervisorAsync(It.IsAny<int>())).ReturnsAsync((UserIdentity?)null);
-        var svc = new WorkflowEscalationJob(db, org.Object, notif.Object);
+        var svc = new WorkflowEscalationJob(db, org.Object, notif.Object, new Mock<IOrgUserDirectory>().Object);
         return (svc, notif, org);
     }
 
@@ -156,7 +157,7 @@ public class WorkflowEscalationJob_Tier1_Escalation
         org.Setup(o => o.GetSupervisorAsync(Fake.User1))
            .ReturnsAsync(new UserIdentity(Fake.User2, "Manager Bob"));
 
-        var svc      = new WorkflowEscalationJob(db, org.Object, notif.Object);
+        var svc      = new WorkflowEscalationJob(db, org.Object, notif.Object, new Mock<IOrgUserDirectory>().Object);
         var stepUuid = db.DocumentApprovalSteps.First().UUID;
 
         await svc.EscalateStepAsync(stepUuid);
@@ -216,7 +217,8 @@ public class WorkflowEscalationJob_Tier2_Idempotency
         return new WorkflowEscalationJob(
             db,
             new Mock<IOrgChartService>().Object,
-            (notif ?? new Mock<INotificationService>()).Object);
+            (notif ?? new Mock<INotificationService>()).Object,
+            new Mock<IOrgUserDirectory>().Object);
     }
 
     [Fact]
@@ -251,17 +253,44 @@ public class WorkflowEscalationJob_Tier2_Idempotency
 
 public class WorkflowEscalationJob_Tier2_Escalation
 {
+    private static readonly Guid Org = new StaticTenantContext().OrganizationId;
+
+    private static OrgUserInfo OrgUser(int id, bool active = true)
+        => new(id, $"User {id}", $"u{id}@test.local", active, []);
+
+    /// <summary>The organization <see cref="Org"/> has these users; <paramref name="admins"/> hold WORKFLOW_ADMIN.</summary>
     private static (WorkflowEscalationJob svc, Mock<INotificationService> notif)
-        Build(WorkflowDbContext db)
+        Build(WorkflowDbContext db, int[]? members = null, int[]? admins = null)
     {
         HangfireSetup.EnsureConfigured();
         var notif = new Mock<INotificationService>();
         notif.Setup(n => n.TryCreateAsync(It.IsAny<NotificationRequest>())).Returns(Task.CompletedTask);
-        notif.Setup(n => n.BroadcastAsync(
-            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
-            .Returns(Task.CompletedTask);
-        return (new WorkflowEscalationJob(db, new Mock<IOrgChartService>().Object, notif.Object), notif);
+        var users = new Mock<IOrgUserDirectory>();
+        users.Setup(u => u.GetUsersAsync(Org, It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid _, IReadOnlyCollection<int> ids, CancellationToken _) =>
+                ids.Where(id => (members ?? []).Contains(id)).Select(id => OrgUser(id)).ToList());
+        users.Setup(u => u.FindByPermissionAsync(Org, PermissionCodes.WORKFLOW_ADMIN, It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((admins ?? []).Select(id => OrgUser(id)).ToList());
+        return (new WorkflowEscalationJob(db, new Mock<IOrgChartService>().Object, notif.Object, users.Object), notif);
     }
+
+    private static WorkflowDbContext Pending(int? escalationAdminId)
+    {
+        var approval = Fake.Approval(status: "PENDING", escalationAdminId: escalationAdminId);
+        approval.OrganizationId = Org;
+        return DbFactory.Create(d =>
+        {
+            d.DocumentApprovals.Add(approval);
+            d.SaveChanges();
+            d.DocumentApprovalSteps.Add(Fake.ApprovalStep(approval.Id, status: "PENDING"));
+        });
+    }
+
+    private static List<int> Alerted(Mock<INotificationService> notif) => notif.Invocations
+        .Where(i => i.Method.Name == nameof(INotificationService.TryCreateAsync))
+        .Select(i => (NotificationRequest)i.Arguments[0])
+        .Where(r => r.Type == "CRITICAL_ESCALATION")
+        .Select(r => r.UserId).ToList();
 
     [Fact]
     public async Task Writes_ESCALATED_TIER2_audit_log()
@@ -282,64 +311,38 @@ public class WorkflowEscalationJob_Tier2_Escalation
     }
 
     [Fact]
-    public async Task Notifies_escalation_admin_when_configured()
+    public async Task Notifies_escalation_admin_and_the_organizations_workflow_admins_once_each()
     {
-        var approval = Fake.Approval(status: "PENDING", escalationAdminId: Fake.User3);
-        var db = DbFactory.Create(d =>
-        {
-            d.DocumentApprovals.Add(approval);
-            d.SaveChanges();
-            d.DocumentApprovalSteps.Add(Fake.ApprovalStep(approval.Id, status: "PENDING"));
-        });
-        var (svc, notif) = Build(db);
-        var stepUuid = db.DocumentApprovalSteps.First().UUID;
+        var db = Pending(escalationAdminId: Fake.User3);
+        var (svc, notif) = Build(db, members: [Fake.User3], admins: [Fake.User1, Fake.User3]);
 
-        await svc.EscalateSecondTierAsync(stepUuid);
+        await svc.EscalateSecondTierAsync(db.DocumentApprovalSteps.First().UUID);
 
-        notif.Verify(n => n.TryCreateAsync(
-            It.Is<NotificationRequest>(r => r.UserId == Fake.User3 && r.Type == "CRITICAL_ESCALATION")),
-            Times.Once);
+        Alerted(notif).Should().BeEquivalentTo([Fake.User1, Fake.User3]);
     }
 
     [Fact]
-    public async Task Does_not_call_TryCreateAsync_when_no_escalation_admin()
+    public async Task Does_not_alert_an_escalation_admin_of_another_organization()
     {
-        var approval = Fake.Approval(status: "PENDING", escalationAdminId: null);
-        var db = DbFactory.Create(d =>
-        {
-            d.DocumentApprovals.Add(approval);
-            d.SaveChanges();
-            d.DocumentApprovalSteps.Add(Fake.ApprovalStep(approval.Id, status: "PENDING"));
-        });
-        var (svc, notif) = Build(db);
-        var stepUuid = db.DocumentApprovalSteps.First().UUID;
+        var db = Pending(escalationAdminId: Fake.User3);
+        var (svc, notif) = Build(db, members: [Fake.User1], admins: [Fake.User1]);
 
-        await svc.EscalateSecondTierAsync(stepUuid);
+        await svc.EscalateSecondTierAsync(db.DocumentApprovalSteps.First().UUID);
 
-        notif.Verify(n => n.TryCreateAsync(It.IsAny<NotificationRequest>()), Times.Never);
+        Alerted(notif).Should().Equal(Fake.User1);
     }
 
     [Fact]
-    public async Task Always_calls_BroadcastAsync_for_system_wide_critical_alert()
+    public async Task Never_broadcasts_to_every_organization()
     {
-        var approval = Fake.Approval(status: "PENDING", escalationAdminId: null);
-        var db = DbFactory.Create(d =>
-        {
-            d.DocumentApprovals.Add(approval);
-            d.SaveChanges();
-            d.DocumentApprovalSteps.Add(Fake.ApprovalStep(approval.Id, status: "PENDING"));
-        });
+        var db = Pending(escalationAdminId: null);
         var (svc, notif) = Build(db);
-        var stepUuid = db.DocumentApprovalSteps.First().UUID;
 
-        await svc.EscalateSecondTierAsync(stepUuid);
+        await svc.EscalateSecondTierAsync(db.DocumentApprovalSteps.First().UUID);
 
+        Alerted(notif).Should().BeEmpty();
         notif.Verify(n => n.BroadcastAsync(
-            "CRITICAL_ESCALATION",
-            "Workflow",
-            It.IsAny<string>(),
-            It.IsAny<string>(),
-            It.IsAny<int>()),
-            Times.Once);
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()),
+            Times.Never);
     }
 }

@@ -61,6 +61,7 @@ public class WorkflowApprovalActionsController : ControllerBase
 
     // ── POST /api/workflow/approvals/{uuid}/cancel ────────────────────────────
     [HttpPost("cancel")]
+    [RequirePermission(PermissionCodes.WORKFLOW_ADMIN)]
     public async Task<IActionResult> Cancel(Guid uuid, [FromBody] CancelRequest req)
     {
         var command = new CancelCommand
@@ -75,6 +76,7 @@ public class WorkflowApprovalActionsController : ControllerBase
 
     // ── POST /api/workflow/approvals/{uuid}/reissue ────────────────────────────
     [HttpPost("reissue")]
+    [RequirePermission(PermissionCodes.WORKFLOW_ADMIN)]
     public async Task<IActionResult> Reissue(Guid uuid, [FromBody] ReissueRequest req)
     {
         var command = new ReissueCommand

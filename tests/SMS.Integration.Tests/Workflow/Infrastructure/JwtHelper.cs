@@ -13,7 +13,8 @@ internal static class JwtHelper
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(
-            claims: [new Claim("sub", userId.ToString())],
+            // The lifecycle tests drive the raw submit / cancel / reissue API, which needs WORKFLOW_ADMIN.
+            claims: [new Claim("sub", userId.ToString()), new Claim("permission", "WORKFLOW_ADMIN")],
             expires: DateTime.UtcNow.AddHours(1),
             signingCredentials: credentials);
 

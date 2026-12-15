@@ -17,10 +17,13 @@ public class WorkflowSubmitController : ControllerBase
     public WorkflowSubmitController(IWorkflowActionService svc) => _svc = svc;
 
     // ── POST /api/workflow/submit ─────────────────────────────────────────────
+    // Modules submit in-process behind their own permissions; this raw route skips those checks.
     [HttpPost("submit")]
+    [RequirePermission(PermissionCodes.WORKFLOW_ADMIN)]
     public async Task<IActionResult> Submit([FromBody] SubmitDocumentCommand command)
     {
-        command.SubmittedBy = User.GetUserId();
+        command.SubmittedBy     = User.GetUserId();
+        command.SkipStatusCheck = false; // for chaining workflows in-process, never for a caller
         var approvalUuid = await _svc.SubmitAsync(command);
         return Ok(ApiResponse<Guid>.Ok(approvalUuid, "Document submitted for approval."));
     }

@@ -10,7 +10,7 @@ namespace SMS.Integration.Tests.Security;
 /// The gates of <see cref="WorkflowAndNotificationPermissionTests"/> through the real Program.cs pipeline and real
 /// seeded roles: an Organization Admin is refused the platform-wide WhatsApp log, while every user still reaches
 /// the approval actions (the service, not a permission, decides who may approve) and their own notifications.
-/// Refusing a Requester the engine's raw submit / cancel / reissue is still open (skipped below).
+/// A Requester is refused the engine's raw submit / cancel / reissue and the goods receipt decisions.
 /// </summary>
 public sealed class WorkflowAndNotificationPermissionHttpTests : IClassFixture<SapWebApplicationFactory>, IAsyncLifetime
 {
@@ -47,7 +47,7 @@ public sealed class WorkflowAndNotificationPermissionHttpTests : IClassFixture<S
         { $"/api/workflow/approvals/{Unknown}/reissue", new { conditionValue = 10m } },
     };
 
-    [Theory(Skip = "Open: see docs/security/permission-sweep.md")]
+    [Theory]
     [MemberData(nameof(AdministrativeWorkflowCalls))]
     public async Task A_requester_cannot_submit_cancel_or_reissue_through_the_raw_workflow_api(string url, object body)
     {
@@ -64,6 +64,18 @@ public sealed class WorkflowAndNotificationPermissionHttpTests : IClassFixture<S
 
         response.Status.Should().NotBe(HttpStatusCode.Forbidden, response.ToString());
         response.Status.Should().NotBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory]
+    [InlineData("approve")]
+    [InlineData("reject")]
+    [InlineData("qc-confirm")]
+    [InlineData("qc-reject")]
+    public async Task A_requester_cannot_decide_a_goods_receipt(string action)
+    {
+        var response = await _k.Post($"/api/grns/{Unknown}/{action}", new { rejectionReason = "no", reason = "no" }, _requester);
+
+        response.Status.Should().Be(HttpStatusCode.Forbidden, response.ToString());
     }
 
     [Fact]

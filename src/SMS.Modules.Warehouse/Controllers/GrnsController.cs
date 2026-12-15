@@ -115,6 +115,7 @@ public class GrnsController : ControllerBase
     }
 
     [HttpPost("{uuid:guid}/qc-confirm")]
+    [RequirePermission(PermissionCodes.GRN_QC_CONFIRM)]
     public async Task<IActionResult> QcConfirmGrn(Guid uuid, [FromBody] QcConfirmRequest req)
     {
         await _service.QcConfirmAsync(uuid, req, User.GetUserId());
@@ -122,6 +123,7 @@ public class GrnsController : ControllerBase
     }
 
     [HttpPost("{uuid:guid}/qc-reject")]
+    [RequirePermission(PermissionCodes.GRN_QC_CONFIRM)]
     public async Task<IActionResult> QcRejectGrn(Guid uuid, [FromBody] QcRejectRequest req)
     {
         await _service.QcRejectAsync(uuid, req, User.GetUserId());
@@ -129,6 +131,7 @@ public class GrnsController : ControllerBase
     }
 
     [HttpPost("{uuid:guid}/approve")]
+    [RequirePermission(PermissionCodes.GRN_APPROVE)]
     public async Task<IActionResult> ApproveGrn(Guid uuid, [FromBody] ApproveGrnRequest req)
     {
         await _service.ApproveAsync(uuid, User.GetUserId(), req.Remarks);
@@ -136,6 +139,7 @@ public class GrnsController : ControllerBase
     }
 
     [HttpPost("{uuid:guid}/reject")]
+    [RequirePermission(PermissionCodes.GRN_APPROVE)]
     public async Task<IActionResult> RejectGrn(Guid uuid, [FromBody] RejectGrnRequest req)
     {
         await _service.RejectAsync(uuid, User.GetUserId(), req.RejectionReason);

@@ -35,11 +35,12 @@ Sign-in-only is reviewed and deliberate (the reasons are in the ratchet list) fo
 - the QuickBooks API-key gateway, which uses its own scheme and `[RequireApiScope]`;
 - Attachments, where per-document codes are enforced in `AttachmentAccessPolicy`.
 
-## Still open (162 actions; each is an `OPEN:` line in the ratchet)
+**Since the pause:** `WorkflowSubmit.Submit`, `WorkflowApprovalActions.Cancel` and `Reissue` require WORKFLOW_ADMIN; GRN Approve and Reject require GRN_APPROVE, QcConfirm and QcReject require GRN_QC_CONFIRM (narrower than "GRN pages"; the grn-detail buttons follow). Still open: GrnService approve/reject without a workflow record decides a receipt in any status (a PENDING_QC one skips QC); the integration cycle tests rely on it.
+
+## Still open (155 actions; each is an `OPEN:` line in the ratchet)
 | Area | Open actions | Mapping |
 |---|---|---|
-| Workflow raw API: `WorkflowSubmit.Submit`, `WorkflowApprovalActions.Cancel` and `Reissue` | 3 | WORKFLOW_ADMIN. The service checks nobody, and no page calls these. **Blocked:** `Workflow/WorkflowLifecycleTests` calls them with permission-less tokens and needs Docker, so its `JwtHelper`/`CreateClientFor` must first add a `permission` claim. The tests are written but skipped (`Skip = "Open: ..."`). |
-| Demand and Warehouse: PurchaseOrders 12, Requisitions 9, Quotations 3, Grns 14, Sros 10 | 48 | §A below |
+| Demand and Warehouse: PurchaseOrders 12, Requisitions 9, Quotations 3, Grns 10, Sros 10 | 44 | §A below |
 | Inventory: Products 26, Warehouses 19, Attributes 10, StockAdjustments 4, InventoryItems 2, InventoryLedger 1 | 62 | §B below |
 | Suppliers and Reports: Suppliers 22, Partners 5, 3 alias controllers, Reports 19 | 49 | §C below |
 
@@ -111,7 +112,6 @@ Pickers on other forms:
 | Update, Delete, Submit, UpdateLine | GOODS_RECEIVE/GRN_APPROVE | |
 | LinkVariant, InspectLine | + GRN_QC_CONFIRM | |
 | MarkAllocationRun | ALLOCATION_RUN | |
-| QcConfirm/QcReject/Approve/Reject | GRN pages | |
 
 **Sros**
 | Action | Codes |
@@ -129,7 +129,7 @@ Frontend first (buttons gated by status only):
 Other findings:
 - Quotation reads need only RFQ_VIEW, while their routes also admit RFQ_CREATE/MANAGE.
 - An "unassigned" workflow step lets any user act on it.
-- GrnService approve/reject fall back to a direct approval when there is no workflow.
+- GrnService approve/reject fall back to a direct decision when there is no workflow (for a receipt in any status).
 - The frontend calls `grns/{id}/finance-approve` and `finance-reject`, which don't exist on the server.
 
 ### B. Inventory

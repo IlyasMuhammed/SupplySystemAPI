@@ -1,5 +1,6 @@
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
+using SMS.Shared.Authorization;
 using SMS.Shared.Common;
 using SMS.WorkflowEngine.Data;
 using SMS.WorkflowEngine.Domain;
@@ -11,15 +12,18 @@ internal sealed class WorkflowEscalationJob : IWorkflowEscalationJob
     private readonly WorkflowDbContext    _db;
     private readonly IOrgChartService     _orgChart;
     private readonly INotificationService _notifications;
+    private readonly IOrgUserDirectory    _users;
 
     public WorkflowEscalationJob(
         WorkflowDbContext    db,
         IOrgChartService     orgChart,
-        INotificationService notifications)
+        INotificationService notifications,
+        IOrgUserDirectory    users)
     {
         _db            = db;
         _orgChart      = orgChart;
         _notifications = notifications;
+        _users         = users;
     }
 
     // ── Tier 1 ───────────────────────────────────────────────────────────────
@@ -164,15 +168,24 @@ internal sealed class WorkflowEscalationJob : IWorkflowEscalationJob
 
         await _db.SaveChangesAsync();
 
-        // ── Critical alert to escalation admin (post-save, best-effort) ──────
+        // ── Critical alert to the organization's admins (post-save, best-effort) ──
+        // Never BroadcastAsync: it reaches every organization's users.
         var criticalMsg = $"Critical escalation: document {docRef} approval step '{step.StepName}' " +
                           $"has been unactioned since the SLA deadline (revision {approval.RevisionNo}). " +
                           $"Immediate administrative intervention is required.";
 
-        if (approval.EscalationAdminId.HasValue)
+        var admins     = await _users.FindByPermissionAsync(approval.OrganizationId, PermissionCodes.WORKFLOW_ADMIN, 200);
+        var recipients = admins.Select(u => u.UserId).ToHashSet();
+
+        // The definition's escalation admin, only if that user belongs to this organization.
+        if (approval.EscalationAdminId is int named
+            && (await _users.GetUsersAsync(approval.OrganizationId, [named])).Any(u => u.IsActive))
+            recipients.Add(named);
+
+        foreach (var userId in recipients)
         {
             await _notifications.TryCreateAsync(new NotificationRequest(
-                UserId      : approval.EscalationAdminId.Value,
+                UserId      : userId,
                 Type        : "CRITICAL_ESCALATION",
                 Title       : "Critical: Workflow SLA Tier 2 Breach",
                 Message     : criticalMsg,
@@ -181,13 +194,5 @@ internal sealed class WorkflowEscalationJob : IWorkflowEscalationJob
                 EntityUuid  : approval.UUID.ToString(),
                 CreatedBy   : 0));
         }
-
-        // Broadcast system-wide critical alert so no active admin misses it
-        await _notifications.BroadcastAsync(
-            type     : "CRITICAL_ESCALATION",
-            category : "Workflow",
-            title    : "Critical Workflow Escalation",
-            message  : criticalMsg,
-            createdBy: 0);
     }
 }

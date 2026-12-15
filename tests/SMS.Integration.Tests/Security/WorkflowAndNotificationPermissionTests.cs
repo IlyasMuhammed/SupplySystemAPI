@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Routing;
 using SMS.Modules.Notifications.Controllers;
 using SMS.Modules.Tenancy.Controllers;
+using SMS.Modules.Warehouse.Controllers;
 using SMS.Shared.Authorization;
 using SMS.WorkflowEngine.Controllers;
 using Xunit;
@@ -18,8 +19,7 @@ namespace SMS.Integration.Tests.Security;
 /// step's assignee (or the initiator, for recall). Submitting, cancelling and reissuing through the engine's raw
 /// endpoints are a different matter — the service checks nobody there (any user could cancel any approval and
 /// flip its document to CANCELLED, or submit somebody else's draft past its module's own checks), and no page
-/// calls them: modules submit in-process through their own gated endpoints. They should need WORKFLOW_ADMIN —
-/// still open, the sweep was paused before it landed (docs/security/permission-sweep.md). The WhatsApp dispatch
+/// calls them: modules submit in-process through their own gated endpoints. They need WORKFLOW_ADMIN. The WhatsApp dispatch
 /// log is platform-wide (the table has no organization), so it needs PLATFORM_SUPER_ADMIN.
 /// </summary>
 public sealed class WorkflowAndNotificationPermissionTests
@@ -40,9 +40,7 @@ public sealed class WorkflowAndNotificationPermissionTests
         CodesOf(typeof(NotificationsController), nameof(NotificationsController.GetWhatsAppLogs))
             .Should().Equal(PermissionCodes.PLATFORM_SUPER_ADMIN);
 
-    // Open: gating these breaks Workflow/WorkflowLifecycleTests (which call them with permission-less tokens and need
-    // Docker, unavailable here), so the change was left for the resumed sweep.
-    [Theory(Skip = "Open: see docs/security/permission-sweep.md")]
+    [Theory]
     [InlineData(typeof(WorkflowSubmitController),          nameof(WorkflowSubmitController.Submit))]
     [InlineData(typeof(WorkflowApprovalActionsController), nameof(WorkflowApprovalActionsController.Cancel))]
     [InlineData(typeof(WorkflowApprovalActionsController), nameof(WorkflowApprovalActionsController.Reissue))]
@@ -109,7 +107,17 @@ public sealed class WorkflowAndNotificationPermissionTests
     public void Every_signed_in_user_the_frontend_lets_in_is_let_in_by_the_server() =>
         FrontendAccess.FrontendParityGaps(Entries).Should().BeEmpty();
 
-    // ── The premise of the gates above (landed and open): no page calls them ─────
+    // ── Goods receipt decisions ──────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(nameof(GrnsController.ApproveGrn),   PermissionCodes.GRN_APPROVE)]
+    [InlineData(nameof(GrnsController.RejectGrn),    PermissionCodes.GRN_APPROVE)]
+    [InlineData(nameof(GrnsController.QcConfirmGrn), PermissionCodes.GRN_QC_CONFIRM)]
+    [InlineData(nameof(GrnsController.QcRejectGrn),  PermissionCodes.GRN_QC_CONFIRM)]
+    public void Deciding_a_goods_receipt_needs_its_permission(string action, string code) =>
+        CodesOf(typeof(GrnsController), action).Should().Equal(code);
+
+    // ── The premise of the workflow gates: no page calls them ────────────────────
 
     private static string FrontendApp([CallerFilePath] string thisFile = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "..", "SupplyChainFrontend", "src", "app"));

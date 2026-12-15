@@ -748,7 +748,7 @@ export class GrnDetailComponent implements OnInit {
   get hasUncheckedLines(): boolean {
     return (this.grn?.lines.some(l => !l.qcResult)) ?? false;
   }
-  get canQcConfirm():     boolean { return this.grn?.status === 'PENDING_QC'; }
+  get canQcConfirm():     boolean { return this.grn?.status === 'PENDING_QC' && this.authService.hasPermission('GRN_QC_CONFIRM'); }
   // Any line still requiring inspection with no saved result (or a locally-edited-but-unsaved
   // row) would otherwise get silently auto-passed at full received quantity by the backend's
   // fallback — block the button so that can't happen from a forgotten "Save" click.
@@ -758,11 +758,11 @@ export class GrnDetailComponent implements OnInit {
     const unsavedEdit = this.inspectionRows.some(r => r.isDirty);
     return unsavedLine || unsavedEdit;
   }
-  get canQcReject():      boolean { return this.grn?.status === 'PENDING_QC'; }
+  get canQcReject():      boolean { return this.grn?.status === 'PENDING_QC' && this.authService.hasPermission('GRN_QC_CONFIRM'); }
   get canFinanceApprove():boolean { return this.grn?.status === 'PENDING_FINANCE'; }
   get canFinanceReject(): boolean { return this.grn?.status === 'PENDING_FINANCE'; }
-  get canApprove():       boolean { return this.grn?.status === 'PENDING_APPROVAL'; }
-  get canReject():        boolean { return this.grn?.status === 'PENDING_APPROVAL'; }
+  get canApprove():       boolean { return this.grn?.status === 'PENDING_APPROVAL' && this.authService.hasPermission('GRN_APPROVE'); }
+  get canReject():        boolean { return this.grn?.status === 'PENDING_APPROVAL' && this.authService.hasPermission('GRN_APPROVE'); }
 
   // ── SMS Flow header: lifecycle stages + section anchors ────────────────────
   get stages(): FlowStage[] {
