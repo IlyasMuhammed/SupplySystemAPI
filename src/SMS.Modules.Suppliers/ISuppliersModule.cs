@@ -70,6 +70,8 @@ public static class SuppliersModuleExtensions
         services.TryAddScoped<ICustomerBalanceLookup, SalesInvoiceCustomerBalanceLookup>();
         // A38 — the customer master as the POS module reads it (explicit organization).
         services.AddScoped<IPosCustomerSource, PosCustomerSource>();
+        // Till quick-add: find a customer by phone, or create one from a name and phone.
+        services.AddScoped<IPosCustomerQuickAdd, PosCustomerQuickAdd>();
         // A41 D-19/D-20 — accounts and contact persons for the CRM (lead conversion, duplicate check, pickers).
         services.AddScoped<ICrmAccountGateway, CrmAccountGateway>();
         // A38 (FIN) — payment terms for the due date of a POS credit sale.

@@ -1,0 +1,195 @@
+{
+  "generatedAt": "2026-12-17T21:15:34.889Z",
+  "products": {
+    "SCA": {
+      "id": 112543,
+      "name": "SC Zedol 500 mg Tablet",
+      "sku": "PRD-2026-00024-1",
+      "productUuid": "327f3743-5419-41b1-b724-aaceff06ad02",
+      "variantId": 112511,
+      "variantUuid": "7c37b272-d84c-4047-9d2f-2edc52f9eed3",
+      "barcode": "8963200000011",
+      "price": 50
+    },
+    "SCB": {
+      "id": 112544,
+      "name": "SC Zedol Gen 500",
+      "sku": "PRD-2026-00025-1",
+      "productUuid": "ea24a0a2-0127-4c63-8776-d19ce8e0dd26",
+      "variantId": 112512,
+      "variantUuid": "b7c61bf5-9c0f-4f73-8803-f08c28921d14",
+      "barcode": "8963200000028",
+      "price": 35
+    },
+    "SCC": {
+      "id": 112545,
+      "name": "SC Zedol Plus 500",
+      "sku": "PRD-2026-00026-1",
+      "productUuid": "42dd7987-3eee-4b78-bc65-a24ce35ab601",
+      "variantId": 112513,
+      "variantUuid": "79028171-5239-45e3-82f7-ccce002cc4c2",
+      "barcode": "8963200000035",
+      "price": 45
+    },
+    "SCD": {
+      "id": 112546,
+      "name": "SC Zedol Eco 500",
+      "sku": "PRD-2026-00027-1",
+      "productUuid": "0994d277-6638-48eb-9af1-ef5e9e6b2647",
+      "variantId": 112514,
+      "variantUuid": "12b0da9b-78ca-4bf3-b65c-fa4161ada990",
+      "barcode": "8963200000042",
+      "price": 30
+    },
+    "SCE": {
+      "id": 112547,
+      "name": "SC Zedol 650 mg Tablet",
+      "sku": "PRD-2026-00028-1",
+      "productUuid": "ad7b253e-483d-4cd2-9348-dad18be5b48e",
+      "variantId": 112515,
+      "variantUuid": "9dfea869-f7cc-4d79-98d3-1ad067e431e2",
+      "barcode": "8963200000059",
+      "price": 70
+    },
+    "SCF": {
+      "id": 112549,
+      "name": "SC Uniqum 10 mg",
+      "sku": "PRD-2026-00030-1",
+      "productUuid": "573a0ed7-6b4c-4a79-9738-15df3afb473d",
+      "variantId": 112517,
+      "variantUuid": "15d2a000-fafe-4fcd-a2ee-d735cf3c6a36",
+      "barcode": "8963200000066",
+      "price": 90
+    },
+    "SCG": {
+      "id": 112550,
+      "name": "SC Fivepack",
+      "sku": "PRD-2026-00031-1",
+      "productUuid": "3baeb2c6-e2ef-49c0-81b0-77f2841c7dd9",
+      "variantId": 112518,
+      "variantUuid": "41ec51a5-fb3c-4a65-a38c-aaeafdbcece8",
+      "barcode": "8963200000073",
+      "price": 100
+    },
+    "SCH": {
+      "id": 112551,
+      "name": "SC Lastone",
+      "sku": "PRD-2026-00032-1",
+      "productUuid": "52232b03-d670-4d46-8673-6806db1e1fb2",
+      "variantId": 112519,
+      "variantUuid": "5c4f58ff-b976-44e2-9e4b-4770e9fcf362",
+      "barcode": "8963200000080",
+      "price": 100
+    },
+    "SCJ": {
+      "id": 112552,
+      "name": "SC Recheck",
+      "sku": "PRD-2026-00033-1",
+      "productUuid": "29087c6b-5d96-4a1f-9ce6-6daa47791e74",
+      "variantId": 112520,
+      "variantUuid": "89b9d53b-bf6a-4c40-a41c-0c54ca003b46",
+      "barcode": "8963200000097",
+      "price": 60
+    },
+    "SCK": {
+      "id": 112553,
+      "name": "SC Totals Item",
+      "sku": "PRD-2026-00034-1",
+      "productUuid": "d8c7a24b-752a-4482-b4b1-05726f8f361b",
+      "variantId": 112521,
+      "variantUuid": "eb35bce4-2b73-4b2a-af6a-23dd487f0069",
+      "barcode": "8963200000103",
+      "price": 33.33
+    },
+    "SCL": {
+      "id": 112554,
+      "name": "SC Pricey",
+      "sku": "PRD-2026-00035-1",
+      "productUuid": "206b4b50-8112-4a48-bcd7-8153a8ff6dad",
+      "variantId": 112522,
+      "variantUuid": "1c50a199-1b5b-4553-b4ff-10b1a72d900b",
+      "barcode": "8963200000110",
+      "price": 100
+    },
+    "SCN": {
+      "id": 112555,
+      "name": "SC Replay",
+      "sku": "PRD-2026-00036-1",
+      "productUuid": "70ec7904-8796-4eb7-83ce-d8a346835f10",
+      "variantId": 112523,
+      "variantUuid": "491b4ee4-aa7e-4753-b11b-86b99e32ee70",
+      "barcode": "8963200000127",
+      "price": 80
+    },
+    "SCX": {
+      "id": 112557,
+      "name": "SC Expired Only",
+      "sku": "PRD-2026-00038-1",
+      "productUuid": "3ba1d499-acd6-47d2-aa7b-f64219995eac",
+      "variantId": 112525,
+      "variantUuid": "300194f1-6a39-451b-906f-f6f0b76a6a83",
+      "barcode": "8963200000134",
+      "price": 25
+    },
+    "SCZ": {
+      "id": 112560,
+      "name": "SC Never Received",
+      "sku": "PRD-2026-00041-1",
+      "productUuid": "cd2a0e21-49b5-4958-bcf4-324b07b2f12d",
+      "variantId": 112528,
+      "variantUuid": "98a6d8a7-a416-4d0c-9e0a-05b3358f0bde",
+      "barcode": "8963200000141",
+      "price": 55
+    },
+    "SCQ": {
+      "id": 112570,
+      "name": "SC Offline Mix",
+      "sku": "PRD-2026-00050-1",
+      "productUuid": "22e80625-8d56-4680-b158-4a39593c4aa1",
+      "variantId": 112537,
+      "variantUuid": "df2b8ae3-0343-4ea0-9e67-35b429e9b083",
+      "barcode": "8963200000165",
+      "price": 40
+    },
+    "SCR": {
+      "id": 112571,
+      "name": "SC Offline Five",
+      "sku": "PRD-2026-00051-1",
+      "productUuid": "89ee21c4-d631-4886-8fd4-937fde99efe6",
+      "variantId": 112538,
+      "variantUuid": "3059bb94-2209-47b2-b774-b0889fd743e1",
+      "barcode": "8963200000172",
+      "price": 40
+    },
+    "SCT": {
+      "id": 112572,
+      "name": "SC Expires Today",
+      "sku": "PRD-2026-00052-1",
+      "productUuid": "a4313541-221c-4485-8f05-5406cbb3bfe4",
+      "variantId": 112539,
+      "variantUuid": "2ec3fac3-1e3b-4a1f-ae3d-2bc9f1e03e19",
+      "barcode": "8963200000189",
+      "price": 20
+    },
+    "SCV": {
+      "id": 112678,
+      "name": "SC Deactivate Me",
+      "sku": "PRD-2026-00129-1",
+      "productUuid": "c3a49942-e6f9-4e31-8b3a-20a5386e1239",
+      "variantId": 112616,
+      "variantUuid": "206dcea1-3f9b-416d-8c72-f159d6f6418a",
+      "barcode": "8963200000196",
+      "price": 20
+    },
+    "SCP": {
+      "id": 112569,
+      "name": "SC Plain Gadget",
+      "sku": "PRD-2026-00049-1",
+      "productUuid": "acd5fdcf-e4c2-415b-b570-968b072e8b05",
+      "variantId": 112536,
+      "variantUuid": "1d04b82a-a67c-4aaa-8ca1-5978e9ccd0f4",
+      "barcode": "8963200000158",
+      "price": 75
+    }
+  }
+}

@@ -1,0 +1,284 @@
+
+Running 36 tests using 1 worker
+
+(node:27872) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\shelf-cart\d-shelf.spec.ts:71:1 › D-07 batch expiring today is still sellable today (15.2s)
+  ok  2 tests\shelf-cart\d-shelf.spec.ts:177:1 › D-10e last unit sold flips the tile to Out of stock (35.9s)
+  ok  3 tests\shelf-cart\d-shelf.spec.ts:191:1 › D-10f offline sales count against stock: sell 4 of 5, then 2 is refused (28.4s)
+  ok  4 tests\shelf-cart\d-shelf.spec.ts:208:1 › D-10g expired differs from out of stock (different badge and wording, both blocked) (1.9s)
+  ok  5 tests\shelf-cart\d-shelf.spec.ts:223:1 › D-10h item that holds no stock (service) still sells (781ms)
+  x   6 tests\shelf-cart\d-shelf.spec.ts:232:1 › D-10i mixed basket: only the out-of-stock line is refused, payment still works (15.0m)
+(node:43280) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   7 tests\shelf-cart\d-shelf.spec.ts:252:1 › D-10j payment-time recheck: stock reduced elsewhere, pay is refused, cart kept (1.7m)
+(node:40792) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  8 tests\shelf-cart\d-shelf.spec.ts:274:1 › D-10m server is the safety net: an over-stock order is accepted and flagged NEGATIVE_STOCK (20.0s)
+  ok  9 tests\shelf-cart\d-shelf.spec.ts:286:1 › D-11 stock updates after a sale: sell 2 of SCK, the tile count drops by 2 (5.7s)
+  ok 10 tests\shelf-cart\d-shelf.spec.ts:298:1 › D-12 non-medicine item has no batch/expiry UI (661ms)
+  -  11 tests\shelf-cart\d-shelf.spec.ts:310:1 › D-13 weighed / pack item
+  ok 12 tests\shelf-cart\d-shelf.spec.ts:314:1 › D-14 server refuses an expired-only item and consumes no expired batch (3.5s)
+  -  13 tests\shelf-cart\d-shelf.spec.ts:323:1 › D-10l Euro Store (non-pharmacy) till is not blocked
+  x  14 tests\shelf-cart\e-alt.spec.ts:24:1 › E-05 a different strength (650 mg) is never offered for the 500 mg medicine (15.0m)
+(node:37108) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 15 tests\shelf-cart\e-alt.spec.ts:32:1 › E-02 default list is in stock only; "show all" reveals the out-of-stock makes, disabled (27.7s)
+  ok 16 tests\shelf-cart\e-alt.spec.ts:45:1 › E-03 / D-10k pick an in-stock alternative: added at its own price, cart holds only that (2.4s)
+  ok 17 tests\shelf-cart\e-alt.spec.ts:55:1 › E-03b swapping a cart line keeps its quantity and replaces the line (2.5s)
+  ok 18 tests\shelf-cart\e-alt.spec.ts:66:1 › E-04 medicine with a unique salt: no alternatives message, no crash (2.5s)
+  ok 19 tests\shelf-cart\e-alt.spec.ts:79:1 › E-06 non-medicine item shows no Alternatives control (2.1s)
+  ok 20 tests\shelf-cart\e-alt.spec.ts:87:1 › E-01b seeded paracetamol group (read-only): Abidol (out) offers Calpol 500 before Panadol (2.1s)
+  x  21 tests\shelf-cart\f-cart.spec.ts:16:1 › F-01 add, plus x2, minus x1: qty 2, line total = 2 x price (2.0m)
+(node:35940) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 22 tests\shelf-cart\f-cart.spec.ts:25:1 › F-02 minus on quantity 1 removes the line and resets the totals (29.3s)
+  ok 23 tests\shelf-cart\f-cart.spec.ts:34:1 › F-03 same item added twice is one line with qty 2 (902ms)
+  ok 24 tests\shelf-cart\f-cart.spec.ts:41:1 › F-04 line discount 10%: net, tax, total recalculated (2.5s)
+  ok 25 tests\shelf-cart\f-cart.spec.ts:49:1 › F-04b rounding: 3 x 33.33 with 10% line discount rounds half away from zero (till = 106.19) (2.7s)
+  ok 26 tests\shelf-cart\f-cart.spec.ts:57:1 › F-05 amount discount larger than the line is capped at the gross (2.4s)
+  ok 27 tests\shelf-cart\f-cart.spec.ts:65:1 › F-06 order discount 5% is allocated over the lines (450 + 50 -> 475 + 18% = 560.50) (2.5s)
+  ok 28 tests\shelf-cart\f-cart.spec.ts:73:1 › F-07 discount rights of a cashier (no "above the limit -> manager PIN" flow exists) (34.4s)
+  ok 29 tests\shelf-cart\f-cart.spec.ts:90:1 › F-08 tax exclusive store: tax added on top (2 x 450 -> 162.00 tax, total 1,062.00) (27.3s)
+  -  30 tests\shelf-cart\f-cart.spec.ts:99:1 › F-09 tax inclusive store / F-10 store without a tax code
+  ok 31 tests\shelf-cart\f-cart.spec.ts:103:1 › F-11 clear cart: one tap for up to two lines, two taps (armed) for three or more (1.5s)
+  x  32 tests\shelf-cart\f-cart.spec.ts:115:1 › F-12 cart survives a refresh (after the PIN) (1.2m)
+(node:45792) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  33 tests\shelf-cart\f-cart.spec.ts:124:1 › F-13 totals match the server to the cent (line discount + order discount) (107ms)
+(node:38796) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 34 tests\shelf-cart\f-cart.spec.ts:140:1 › F-13b totals match the server: 7 x 33.33 with 12.5% order discount (1.3m)
+  ok 35 tests\shelf-cart\f-cart.spec.ts:152:1 › F-14 price changed in the back office: new price after sync; stale offline price is flagged PRICE_CHANGED (59.8s)
+  ok 36 tests\shelf-cart\f-cart.spec.ts:175:1 › F-15 very large quantity: 999 of a service handled, 999 of a stocked item refused with the stock figure (3.0s)
+
+
+  1) tests\shelf-cart\d-shelf.spec.ts:232:1 › D-10i mixed basket: only the out-of-stock line is refused, payment still works 
+
+    Test timeout of 900000ms exceeded.
+
+    Error: locator.fill: Target page, context or browser has been closed
+
+       at shelf-cart\sc.ts:85
+
+      83 |
+      84 | export async function find(page: Page, k: string) {
+    > 85 |     await page.getByPlaceholder(/Search name, SKU/).fill(nameOf(k));
+         |                                                     ^
+      86 |     return tile(page, k);
+      87 | }
+      88 | /** Search + tap. */
+        at find (D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:85:53)
+        at tap (D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:90:18)
+        at D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\d-shelf.spec.ts:243:11
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-d-shelf-D-10i-m-0babd-refused-payment-still-works\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-sc\shelf-cart-d-shelf-D-10i-m-0babd-refused-payment-still-works\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-d-shelf-D-10i-m-0babd-refused-payment-still-works\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-sc\shelf-cart-d-shelf-D-10i-m-0babd-refused-payment-still-works\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests\shelf-cart\d-shelf.spec.ts:252:1 › D-10j payment-time recheck: stock reduced elsewhere, pay is refused, cart kept 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText(/out of stock|only \d+ in stock/i).first()
+    Expected: visible
+    Timeout: 60000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText(/out of stock|only \d+ in stock/i).first() with timeout 60000ms
+      - waiting for getByText(/out of stock|only \d+ in stock/i).first()
+
+
+      262 |         await syncTill(page);
+      263 |         await page.getByTestId('pos-quick-cash').click();
+    > 264 |         await expect(page.getByText(/out of stock|only \d+ in stock/i).first()).toBeVisible({ timeout: 60_000 });
+          |                                                                                 ^
+      265 |         await expect(page.getByTestId('receipt-paper')).toHaveCount(0);
+      266 |         await page.getByRole('link', { name: 'Sell' }).click();
+      267 |         await expect(line(page, 'SCJ')).toBeVisible(); // cart kept
+        at D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\d-shelf.spec.ts:264:81
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-d-shelf-D-10j-p-db2ac-re-pay-is-refused-cart-kept\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-sc\shelf-cart-d-shelf-D-10j-p-db2ac-re-pay-is-refused-cart-kept\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-d-shelf-D-10j-p-db2ac-re-pay-is-refused-cart-kept\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-sc\shelf-cart-d-shelf-D-10j-p-db2ac-re-pay-is-refused-cart-kept\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) tests\shelf-cart\e-alt.spec.ts:24:1 › E-05 a different strength (650 mg) is never offered for the 500 mg medicine 
+
+    Test timeout of 900000ms exceeded.
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByTestId('pos-alternative-PRD-2026-00028-1')
+    Expected: 0
+    Received: undefined
+
+
+      27 |     await expect(alt(page, 'SCE')).toHaveCount(0);
+      28 |     if (await dlg(page).getByTestId('pos-alternatives-all').count()) await dlg(page).getByTestId('pos-alternatives-all').click();
+    > 29 |     await expect(alt(page, 'SCE')).toHaveCount(0);
+         |                                    ^
+      30 | });
+      31 |
+      32 | test('E-02 default list is in stock only; "show all" reveals the out-of-stock makes, disabled', async ({ page }) => {
+        at D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\e-alt.spec.ts:29:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-e-alt-E-05-a-di-31075-red-for-the-500-mg-medicine\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-sc\shelf-cart-e-alt-E-05-a-di-31075-red-for-the-500-mg-medicine\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-e-alt-E-05-a-di-31075-red-for-the-500-mg-medicine\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-sc\shelf-cart-e-alt-E-05-a-di-31075-red-for-the-500-mg-medicine\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) tests\shelf-cart\f-cart.spec.ts:16:1 › F-01 add, plus x2, minus x1: qty 2, line total = 2 x price 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByTestId('pos-line-PRD-2026-00003-1')
+    Expected substring: "900.00"
+    Received string:    "Augmentin 625 mg1,062.00 2 × 450.00 2"
+    Timeout: 120000ms
+
+    Call log:
+      - Expect "toContainText" getByTestId('pos-line-PRD-2026-00003-1') with timeout 120000ms
+      - waiting for getByTestId('pos-line-PRD-2026-00003-1')
+        238 × locator resolved to <div _ngcontent-ng-c634939307="" class="line ng-star-inserted" data-testid="pos-line-PRD-2026-00003-1">…</div>
+            - unexpected value "Augmentin 625 mg1,062.00 2 × 450.00 2"
+
+
+      20 |     await line(page, 'D3').getByTestId('pos-minus').click();
+      21 |     await expect(qtyBtn(page, 'D3')).toHaveText('2');
+    > 22 |     await expect(line(page, 'D3')).toContainText('900.00'); // 2 x 450
+         |                                    ^
+      23 | });
+      24 |
+      25 | test('F-02 minus on quantity 1 removes the line and resets the totals', async ({ page }) => {
+        at D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\f-cart.spec.ts:22:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-f-cart-F-01-add-09359--qty-2-line-total-2-x-price\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-sc\shelf-cart-f-cart-F-01-add-09359--qty-2-line-total-2-x-price\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-f-cart-F-01-add-09359--qty-2-line-total-2-x-price\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-sc\shelf-cart-f-cart-F-01-add-09359--qty-2-line-total-2-x-price\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) tests\shelf-cart\f-cart.spec.ts:115:1 › F-12 cart survives a refresh (after the PIN) ──────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('pos-line-PRD-2026-00003-1')
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('pos-line-PRD-2026-00003-1') with timeout 30000ms
+      - waiting for getByTestId('pos-line-PRD-2026-00003-1')
+
+
+      118 |     await page.reload();
+      119 |     await fresh(page).catch(() => undefined);
+    > 120 |     await expect(line(page, 'D3')).toBeVisible({ timeout: 30_000 });
+          |                                    ^
+      121 |     await expect(line(page, 'D8')).toBeVisible();
+      122 | });
+      123 |
+        at D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\f-cart.spec.ts:120:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-f-cart-F-12-car-e01dc-es-a-refresh-after-the-PIN-\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-sc\shelf-cart-f-cart-F-12-car-e01dc-es-a-refresh-after-the-PIN-\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-f-cart-F-12-car-e01dc-es-a-refresh-after-the-PIN-\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-sc\shelf-cart-f-cart-F-12-car-e01dc-es-a-refresh-after-the-PIN-\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) tests\shelf-cart\f-cart.spec.ts:124:1 › F-13 totals match the server to the cent (line discount + order discount) 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('pos-terminal-picker').or(getByTestId('pos-pin'))
+    Expected: visible
+    Timeout: 200000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('pos-terminal-picker').or(getByTestId('pos-pin')) with timeout 200000ms
+      - waiting for getByTestId('pos-terminal-picker').or(getByTestId('pos-pin'))
+
+
+       at shelf-cart\sc.ts:145
+
+      143 |         await page.locator('#pos-pw').fill('E2e@Pharma2026');
+      144 |         await page.getByRole('button', { name: 'Sign in' }).click();
+    > 145 |         await expect(picker.or(pin)).toBeVisible({ timeout: 200_000 });
+          |                                      ^
+      146 |     }
+      147 |     if (await picker.isVisible()) {
+      148 |         await picker.getByRole('button', { name: new RegExp(`${TERMINAL} ·`) }).first().click();
+        at prepareDeviceSc (D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:145:38)
+        at Object.exports.test._test.test.extend.shared.scope (D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:160:23)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-f-cart-F-13-tot-0b7f2-ne-discount-order-discount-\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-sc\shelf-cart-f-cart-F-13-tot-0b7f2-ne-discount-order-discount-\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-f-cart-F-13-tot-0b7f2-ne-discount-order-discount-\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-sc\shelf-cart-f-cart-F-13-tot-0b7f2-ne-discount-order-discount-\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    tests\shelf-cart\d-shelf.spec.ts:232:1 › D-10i mixed basket: only the out-of-stock line is refused, payment still works 
+    tests\shelf-cart\d-shelf.spec.ts:252:1 › D-10j payment-time recheck: stock reduced elsewhere, pay is refused, cart kept 
+    tests\shelf-cart\e-alt.spec.ts:24:1 › E-05 a different strength (650 mg) is never offered for the 500 mg medicine 
+    tests\shelf-cart\f-cart.spec.ts:16:1 › F-01 add, plus x2, minus x1: qty 2, line total = 2 x price 
+    tests\shelf-cart\f-cart.spec.ts:115:1 › F-12 cart survives a refresh (after the PIN) ───────────
+    tests\shelf-cart\f-cart.spec.ts:124:1 › F-13 totals match the server to the cent (line discount + order discount) 
+  3 skipped
+  27 passed (57.6m)

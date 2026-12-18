@@ -616,6 +616,12 @@ export interface SyncCustomer {
     modifiedAt: string;
 }
 
+/** POST pos/customers/quick — `created` is false when the phone already belonged to a customer (returned as is). */
+export interface QuickAddCustomerResult {
+    customer: SyncCustomer;
+    created: boolean;
+}
+
 export interface CustomerPage {
     serverTime: string;
     nextSince: string | null;

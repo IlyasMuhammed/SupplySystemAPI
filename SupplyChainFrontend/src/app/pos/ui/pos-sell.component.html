@@ -160,7 +160,7 @@
 <!-- customer -->
 <p-dialog [visible]="customerOpen()" (onHide)="customerOpen.set(false)" (visibleChange)="!$event && customerOpen.set(false)" [modal]="true" header="Customer" [style]="{ width: 'min(520px, 95vw)' }">
     <div class="stack">
-        <input class="pos-input" type="search" placeholder="Name, code, phone or email" [(ngModel)]="customerQuery" (ngModelChange)="searchCustomers()" autofocus data-testid="pos-customer-search" />
+        <input class="pos-input" type="search" placeholder="Phone number, name, code or email" inputmode="search" [(ngModel)]="customerQuery" (ngModelChange)="searchCustomers()" autofocus data-testid="pos-customer-search" />
         <button class="pos-btn block" type="button" (click)="pickCustomer(null)"><i class="pi pi-user"></i> Walk-in customer</button>
         <div class="result">
             @for (c of customerResults(); track c.uuid) {
@@ -169,9 +169,23 @@
                     @if (c.allowPosCredit) { <span class="pos-pill in">Credit</span> }
                 </button>
             } @empty {
-                <p class="faint">No matching customers on this device.</p>
+                @if (!phoneNotFound()) { <p class="faint">No matching customers on this device.</p> }
             }
         </div>
+        @if (phoneNotFound()) {
+            <div class="stack" data-testid="pos-customer-add">
+                <p class="faint">No customer has <strong>{{ customerQuery.trim() }}</strong>.</p>
+                @if (conn.online()) {
+                    <input class="pos-input" type="text" maxlength="200" placeholder="Customer name" [(ngModel)]="newCustomerName" (keyup.enter)="addCustomer()" data-testid="pos-customer-new-name" />
+                    <button class="pos-btn primary block" type="button" (click)="addCustomer()" [disabled]="customerBusy() || !newCustomerName.trim()" data-testid="pos-customer-add-save">
+                        <i class="pi pi-user-plus"></i> Add customer and use on this sale
+                    </button>
+                } @else {
+                    <p class="faint">Connect to the internet to add a new customer. You can sell to a walk-in customer meanwhile.</p>
+                }
+                @if (customerError()) { <p class="faint" style="color: var(--pos-danger, #b42318)" data-testid="pos-customer-error">{{ customerError() }}</p> }
+            </div>
+        }
     </div>
 </p-dialog>
 

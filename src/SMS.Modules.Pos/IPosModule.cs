@@ -45,6 +45,8 @@ public static class PosModuleExtensions
         services.AddScoped<IPosOrderService, PosOrderService>();
         services.AddScoped<IPosSettingsService, PosSettingsService>();
         services.AddScoped<IPosSyncService, PosSyncService>();
+        // Till customer lookup by phone + quick-add (IPosCustomerQuickAdd — Suppliers, optional).
+        services.AddScoped<IPosCustomerLookupService, PosCustomerLookupService>();
         services.AddScoped<IPosChangeListener, PosChangeListener>();
         services.AddScoped<PosPostingRetryJob>();
         services.AddScoped<NegativeStockReportJob>();

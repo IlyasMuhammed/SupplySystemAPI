@@ -1,0 +1,704 @@
+{
+  "run": "103015",
+  "generatedAt": "2026-12-17T18:45:03.015Z",
+  "products": {
+    "OF1": {
+      "id": 112573,
+      "name": "OF Panadol Test",
+      "sku": "PRD-2026-00053-1",
+      "variantId": 112540,
+      "variantUuid": "ce841eae-07aa-4198-aa5f-ef03883d63af",
+      "productUuid": "a671810f-0744-4869-a275-e62805361a19",
+      "price": 100,
+      "barcode": "8969000000011",
+      "batch": {
+        "batch": "OF-B1",
+        "qty": 3000,
+        "expiry": "2028-01-21"
+      }
+    },
+    "OF2": {
+      "id": 112574,
+      "name": "OF Brufen Test",
+      "sku": "PRD-2026-00054-1",
+      "variantId": 112541,
+      "variantUuid": "4e0a806a-997d-4b5c-817a-f246a6823d3f",
+      "productUuid": "871a8097-9f8b-405c-bdb6-02d9ecebaafd",
+      "price": 200,
+      "barcode": "8969000000028",
+      "batch": {
+        "batch": "OF-B2",
+        "qty": 3000,
+        "expiry": "2028-01-21"
+      }
+    },
+    "OF3": {
+      "id": 112582,
+      "name": "OF Expiring 103015",
+      "sku": "PRD-2026-00061-1",
+      "variantId": 112548,
+      "variantUuid": "357c9b6f-cfd5-4893-a993-256ef71b69d1",
+      "productUuid": "5334df5d-398c-4705-af86-894e4cedec83",
+      "price": 80,
+      "barcode": "89690001103015",
+      "batch": {
+        "batch": "OF-EXPR",
+        "qty": 100,
+        "expiry": "2026-12-19"
+      }
+    },
+    "OF4": {
+      "id": 112583,
+      "name": "OF Count 103015",
+      "sku": "PRD-2026-00062-1",
+      "variantId": 112549,
+      "variantUuid": "7c582423-5164-4646-9dd1-cdb771a3eace",
+      "productUuid": "88ed901d-857e-4166-92e7-3b33876f5e85",
+      "price": 60,
+      "barcode": "89690002103015",
+      "batch": {
+        "batch": "OF-CNT",
+        "qty": 5,
+        "expiry": "2028-01-21"
+      }
+    },
+    "OF5": {
+      "id": 112584,
+      "name": "OF Credit 103015",
+      "sku": "PRD-2026-00063-1",
+      "variantId": 112550,
+      "variantUuid": "57e5f5fa-b8f3-472e-976b-0007ee58e99a",
+      "productUuid": "c9c9f0ab-5bc9-4f5d-8294-7fd36e2ccd89",
+      "price": 300,
+      "barcode": "89690003103015",
+      "batch": {
+        "batch": "OF-CR",
+        "qty": 500,
+        "expiry": "2028-01-21"
+      }
+    },
+    "OF6": {
+      "id": 112585,
+      "name": "OF Fefo 103015",
+      "sku": "PRD-2026-00064-1",
+      "variantId": 112551,
+      "variantUuid": "2361a6dd-8f68-4071-9ac2-ee315d8848c5",
+      "productUuid": "52ab3b55-833b-4427-9f0a-8d53744f74d0",
+      "price": 70,
+      "barcode": "89690004103015",
+      "batch": {
+        "batch": "OF-FAR",
+        "qty": 50,
+        "expiry": "2028-01-21"
+      }
+    }
+  },
+  "services": [
+    {
+      "id": 112588,
+      "name": "OF Svc 01",
+      "sku": "PRD-2026-00066-1",
+      "variantId": 112553,
+      "variantUuid": "e42238f9-33f1-4e7d-bd02-b1c9cc6bf4e7",
+      "productUuid": "d14fda7e-cef9-4bc4-9a0d-474b11d67c7a",
+      "price": 10,
+      "barcode": "8969001000001"
+    },
+    {
+      "id": 112586,
+      "name": "OF Svc 02",
+      "sku": "PRD-2026-00065-1",
+      "variantId": 112552,
+      "variantUuid": "8655ba00-a640-4135-8564-433827af80a2",
+      "productUuid": "e4094a9c-c017-413e-8e6b-9516de4c2712",
+      "price": 11,
+      "barcode": "8969001000002"
+    },
+    {
+      "id": 112579,
+      "name": "OF Svc 03",
+      "sku": "PRD-2026-00059-1",
+      "variantId": 112546,
+      "variantUuid": "e45cce3b-6054-405a-a9ff-5a946757966b",
+      "productUuid": "c3a2be40-e9cc-4753-93be-90d7df98f7e2",
+      "price": 12,
+      "barcode": "8969001000003"
+    },
+    {
+      "id": 112581,
+      "name": "OF Svc 04",
+      "sku": "PRD-2026-00060-1",
+      "variantId": 112547,
+      "variantUuid": "5343bf90-3ff2-4a6c-a9e4-a79c9d9c96fd",
+      "productUuid": "60532d46-1779-4382-941f-cdc91c8951e8",
+      "price": 13,
+      "barcode": "8969001000004"
+    },
+    {
+      "id": 112589,
+      "name": "OF Svc 05",
+      "sku": "PRD-2026-00067-1",
+      "variantId": 112554,
+      "variantUuid": "60a56f6a-2398-4080-be96-93811d9f0ec0",
+      "productUuid": "00276b61-f8be-48cb-a2b7-5d49b240fc59",
+      "price": 14,
+      "barcode": "8969001000005"
+    },
+    {
+      "id": 112591,
+      "name": "OF Svc 06",
+      "sku": "PRD-2026-00068-1",
+      "variantId": 112555,
+      "variantUuid": "38d62bd0-7e8f-4d48-bd28-580a9d1eb3ee",
+      "productUuid": "c949eab8-c5dc-41ac-be21-98981f8aef3f",
+      "price": 15,
+      "barcode": "8969001000006"
+    },
+    {
+      "id": 112592,
+      "name": "OF Svc 07",
+      "sku": "PRD-2026-00069-1",
+      "variantId": 112556,
+      "variantUuid": "8c447250-7220-4490-bdc3-220c96839b9d",
+      "productUuid": "e7c16459-a30f-4eb0-b1ea-cf884f78691e",
+      "price": 16,
+      "barcode": "8969001000007"
+    },
+    {
+      "id": 112594,
+      "name": "OF Svc 08",
+      "sku": "PRD-2026-00070-1",
+      "variantId": 112557,
+      "variantUuid": "04ab6e4b-0eb2-407c-8bae-1ba1df131c68",
+      "productUuid": "d6e73943-7577-469b-9a80-5911b2050160",
+      "price": 17,
+      "barcode": "8969001000008"
+    },
+    {
+      "id": 112595,
+      "name": "OF Svc 09",
+      "sku": "PRD-2026-00071-1",
+      "variantId": 112558,
+      "variantUuid": "3079dbe3-9f2a-4a95-a551-3880f5cb9034",
+      "productUuid": "d2bdcffe-2057-498b-a37c-5b586db64b48",
+      "price": 18,
+      "barcode": "8969001000009"
+    },
+    {
+      "id": 112600,
+      "name": "OF Svc 10",
+      "sku": "PRD-2026-00074-1",
+      "variantId": 112561,
+      "variantUuid": "343b7106-ec53-44d8-996b-a2daebe9b5c3",
+      "productUuid": "439d30b8-273a-4913-a250-30c86be8ea71",
+      "price": 19,
+      "barcode": "8969001000010"
+    },
+    {
+      "id": 112599,
+      "name": "OF Svc 11",
+      "sku": "PRD-2026-00073-1",
+      "variantId": 112560,
+      "variantUuid": "496802ba-c3cd-4a94-ae19-0e7d9e5d06ce",
+      "productUuid": "1b672a9b-0ba1-45ff-b78f-48348f118180",
+      "price": 20,
+      "barcode": "8969001000011"
+    },
+    {
+      "id": 112596,
+      "name": "OF Svc 12",
+      "sku": "PRD-2026-00072-1",
+      "variantId": 112559,
+      "variantUuid": "8cee882e-7a40-407b-8c86-06442b9b9594",
+      "productUuid": "783ccef2-849e-47f0-91a0-82310bdb8811",
+      "price": 21,
+      "barcode": "8969001000012"
+    },
+    {
+      "id": 112601,
+      "name": "OF Svc 13",
+      "sku": "PRD-2026-00075-1",
+      "variantId": 112562,
+      "variantUuid": "33cf2a42-e973-461c-8b1b-e40831947af1",
+      "productUuid": "794d42e7-cc23-434c-b682-93f5e8052497",
+      "price": 22,
+      "barcode": "8969001000013"
+    },
+    {
+      "id": 112605,
+      "name": "OF Svc 14",
+      "sku": "PRD-2026-00077-1",
+      "variantId": 112564,
+      "variantUuid": "a5ebd2e0-ad6d-41e6-996a-893f4d047e25",
+      "productUuid": "e6395b55-9b6d-4a84-8d03-3e86d22de4ad",
+      "price": 23,
+      "barcode": "8969001000014"
+    },
+    {
+      "id": 112603,
+      "name": "OF Svc 15",
+      "sku": "PRD-2026-00076-1",
+      "variantId": 112563,
+      "variantUuid": "87d76c1b-695d-4691-990a-6acb3afc918a",
+      "productUuid": "f4c45b54-2251-40cb-8b3e-7f2ea07d6e74",
+      "price": 24,
+      "barcode": "8969001000015"
+    },
+    {
+      "id": 112610,
+      "name": "OF Svc 16",
+      "sku": "PRD-2026-00080-1",
+      "variantId": 112567,
+      "variantUuid": "2051338c-3e59-4e9c-bd01-05088997e1e0",
+      "productUuid": "9a4dd7a5-a911-44a7-bb4b-6f7deb2ac09b",
+      "price": 25,
+      "barcode": "8969001000016"
+    },
+    {
+      "id": 112609,
+      "name": "OF Svc 17",
+      "sku": "PRD-2026-00079-1",
+      "variantId": 112566,
+      "variantUuid": "84e98b6f-8703-40f4-a116-07603edc733d",
+      "productUuid": "86bb0e5a-3937-4432-a370-c222359df221",
+      "price": 26,
+      "barcode": "8969001000017"
+    },
+    {
+      "id": 112606,
+      "name": "OF Svc 18",
+      "sku": "PRD-2026-00078-1",
+      "variantId": 112565,
+      "variantUuid": "4538108c-9733-418d-af07-7c1f8cc2cbfe",
+      "productUuid": "541da83e-1dad-45e7-9cf0-6f59994623c2",
+      "price": 27,
+      "barcode": "8969001000018"
+    },
+    {
+      "id": 112613,
+      "name": "OF Svc 19",
+      "sku": "PRD-2026-00082-1",
+      "variantId": 112569,
+      "variantUuid": "28b45a66-b0dc-4651-b2f5-e505ca07cffc",
+      "productUuid": "09fc6dcf-c61e-4305-8725-0a83c7630c29",
+      "price": 28,
+      "barcode": "8969001000019"
+    },
+    {
+      "id": 112611,
+      "name": "OF Svc 20",
+      "sku": "PRD-2026-00081-1",
+      "variantId": 112568,
+      "variantUuid": "6ed1cc1e-ca4a-4c8f-a44b-884827a57506",
+      "productUuid": "5dd067a2-39c6-4a02-a005-741c55d27c78",
+      "price": 29,
+      "barcode": "8969001000020"
+    },
+    {
+      "id": 112615,
+      "name": "OF Svc 21",
+      "sku": "PRD-2026-00083-1",
+      "variantId": 112570,
+      "variantUuid": "5285f190-7f8d-4873-8fab-2bb05f78efc5",
+      "productUuid": "629f7f4e-c7bd-43bc-896e-fc45993c59b5",
+      "price": 30,
+      "barcode": "8969001000021"
+    },
+    {
+      "id": 112619,
+      "name": "OF Svc 22",
+      "sku": "PRD-2026-00086-1",
+      "variantId": 112573,
+      "variantUuid": "3952f289-a429-4b24-b807-2f2a53da6e67",
+      "productUuid": "fac61473-e051-4678-b384-5707bc3fbf68",
+      "price": 31,
+      "barcode": "8969001000022"
+    },
+    {
+      "id": 112618,
+      "name": "OF Svc 23",
+      "sku": "PRD-2026-00085-1",
+      "variantId": 112572,
+      "variantUuid": "696e466d-1cc9-488a-98a0-fc64e6e4ea9b",
+      "productUuid": "06256fe5-6301-4feb-ad51-2604388d09de",
+      "price": 32,
+      "barcode": "8969001000023"
+    },
+    {
+      "id": 112616,
+      "name": "OF Svc 24",
+      "sku": "PRD-2026-00084-1",
+      "variantId": 112571,
+      "variantUuid": "146dde0d-c37f-42bd-b9dc-3fda621137c9",
+      "productUuid": "c2562ccf-b738-421c-b90b-bcc9374f31ac",
+      "price": 33,
+      "barcode": "8969001000024"
+    },
+    {
+      "id": 112621,
+      "name": "OF Svc 25",
+      "sku": "PRD-2026-00088-1",
+      "variantId": 112575,
+      "variantUuid": "e68a6ee9-c68d-4864-b5c3-ac162789f1e7",
+      "productUuid": "12311d71-fb70-4008-89c6-f23fff4ac3cd",
+      "price": 34,
+      "barcode": "8969001000025"
+    },
+    {
+      "id": 112622,
+      "name": "OF Svc 26",
+      "sku": "PRD-2026-00089-1",
+      "variantId": 112576,
+      "variantUuid": "13375cd3-1fee-499f-8458-3fb47dfc1792",
+      "productUuid": "1c5acb78-9569-43dd-a367-f18914d58544",
+      "price": 35,
+      "barcode": "8969001000026"
+    },
+    {
+      "id": 112620,
+      "name": "OF Svc 27",
+      "sku": "PRD-2026-00087-1",
+      "variantId": 112574,
+      "variantUuid": "0935ab02-132e-49b8-9119-722ad7f699b5",
+      "productUuid": "43d2ada6-15f3-4aa6-973d-736f1e0b3585",
+      "price": 36,
+      "barcode": "8969001000027"
+    },
+    {
+      "id": 112625,
+      "name": "OF Svc 28",
+      "sku": "PRD-2026-00091-1",
+      "variantId": 112578,
+      "variantUuid": "febca679-76c6-48dc-bbed-cbb85a84730c",
+      "productUuid": "bbded14c-0181-4aa5-82a6-0ad612404875",
+      "price": 37,
+      "barcode": "8969001000028"
+    },
+    {
+      "id": 112623,
+      "name": "OF Svc 29",
+      "sku": "PRD-2026-00090-1",
+      "variantId": 112577,
+      "variantUuid": "f8e9aa20-a8de-4aeb-b817-ed124f2caec0",
+      "productUuid": "76803f4c-ffae-43b3-921a-c81304d28180",
+      "price": 38,
+      "barcode": "8969001000029"
+    },
+    {
+      "id": 112626,
+      "name": "OF Svc 30",
+      "sku": "PRD-2026-00092-1",
+      "variantId": 112579,
+      "variantUuid": "0d09d71d-7053-4f4c-a877-2911260cb6b4",
+      "productUuid": "4e4ee748-31b9-47d9-ab53-02626d500f5d",
+      "price": 39,
+      "barcode": "8969001000030"
+    },
+    {
+      "id": 112627,
+      "name": "OF Svc 31",
+      "sku": "PRD-2026-00093-1",
+      "variantId": 112580,
+      "variantUuid": "fd4e921f-2693-4687-b653-e04c7099b866",
+      "productUuid": "da300842-e117-40a5-ae75-a5cdaf88a9be",
+      "price": 40,
+      "barcode": "8969001000031"
+    },
+    {
+      "id": 112628,
+      "name": "OF Svc 32",
+      "sku": "PRD-2026-00094-1",
+      "variantId": 112581,
+      "variantUuid": "6b27a4fb-104f-4e12-a87c-502d8c04a29b",
+      "productUuid": "b496bb2f-048d-4eea-8678-34cf30a1940d",
+      "price": 41,
+      "barcode": "8969001000032"
+    },
+    {
+      "id": 112629,
+      "name": "OF Svc 33",
+      "sku": "PRD-2026-00095-1",
+      "variantId": 112582,
+      "variantUuid": "9731947c-27db-48a9-ba46-605a38c70633",
+      "productUuid": "36d0718e-8a75-469b-a567-fbc7976d6f02",
+      "price": 42,
+      "barcode": "8969001000033"
+    },
+    {
+      "id": 112630,
+      "name": "OF Svc 34",
+      "sku": "PRD-2026-00096-1",
+      "variantId": 112583,
+      "variantUuid": "9fd3f336-e8a7-42b4-8cc7-93cad6763832",
+      "productUuid": "869e4183-8322-4bfd-8d9e-42f5980a759d",
+      "price": 43,
+      "barcode": "8969001000034"
+    },
+    {
+      "id": 112633,
+      "name": "OF Svc 35",
+      "sku": "PRD-2026-00098-1",
+      "variantId": 112585,
+      "variantUuid": "3fe31029-4536-4821-81f0-1633f6bbf577",
+      "productUuid": "af3568bc-35f8-4787-af70-aad29242bcc6",
+      "price": 44,
+      "barcode": "8969001000035"
+    },
+    {
+      "id": 112632,
+      "name": "OF Svc 36",
+      "sku": "PRD-2026-00097-1",
+      "variantId": 112584,
+      "variantUuid": "729abd79-8fd1-4b9d-bd9f-1895cbbbf6f4",
+      "productUuid": "4a15e2bd-b6d6-4db4-b6f7-7a4a6711276b",
+      "price": 45,
+      "barcode": "8969001000036"
+    },
+    {
+      "id": 112634,
+      "name": "OF Svc 37",
+      "sku": "PRD-2026-00099-1",
+      "variantId": 112586,
+      "variantUuid": "74fa4724-e759-4bd9-9a1e-677831443724",
+      "productUuid": "01c665c2-68be-40d3-93f3-53be3d12e00c",
+      "price": 46,
+      "barcode": "8969001000037"
+    },
+    {
+      "id": 112636,
+      "name": "OF Svc 38",
+      "sku": "PRD-2026-00100-1",
+      "variantId": 112587,
+      "variantUuid": "2b79eba3-6000-4e4f-ac84-32e4c619d142",
+      "productUuid": "17694159-8d7c-489e-b61c-2d58b658a5fd",
+      "price": 47,
+      "barcode": "8969001000038"
+    },
+    {
+      "id": 112638,
+      "name": "OF Svc 39",
+      "sku": "PRD-2026-00101-1",
+      "variantId": 112588,
+      "variantUuid": "bf5f0084-6285-4862-ada4-c1dfbe32e6d8",
+      "productUuid": "a4e8abc3-0526-46bf-b9a4-9201bd2421cf",
+      "price": 48,
+      "barcode": "8969001000039"
+    },
+    {
+      "id": 112641,
+      "name": "OF Svc 40",
+      "sku": "PRD-2026-00103-1",
+      "variantId": 112590,
+      "variantUuid": "ecd1e9b7-f398-4125-8262-620ce12e692a",
+      "productUuid": "d73c1a03-705f-4982-b974-691bdbd7642a",
+      "price": 49,
+      "barcode": "8969001000040"
+    },
+    {
+      "id": 112639,
+      "name": "OF Svc 41",
+      "sku": "PRD-2026-00102-1",
+      "variantId": 112589,
+      "variantUuid": "77a35626-7643-4487-ac4f-e28cc270621d",
+      "productUuid": "bb6cba52-fe03-455d-88f7-b6329c028424",
+      "price": 50,
+      "barcode": "8969001000041"
+    },
+    {
+      "id": 112642,
+      "name": "OF Svc 42",
+      "sku": "PRD-2026-00104-1",
+      "variantId": 112591,
+      "variantUuid": "be37ba07-5fac-4233-a23c-5aba9d07b3f1",
+      "productUuid": "d3996d87-e86e-4ac1-b738-2b1693b4e94a",
+      "price": 51,
+      "barcode": "8969001000042"
+    },
+    {
+      "id": 112646,
+      "name": "OF Svc 43",
+      "sku": "PRD-2026-00107-1",
+      "variantId": 112594,
+      "variantUuid": "f19e50a9-4f8f-4a1f-9714-51b77eb468dd",
+      "productUuid": "95d18545-4e8b-480c-a4ce-ceb29eb85b07",
+      "price": 52,
+      "barcode": "8969001000043"
+    },
+    {
+      "id": 112645,
+      "name": "OF Svc 44",
+      "sku": "PRD-2026-00106-1",
+      "variantId": 112593,
+      "variantUuid": "6dca2668-3fc9-4c0b-9d85-e8c4b7f2618a",
+      "productUuid": "2d11a74c-3b07-41b5-95bd-14036fb1c146",
+      "price": 53,
+      "barcode": "8969001000044"
+    },
+    {
+      "id": 112643,
+      "name": "OF Svc 45",
+      "sku": "PRD-2026-00105-1",
+      "variantId": 112592,
+      "variantUuid": "fb3db5bf-236a-4e65-ad3d-0616e74a819b",
+      "productUuid": "03f19ef1-7ebf-4efd-965c-4481f41e4c62",
+      "price": 54,
+      "barcode": "8969001000045"
+    },
+    {
+      "id": 112647,
+      "name": "OF Svc 46",
+      "sku": "PRD-2026-00108-1",
+      "variantId": 112595,
+      "variantUuid": "d1b49011-acdc-46d0-b36d-6d462ccd3e00",
+      "productUuid": "ff7610d0-17a6-4daa-bd86-09da3bd3f37e",
+      "price": 55,
+      "barcode": "8969001000046"
+    },
+    {
+      "id": 112651,
+      "name": "OF Svc 47",
+      "sku": "PRD-2026-00110-1",
+      "variantId": 112597,
+      "variantUuid": "dca43727-8aa3-48e8-b707-58bf845c39b7",
+      "productUuid": "1078db58-1302-495a-bc83-43a3598f33c9",
+      "price": 56,
+      "barcode": "8969001000047"
+    },
+    {
+      "id": 112650,
+      "name": "OF Svc 48",
+      "sku": "PRD-2026-00109-1",
+      "variantId": 112596,
+      "variantUuid": "9655f21d-5161-413f-8a45-d308846e48c8",
+      "productUuid": "51256c0f-4eb9-498c-8103-695f39d8ff97",
+      "price": 57,
+      "barcode": "8969001000048"
+    },
+    {
+      "id": 112655,
+      "name": "OF Svc 49",
+      "sku": "PRD-2026-00112-1",
+      "variantId": 112599,
+      "variantUuid": "ba08447e-6ccf-4102-a10f-dfdd634877c7",
+      "productUuid": "fcc8ea9c-f083-406e-aada-d80ac57d05c3",
+      "price": 58,
+      "barcode": "8969001000049"
+    },
+    {
+      "id": 112652,
+      "name": "OF Svc 50",
+      "sku": "PRD-2026-00111-1",
+      "variantId": 112598,
+      "variantUuid": "1e1c3f7d-ff88-45e6-baf6-834a8d26dc38",
+      "productUuid": "851f48b3-4b19-406f-9f74-1b0b4b0deb81",
+      "price": 59,
+      "barcode": "8969001000050"
+    },
+    {
+      "id": 112657,
+      "name": "OF Svc 51",
+      "sku": "PRD-2026-00113-1",
+      "variantId": 112600,
+      "variantUuid": "46dab520-3613-492c-82e0-8bbd6fa5dea1",
+      "productUuid": "9b8db8af-be30-4c4e-a8ad-d16a4c5bd17e",
+      "price": 60,
+      "barcode": "8969001000051"
+    },
+    {
+      "id": 112660,
+      "name": "OF Svc 52",
+      "sku": "PRD-2026-00115-1",
+      "variantId": 112602,
+      "variantUuid": "4a4749a2-eae0-4e46-b7b3-0f66844e1e73",
+      "productUuid": "133766df-0580-4ae6-bd06-28441b7599dd",
+      "price": 61,
+      "barcode": "8969001000052"
+    },
+    {
+      "id": 112658,
+      "name": "OF Svc 53",
+      "sku": "PRD-2026-00114-1",
+      "variantId": 112601,
+      "variantUuid": "d42ef5fa-f2f1-494b-9d2f-35c874dd2874",
+      "productUuid": "b6355f85-8ec3-47ec-b24e-e52f21d7a58b",
+      "price": 62,
+      "barcode": "8969001000053"
+    },
+    {
+      "id": 112661,
+      "name": "OF Svc 54",
+      "sku": "PRD-2026-00116-1",
+      "variantId": 112603,
+      "variantUuid": "093d60ad-272d-4e85-978c-71085b522761",
+      "productUuid": "93110a73-325b-4bcd-a5e4-b99fc26be740",
+      "price": 63,
+      "barcode": "8969001000054"
+    },
+    {
+      "id": 112667,
+      "name": "OF Svc 55",
+      "sku": "PRD-2026-00119-1",
+      "variantId": 112606,
+      "variantUuid": "2cebf4cb-6a34-48ad-83f2-94d101d3c575",
+      "productUuid": "6667a855-c28b-431d-b350-04c588ba7d9c",
+      "price": 64,
+      "barcode": "8969001000055"
+    },
+    {
+      "id": 112665,
+      "name": "OF Svc 56",
+      "sku": "PRD-2026-00118-1",
+      "variantId": 112605,
+      "variantUuid": "8088be99-1ac6-4e37-b514-f42cdcb17221",
+      "productUuid": "90dab386-5e9f-4458-abcd-77e54321b7a7",
+      "price": 65,
+      "barcode": "8969001000056"
+    },
+    {
+      "id": 112662,
+      "name": "OF Svc 57",
+      "sku": "PRD-2026-00117-1",
+      "variantId": 112604,
+      "variantUuid": "4ca158d0-0d80-4467-817c-c186dbb8cc72",
+      "productUuid": "5544d0dd-16e3-4d7f-a6bf-dc1e5c3f0397",
+      "price": 66,
+      "barcode": "8969001000057"
+    },
+    {
+      "id": 112670,
+      "name": "OF Svc 58",
+      "sku": "PRD-2026-00121-1",
+      "variantId": 112608,
+      "variantUuid": "4c7a54b5-e81f-44ea-972a-4c62e0049949",
+      "productUuid": "7e29e9a8-10de-4759-92b6-289cad040992",
+      "price": 67,
+      "barcode": "8969001000058"
+    },
+    {
+      "id": 112668,
+      "name": "OF Svc 59",
+      "sku": "PRD-2026-00120-1",
+      "variantId": 112607,
+      "variantUuid": "5350846c-0e12-4a18-b984-f937e972eab6",
+      "productUuid": "60c862af-19e1-450a-8887-736b6d852b53",
+      "price": 68,
+      "barcode": "8969001000059"
+    },
+    {
+      "id": 112671,
+      "name": "OF Svc 60",
+      "sku": "PRD-2026-00122-1",
+      "variantId": 112609,
+      "variantUuid": "f9d4c455-ce63-4f41-adf2-a8af8ad68af9",
+      "productUuid": "4abe5475-a004-4efe-8c22-420c01bb74d7",
+      "price": 69,
+      "barcode": "8969001000060"
+    }
+  ],
+  "customer": {
+    "uuid": "c3898f6a-92c0-48ce-a27b-85a8287e4291",
+    "name": "E2E OF Credit Customer",
+    "phone": "03999500001",
+    "creditLimit": 3000
+  }
+}

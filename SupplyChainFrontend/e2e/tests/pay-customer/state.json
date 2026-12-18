@@ -1,0 +1,60 @@
+{
+  "products": {
+    "PY1": {
+      "id": 112535,
+      "name": "PY Alpha 100",
+      "sku": "PRD-2026-00016-1",
+      "variantUuid": "ecae9e05-6bdc-443e-8ead-2daca8d562be",
+      "productUuid": "4c271a6c-31cd-424b-b4d9-9aa290c1a82c",
+      "price": 100,
+      "barcode": "8969672168617"
+    },
+    "PY2": {
+      "id": 112536,
+      "name": "PY Beta 500",
+      "sku": "PRD-2026-00017-1",
+      "variantUuid": "d1faf744-5845-4f2c-b076-a9e6e795f9ef",
+      "productUuid": "afd0fdfb-faf5-41cf-9c20-3fe201bd6f8d",
+      "price": 500,
+      "barcode": "8969948107963"
+    },
+    "PY3": {
+      "id": 112537,
+      "name": "PY Gamma 250",
+      "sku": "PRD-2026-00018-1",
+      "variantUuid": "cadfeac7-60be-40e4-8ce1-16771ab7535a",
+      "productUuid": "778390d4-bf8f-4b66-9913-37442012a101",
+      "price": 250,
+      "barcode": "8969265880597"
+    },
+    "PY4": {
+      "id": 112539,
+      "name": "PY Delta 1000",
+      "sku": "PRD-2026-00020-1",
+      "variantUuid": "5b919d2b-145a-409e-98ed-d73308919371",
+      "productUuid": "621bedea-55ba-4efe-875f-3afd5036b245",
+      "price": 1000,
+      "barcode": "8969380410175"
+    }
+  },
+  "customers": {
+    "credit": {
+      "uuid": "d72fd273-db8c-483e-aaa1-bd364aec502e",
+      "name": "E2E PY Credit Cust",
+      "phone": "03999700001",
+      "limit": 1000
+    },
+    "nocredit": {
+      "uuid": "14257df5-a8ad-4b4d-b776-35105ddafb45",
+      "name": "E2E PY Plain Cust",
+      "phone": "03999700002",
+      "limit": 0
+    },
+    "email": {
+      "uuid": "36a0028e-ef98-42ca-a109-8bdcb2e40182",
+      "name": "E2E PY Mail Cust",
+      "phone": "03999700003",
+      "limit": 0
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "P": {
+    "id": 112679,
+    "name": "RT Paracetamol xivy72mw8",
+    "sku": "PRD-2026-00130-1",
+    "productUuid": "da213e9b-17d2-4458-be1f-b8d68b62d027",
+    "variantId": 112617,
+    "variantUuid": "9f8439e6-fbc5-40bc-9bf4-efc0f6f06c84",
+    "price": 100,
+    "barcode": "8963432249547"
+  },
+  "PX": {
+    "id": 112681,
+    "name": "RT Swapmed xjcibfbaz",
+    "sku": "PRD-2026-00132-1",
+    "productUuid": "00bf6d12-f300-426a-9583-f7fcc288150a",
+    "variantId": 112619,
+    "variantUuid": "7fd2b226-c193-475a-933d-2f8403fc07ae",
+    "price": 250,
+    "barcode": "8963434395505"
+  },
+  "PB499315": {
+    "id": 112683,
+    "name": "RT Batchmed yruzds4w7",
+    "sku": "PRD-2026-00134-1",
+    "productUuid": "2f6db616-4732-4ff3-bb23-b5a0eea84175",
+    "variantId": 112621,
+    "variantUuid": "9025f769-95cb-4d3f-9662-950cc48b9ae4",
+    "price": 200,
+    "barcode": "8963642076189"
+  },
+  "PB499316": {
+    "id": 112684,
+    "name": "RT Batchmed zic8gcazy",
+    "sku": "PRD-2026-00135-1",
+    "productUuid": "deb3211e-6d59-4be2-a836-73558577929d",
+    "variantId": 112622,
+    "variantUuid": "bffd29d4-83ce-4960-a00b-af939067e3a8",
+    "price": 200,
+    "barcode": "8963765617613"
+  },
+  "PBv2-499316": {
+    "id": 112685,
+    "name": "RT Batchmed zliomtu9i",
+    "sku": "PRD-2026-00136-1",
+    "productUuid": "db56b2eb-a960-450b-86b5-767f8dc64028",
+    "variantId": 112623,
+    "variantUuid": "164b0952-a6b0-4ef8-8b6e-9aa5e66ef337",
+    "price": 200,
+    "barcode": "8963780450294"
+  },
+  "UP": {
+    "id": 112686,
+    "name": "RT UiMed 0mfyy1f28",
+    "sku": "PRD-2026-00137-1",
+    "productUuid": "68ce86aa-2237-4c53-aace-fcc7ed4c05c8",
+    "variantId": 112624,
+    "variantUuid": "c8dc3535-a45c-4e93-a5c0-0ed7d2046610",
+    "price": 100,
+    "barcode": "8963952725829"
+  },
+  "UPX": {
+    "id": 112687,
+    "name": "RT UiSwap 0n70tcyjy",
+    "sku": "PRD-2026-00138-1",
+    "productUuid": "356a9c5e-6bbf-463c-90db-85578945ffd3",
+    "variantId": 112625,
+    "variantUuid": "c5e1aba1-df42-4493-bdf0-5e4ced42799a",
+    "price": 250,
+    "barcode": "8963956231790"
+  }
+}

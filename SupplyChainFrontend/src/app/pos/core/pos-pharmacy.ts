@@ -126,3 +126,9 @@ export function saltTerms(query: string): string[] {
     const also = SALT_ALIASES.flatMap(([a, b]) => [...(a.startsWith(q) ? [b] : []), ...(b.startsWith(q) ? [a] : [])]);
     return [q, ...also];
 }
+
+/** A pharmacy does not sell what is not on the shelf: nothing is sold below zero. Null when the quantity is covered. */
+export function outOfStockBlock(have: number, quantity: number, name: string): string | null {
+    if (quantity <= have) return null;
+    return have > 0 ? `${name}: only ${have} in stock.` : `${name} is out of stock.`;
+}

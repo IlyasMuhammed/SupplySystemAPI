@@ -66,6 +66,27 @@ public class PosOrdersController : ControllerBase
         Ok(ApiResponse<PosCustomerCreditModel>.Ok(await _orders.GetCreditAsync(customerUuid, ct)));
 }
 
+/// <summary>Till customer lookup by phone number and quick-add (name + phone). Needs the same permission as selling.</summary>
+[ApiController]
+[Route("api/pos/customers")]
+[RequiresFeature(ModuleCodes.Pos)]
+[RequirePermission(P.OrderCreate)]
+public class PosCustomersController : ControllerBase
+{
+    private readonly IPosCustomerLookupService _customers;
+    public PosCustomersController(IPosCustomerLookupService customers) => _customers = customers;
+
+    /// <summary>The customer with that phone number, or null (still 200) when there is none.</summary>
+    [HttpGet("by-phone")]
+    public async Task<IActionResult> ByPhone([FromQuery] string phone, CancellationToken ct) =>
+        Ok(ApiResponse<PosSyncCustomerModel?>.Ok(await _customers.FindByPhoneAsync(phone, ct)));
+
+    /// <summary>Creates an individual customer from a name and phone; an existing phone returns that customer (Created = false).</summary>
+    [HttpPost("quick")]
+    public async Task<IActionResult> Quick([FromBody] PosQuickAddCustomerRequest req, CancellationToken ct) =>
+        Ok(ApiResponse<PosQuickAddCustomerModel>.Ok(await _customers.QuickAddAsync(req, User.GetUserId(), ct), "Customer saved."));
+}
+
 /// <summary>A38 API-CONTRACT §6 — POS settings of products and customers.</summary>
 [ApiController]
 [RequiresFeature(ModuleCodes.Pos)]

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { PosCart } from './pos-cart.service';
 import { PosDb } from './pos-db';
-import { alternativesOf, expiredBlock, inStockOnly, saltLine, saltTerms, shelfOf } from './pos-pharmacy';
+import { alternativesOf, expiredBlock, inStockOnly, outOfStockBlock, saltLine, saltTerms, shelfOf } from './pos-pharmacy';
 import { PosShelf } from './pos-shelf.service';
 import { catalogItem, clearPosStorage, dropDb, posTestProviders, syncConfig } from './pos-testing';
 import { PosState } from './pos-state.service';
@@ -91,5 +91,58 @@ describe('Pharmacy cart', () => {
         expect(cart.lines()[0].quantity).toBe(2);
         cart.increment(line.localLineId, -1);
         expect(cart.lines()[0].quantity).toBe(1);
+    });
+});
+
+describe('Pharmacy out of stock', () => {
+    beforeEach(() => {
+        clearPosStorage();
+        TestBed.configureTestingModule({ providers: posTestProviders() });
+        TestBed.inject(PosState).syncConfig.set(syncConfig());
+    });
+
+    afterEach(async () => {
+        await dropDb(TestBed.inject(PosDb));
+        clearPosStorage();
+    });
+
+    it('words the refusal', () => {
+        expect(outOfStockBlock(0, 1, 'Panadol')).toBe('Panadol is out of stock.');
+        expect(outOfStockBlock(2, 3, 'Panadol')).toBe('Panadol: only 2 in stock.');
+        expect(outOfStockBlock(2, 2, 'Panadol')).toBeNull();
+    });
+
+    it('refuses an item with no stock row, zero stock, or more than is left; sells what is there', async () => {
+        const db = TestBed.inject(PosDb);
+        const cart = TestBed.inject(PosCart);
+        const shelf = TestBed.inject(PosShelf);
+        await db.catalog.put(catalogItem({ variantUuid: 'v-med', genericName: 'Paracetamol' }));
+        await db.stock.put({ variantUuid: 'v-1', available: 3, batches: [{ batchNumber: 'B', expiryDate: '2099-01-01', quantity: 3 }] });
+        await db.stock.put({ variantUuid: 'v-plain', available: 2 });
+        await shelf.refresh();
+
+        expect(cart.add(catalogItem({ variantUuid: 'v-never', name: 'Calpol' }), 1)).toBeNull();
+        expect(cart.refusal()).toBe('Calpol is out of stock.');
+        expect(cart.add(catalogItem({ variantUuid: 'v-plain', name: 'Plain' }), 3)).toBeNull();
+        expect(cart.refusal()).toBe('Plain: only 2 in stock.');
+        expect(cart.add(catalogItem({ variantUuid: 'v-plain', name: 'Plain' }), 2)).not.toBeNull();
+        expect(cart.add(catalogItem({ name: 'Panadol' }), 3)).not.toBeNull();
+    });
+
+    it('lets an item that holds no stock through, and any business that is not a pharmacy', async () => {
+        const db = TestBed.inject(PosDb);
+        const cart = TestBed.inject(PosCart);
+        const shelf = TestBed.inject(PosShelf);
+        await db.catalog.put(catalogItem({ variantUuid: 'v-med', genericName: 'Paracetamol' }));
+        await db.catalog.put(catalogItem({ variantUuid: 'v-svc', isStockable: false }));
+        await db.stock.put({ variantUuid: 'v-1', available: 1, batches: [] });
+        await shelf.refresh();
+        expect(cart.add(catalogItem({ variantUuid: 'v-svc', name: 'Consultation', isStockable: false }), 1)).not.toBeNull();
+
+        await db.catalog.clear();
+        await db.stock.clear();
+        await db.stock.put({ variantUuid: 'v-1', available: 0 });
+        await shelf.refresh();
+        expect(cart.add(catalogItem({ variantUuid: 'v-tea', name: 'Tea' }), 5)).not.toBeNull();
     });
 });

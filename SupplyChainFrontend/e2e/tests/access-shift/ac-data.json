@@ -1,0 +1,25 @@
+{
+  "products": {
+    "P1": {
+      "id": 112530,
+      "name": "AC Plain Item",
+      "sku": "PRD-2026-00012-1",
+      "variantUuid": "6cc88f10-6b7b-46c6-b07d-8fbca614bd05",
+      "price": 100,
+      "barcode": "8961999000011"
+    },
+    "P2": {
+      "id": 112538,
+      "name": "AC Plain Item B",
+      "sku": "PRD-2026-00019-1",
+      "variantUuid": "93623277-042b-46de-a034-07498de6c57c",
+      "price": 250,
+      "barcode": "8961999000028"
+    }
+  },
+  "customer": {
+    "uuid": "f95e280c-ee0b-4514-8192-7e6a3470d9ca",
+    "name": "E2E AC Credit Customer",
+    "phone": "03999600001"
+  }
+}

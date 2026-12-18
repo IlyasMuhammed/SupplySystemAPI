@@ -1,0 +1,23 @@
+# Shared brief for the E2E agents (read fully before starting)
+
+## What we are doing
+End-to-end testing of the SMS pharmacy POS + back office with Playwright, against a throwaway org, so it can go to a real pharmacy. Test cases: `docs/pharmacy-e2e/TEST-CASES.md` (IDs like D-10a). You own a slice of them (your prompt says which). Write real Playwright specs, run them, triage every failure into (a) test bug -> fix the spec, (b) APP BUG -> report it, (c) environment/perf issue -> note it.
+
+## Environment (already running; do not restart or rebuild anything)
+- Frontend http://localhost:4200 (ng serve, live reload), API https://localhost:52800/api (self-signed TLS, LocalDB). The API is SLOW: ~4-6 s per call, a PIN sign-in takes ~15-25 s. Use generous timeouts (config already: test 240 s, expect 60 s). Several agents run at once, so it may be slower still.
+- Org **E2EPHARMA** only. NEVER touch any other organisation. Admin `admin@e2epharmacy.test`, cashier `cashier@e2epharmacy.test`, no-role user `norole@e2epharmacy.test`, all password `E2e@Pharma2026`. Store PHARM-E2E (18% GST exclusive, PKR, Asia/Karachi). PINs: admin (supervisor) 4321, cashier 1234. `e2e/seed.json` has uuids, products D1..D9 (see keys), customers, terminals map `terminals.T1..T8`.
+- Playwright project: `SupplyChainFrontend/e2e` (own package.json; run `npx playwright test <your files>` from that folder, uses installed Chrome). Read `e2e/tests/till.ts` (shared helpers: `test` fixture with one till device per worker, `fresh`, `enterPin`, `addProduct`, `search`, `ensureOpenShift`, `seed`) and `e2e/tests/api.ts` (`call`, `login`). `e2e/tests/20-shelf-cart.spec.ts` is a worked example. Till UI sources: `SupplyChainFrontend/src/app/pos/ui/*` (data-testid attributes are there). A page reload LOCKS the till (PIN needed again) - navigate inside the app instead of `page.goto` once signed in.
+
+## Isolation rules (so parallel agents never conflict) - MANDATORY
+1. **Your terminal**: set env `E2E_TERMINAL=<yours>` for every run (PowerShell: `$env:E2E_TERMINAL='T3'; npx playwright test ...`; bash: `E2E_TERMINAL=T3 npx playwright test ...`). Only ever use your own terminal; it has its own shifts, devices and sessions. Do not bind/unbind/open shifts on other terminals.
+2. **Your files only**: put specs in `e2e/tests/<your-area-dir>/` and write results to `docs/pharmacy-e2e/results/<your-area>.md`. Do NOT edit `till.ts`, `api.ts`, `playwright.config.ts`, `seed.json`, `seed.mjs`, other agents' files, or TEST-CASES.md. Need a helper? Write it in your own directory. Need a shared change? Say so in your report.
+3. **Your own data**: never reuse seeded D1..D9 stock for anything that CHANGES stock (selling, returning, adjusting, receiving) or other agents' counts will drift. Read-only use of D1..D9 is fine. For stock-changing tests create your own products/customers via the API with a unique prefix (your area code, e.g. `X3 Panadol`) - stockable, priced, with barcode, medicine details and batches as needed (copy the approach from `e2e/seed.mjs`, which shows the working endpoints/payloads; expired batches cannot be created through the API, `seed.mjs` shows the sqlcmd back-dating trick - use it only for rows of your own products). Customers: unique phone numbers starting `03999` + your area digit, names prefixed `E2E`.
+4. **No application source edits.** Do not touch `src/**` or `SupplyChainFrontend/src/**`. When a failure is an app bug, report: case ID, observed vs expected, the root cause with file:line if you can find it, and the smallest proposed patch (as a diff). The lead applies fixes serially and asks you to re-run.
+5. Don't stop/kill processes you didn't start. Don't run `ng test`, `dotnet build`, or anything that rebuilds. Don't print or save credentials beyond those throwaway ones.
+6. The till DOES block out-of-stock sales for pharmacies now (refusal text "X is out of stock." / "X: only N in stock."); expired stock is blocked ("cannot be sold: the stock here is expired" / "only N can be sold"). Server still books negative stock for offline/stale cases.
+
+## Deliverables
+- Specs that run green (or are marked `test.fixme` with a reason only for confirmed app bugs / unsupported features).
+- `docs/pharmacy-e2e/results/<area>.md`: table per case ID -> PASS / FAIL(app bug #n) / BLOCKED / SKIPPED(reason) + the app-bug list with patches + perf observations (timings).
+- Final message to the lead (<=400 words): counts of pass/fail/skipped, the app bugs (id, severity, patch location), anything blocking, anything you needed changed in shared files.
+Cover the P0 and P1 cases of your slice first, P2 last. Do not invent cases that are not in TEST-CASES.md unless you find a real-pharmacy gap (then add it to your results file).

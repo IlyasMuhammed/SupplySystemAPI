@@ -21,6 +21,7 @@ import {
     PosOrder,
     PosOrderListItem,
     PosTerminal,
+    QuickAddCustomerResult,
     ReturnRequest,
     Shift,
     ShiftDetail,
@@ -28,6 +29,7 @@ import {
     StaffPin,
     StockSnapshot,
     SyncConfig,
+    SyncCustomer,
     SyncOrder,
     SyncResult,
     TerminalConfig
@@ -148,6 +150,14 @@ export class PosApi {
     }
     syncReturnPolicy(terminalUuid: string) {
         return this.http.get<EffectivePolicy>('pos/sync/return-policy', { auth: 'device', params: { terminalUuid } });
+    }
+    /** The customer with that phone number (formatting ignored), or null. Online only. */
+    customerByPhone(phone: string) {
+        return this.http.get<SyncCustomer | null>('pos/customers/by-phone', { auth: 'auto', params: { phone }, timeoutMs: 8000 });
+    }
+    /** Creates an individual customer from a name and phone; an existing phone returns that customer with created = false. */
+    quickAddCustomer(name: string, phone: string) {
+        return this.http.post<QuickAddCustomerResult>('pos/customers/quick', { name, phone }, { auth: 'auto', timeoutMs: 12000 });
     }
     customerCredit(customerUuid: string) {
         return this.http.get<CustomerCredit>(`pos/customers/${customerUuid}/credit`, { auth: 'auto', timeoutMs: 8000 });

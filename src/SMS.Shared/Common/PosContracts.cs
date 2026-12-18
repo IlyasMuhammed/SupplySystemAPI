@@ -189,6 +189,21 @@ public interface IPosCustomerSource
     Task<PosCustomer> GetWalkInAsync(Guid organizationId, CancellationToken ct = default);
 }
 
+/// <summary>
+/// Till quick-add: find a customer by phone number, or create one from just a name and phone. Kept apart from
+/// <see cref="IPosCustomerSource"/> (read-only) so existing implementations of that are unaffected. Suppliers implements it.
+/// </summary>
+public interface IPosCustomerQuickAdd
+{
+    /// <summary>The organization's active customer whose phone or mobile matches (formatting and country prefix ignored); null when none.</summary>
+    Task<PosCustomer?> FindByPhoneAsync(Guid organizationId, string phone, CancellationToken ct = default);
+
+    /// <summary>The existing customer with that phone, or a new individual customer (no credit). <c>Created</c> says which.</summary>
+    Task<PosQuickAddResult> FindOrCreateAsync(Guid organizationId, string name, string phone, int userId, CancellationToken ct = default);
+}
+
+public sealed record PosQuickAddResult(PosCustomer Customer, bool Created);
+
 // ─── POS (POS-B implements; others call optionally after commit) ────────────────────────────────────────────────────
 
 /// <summary>

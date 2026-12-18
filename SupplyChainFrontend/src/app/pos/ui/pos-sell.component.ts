@@ -6,7 +6,11 @@ import { DialogModule } from 'primeng/dialog';
 import { TooltipModule } from 'primeng/tooltip';
 import { PosAuth } from '../core/pos-auth.service';
 import { CartLine, PosCart, itemLabel } from '../core/pos-cart.service';
+import { PosApi } from '../core/pos-api.service';
+import { PosConnectivity } from '../core/pos-connectivity.service';
+import { findByPhone, looksLikePhone, matchesCustomer } from '../core/pos-customer-phone';
 import { PosDb } from '../core/pos-db';
+import { errorMessage } from '../core/pos-http.service';
 import { alternativesOf, expiryLabel, inStockOnly, saltLine } from '../core/pos-pharmacy';
 import { PosShelf } from '../core/pos-shelf.service';
 import { POS_TOAST_KEY } from '../core/pos-hub.service';
@@ -36,6 +40,8 @@ export class PosSellComponent implements OnDestroy {
     readonly cart = inject(PosCart);
     readonly auth = inject(PosAuth);
     private readonly db = inject(PosDb);
+    private readonly api = inject(PosApi);
+    readonly conn = inject(PosConnectivity);
     private readonly router = inject(Router);
     private readonly messages = inject(MessageService);
     readonly shelf = inject(PosShelf);
@@ -278,18 +284,68 @@ export class PosSellComponent implements OnDestroy {
     async openCustomer(): Promise<void> {
         this.customerOpen.set(true);
         this.customerQuery = '';
+        this.newCustomerName = '';
+        this.phoneNotFound.set(false);
+        this.customerError.set(null);
         await this.searchCustomers();
     }
 
+    /** A whole phone number was typed and no customer on this device has it — offer to look it up on the server or add it. */
+    readonly phoneNotFound = signal(false);
+    readonly customerBusy = signal(false);
+    readonly customerError = signal<string | null>(null);
+    newCustomerName = '';
+    private searchSeq = 0;
+
     async searchCustomers(): Promise<void> {
-        const q = this.customerQuery.trim().toLowerCase();
-        const all = await this.db.customers.toArray();
-        const hits = all
-            .filter(c => c.isActive && !isWalkIn(c))
-            .filter(c => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || (c.phone ?? '').includes(q) || (c.mobile ?? '').includes(q) || (c.email ?? '').toLowerCase().includes(q))
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .slice(0, 40);
+        const seq = ++this.searchSeq;
+        const q = this.customerQuery.trim();
+        this.customerError.set(null);
+        const all = (await this.db.customers.toArray()).filter(c => c.isActive && !isWalkIn(c));
+        const hits = all.filter(c => matchesCustomer(c, q)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 40);
+        if (seq !== this.searchSeq) return;
         this.customerResults.set(hits);
+        this.phoneNotFound.set(false);
+        if (!looksLikePhone(q) || findByPhone(all, q)) return;
+
+        // Not on this device: another counter may have added them since the last sync, so ask the server (online only).
+        if (this.conn.online()) {
+            try {
+                const found = await this.api.customerByPhone(q);
+                if (seq !== this.searchSeq) return;
+                if (found && found.isActive) {
+                    await this.db.customers.put(found);
+                    this.customerResults.set([found, ...hits.filter(h => h.uuid !== found.uuid)]);
+                    return;
+                }
+            } catch {
+                /* a failed lookup just leaves the add form below */
+            }
+        }
+        if (seq === this.searchSeq) this.phoneNotFound.set(true);
+    }
+
+    /** Creates the customer from the name and the phone typed in the search box, then puts them on the sale. */
+    async addCustomer(): Promise<void> {
+        const name = this.newCustomerName.trim();
+        if (!name || this.customerBusy()) return;
+        this.customerBusy.set(true);
+        this.customerError.set(null);
+        try {
+            const r = await this.api.quickAddCustomer(name, this.customerQuery.trim());
+            await this.db.customers.put(r.customer);
+            this.newCustomerName = '';
+            this.pickCustomer(r.customer);
+            this.messages.add({
+                key: POS_TOAST_KEY, severity: 'success',
+                summary: r.created ? 'Customer added' : 'Customer already on file',
+                detail: r.created ? r.customer.name : `${r.customer.name} already has that number.`
+            });
+        } catch (e) {
+            this.customerError.set(errorMessage(e, 'The customer could not be added.'));
+        } finally {
+            this.customerBusy.set(false);
+        }
     }
 
     pickCustomer(c: SyncCustomer | null): void {

@@ -1,0 +1,304 @@
+{
+  "org": "E2EPHARMA",
+  "password": "E2e@Pharma2026",
+  "admin": "admin@e2epharmacy.test",
+  "generatedAt": "2026-12-17T18:04:28.083Z",
+  "warehouse": {
+    "id": 16,
+    "uuid": "53482f2d-eef4-44fd-ad09-a04347ae9a69",
+    "code": "WH-MAIN"
+  },
+  "store": {
+    "uuid": "b2269b6e-7964-4e84-8f1a-2aac90183c14",
+    "code": "PHARM-E2E",
+    "timezone": "Asia/Karachi",
+    "defaultTaxCodeUuid": "d839684b-8713-471c-9271-567387dddff5",
+    "defaultTaxCode": "GST18",
+    "defaultTaxPercent": 18,
+    "taxInclusivePricing": false
+  },
+  "terminal": {
+    "uuid": "17f3bbd6-1b01-4324-aed7-2cf22b99ba32",
+    "code": "T1"
+  },
+  "users": {
+    "cashier": {
+      "userId": 76,
+      "email": "cashier@e2epharmacy.test",
+      "password": "E2e@Pharma2026",
+      "role": "POS_CASHIER",
+      "posRole": "CASHIER",
+      "pin": "1234"
+    },
+    "norole": {
+      "userId": 77,
+      "email": "norole@e2epharmacy.test",
+      "password": "E2e@Pharma2026",
+      "role": "REQUESTER"
+    },
+    "admin": {
+      "userId": 75,
+      "email": "admin@e2epharmacy.test",
+      "password": "E2e@Pharma2026",
+      "role": "ORG_ADMIN",
+      "posRole": "SUPERVISOR",
+      "pin": "4321"
+    }
+  },
+  "products": {
+    "D1": {
+      "id": 112519,
+      "name": "Panadol 500 mg Tablet",
+      "sku": "PRD-2026-00001-1",
+      "productUuid": "4a3bf7e4-c2a7-47f1-b581-047c3b7b38cb",
+      "variantId": 112488,
+      "variantUuid": "6f9a1926-ca9e-4456-9d5d-adc420bd6201",
+      "barcode": "8961000000011",
+      "price": 50,
+      "medicine": {
+        "genericName": "Paracetamol",
+        "strength": "500 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": [
+        {
+          "batch": "B-OLD",
+          "expiryOffsetDays": -20,
+          "expiry": "2026-11-27",
+          "qty": 10
+        },
+        {
+          "batch": "B-NEAR",
+          "expiryOffsetDays": 30,
+          "expiry": "2027-01-16",
+          "qty": 20
+        },
+        {
+          "batch": "B-FAR",
+          "expiryOffsetDays": 400,
+          "expiry": "2028-01-21",
+          "qty": 50
+        }
+      ]
+    },
+    "D2": {
+      "id": 112520,
+      "name": "Brufen 400 mg",
+      "sku": "PRD-2026-00002-1",
+      "productUuid": "46fd3ea0-217d-4356-9b14-6a001fe7b149",
+      "variantId": 112489,
+      "variantUuid": "7d88169c-d862-4a9b-8b63-ad89dbb4ac14",
+      "barcode": "8961000000028",
+      "price": 80,
+      "medicine": {
+        "genericName": "Ibuprofen",
+        "strength": "400 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": [
+        {
+          "batch": "B-EXP",
+          "expiryOffsetDays": -10,
+          "expiry": "2026-12-07",
+          "qty": 15
+        }
+      ]
+    },
+    "D3": {
+      "id": 112521,
+      "name": "Augmentin 625 mg",
+      "sku": "PRD-2026-00003-1",
+      "productUuid": "d9df612b-f97d-49c8-ac4f-f29d2b35499c",
+      "variantId": 112490,
+      "variantUuid": "ebef5cb6-5c4e-443b-a333-a11821822691",
+      "barcode": "8961000000035",
+      "price": 450,
+      "medicine": {
+        "genericName": "Amoxicillin + Clavulanic acid",
+        "strength": "500 mg + 125 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": [
+        {
+          "batch": "B-AUG",
+          "expiryOffsetDays": 500,
+          "expiry": "2028-04-30",
+          "qty": 40
+        }
+      ]
+    },
+    "D4": {
+      "id": 112522,
+      "name": "Calpol Syrup",
+      "sku": "PRD-2026-00004-1",
+      "productUuid": "70e3a545-623e-4edd-b041-8ecf8549ac0a",
+      "variantId": 112491,
+      "variantUuid": "e9ccba48-36cd-4aef-83b1-57120783bce3",
+      "barcode": "8961000000042",
+      "price": 120,
+      "medicine": {
+        "genericName": "Paracetamol",
+        "strength": "120 mg/5 ml",
+        "dosageForm": "Syrup",
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": []
+    },
+    "D5": {
+      "id": 112523,
+      "name": "Disprin 300 mg",
+      "sku": "PRD-2026-00005-1",
+      "productUuid": "3b4ca418-6022-4c0d-a807-3e243f0140e1",
+      "variantId": 112492,
+      "variantUuid": "eaf7d9a8-def9-47e1-ae06-b94c5b5dfc06",
+      "barcode": "8961000000059",
+      "price": 20,
+      "medicine": {
+        "genericName": "Aspirin",
+        "strength": "300 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": []
+    },
+    "D6a": {
+      "id": 112524,
+      "name": "Calpol 500",
+      "sku": "PRD-2026-00006-1",
+      "productUuid": "c7879509-7f22-46da-844c-8968a2a4736f",
+      "variantId": 112493,
+      "variantUuid": "c2b4a524-4499-4e0a-bbdd-0e4281bbc90d",
+      "barcode": "8961000000066",
+      "price": 40,
+      "medicine": {
+        "genericName": "Paracetamol",
+        "strength": "500 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": [
+        {
+          "batch": "B-CAL",
+          "expiryOffsetDays": 400,
+          "expiry": "2028-01-21",
+          "qty": 30
+        }
+      ]
+    },
+    "D6b": {
+      "id": 112525,
+      "name": "Abidol 500",
+      "sku": "PRD-2026-00007-1",
+      "productUuid": "ff5b4ca9-92a2-4045-a331-9b6f25328fad",
+      "variantId": 112494,
+      "variantUuid": "f3240778-112a-4c46-83fb-f8438f88e6a6",
+      "barcode": "8961000000073",
+      "price": 35,
+      "medicine": {
+        "genericName": "Paracetamol",
+        "strength": "500 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": []
+    },
+    "D7": {
+      "id": 112526,
+      "name": "Ventolin Inhaler",
+      "sku": "PRD-2026-00008-1",
+      "productUuid": "c6ce3832-89bf-4fe1-a577-5e9e146db53b",
+      "variantId": 112495,
+      "variantUuid": "b8c2ae38-8db1-454c-8234-dd05e94bcfc2",
+      "barcode": "8961000000080",
+      "price": 600,
+      "medicine": {
+        "genericName": "Albuterol / Salbutamol",
+        "strength": "100 mcg",
+        "dosageForm": "Inhaler",
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": [
+        {
+          "batch": "B-VEN",
+          "expiryOffsetDays": 400,
+          "expiry": "2028-01-21",
+          "qty": 12
+        }
+      ]
+    },
+    "D8": {
+      "id": 112527,
+      "name": "Toothbrush",
+      "sku": "PRD-2026-00009-1",
+      "productUuid": "d0db6bbb-13d5-41b5-a040-1eba06273303",
+      "variantId": 112496,
+      "variantUuid": "1a441a55-c81d-4724-affd-027f44d7ec39",
+      "barcode": "8901234567890",
+      "price": 150,
+      "medicine": {
+        "genericName": null,
+        "strength": null,
+        "dosageForm": null,
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": []
+    },
+    "D9": {
+      "id": 112528,
+      "name": "Consultation",
+      "sku": "PRD-2026-00010-1",
+      "productUuid": "b61a6532-823b-484b-b218-fd7d8caf3b3e",
+      "variantId": 112497,
+      "variantUuid": "59f9ed83-8835-4d98-a190-5437f25e9f81",
+      "barcode": "8961000000097",
+      "price": 500,
+      "medicine": {
+        "genericName": null,
+        "strength": null,
+        "dosageForm": null,
+        "packSize": null,
+        "drapRegNo": null
+      },
+      "batches": []
+    }
+  },
+  "customers": {
+    "ali": {
+      "uuid": "e63232f3-0e0b-4b04-8008-67e86029dd6f",
+      "name": "E2E Ali Khan",
+      "phone": "0300-1234567",
+      "creditLimit": 0,
+      "allowPosCredit": false
+    },
+    "sara": {
+      "uuid": "79658db3-feeb-47b1-9874-83fe3e9e0a65",
+      "name": "E2E Sara Ahmed",
+      "phone": "+92 321 7654321",
+      "creditLimit": 10000,
+      "allowPosCredit": true
+    }
+  },
+  "noCustomerPhone": "0345-0000000",
+  "terminals": {
+    "T1": "17f3bbd6-1b01-4324-aed7-2cf22b99ba32",
+    "T2": "db34b077-f767-452e-bb19-98f629f13b4d",
+    "T3": "f10cbc74-7371-4e02-a597-b51efbf1b834",
+    "T4": "6ef4fc40-3ae9-428c-a57a-004c9ffafe84",
+    "T5": "75f69110-2bbe-4caf-83f8-8e414cf2fe8d",
+    "T6": "57378b2f-de3a-442a-a1bc-f87295a67546",
+    "T7": "fc8855bf-35ba-41f9-b8b8-0dd02ba0c7a5",
+    "T8": "92852d41-e591-4f25-8b4f-8deeb495ceb4"
+  }
+}

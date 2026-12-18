@@ -219,8 +219,8 @@ export class PosProductGridComponent {
 
     /**
      * Not available in stock: a stockable item whose available quantity is zero or below — or that has no stock record at
-     * all (never received). Items that hold no stock (prepared food, services) are never flagged. Selling stays allowed:
-     * the server books it as negative stock — this only tells the cashier.
+     * all (never received). Items that hold no stock (prepared food, services) are never flagged. Selling a pharmacy item is refused (PosShelf.block); other businesses may still sell it:
+     * the server books it as negative stock.
      */
     isOut(i: CatalogItem): boolean {
         if (i.isStockable === false || !this.stockLoaded()) return false;

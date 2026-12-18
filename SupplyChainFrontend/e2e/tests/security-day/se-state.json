@@ -1,0 +1,238 @@
+{
+  "products": {
+    "SE1": {
+      "key": "SE1",
+      "name": "SE Amoxil 500 Capsule",
+      "price": 100,
+      "cost": 60,
+      "barcode": "8968000000011",
+      "med": [
+        "SE Amoxicillin",
+        "500 mg",
+        "Capsule"
+      ],
+      "batches": [
+        {
+          "batch": "SE1-A",
+          "off": 400,
+          "qty": 100
+        }
+      ],
+      "id": 112556,
+      "sku": "PRD-2026-00037-1",
+      "productUuid": "c4dda3df-733e-4b02-8e2f-73b7a9edbb15",
+      "variantId": 112524,
+      "variantUuid": "509f5ec8-17e9-4c20-90b4-28a468fe00e3"
+    },
+    "SE2": {
+      "key": "SE2",
+      "name": "SE Cetrizine 10 mg",
+      "price": 30,
+      "cost": 18,
+      "barcode": "8968000000028",
+      "med": [
+        "SE Cetirizine",
+        "10 mg",
+        "Tablet"
+      ],
+      "batches": [
+        {
+          "batch": "SE2-A",
+          "off": 300,
+          "qty": 100
+        }
+      ],
+      "id": 112558,
+      "sku": "PRD-2026-00039-1",
+      "productUuid": "d9bb497d-6553-4a9b-884c-e6ebafbd3fc0",
+      "variantId": 112526,
+      "variantUuid": "3cfbc63b-394f-4b19-948f-6fe6483ce426"
+    },
+    "SE3": {
+      "key": "SE3",
+      "name": "SE Toothpaste",
+      "price": 200,
+      "cost": 120,
+      "barcode": "8968000000035",
+      "med": null,
+      "plain": 50,
+      "id": 112559,
+      "sku": "PRD-2026-00040-1",
+      "productUuid": "ea3c7ca1-bc2f-4590-816a-6a2051975556",
+      "variantId": 112527,
+      "variantUuid": "a8f35341-8020-4669-8871-2f09e454a4b4"
+    },
+    "SE4a": {
+      "key": "SE4a",
+      "name": "SE Brand-A Para 500",
+      "price": 60,
+      "cost": 40,
+      "barcode": "8968000000042",
+      "med": [
+        "SE Paracetamol",
+        "500 mg",
+        "Tablet"
+      ],
+      "batches": [],
+      "id": 112561,
+      "sku": "PRD-2026-00042-1",
+      "productUuid": "c022abd4-16dc-4169-a158-fc4f34390ccc",
+      "variantId": 112529,
+      "variantUuid": "a7a57cbe-5f2b-4c74-9bc9-7a10b36d2b51"
+    },
+    "SE4b": {
+      "key": "SE4b",
+      "name": "SE Gen-B Para 500",
+      "price": 45,
+      "cost": 28,
+      "barcode": "8968000000059",
+      "med": [
+        "SE Paracetamol",
+        "500 mg",
+        "Tablet"
+      ],
+      "batches": [
+        {
+          "batch": "SE4B-A",
+          "off": 300,
+          "qty": 30
+        }
+      ],
+      "id": 112563,
+      "sku": "PRD-2026-00043-1",
+      "productUuid": "9723dab7-e09a-4de1-9c3b-93e6d15a34e3",
+      "variantId": 112530,
+      "variantUuid": "ba6211d4-0b94-4daf-ba97-a470c6fed85f"
+    },
+    "SE4c": {
+      "key": "SE4c",
+      "name": "SE Gen-C Para 500",
+      "price": 40,
+      "cost": 25,
+      "barcode": "8968000000066",
+      "med": [
+        "SE Paracetamol",
+        "500 mg",
+        "Tablet"
+      ],
+      "batches": [
+        {
+          "batch": "SE4C-A",
+          "off": 300,
+          "qty": 30
+        }
+      ],
+      "id": 112564,
+      "sku": "PRD-2026-00044-1",
+      "productUuid": "f80a4a76-4530-4fed-859f-f41f7780fe64",
+      "variantId": 112531,
+      "variantUuid": "ec158e93-0bc6-47a1-89f3-97e65f4e4a56"
+    },
+    "SE5": {
+      "key": "SE5",
+      "name": "SE Trapmed 250",
+      "price": 90,
+      "cost": 55,
+      "barcode": "8968000000073",
+      "med": [
+        "SE Trapmedicine",
+        "250 mg",
+        "Tablet"
+      ],
+      "batches": [
+        {
+          "batch": "SE5-OLD",
+          "off": -15,
+          "qty": 40
+        },
+        {
+          "batch": "SE5-GOOD",
+          "off": 200,
+          "qty": 25
+        }
+      ],
+      "id": 112565,
+      "sku": "PRD-2026-00045-1",
+      "productUuid": "b3a017fd-670a-48c9-a647-9814a498fc59",
+      "variantId": 112532,
+      "variantUuid": "4a9adbf9-0a38-4461-af46-3ef0f462f4c1"
+    },
+    "SE6": {
+      "key": "SE6",
+      "name": "SE Deliverex 100",
+      "price": 150,
+      "cost": 100,
+      "barcode": "8968000000080",
+      "med": [
+        "SE Deliveramide",
+        "100 mg",
+        "Tablet"
+      ],
+      "batches": [],
+      "id": 112566,
+      "sku": "PRD-2026-00046-1",
+      "productUuid": "bcca3190-db66-43fa-b404-dd2d959ca568",
+      "variantId": 112533,
+      "variantUuid": "43a3fcb6-4de3-46db-b1e5-82bd5df4d5f8"
+    },
+    "SE7": {
+      "key": "SE7",
+      "name": "SE Offsyrup 100 ml",
+      "price": 120,
+      "cost": 70,
+      "barcode": "8968000000097",
+      "med": [
+        "SE Offsyrupine",
+        "100 mg/5 ml",
+        "Syrup"
+      ],
+      "batches": [
+        {
+          "batch": "SE7-NEAR",
+          "off": 20,
+          "qty": 20
+        },
+        {
+          "batch": "SE7-FAR",
+          "off": 300,
+          "qty": 30
+        }
+      ],
+      "id": 112567,
+      "sku": "PRD-2026-00047-1",
+      "productUuid": "245b8264-4877-4738-839d-a3ee6d20d7c1",
+      "variantId": 112534,
+      "variantUuid": "71d829a8-aa47-464c-b5d4-20bad2200a49"
+    },
+    "SE8": {
+      "key": "SE8",
+      "name": "SE Monthend 5 mg",
+      "price": 70,
+      "cost": 40,
+      "barcode": "8968000000103",
+      "med": [
+        "SE Monthendol",
+        "5 mg",
+        "Tablet"
+      ],
+      "batches": [
+        {
+          "batch": "SE8-OLD",
+          "off": -5,
+          "qty": 12
+        },
+        {
+          "batch": "SE8-GOOD",
+          "off": 300,
+          "qty": 20
+        }
+      ],
+      "id": 112568,
+      "sku": "PRD-2026-00048-1",
+      "productUuid": "5e84b416-c6a6-4996-b090-b347cf6c1fdb",
+      "variantId": 112535,
+      "variantUuid": "fba10dd1-aa21-4aa4-9a1b-ecf1e1179a2d"
+    }
+  },
+  "createdAt": "2026-12-17T18:30:08.151Z"
+}

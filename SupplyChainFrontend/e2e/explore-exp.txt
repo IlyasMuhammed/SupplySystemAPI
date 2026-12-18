@@ -1,0 +1,230 @@
+E2E Pharmacy (test) (E2EPHARMA)
+Search anything...
+Ctrl K
+12
+EA
+SupplyChain MS
+E2E Pharmacy (test) (E2EPHARMA)
+HOME
+Dashboard
+My Inbox
+KPI Dashboard
+SALES
+Customers
+Inquiries
+Customer Quotations
+Sale Orders
+All Sale Orders
+POINT OF SALE
+Stores
+Shifts
+POS Orders
+Store credit
+Return reasons
+Return policy
+Open POS
+PROCUREMENT
+Requisitions
+New Requisition
+All Requisitions
+Supplier Quotes (RFQ)
+New RFQ
+All Supplier Quotes
+Purchase Orders
+New Purchase Order
+All Purchase Orders
+Supplier Pricelists
+Suppliers
+New Supplier
+All Suppliers
+Supplier Scorecard
+Supplier Price Lists
+New Business Partner
+Business Partners
+WAREHOUSE & INVENTORY
+Products
+New Product
+All Products
+Import from Catalog
+Categories
+Sub-Categories
+Allocations
+Allocation Dashboard
+Warehouses
+New Warehouse
+All Warehouses
+Goods Receipts
+New GRN
+All GRNs
+Supplier Returns
+New Return Order
+All Return Orders
+Stock Adjustments
+Reorder Alerts
+Expiry Stock
+FINANCE
+Invoices
+New Invoice
+All Invoices
+Payments
+Record Payment
+All Payments
+Sales Invoices
+New Service Invoice
+Customer Payments
+Record Payment
+All Customer Payments
+Receivables (AR)
+AR Dashboard
+Credit Control
+Customer Statements
+Credit Memos
+Dunning Runs
+Dunning Procedures
+Payables (AP)
+AP Dashboard
+Invoice Matching
+Payment Schedules
+Payment Runs
+Vendor Statements
+Debit Memos
+AR & AP Settings
+General Ledger
+Set up general ledger
+Chart of Accounts
+Journal Entries
+Journal Types
+Reconciliation
+Trial Balance
+Period Close
+Fiscal Years
+Defaults
+Opening Balances
+Integrations
+Posting
+Setup Status
+REPORTS & ANALYTICS
+Sales
+Sales Reports
+Procurement
+Supplier Performance
+PO Summary & Spend
+Approval Backlog (All)
+Inventory & Warehouse
+Stock Levels & Valuation
+Master Product Ledger
+GRN Variance
+Finance
+Invoice Aging & Payments
+Master Payables Ledger
+Customer Ledger
+Exchange Differences
+Audit & Compliance
+Audit Trail
+User Activity
+ADMINISTRATION
+Users & Access
+Users
+Roles
+Master Data
+Countries
+Cities
+Settings
+Organization
+Setup Wizard
+Default Data
+Data Import
+Document Templates
+Email Templates
+Sample Data
+Sales & Fulfilment
+Sale Order Settings
+Lead Time Defaults
+Rejection Reasons
+Finance Setup
+Tax Codes
+Currencies
+Exchange Rates
+Currency Configuration
+Documents
+Purchase Order Templates
+System
+Modules
+Data Import
+Workflow Engine
+Workflow Definitions
+New Workflow
+Expiry Stock
+Expired batches are blocked at the till. Send them back to the supplier from the goods receipt, or write them off.
+Next 90 days
+Write off
+6 expired batches · 3,180 at cost
+7 expiring within 90 days · 4,400 at cost
+Medicine	Warehouse	Batch	Expiry	Quantity	Value at cost	Received on
+Panadol 500 mg Tablet
+Paracetamol 500 mg
+	Main Warehouse	B-OLD	27 Nov 2026 
+Expired
+	10	100.00	—
+SC Zedol 500 mg Tablet
+Scedol 500 mg
+	Main Warehouse	S-OLD	27 Nov 2026 
+Expired
+	10	100.00	—
+SE Trapmed 250
+SE Trapmedicine 250 mg
+	Main Warehouse	SE5-OLD	02 Dec 2026 
+Expired
+	40	2,200.00	—
+Brufen 400 mg
+Ibuprofen 400 mg
+	Main Warehouse	B-EXP	07 Dec 2026 
+Expired
+	15	150.00	—
+SC Expired Only
+Scexp 7 mg
+	Main Warehouse	S-EXP	07 Dec 2026 
+Expired
+	15	150.00	—
+SE Monthend 5 mg
+SE Monthendol 5 mg
+	Main Warehouse	SE8-OLD	12 Dec 2026 
+Expired
+	12	480.00	—
+SC Expires Today
+Sctoday 9 mg
+	Main Warehouse	T-TODAY	17 Dec 2026 
+0 days
+	5	50.00	—
+SE Offsyrup 100 ml
+SE Offsyrupine 100 mg/5 ml
+	Main Warehouse	SE7-NEAR	06 Jan 2027 
+20 days
+	20	1,400.00	—
+Panadol 500 mg Tablet
+Paracetamol 500 mg
+	Main Warehouse	B-NEAR	16 Jan 2027 
+30 days
+	20	200.00	—
+RT Probe w3gas4
+RTGenericw3gas4 10 mg
+	Main Warehouse	BN-w3gas4	16 Jan 2027 
+30 days
+	7	350.00	—
+SC Offline Mix
+Scoff 9 mg
+	Main Warehouse	Q-NEAR	16 Jan 2027 
+30 days
+	20	200.00	—
+SC Zedol 500 mg Tablet
+Scedol 500 mg
+	Main Warehouse	S-NEAR	16 Jan 2027 
+30 days
+	20	200.00	—
+SE Deliverex 100
+SE Deliveramide 100 mg
+	Main Warehouse	SE6-NEAR	15 Feb 2027 
+60 days
+	20	2,000.00	GRN-2026-00002
+All Rights Reserved To
+Loading

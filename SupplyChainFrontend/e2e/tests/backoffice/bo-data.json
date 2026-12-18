@@ -1,0 +1,121 @@
+{
+  "wh1": {
+    "id": 16,
+    "uuid": "53482f2d-eef4-44fd-ad09-a04347ae9a69",
+    "code": "WH-MAIN"
+  },
+  "supplier": {
+    "uuid": "af08c297-2252-4c36-bdfa-c41d007b2775",
+    "name": "BO Supplier Ltd",
+    "status": "PENDING"
+  },
+  "wh2": {
+    "id": 17,
+    "uuid": "5d68e614-bfea-488f-a3f7-4b8e6086905e",
+    "code": "BO-WH2"
+  },
+  "products": {
+    "P1": {
+      "id": 112531,
+      "name": "BO Amoxil 250 mg Capsule",
+      "sku": "PRD-2026-00013-1",
+      "productUuid": "4d2a609a-499d-46b7-acbe-4009159bb582",
+      "variantId": 112500,
+      "variantUuid": "00bae7ba-de2b-4aa5-a981-17d84f3763f0",
+      "barcode": "8962000000011",
+      "price": 90,
+      "medicine": {
+        "genericName": "Amoxicillin",
+        "strength": "250 mg",
+        "dosageForm": "Capsule",
+        "packSize": null,
+        "drapRegNo": null
+      }
+    },
+    "P2": {
+      "id": 112532,
+      "name": "BO Zyrtec 10 mg Tablet",
+      "sku": "PRD-2026-00014-1",
+      "productUuid": "e83ae5d6-3585-44f1-9c6f-1a44be00fcfc",
+      "variantId": 112501,
+      "variantUuid": "4a0fca22-1c5a-4e21-a07b-53034d0b7d6b",
+      "barcode": "8962000000028",
+      "price": 60,
+      "medicine": {
+        "genericName": "Cetirizine",
+        "strength": "10 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      }
+    },
+    "P3": {
+      "id": 112533,
+      "name": "BO Voltral 50 mg Tablet",
+      "sku": "PRD-2026-00015-1",
+      "productUuid": "3013f749-6fcf-48a9-995d-57ca5bf6f497",
+      "variantId": 112502,
+      "variantUuid": "7b902763-5e14-45c4-8e4f-da38215b830b",
+      "barcode": "8962000000035",
+      "price": 70,
+      "medicine": {
+        "genericName": "Diclofenac",
+        "strength": "50 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      }
+    },
+    "P4": {
+      "id": 112540,
+      "name": "BO Flagyl 400 mg Tablet",
+      "sku": "PRD-2026-00021-1",
+      "productUuid": "68bc71d1-dd35-4daa-ab7f-38462a6f17d4",
+      "variantId": 112508,
+      "variantUuid": "3fbe9e8a-8ba6-4e96-9b18-83aa9e34aa2a",
+      "barcode": "8962000000042",
+      "price": 55,
+      "medicine": {
+        "genericName": "Metronidazole",
+        "strength": "400 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      }
+    },
+    "P5": {
+      "id": 112541,
+      "name": "BO Lasix 40 mg Tablet",
+      "sku": "PRD-2026-00022-1",
+      "productUuid": "d8b0de2e-e526-44aa-baf1-3e0ceb6daf35",
+      "variantId": 112509,
+      "variantUuid": "132a1bd5-dac6-462a-a4ab-a7db78a5736a",
+      "barcode": "8962000000059",
+      "price": 30,
+      "medicine": {
+        "genericName": "Furosemide",
+        "strength": "40 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      }
+    },
+    "P6": {
+      "id": 112542,
+      "name": "BO Aspirin Protect 100 mg",
+      "sku": "PRD-2026-00023-1",
+      "productUuid": "22f68d6d-becc-4df2-aa8e-07e57e3feb13",
+      "variantId": 112510,
+      "variantUuid": "c3916f71-c218-4648-8af1-fd3c12d36a9b",
+      "barcode": "8962000000066",
+      "price": 25,
+      "medicine": {
+        "genericName": "Aspirin",
+        "strength": "100 mg",
+        "dosageForm": "Tablet",
+        "packSize": null,
+        "drapRegNo": null
+      }
+    }
+  }
+}

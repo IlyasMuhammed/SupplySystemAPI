@@ -1,0 +1,24 @@
+
+Running 50 tests using 1 worker
+
+(node:38200) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\shelf-cart\d-shelf.spec.ts:17:1 › D-01 normal in-stock item: no warnings, adds (19.0s)
+  ok  2 tests\shelf-cart\d-shelf.spec.ts:28:1 › D-02 near-expiry badge on the tile and notice on add (still sellable) (1.3s)
+  ok  3 tests\shelf-cart\d-shelf.spec.ts:37:1 › D-03 fully expired medicine is blocked (1.4s)
+  ok  4 tests\shelf-cart\d-shelf.spec.ts:45:1 › D-04/D-05 D1: 70 allowed, 71 refused with the sellable count (900ms)
+  ok  5 tests\shelf-cart\d-shelf.spec.ts:53:1 › D-06 FEFO on the server: 25 sold -> 20 from S-NEAR, 5 from S-FAR, S-OLD (expired) untouched (57.8s)
+  x   6 tests\shelf-cart\d-shelf.spec.ts:71:1 › D-07 batch expiring today is still sellable today (2.0m)
+(node:38736) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 tests\shelf-cart\d-shelf.spec.ts:78:1 › D-08 offline sales reduce the shelf: 20 from the near batch, next sale draws from the far batch (1.4m)
+  ok  8 tests\shelf-cart\d-shelf.spec.ts:106:1 › D-09/D-10c never-received item: the till refuses it (1.4s)
+  ok  9 tests\shelf-cart\d-shelf.spec.ts:113:1 › D-09 server books a never-received item below zero and flags NEGATIVE_STOCK (offline/stale safety net) (29.1s)
+  ok 10 tests\shelf-cart\d-shelf.spec.ts:121:1 › D-10 out-of-stock tile is flagged (235ms)
+  ok 11 tests\shelf-cart\d-shelf.spec.ts:129:1 › D-10a out-of-stock item is refused; nothing in the cart (295ms)
+  ok 12 tests\shelf-cart\d-shelf.spec.ts:135:1 › D-10a/E: out-of-stock make with same-salt makes opens the Alternatives dialog (362ms)
+  ok 13 tests\shelf-cart\d-shelf.spec.ts:142:1 › D-10b refused by every route: barcode scan, search + Enter, quantity edit, plus button (2.1s)
+  ok 14 tests\shelf-cart\d-shelf.spec.ts:168:1 › D-10d quantity above what is left: SCG has 5 (1.6s)
+  x  15 tests\shelf-cart\d-shelf.spec.ts:177:1 › D-10e last unit sold flips the tile to Out of stock (15.0m)
+(node:31320) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)

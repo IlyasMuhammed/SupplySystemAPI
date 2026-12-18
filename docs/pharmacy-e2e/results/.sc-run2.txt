@@ -1,0 +1,107 @@
+
+Running 2 tests using 1 worker
+
+(node:28012) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 tests\shelf-cart\d-shelf.spec.ts:51:1 › D-06 FEFO on the server: 25 sold -> 20 from S-NEAR, 5 from S-FAR, S-OLD (expired) untouched (54ms)
+(node:23520) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 tests\shelf-cart\d-shelf.spec.ts:69:1 › D-07 batch expiring today is still sellable today (63ms)
+
+
+  1) tests\shelf-cart\d-shelf.spec.ts:51:1 › D-06 FEFO on the server: 25 sold -> 20 from S-NEAR, 5 from S-FAR, S-OLD (expired) untouched 
+
+    Fixture "shared" timeout of 240000ms exceeded during setup.
+
+       at shelf-cart\sc.ts:128
+
+      126 |     }
+      127 | }
+    > 128 | export const test = base.extend<{}, { shared: Page }>({
+          |                          ^
+      129 |     shared: [
+      130 |         async ({ browser }, use) => {
+      131 |             const token = await adminToken();
+        at D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:128:26
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('pos-terminal-picker').or(getByTestId('pos-pin'))
+    Expected: visible
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('pos-terminal-picker').or(getByTestId('pos-pin')) with timeout 90000ms
+      - waiting for getByTestId('pos-terminal-picker').or(getByTestId('pos-pin'))
+      - Test ended.
+
+
+       at shelf-cart\sc.ts:121
+
+      119 |         await page.locator('#pos-pw').fill('E2e@Pharma2026');
+      120 |         await page.getByRole('button', { name: 'Sign in' }).click();
+    > 121 |         await expect(picker.or(pin)).toBeVisible({ timeout: 90_000 });
+          |                                      ^
+      122 |     }
+      123 |     if (await picker.isVisible()) {
+      124 |         await picker.getByRole('button', { name: new RegExp(`${TERMINAL} ·`) }).first().click();
+        at prepareDeviceSc (D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:121:38)
+        at Object.exports.test._test.test.extend.shared.scope (D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:135:13)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-d-shelf-D-06-FE-0304e-FAR-S-OLD-expired-untouched\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-sc\shelf-cart-d-shelf-D-06-FE-0304e-FAR-S-OLD-expired-untouched\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-d-shelf-D-06-FE-0304e-FAR-S-OLD-expired-untouched\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-sc\shelf-cart-d-shelf-D-06-FE-0304e-FAR-S-OLD-expired-untouched\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests\shelf-cart\d-shelf.spec.ts:69:1 › D-07 batch expiring today is still sellable today ─────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByTestId('pos-terminal-picker').or(getByTestId('pos-pin'))
+    Expected: visible
+    Timeout: 90000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByTestId('pos-terminal-picker').or(getByTestId('pos-pin')) with timeout 90000ms
+      - waiting for getByTestId('pos-terminal-picker').or(getByTestId('pos-pin'))
+
+
+       at shelf-cart\sc.ts:121
+
+      119 |         await page.locator('#pos-pw').fill('E2e@Pharma2026');
+      120 |         await page.getByRole('button', { name: 'Sign in' }).click();
+    > 121 |         await expect(picker.or(pin)).toBeVisible({ timeout: 90_000 });
+          |                                      ^
+      122 |     }
+      123 |     if (await picker.isVisible()) {
+      124 |         await picker.getByRole('button', { name: new RegExp(`${TERMINAL} ·`) }).first().click();
+        at prepareDeviceSc (D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:121:38)
+        at Object.exports.test._test.test.extend.shared.scope (D:\Supply System\SupplyChain\SupplyChainFrontend\e2e\tests\shelf-cart\sc.ts:135:13)
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-d-shelf-D-07-ba-171ad-day-is-still-sellable-today\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results-sc\shelf-cart-d-shelf-D-07-ba-171ad-day-is-still-sellable-today\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results-sc\shelf-cart-d-shelf-D-07-ba-171ad-day-is-still-sellable-today\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results-sc\shelf-cart-d-shelf-D-07-ba-171ad-day-is-still-sellable-today\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    tests\shelf-cart\d-shelf.spec.ts:51:1 › D-06 FEFO on the server: 25 sold -> 20 from S-NEAR, 5 from S-FAR, S-OLD (expired) untouched 
+    tests\shelf-cart\d-shelf.spec.ts:69:1 › D-07 batch expiring today is still sellable today ──────

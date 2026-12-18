@@ -1,0 +1,18 @@
+
+Running 50 tests using 1 worker
+
+(node:25992) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\shelf-cart\d-shelf.spec.ts:17:1 › D-01 normal in-stock item: no warnings, adds (35.0s)
+  ok  2 tests\shelf-cart\d-shelf.spec.ts:28:1 › D-02 near-expiry badge on the tile and notice on add (still sellable) (1.8s)
+  ok  3 tests\shelf-cart\d-shelf.spec.ts:37:1 › D-03 fully expired medicine is blocked (1.9s)
+  ok  4 tests\shelf-cart\d-shelf.spec.ts:45:1 › D-04/D-05 D1: 70 allowed, 71 refused with the sellable count (1.3s)
+  x   5 tests\shelf-cart\d-shelf.spec.ts:53:1 › D-06 FEFO on the server: 25 sold -> 20 from S-NEAR, 5 from S-FAR, S-OLD (expired) untouched (3.2m)
+(node:34588) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   6 tests\shelf-cart\d-shelf.spec.ts:71:1 › D-07 batch expiring today is still sellable today (5.0m)
+(node:34596) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   7 tests\shelf-cart\d-shelf.spec.ts:78:1 › D-08 offline sales reduce the shelf: 20 from the near batch, next sale draws from the far batch (6.9m)
+(node:30532) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)

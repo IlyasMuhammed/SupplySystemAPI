@@ -1,0 +1,188 @@
+Warehouse
+›
+Goods receipts
+›
+New GRN
+Search anything...
+Ctrl K
+12
+EA
+SupplyChain MS
+E2E Pharmacy (test) (E2EPHARMA)
+HOME
+Dashboard
+My Inbox
+KPI Dashboard
+SALES
+Customers
+Inquiries
+Customer Quotations
+Sale Orders
+All Sale Orders
+POINT OF SALE
+Stores
+Shifts
+POS Orders
+Store credit
+Return reasons
+Return policy
+Open POS
+PROCUREMENT
+Requisitions
+New Requisition
+All Requisitions
+Supplier Quotes (RFQ)
+New RFQ
+All Supplier Quotes
+Purchase Orders
+New Purchase Order
+All Purchase Orders
+Supplier Pricelists
+Suppliers
+New Supplier
+All Suppliers
+Supplier Scorecard
+Supplier Price Lists
+New Business Partner
+Business Partners
+WAREHOUSE & INVENTORY
+Products
+New Product
+All Products
+Import from Catalog
+Categories
+Sub-Categories
+Allocations
+Allocation Dashboard
+Warehouses
+New Warehouse
+All Warehouses
+Goods Receipts
+New GRN
+All GRNs
+Supplier Returns
+New Return Order
+All Return Orders
+Stock Adjustments
+Reorder Alerts
+Expiry Stock
+FINANCE
+Invoices
+New Invoice
+All Invoices
+Payments
+Record Payment
+All Payments
+Sales Invoices
+New Service Invoice
+Customer Payments
+Record Payment
+All Customer Payments
+Receivables (AR)
+AR Dashboard
+Credit Control
+Customer Statements
+Credit Memos
+Dunning Runs
+Dunning Procedures
+Payables (AP)
+AP Dashboard
+Invoice Matching
+Payment Schedules
+Payment Runs
+Vendor Statements
+Debit Memos
+AR & AP Settings
+General Ledger
+Dashboard
+Chart of Accounts
+Journal Entries
+Journal Types
+Reconciliation
+Trial Balance
+Period Close
+Fiscal Years
+Defaults
+Opening Balances
+Integrations
+Posting
+Setup Status
+REPORTS & ANALYTICS
+Sales
+Sales Reports
+Procurement
+Supplier Performance
+PO Summary & Spend
+Approval Backlog (All)
+Inventory & Warehouse
+Stock Levels & Valuation
+Master Product Ledger
+GRN Variance
+Finance
+Invoice Aging & Payments
+Master Payables Ledger
+Customer Ledger
+Exchange Differences
+Audit & Compliance
+Audit Trail
+User Activity
+ADMINISTRATION
+Users & Access
+Users
+Roles
+Master Data
+Countries
+Cities
+Settings
+Organization
+Setup Wizard
+Default Data
+Data Import
+Document Templates
+Email Templates
+Sample Data
+Sales & Fulfilment
+Sale Order Settings
+Lead Time Defaults
+Rejection Reasons
+Finance Setup
+Tax Codes
+Currencies
+Exchange Rates
+Currency Configuration
+Documents
+Purchase Order Templates
+System
+Modules
+Data Import
+Workflow Engine
+Workflow Definitions
+New Workflow
+Back to goods receipts
+New goods receipt note
+Record a delivery against an approved purchase order
+1
+Purchase order
+search or browse receivable POs
+Search Purchase Order
+*
+2
+Receiving location & delivery
+Receiving Warehouse
+*
+Select warehouse
+Received At
+*
+Delivery Note No.
+Invoice No.
+Vehicle No.
+Driver Name
+Notes
+Driver/Loader Documents (signed delivery challan, etc.)
+No attachments yet.
+Add Attachment(s)
+Select a purchase order, the receiving warehouse and the quantities that arrived.
+Cancel
+Create GRN
+All Rights Reserved To
+Loading
