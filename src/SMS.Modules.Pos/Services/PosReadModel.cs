@@ -210,6 +210,37 @@ internal sealed class PosReadModel
         }).ToList();
     }
 
+    /// <summary>
+    /// Sales of a shift that carry no till session (a cashier signed in while the server did not answer, so no session was opened),
+    /// folded into the cashier's own row when there is one, so the per-cashier summary never drops an order.
+    /// </summary>
+    public async Task AddSessionlessAsync(List<PosCashierSessionModel> rows, int shiftId, Guid shiftUuid, DateTime startedAt, CancellationToken ct = default)
+    {
+        var payments = await _db.Payments.AsNoTracking()
+            .Where(p => p.Order.ShiftId == shiftId && p.Order.SessionId == null && p.Order.Status != PosOrderStatus.Voided)
+            .Select(p => new { p.Order.CashierUserId, p.OrderId, p.Order.OrderType, p.Method, p.Amount, p.ChangeGiven, p.IsRefund })
+            .ToListAsync(ct);
+        if (payments.Count == 0) return;
+        await UsersAsync(payments.Select(p => p.CashierUserId), ct);
+        foreach (var mine in payments.GroupBy(p => p.CashierUserId))
+        {
+            var sales = mine.Where(p => !p.IsRefund && PosOrderType.Sells(p.OrderType)).ToList();
+            decimal Sum(string method) => sales.Where(p => p.Method == method).Sum(p => p.Amount - p.ChangeGiven);
+            var row = rows.FirstOrDefault(r => r.UserId == mine.Key);
+            if (row is null)
+            {
+                row = new PosCashierSessionModel { Uuid = Guid.Empty, ShiftUuid = shiftUuid, UserId = mine.Key, UserName = NameOf(mine.Key), StartedAt = startedAt };
+                rows.Add(row);
+            }
+            row.CashSales += Sum(PosPaymentMethod.Cash);
+            row.CardSales += Sum(PosPaymentMethod.Card);
+            row.MobileSales += Sum(PosPaymentMethod.Mobile);
+            row.CreditSales += Sum(PosPaymentMethod.OnAccount);
+            row.RefundTotal += mine.Where(p => p.IsRefund).Sum(p => p.Amount);
+            row.OrderCount += sales.Select(p => p.OrderId).Distinct().Count();
+        }
+    }
+
     public async Task<List<PosCashMovementModel>> MovementsAsync(IReadOnlyList<PosCashMovement> movements, CancellationToken ct = default)
     {
         await UsersAsync(movements.Select(m => m.PerformedBy), ct);

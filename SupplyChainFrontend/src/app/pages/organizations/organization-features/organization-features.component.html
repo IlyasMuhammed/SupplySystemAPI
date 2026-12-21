@@ -17,8 +17,7 @@
       <h1>{{ org?.orgName || 'Manage Features' }}</h1>
     </div>
     <span class="sf-meta md-subtitle" *ngIf="org">
-      <span class="sf-mono">{{ org.orgCode }}</span> &bull;
-      <p-tag [value]="planLabel(org.plan)" [severity]="planSeverity(org.plan)"></p-tag>
+      <span class="sf-mono">{{ org.orgCode }}</span>
     </span>
   </header>
 

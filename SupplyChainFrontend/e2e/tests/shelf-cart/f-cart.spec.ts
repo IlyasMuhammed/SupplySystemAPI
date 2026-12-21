@@ -19,7 +19,8 @@ test('F-01 add, plus x2, minus x1: qty 2, line total = 2 x price', async ({ page
     await line(page, 'D3').getByTestId('pos-plus').click();
     await line(page, 'D3').getByTestId('pos-minus').click();
     await expect(qtyBtn(page, 'D3')).toHaveText('2');
-    await expect(line(page, 'D3')).toContainText('900.00'); // 2 x 450
+    await expect(line(page, 'D3')).toContainText('2 × 450.00'); // unit price x qty
+    await expect(line(page, 'D3')).toContainText('1,062.00'); // line total shown tax-inclusive: 900 + 18%
 });
 
 test('F-02 minus on quantity 1 removes the line and resets the totals', async ({ page }) => {
@@ -116,8 +117,11 @@ test('F-12 cart survives a refresh (after the PIN)', async ({ page }) => {
     await tap(page, 'D3');
     await tap(page, 'D8');
     await page.reload();
-    await fresh(page).catch(() => undefined);
-    await expect(line(page, 'D3')).toBeVisible({ timeout: 30_000 });
+    // not fresh(): that helper clears the cart
+    await expect(page.getByTestId('pos-pin')).toBeVisible({ timeout: 200_000 });
+    await enterPin(page, s.users.admin.pin);
+    await expect(page.getByTestId('pos-sell')).toBeVisible({ timeout: 300_000 });
+    await expect(line(page, 'D3'), 'APP BUG #2: cart lives in memory only, a reload loses it').toBeVisible({ timeout: 30_000 });
     await expect(line(page, 'D8')).toBeVisible();
 });
 

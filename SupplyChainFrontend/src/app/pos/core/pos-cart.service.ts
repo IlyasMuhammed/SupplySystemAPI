@@ -1,8 +1,10 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { calculateOrder } from './pos-calculator';
 import { PosAuth } from './pos-auth.service';
 import { PosShelf } from './pos-shelf.service';
 import { CatalogItem, DiscountType, SyncCustomer } from './pos.models';
+import { packsOf } from './pos-pharmacy';
+import { mrpRefusal } from './pos-mrp';
 import { PosState } from './pos-state.service';
 
 export interface CartLine {
@@ -18,6 +20,23 @@ export interface CartLine {
     discountValue: number;
     note?: string | null;
     isWeighable: boolean;
+    /** Loose sale: quantity counts units, this many to a pack (price is per unit). Absent = whole packs. */
+    unitsPerPack?: number | null;
+    unitLabel?: string | null;
+    /** Pharmacy: strength and form ("500 mg · Tablet"), printed after the name on the receipt. */
+    detail?: string | null;
+}
+
+const CART_KEY = 'sms-pos.cart';
+
+interface CartSnapshot {
+    userId: number | null;
+    lines: CartLine[];
+    orderDiscountType: DiscountType;
+    orderDiscountValue: number;
+    customer: SyncCustomer | null;
+    note: string;
+    discountApprover?: { userId: number; name: string } | null;
 }
 
 export function newId(): string {
@@ -50,6 +69,8 @@ export class PosCart {
     /** null ⇒ walk-in. */
     readonly customer = signal<SyncCustomer | null>(null);
     readonly note = signal('');
+    /** The supervisor who okayed this basket's discounts when the cashier has no discount right (POS_ORDER_DISCOUNT). */
+    readonly discountApprover = signal<{ userId: number; name: string } | null>(null);
 
     readonly itemCount = computed(() => this.lines().reduce((s, l) => s + (l.isWeighable ? 1 : l.quantity), 0));
     readonly isEmpty = computed(() => this.lines().length === 0);
@@ -66,23 +87,70 @@ export class PosCart {
     );
 
     constructor() {
-        inject(PosAuth).cashierChanged$.subscribe(() => this.clear());
+        const auth = inject(PosAuth);
+        auth.cashierChanged$.subscribe(() => this.clear());
+        // A page reload (or a browser crash) must not lose the basket: it is kept for the cashier who is still signed in on
+        // this tab. A different cashier PIN clears it (cashierChanged$ above); closing the tab drops it with the session.
+        this.restore(auth.cashier()?.userId);
+        effect(() => {
+            const snapshot: CartSnapshot = {
+                userId: auth.cashier()?.userId ?? null,
+                lines: this.lines(),
+                orderDiscountType: this.orderDiscountType(),
+                orderDiscountValue: this.orderDiscountValue(),
+                customer: this.customer(),
+                note: this.note(),
+                discountApprover: this.discountApprover()
+            };
+            try {
+                if (snapshot.lines.length) sessionStorage.setItem(CART_KEY, JSON.stringify(snapshot));
+                else sessionStorage.removeItem(CART_KEY);
+            } catch {
+                /* storage full or blocked: the cart simply is not kept */
+            }
+        });
     }
 
-    /** Units of an item already in the cart, across its lines. */
+    private restore(userId: number | undefined): void {
+        try {
+            const raw = sessionStorage.getItem(CART_KEY);
+            if (!raw || userId === undefined) return;
+            const s = JSON.parse(raw) as CartSnapshot;
+            if (s.userId !== userId || !Array.isArray(s.lines) || !s.lines.length) return;
+            this.lines.set(s.lines);
+            this.orderDiscountType.set(s.orderDiscountType ?? 'NONE');
+            this.orderDiscountValue.set(s.orderDiscountValue ?? 0);
+            this.customer.set(s.customer ?? null);
+            this.note.set(s.note ?? '');
+            this.discountApprover.set(s.discountApprover ?? null);
+        } catch {
+            sessionStorage.removeItem(CART_KEY);
+        }
+    }
+
+    /** Stock an item takes in the cart, across its lines, in packs (loose units count as a fraction of a pack). */
     quantityOf(variantUuid: string, exceptLineId?: string): number {
-        return this.lines().filter(l => l.variantUuid === variantUuid && l.localLineId !== exceptLineId).reduce((s, l) => s + l.quantity, 0);
+        const total = this.lines().filter(l => l.variantUuid === variantUuid && l.localLineId !== exceptLineId).reduce((s, l) => s + packsOf(l.quantity, l.unitsPerPack), 0);
+        return Math.round(total * 10000) / 10000;
     }
 
     /**
      * Adds an item; a plain (non-weighable, undiscounted) line of the same variant is incremented instead.
      * Null when it may not be sold (see {@link refusal}).
      */
-    add(item: CatalogItem, quantity = 1, barcode?: string | null): CartLine | null {
-        const qty = item.isWeighable ? round3(quantity) : Math.max(1, Math.round(quantity));
-        if (!this.allowed(item.variantUuid, this.quantityOf(item.variantUuid) + qty, itemLabel(item))) return null;
+    add(item: CatalogItem, quantity = 1, barcode?: string | null, loose = false): CartLine | null {
+        const upp = loose && item.looseUnitsPerPack && item.looseUnitsPerPack > 1 && item.loosePrice != null ? item.looseUnitsPerPack : null;
+        const unitLabel = upp ? item.looseUnitLabel || 'unit' : null;
+        const price = upp ? item.loosePrice! : item.price;
+        const qty = upp ? Math.max(1, Math.round(quantity)) : item.isWeighable ? round3(quantity) : Math.max(1, Math.round(quantity));
+        const overMrp = mrpRefusal(item, itemLabel(item), price, upp, this.state.taxPercent(), this.state.taxInclusive());
+        if (overMrp) {
+            this.refusal.set(overMrp);
+            return null;
+        }
+        if (!this.allowed(item.variantUuid, Math.round((this.quantityOf(item.variantUuid) + packsOf(qty, upp)) * 10000) / 10000, itemLabel(item), upp, unitLabel)) return null;
         if (!item.isWeighable) {
-            const existing = this.lines().find(l => l.variantUuid === item.variantUuid && !l.isWeighable && l.discountType === 'NONE' && l.unitPrice === item.price);
+            const existing = this.lines().find(l => l.variantUuid === item.variantUuid && !l.isWeighable && (l.unitsPerPack ?? null) === upp && l.discountType === 'NONE' && l.unitPrice === price);
             if (existing) {
                 this.setQuantity(existing.localLineId, existing.quantity + qty);
                 return this.lines().find(l => l.localLineId === existing.localLineId)!;
@@ -95,12 +163,15 @@ export class PosCart {
             sku: item.sku,
             barcode: barcode ?? item.barcode ?? null,
             uomCode: item.uomCode ?? null,
-            unitPrice: item.price,
+            unitPrice: price,
             quantity: qty,
+            unitsPerPack: upp,
+            unitLabel,
             discountType: 'NONE',
             discountValue: 0,
             note: null,
-            isWeighable: item.isWeighable
+            isWeighable: item.isWeighable,
+            detail: [item.strength, item.dosageForm].filter(Boolean).join(' · ') || null
         };
         this.lines.update(ls => [...ls, line]);
         return line;
@@ -113,7 +184,7 @@ export class PosCart {
         }
         const line = this.lines().find(l => l.localLineId === localLineId);
         // Taking some off is always fine; only asking for more is checked.
-        if (line && quantity > line.quantity && !this.allowed(line.variantUuid, this.quantityOf(line.variantUuid, localLineId) + quantity, line.name)) return;
+        if (line && quantity > line.quantity && !this.allowed(line.variantUuid, Math.round((this.quantityOf(line.variantUuid, localLineId) + packsOf(quantity, line.unitsPerPack)) * 10000) / 10000, line.name, line.unitsPerPack, line.unitLabel)) return;
         this.lines.update(ls => ls.map(l => (l.localLineId === localLineId ? { ...l, quantity: l.isWeighable ? round3(quantity) : Math.round(quantity) } : l)));
     }
 
@@ -122,8 +193,8 @@ export class PosCart {
         if (l) this.setQuantity(localLineId, l.quantity + by);
     }
 
-    private allowed(variantUuid: string, quantity: number, name: string): boolean {
-        const why = this.shelf.block(variantUuid, quantity, name);
+    private allowed(variantUuid: string, quantity: number, name: string, unitsPerPack?: number | null, unit?: string | null): boolean {
+        const why = this.shelf.block(variantUuid, quantity, name, unitsPerPack ? { unitsPerPack, unit: unit || 'unit' } : null);
         this.refusal.set(why);
         return why === null;
     }
@@ -159,6 +230,7 @@ export class PosCart {
         this.orderDiscountValue.set(0);
         this.customer.set(null);
         this.note.set('');
+        this.discountApprover.set(null);
     }
 }
 

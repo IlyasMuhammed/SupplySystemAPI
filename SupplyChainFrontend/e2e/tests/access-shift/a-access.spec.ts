@@ -150,7 +150,6 @@ test('A-09 lock + switch cashier to supervisor; open shift is kept', async () =>
 });
 
 test('A-12 reload mid-sale: still signed in (PIN resumes) and cart kept', async () => {
-    test.fail(true, 'APP BUG #1: the cart is held in memory only (PosCart signals), a reload empties it; F-12 same');
     const { addAc } = await import('./helpers');
     await expect(page.getByTestId('pos-pin').or(page.getByTestId('pos-sell')).or(page.getByTestId('pos-shift'))).toBeVisible({ timeout: 90_000 });
     if (await page.getByTestId('pos-pin').isVisible()) await enterPin(page, S.users.admin.pin);
@@ -195,10 +194,11 @@ test('A-10 user without POS role cannot use the till', async ({ browser }) => {
     await p.waitForTimeout(8000);
     const picker = p.getByTestId('pos-terminal-picker');
     const err = p.getByTestId('pos-error');
-    await expect(picker.or(err)).toBeVisible({ timeout: 90_000 });
+    await expect(picker.or(err).first()).toBeVisible({ timeout: 90_000 });
+    console.log('A-10 picker visible', await picker.isVisible(), '| error', await err.innerText().catch(() => '(none)'), '| picker text', (await picker.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300));
     if (await picker.isVisible()) {
         // must offer no usable terminal
-        await expect(picker.getByRole('button', { name: /\bT\d\b/ })).toHaveCount(0);
+        await expect(picker.locator('button:not([disabled])', { hasText: /T\d ·/ })).toHaveCount(0);
     } else console.log('refused:', await err.innerText());
     await nav(p, '/pos/sell');
     await p.waitForTimeout(3000);

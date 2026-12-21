@@ -134,7 +134,9 @@ public sealed record PosCatalogVariant(
     // False for prepared food, services and the like: they move no stock, so the till never shows them as "out of stock".
     bool IsStockable = true,
     // Medicine details, filled only for an organization with the Pharmacy module. Same MatchKey = alternatives.
-    string? GenericName = null, string? Strength = null, string? DosageForm = null, string? MatchKey = null);
+    string? GenericName = null, string? Strength = null, string? DosageForm = null, string? MatchKey = null,
+    // Maximum retail price (tax-inclusive), when the variant has one: nothing may be sold above it.
+    decimal? Mrp = null);
 
 /// <summary>Inventory's read side for POS: variants (with their product) changed strictly after <c>since</c>, oldest first.</summary>
 public interface IPosCatalogSource

@@ -99,9 +99,9 @@ public sealed class IndustryModuleTests : IDisposable
     }
 
     [Theory]
-    [InlineData(TenancyFeatureCatalog.PlanBasic, false)]
+    [InlineData(TenancyFeatureCatalog.PlanBasic, true)]
     [InlineData(TenancyFeatureCatalog.PlanStandard, true)]
-    public async Task A_new_pharmacy_gets_its_industry_modules_as_far_as_the_plan_allows(string plan, bool pos)
+    public async Task A_new_pharmacy_gets_all_its_industry_modules_whatever_the_plan(string plan, bool pos)
     {
         var org = await CreateAsync(plan, "PHARMACY");
 

@@ -34,6 +34,7 @@ public static class PosModuleExtensions
         services.AddScoped<IPosHubNotifier, PosHubNotifier>();
         services.AddScoped<IPosStoreService, PosStoreService>();
         services.AddScoped<IPosSessionService, PosSessionService>();
+        services.AddScoped<IPosShiftGlPostings, PosShiftGlPostings>();
         services.AddScoped<IPosShiftService, PosShiftService>();
         services.AddScoped<StaleShiftAlertJob>();
         // A50 REV50-1 — POS holds tax codes (store default, orders): Finance's rename and the onboarding TAX reset ask this.

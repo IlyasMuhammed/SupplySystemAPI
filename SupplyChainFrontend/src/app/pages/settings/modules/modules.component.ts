@@ -52,6 +52,16 @@ export interface SectionVm {
   cards: CardVm[];
 }
 
+export type ModuleFilter = 'all' | 'on' | 'off' | 'soon';
+
+export interface ModuleStats {
+  total: number;
+  active: number;
+  available: number;
+  featuresOn: number;
+  featuresTotal: number;
+}
+
 export interface HistoryRow {
   when: string;
   action: string;
@@ -154,6 +164,53 @@ export class ModulesComponent implements OnInit {
     return this.cards.filter(c => c.status === 'ACTIVE' || c.status === 'ALWAYS_ON').length;
   }
 
+  // ── Search + filter (view only; `sections` stays the full, unfiltered grouping) ──
+
+  search = '';
+  filter: ModuleFilter = 'all';
+  visibleSections: SectionVm[] = [];
+  stats: ModuleStats = { total: 0, active: 0, available: 0, featuresOn: 0, featuresTotal: 0 };
+  readonly filters: { key: ModuleFilter; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'on', label: 'Active' },
+    { key: 'off', label: 'Available' },
+    { key: 'soon', label: 'Coming soon' }
+  ];
+
+  setFilter(f: ModuleFilter): void {
+    this.filter = f;
+    this.applyFilter();
+  }
+
+  applyFilter(): void {
+    const q = this.search.trim().toLowerCase();
+    const keep = (s: SectionVm): boolean =>
+      this.filter === 'all' ||
+      (this.filter === 'on' && (s.key === 'core' || s.key === 'active')) ||
+      (this.filter === 'off' && s.key === 'available') ||
+      (this.filter === 'soon' && s.key === 'soon');
+    const match = (v: CardVm): boolean => !q ||
+      v.card.name.toLowerCase().includes(q) ||
+      (v.card.description ?? '').toLowerCase().includes(q) ||
+      v.features.some(f => f.f.name.toLowerCase().includes(q));
+    this.visibleSections = this.sections
+      .filter(keep)
+      .map(s => ({ ...s, cards: s.cards.filter(match) }))
+      .filter(s => s.cards.length > 0);
+  }
+
+  clearSearch(): void {
+    this.search = '';
+    this.filter = 'all';
+    this.applyFilter();
+  }
+
+  /** 0–100 share of a module's features that are switched on (drives the small progress bar). */
+  featurePercent(vm: CardVm): number {
+    const c = vm.card;
+    return c.featureCount ? Math.round((c.enabledFeatureCount / c.featureCount) * 100) : 0;
+  }
+
   // ── View models ─────────────────────────────────────────────────────────
 
   private build(): void {
@@ -172,6 +229,16 @@ export class ModulesComponent implements OnInit {
       { key: 'available', title: 'Available modules', sub: 'Switched off, or not included in your plan.', cards: pick('GRACE', 'DISABLED', 'NOT_LICENSED') },
       { key: 'soon', title: 'Coming soon', sub: 'Planned modules — not available yet.', cards: pick('COMING_SOON') }
     ] as SectionVm[]).filter(s => s.cards.length > 0);
+
+    const on = vms.filter(v => v.card.status === 'ACTIVE' || v.card.status === 'ALWAYS_ON');
+    this.stats = {
+      total: vms.filter(v => v.card.status !== 'COMING_SOON').length,
+      active: on.length,
+      available: vms.filter(v => v.card.status === 'GRACE' || v.card.status === 'DISABLED').length,
+      featuresOn: on.reduce((n, v) => n + (v.card.enabledFeatureCount || 0), 0),
+      featuresTotal: on.reduce((n, v) => n + (v.card.featureCount || 0), 0)
+    };
+    this.applyFilter();
   }
 
   private cardVm(c: ModuleCard, nameOf: (code: string) => string): CardVm {

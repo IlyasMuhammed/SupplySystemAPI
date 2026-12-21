@@ -5,6 +5,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { PosAuth } from '../core/pos-auth.service';
 import { PosConnectivity } from '../core/pos-connectivity.service';
 import { PosState } from '../core/pos-state.service';
+import { PosStorage } from '../core/pos-storage.service';
 import { PosSync } from '../core/pos-sync.service';
 import { PosLabelPipe } from './pos-money.pipe';
 
@@ -31,6 +32,12 @@ import { PosLabelPipe } from './pos-money.pipe';
             <span class="pos-pill" [class.ok]="conn.online()" [class.er]="!conn.online()" data-testid="pos-online" [pTooltip]="hubTip()" tooltipPosition="bottom">
                 <i class="pi" [class.pi-wifi]="conn.online()" [class.pi-ban]="!conn.online()"></i>{{ conn.online() ? 'Online' : 'Offline' }}
             </span>
+            @if (conn.online() && auth.cashier()?.mode === 'offline') {
+                <span class="pos-pill wn" data-testid="pos-offline-session" pTooltip="The server did not answer the PIN, so this sign-in was checked on the till only. Lock and enter the PIN again to sign in online." tooltipPosition="bottom"><i class="pi pi-exclamation-triangle"></i>Offline sign-in</span>
+            }
+            @if (sync.pendingCount() > 0 && storage.protection() === 'best-effort') {
+                <a class="pos-pill wn" routerLink="/pos/settings" data-testid="pos-storage-warn" pTooltip="The browser may clear this till's saved sales if the disk runs low. Open Settings for the fix." tooltipPosition="bottom"><i class="pi pi-exclamation-triangle"></i>Storage not protected</a>
+            }
             @if (sync.pendingCount() > 0 || sync.errorCount() > 0) {
                 <a class="pos-pill" [class.wn]="!sync.errorCount()" [class.er]="sync.errorCount() > 0" routerLink="/pos/settings" data-testid="pos-queue">
                     <i class="pi pi-sync"></i>{{ sync.pendingCount() }} queued@if (sync.errorCount()) { · {{ sync.errorCount() }} failed }
@@ -52,6 +59,7 @@ export class PosTopbarComponent {
     readonly auth = inject(PosAuth);
     readonly conn = inject(PosConnectivity);
     readonly sync = inject(PosSync);
+    readonly storage = inject(PosStorage);
     private readonly router = inject(Router);
 
     readonly hubTip = computed(() => (this.conn.hubConnected() ? 'Live updates connected' : 'Live updates not connected'));

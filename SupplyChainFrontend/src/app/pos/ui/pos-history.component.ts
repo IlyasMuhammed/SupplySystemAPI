@@ -148,6 +148,7 @@ export function filterLocal(filter: HistoryFilter, sales: LocalOrder[], returns:
                     </div>
                     @if (detailError()) { <p class="err-text" data-testid="detail-error">{{ detailError() }}</p> }
                     <div class="row wrap">
+                        @if (localCopyOf(d); as local) { <button class="pos-btn" type="button" (click)="detail.set(null); openReceipt(local)" data-testid="detail-reprint"><i class="pi pi-print"></i> Reprint receipt</button> }
                         @if (canVoidThis()) { <button class="pos-btn danger" type="button" (click)="voidOpen.set(true)" [disabled]="!conn.online()" data-testid="detail-void">Void</button> }
                         @if (canReturnThis()) {
                             <button class="pos-btn" type="button" (click)="startReturn(d, 'RETURN')" [disabled]="!conn.online()" data-testid="detail-return"><i class="pi pi-replay"></i> Return items</button>
@@ -264,6 +265,11 @@ export class PosHistoryComponent implements OnInit {
         } finally {
             this.busy.set(false);
         }
+    }
+
+    /** The till keeps its own sales: a reprint is possible while this device still holds the sale (otherwise the receipt is not on this till). */
+    localCopyOf(d: { orderNumber: string }): LocalOrder | undefined {
+        return this.localAllSales().find(o => o.orderNumber === d.orderNumber);
     }
 
     openReceipt(o: LocalOrder): void {

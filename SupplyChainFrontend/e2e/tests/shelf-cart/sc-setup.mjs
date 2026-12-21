@@ -67,7 +67,7 @@ for (const [key, name, price, barcode, med, bs] of prods) {
     const need = target - qty;
     if (need <= 0) continue;
     const past = off <= 0;
-    const r = ok(await api('POST', 'stock-adjustments', { variantId: v.id, warehouseId: wh.id, adjType: 'INCREASE', reason: 'SC test stock', qtyAdjusted: need, unitCost: 10, batchNumber: batch, expiryDate: past ? day(2) : day(off) }), `receive ${name} ${batch}`);
+    const r = ok(await api('POST', 'stock-adjustments', { variantId: v.id, warehouseId: wh.id, adjType: 'INCREASE', reason: 'SC test stock', qtyAdjusted: need, unitCost: 10, batchNumber: batch, expiryDate: row?.expiryDate ? String(row.expiryDate).slice(0,10) : (past ? day(2) : day(off)) }), `receive ${name} ${batch}`);
     if (r.status === 'PENDING_APPROVAL') ok(await api('POST', `stock-adjustments/${r.uuid}/approve`), 'approve');
     
   }

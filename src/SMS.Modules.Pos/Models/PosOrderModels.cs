@@ -14,6 +14,8 @@ public class PosSyncOrderRequest
     public string?          SessionLocalId     { get; set; }
     /// <summary>POSB — the cashier who made the sale (offline: may differ from the pushing user). Must be active staff with POS_ORDER_CREATE.</summary>
     public int?             CashierUserId      { get; set; }
+    /// <summary>A supervisor (with POS_ORDER_DISCOUNT) who approved the discount at the till when the cashier has no such right.</summary>
+    public int?             DiscountApproverUserId { get; set; }
     public string?          OfflineNumber      { get; set; }
     /// <summary>ISO-8601 with offset (send UTC, "Z"); stored as UTC.</summary>
     public DateTimeOffset?  CreatedAtLocal     { get; set; }
@@ -34,6 +36,8 @@ public class PosSyncLineRequest
     public string?  LocalLineId   { get; set; }
     public Guid     VariantUuid   { get; set; }
     public decimal  Quantity      { get; set; }
+    /// <summary>Loose sale: units per pack (Quantity counts units). Null = packs.</summary>
+    public int?     UnitsPerPack  { get; set; }
     public decimal  UnitPrice     { get; set; }
     public string?  DiscountType  { get; set; }
     public decimal  DiscountValue { get; set; }
@@ -167,6 +171,8 @@ public class PosOrderLineModel
     public string   Sku                { get; set; } = string.Empty;
     public string?  Barcode            { get; set; }
     public decimal  Quantity           { get; set; }
+    public int?     UnitsPerPack       { get; set; }
+    public string?  UnitLabel          { get; set; }
     public decimal  UnitPrice          { get; set; }
     public string   DiscountType       { get; set; } = string.Empty;
     public decimal  DiscountValue      { get; set; }
@@ -333,6 +339,9 @@ public class PosProductSettingsModel
     public string?   Color         { get; set; }
     public string?   ImageUrl      { get; set; }
     public bool      IsWeighable   { get; set; }
+    public int?      LooseUnitsPerPack { get; set; }
+    public string?   LooseUnitLabel    { get; set; }
+    public decimal?  LoosePrice        { get; set; }
     public bool      IsFavorite    { get; set; }
     public int       SortOrder     { get; set; }
     public bool      IsPosActive   { get; set; } = true;
@@ -415,6 +424,10 @@ public class PosCatalogItemModel
     public string?  ImageUrl     { get; set; }
     public string?  Color        { get; set; }
     public bool     IsWeighable  { get; set; }
+    /// <summary>Loose sale offered: units per pack, unit name and the effective per-unit price (override, else pack price / units, 2 decimals).</summary>
+    public int?     LooseUnitsPerPack { get; set; }
+    public string?  LooseUnitLabel    { get; set; }
+    public decimal? LoosePrice        { get; set; }
     public bool     IsFavorite   { get; set; }
     public int      SortOrder    { get; set; }
     public bool     IsActive     { get; set; }
@@ -426,6 +439,8 @@ public class PosCatalogItemModel
     public string?  Strength     { get; set; }
     public string?  DosageForm   { get; set; }
     public string?  MatchKey     { get; set; }
+    /// <summary>Maximum retail price of the pack (tax-inclusive), when it has one. The till refuses a line priced above it.</summary>
+    public decimal? Mrp          { get; set; }
 }
 
 public class PosCategoryModel

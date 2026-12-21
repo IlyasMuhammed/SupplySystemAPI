@@ -55,6 +55,7 @@ import { AuthService } from '../../../service/auth.service';
 import { TenantService } from '../../../service/tenant.service';
 import { MedicineFieldsComponent, medicineFormValue, medicineGroup } from '../medicine-fields/medicine-fields.component';
 import { MEDICINE_FIELDS, PHARMACY_MODULE, medicinePayload } from '../../../../shared/medicine';
+import { MRP_MESSAGE, mrpValidator } from '../../../../shared/mrp';
 import { VariantRouteFieldComponent } from './variant-route-field/variant-route-field.component';
 import { LeadTimesTabComponent } from './lead-times-tab/lead-times-tab.component';
 import { PricelistGridComponent } from '../../../../shared/supplier-pricelist/pricelist-grid.component';
@@ -239,6 +240,7 @@ export class ProductDetailComponent implements OnInit {
   get routesEnabled(): boolean { return this.tenantService.hasFeature('MODULE_LOGISTICS'); }
   /** Medicine details are shown and sent only with the Pharmacy module. */
   get pharmacy(): boolean { return this.tenantService.hasFeature(PHARMACY_MODULE); }
+  readonly mrpMessage = MRP_MESSAGE;
   get medicineForm(): FormGroup { return this.editForm.get('medicine') as FormGroup; }
   readonly medicineFields = MEDICINE_FIELDS;
   get canAssignRoute(): boolean { return this.authService.hasPermission('FULFILLMENT_ROUTE_ASSIGN'); }
@@ -399,6 +401,7 @@ export class ProductDetailComponent implements OnInit {
     this.variantForm = this.fb.group({
       sku:           [''],
       variantName:   ['', [Validators.required, Validators.maxLength(200)]],
+      mrp:           [null, [Validators.min(0.01)]],
       purchasePrice: [null, [Validators.required, Validators.min(0)]],
       sellingPrice:  [null, [Validators.min(0)]],
       barcode:       [''],
@@ -414,7 +417,7 @@ export class ProductDetailComponent implements OnInit {
       isAvailableForServices:   [false],
       saleOrderMinQty: [null, [Validators.min(0)]],
       saleOrderMaxQty: [null, [Validators.min(0)]]
-    });
+    }, { validators: mrpValidator });
 
     this.priceRuleForm = this.fb.group({
       partnerUuid:   [null],
@@ -717,7 +720,7 @@ export class ProductDetailComponent implements OnInit {
     this.variantAttributeValues = [];
     this.variantAttributesValid = true;
     this.variantForm.reset({
-      sku: '', variantName: '', purchasePrice: null, sellingPrice: null,
+      sku: '', variantName: '', purchasePrice: null, sellingPrice: null, mrp: null,
       barcode: '', weight: null, dimensions: '', reorderPoint: null, sortOrder: null, isDefault: false,
       isAvailableForRetail: false, isAvailableForPos: false, isAvailableForMirMiv: false,
       isAvailableForProduction: false, isAvailableForServices: false,
@@ -736,6 +739,7 @@ export class ProductDetailComponent implements OnInit {
       variantName: variant.variantName,
       purchasePrice: variant.purchasePrice,
       sellingPrice: variant.sellingPrice ?? null,
+      mrp: variant.mrp ?? null,
       barcode: variant.barcode ?? '',
       weight: variant.weightKg ?? null,
       dimensions: variant.dimensions ?? '',
@@ -763,7 +767,11 @@ export class ProductDetailComponent implements OnInit {
   }
 
   saveVariant(): void {
-    if (this.variantForm.invalid) { this.variantForm.markAllAsTouched(); return; }
+    if (this.variantForm.invalid) {
+      this.variantForm.markAllAsTouched();
+      if (this.variantForm.hasError("aboveMrp")) this.messageService.add({ severity: "error", summary: "Error", detail: MRP_MESSAGE });
+      return;
+    }
     if (!this.variantAttributesValid) {
       this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Please fix the invalid attribute fields below.' });
       return;
@@ -780,6 +788,7 @@ export class ProductDetailComponent implements OnInit {
       barcode:       raw.barcode || undefined,
       purchasePrice: raw.purchasePrice,
       sellingPrice:  raw.sellingPrice ?? undefined,
+      mrp:           raw.mrp ?? undefined,
       weight:        raw.weight ?? undefined,
       dimensions:    raw.dimensions || undefined,
       isDefault:     !!raw.isDefault,

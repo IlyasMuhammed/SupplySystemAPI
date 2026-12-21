@@ -108,6 +108,7 @@ internal sealed class ProductVariantMap : IEntityTypeConfiguration<ProductVarian
         b.Property(x => x.Barcode).HasMaxLength(50);
         b.Property(x => x.PurchasePrice).HasColumnType("decimal(18,4)").IsRequired();
         b.Property(x => x.SellingPrice).HasColumnType("decimal(18,4)");
+        b.Property(x => x.Mrp).HasColumnType("decimal(18,2)");
         b.Property(x => x.LastPurchasePrice).HasColumnType("decimal(18,4)");
         b.Property(x => x.WeightKg).HasColumnType("decimal(18,4)");
         b.Property(x => x.Dimensions).HasMaxLength(100);

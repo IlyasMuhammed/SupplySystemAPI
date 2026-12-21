@@ -307,6 +307,7 @@
                     appendTo="body">
                   </p-calendar>
                   <small *ngIf="line.requiresBatch && !line.expiryDate && line.qtyReceived > 0" class="text-danger">Required</small>
+                  <small *ngIf="line.requiresBatch && line.expiryDate && isPastDate(line.expiryDate)" class="text-danger" data-testid="grn-expiry-past">Already expired: it cannot be received</small>
                 </td>
                 <td class="remove-col">
                   <p-button icon="pi pi-trash" [text]="true" severity="danger" size="small"

@@ -219,6 +219,8 @@ public class ProductVariantModel
     public string? Barcode { get; set; }
     public decimal PurchasePrice { get; set; }
     public decimal? SellingPrice { get; set; }
+    /// <summary>Maximum retail price (DRAP), tax-inclusive; null = none. The selling price may not exceed it.</summary>
+    public decimal? Mrp { get; set; }
     public decimal? LastPurchasePrice { get; set; }
     public decimal? WeightKg { get; set; }
     public string? Dimensions { get; set; }
@@ -331,6 +333,8 @@ public class CreateProductVariantRequest
     public string? Barcode { get; set; }
     public decimal PurchasePrice { get; set; }
     public decimal? SellingPrice { get; set; }
+    /// <summary>Maximum retail price (DRAP), tax-inclusive; null = none. The selling price may not exceed it.</summary>
+    public decimal? Mrp { get; set; }
     public decimal? Weight { get; set; }
     public string? Dimensions { get; set; }
     public bool IsDefault { get; set; }
@@ -461,6 +465,8 @@ public class CreateProductRequest
     public List<CreateProductVariantRequest>? Variants { get; set; }
     public decimal? PurchasePrice { get; set; }
     public decimal? SellingPrice { get; set; }
+    /// <summary>Maximum retail price (DRAP), tax-inclusive; null = none. The selling price may not exceed it.</summary>
+    public decimal? Mrp { get; set; }
     public string? Barcode { get; set; }
     /// <summary>Medicine details (Pharmacy module).</summary>
     public MedicineDetails? Medicine { get; set; }

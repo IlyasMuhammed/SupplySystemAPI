@@ -230,7 +230,16 @@ internal sealed class InternalGlPostingTarget : IFinancialPostingTarget
         var byId = accounts.ToDictionary(a => a.Id);
         var byCode = accounts.GroupBy(a => a.AccountCode, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        ChartOfAccount? ForRole(string role) => byRole.TryGetValue(role, out var id) ? byId.GetValueOrDefault(id) : null;
+        // A52 — the derived cash over/short role: the leaf account named "Cash Over and Short", else DEFAULT_ROUNDING.
+        ChartOfAccount? overShort = null;
+        if (lines.Any(l => string.IsNullOrWhiteSpace(l.AccountCode) && l.AccountRole == DefaultKeys.CashOverShort))
+            overShort = await _db.ChartOfAccounts.IgnoreQueryFilters().AsNoTracking()
+                .Where(a => a.OrganizationId == org && a.IsActive && !a.IsGroup && a.AccountName.Contains("Cash Over") && a.AccountName.Contains("Short"))
+                .OrderBy(a => a.AccountCode).FirstOrDefaultAsync(ct);
+
+        ChartOfAccount? ForRole(string role) =>
+            role == DefaultKeys.CashOverShort ? overShort ?? ForRole(DefaultKeys.Rounding)
+            : byRole.TryGetValue(role, out var id) ? byId.GetValueOrDefault(id) : null;
 
         var foreign = tx.ExchangeRate is not null && baseCurrency is not null && !string.IsNullOrWhiteSpace(tx.CurrencyCode)
                       && !string.Equals(tx.CurrencyCode.Trim(), baseCurrency, StringComparison.OrdinalIgnoreCase);

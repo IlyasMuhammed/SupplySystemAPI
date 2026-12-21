@@ -17,6 +17,8 @@ public static class InventoryTransactionType
     /// <summary>Unused site material coming back from a project (Material module).</summary>
     public const string MaterialReturn  = "MATERIAL_RETURN";
     public const string Return          = "RETURN";
+    /// <summary>Stock brought in through a bulk stock entry sheet (catalog products getting their first stock).</summary>
+    public const string BulkStockEntry  = "BULK_STOCK_ENTRY";
 
     // A30 §16, §18, §19 — manufacturing. Prefixed PRODUCTION_ so they cannot be confused with the
     // project-site ISSUE / MATERIAL_RETURN above, which the spec's MATERIAL_ISSUE / MATERIAL_RETURN

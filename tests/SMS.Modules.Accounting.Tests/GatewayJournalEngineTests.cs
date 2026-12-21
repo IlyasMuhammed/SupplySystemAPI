@@ -52,10 +52,10 @@ public sealed class GatewayJournalEngineTests
     }
 
     [Fact]
-    public void Resolver_table_covers_all_27_FinDocTypes()
+    public void Resolver_table_covers_all_29_FinDocTypes()
     {
-        Enum.GetValues<FinDocType>().Should().HaveCount(27); // A49 G-2: 7 HRM values appended
-        AllDocTypes().Should().HaveCount(27);
+        Enum.GetValues<FinDocType>().Should().HaveCount(29); // A49 G-2: 7 HRM values appended; A52: PosCostOfSales, PosCashVariance
+        AllDocTypes().Should().HaveCount(29);
     }
 
     [Theory]

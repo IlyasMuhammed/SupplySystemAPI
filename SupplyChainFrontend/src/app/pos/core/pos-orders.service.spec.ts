@@ -97,7 +97,7 @@ describe('A38 PosOrders (complete sale)', () => {
         conn.setBrowser(false);
         await expectAsync(orders.completeSale({ tenders: cash(150), offlineCredit: false })).toBeRejectedWithError('Payments (150.00) do not match the order total (200.00).');
         cart.setOrderDiscount('PERCENT', 10);
-        await expectAsync(orders.completeSale({ tenders: cash(180), offlineCredit: false })).toBeRejectedWithError('You are not allowed to give discounts.');
+        await expectAsync(orders.completeSale({ tenders: cash(180), offlineCredit: false })).toBeRejectedWithError('A discount needs a supervisor\'s PIN.');
     });
 
     it('A39: a STORE_CREDIT tender is refused offline (POS-CN-04)', async () => {

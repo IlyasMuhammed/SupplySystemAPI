@@ -110,6 +110,9 @@ describe('Pharmacy out of stock', () => {
         expect(outOfStockBlock(0, 1, 'Panadol')).toBe('Panadol is out of stock.');
         expect(outOfStockBlock(2, 3, 'Panadol')).toBe('Panadol: only 2 in stock.');
         expect(outOfStockBlock(2, 2, 'Panadol')).toBeNull();
+        expect(outOfStockBlock(0.7, 0.8, 'Panadol', { unitsPerPack: 10, unit: 'strip' })).toBe('Panadol: only 7 strips in stock.');
+        expect(outOfStockBlock(0.1, 0.2, 'Panadol', { unitsPerPack: 10, unit: 'strip' })).toBe('Panadol: only 1 strip in stock.');
+        expect(outOfStockBlock(0.7, 0.7000001, 'Panadol', { unitsPerPack: 10, unit: 'strip' })).toBeNull();
     });
 
     it('refuses an item with no stock row, zero stock, or more than is left; sells what is there', async () => {
@@ -129,6 +132,28 @@ describe('Pharmacy out of stock', () => {
         expect(cart.add(catalogItem({ name: 'Panadol' }), 3)).not.toBeNull();
     });
 
+    it('sells loose units: price per unit, stock in packs, blocked in units when the shelf runs short', async () => {
+        const db = TestBed.inject(PosDb);
+        const cart = TestBed.inject(PosCart);
+        const shelf = TestBed.inject(PosShelf);
+        const panadol = catalogItem({ variantUuid: 'v-loose', name: 'Panadol', genericName: 'Paracetamol', price: 150, looseUnitsPerPack: 10, looseUnitLabel: 'strip', loosePrice: 15 });
+        await db.catalog.put(panadol);
+        await db.stock.put({ variantUuid: 'v-loose', available: 0.7, batches: [{ batchNumber: 'B', expiryDate: '2099-01-01', quantity: 0.7 }] });
+        await shelf.refresh();
+
+        const line = cart.add(panadol, 5, null, true)!;
+        expect(line.unitsPerPack).toBe(10);
+        expect(line.unitPrice).toBe(15);
+        expect(cart.quantityOf('v-loose')).toBe(0.5);
+        expect(cart.add(panadol, 3, null, true)).toBeNull();
+        expect(cart.refusal()).toBe('Panadol: only 7 strips in stock.');
+        expect(cart.add(panadol, 2, null, true)).not.toBeNull();
+        expect(cart.lines().length).toBe(1);
+        expect(cart.lines()[0].quantity).toBe(7);
+        expect(cart.add(panadol, 1, null, false)).toBeNull(); // 7 strips + a whole pack is more than 0.7
+        expect(cart.refusal()).toBe('Panadol: only 0.7 in stock.');
+    });
+
     it('lets an item that holds no stock through, and any business that is not a pharmacy', async () => {
         const db = TestBed.inject(PosDb);
         const cart = TestBed.inject(PosCart);
@@ -144,5 +169,68 @@ describe('Pharmacy out of stock', () => {
         await db.stock.put({ variantUuid: 'v-1', available: 0 });
         await shelf.refresh();
         expect(cart.add(catalogItem({ variantUuid: 'v-tea', name: 'Tea' }), 5)).not.toBeNull();
+    });
+});
+
+describe('Cart survives a reload', () => {
+    beforeEach(() => {
+        clearPosStorage();
+        TestBed.configureTestingModule({ providers: posTestProviders() });
+        TestBed.inject(PosState).syncConfig.set(syncConfig());
+    });
+
+    afterEach(async () => {
+        await dropDb(TestBed.inject(PosDb));
+        clearPosStorage();
+    });
+
+    it('is written to the tab session and removed when the cart is cleared', () => {
+        const KEY = 'sms-pos.cart';
+        const cart = TestBed.inject(PosCart);
+        cart.lines.set([{ localLineId: 'l1', variantUuid: 'v-1', name: 'Panadol', sku: 'P', unitPrice: 50, quantity: 2, discountType: 'NONE', discountValue: 0, isWeighable: false }]);
+        TestBed.flushEffects();
+        expect(JSON.parse(sessionStorage.getItem(KEY)!).lines.length).toBe(1);
+        cart.clear();
+        TestBed.flushEffects();
+        expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+});
+
+describe('Pharmacy first sync', () => {
+    beforeEach(() => {
+        clearPosStorage();
+        TestBed.configureTestingModule({ providers: posTestProviders() });
+        TestBed.inject(PosState).syncConfig.set(syncConfig());
+    });
+
+    afterEach(async () => {
+        await dropDb(TestBed.inject(PosDb));
+        clearPosStorage();
+    });
+
+    it('says stock is loading, not out of stock, until the first stock download', async () => {
+        const db = TestBed.inject(PosDb);
+        const cart = TestBed.inject(PosCart);
+        const shelf = TestBed.inject(PosShelf);
+        await db.catalog.put(catalogItem({ variantUuid: 'v-med', genericName: 'Paracetamol' }));
+        await shelf.refresh();
+        expect(shelf.awaitingStock()).toBe(true);
+        expect(cart.add(catalogItem({ name: 'Panadol' }), 1)).toBeNull();
+        expect(cart.refusal()).toContain('still loading');
+
+        await db.setConfig('lastStockAt', '2026-12-18T00:00:00Z');
+        await shelf.refresh();
+        expect(shelf.awaitingStock()).toBe(false);
+        expect(cart.add(catalogItem({ name: 'Panadol' }), 1)).toBeNull();
+        expect(cart.refusal()).toBe('Panadol is out of stock.');
+    });
+});
+
+describe('discount cap', () => {
+    it('allows up to 20% of the bill and refuses more', async () => {
+        const m = await import('./pos-pharmacy');
+        expect(m.discountCapBlock(20, 100)).toBeNull();
+        expect(m.discountCapBlock(20.01, 100)).toContain('20%');
+        expect(m.discountCapBlock(0, 0)).toBeNull();
     });
 });

@@ -75,6 +75,7 @@ import { ProductCreateComponent } from './inventory/products/product-create/prod
 import { ProductDetailComponent } from './inventory/products/product-detail/product-detail.component';
 import { WarehouseListComponent } from './inventory/warehouses/warehouse-list/warehouse-list.component';
 import { WarehouseDetailComponent } from './inventory/warehouses/warehouse-detail/warehouse-detail.component';
+import { BulkStockEntryComponent } from './inventory/bulk-stock-entry/bulk-stock-entry.component';
 import { StockAdjustmentsComponent } from './inventory/stock-adjustments/stock-adjustments.component';
 import { MasterProductLedgerComponent } from './inventory/master-product-ledger/master-product-ledger.component';
 import { ReorderAlertsComponent } from './inventory/reorder-alerts/reorder-alerts.component';
@@ -607,6 +608,8 @@ export default [
       canActivate: [permissionGuard(P.INVENTORY_VIEW, P.STOCK_MANAGE)] },
     { path: 'inventory/warehouses/:id', component: WarehouseDetailComponent,
       canActivate: [permissionGuard(P.INVENTORY_VIEW, P.STOCK_MANAGE)] },
+    { path: 'inventory/bulk-stock-entry', component: BulkStockEntryComponent,
+      canActivate: [permissionGuard('STOCK_ADJUST', 'STOCK_MANAGE', 'STOCK_BULK_ENTRY_POST')] },
     { path: 'inventory/stock-adjustments', component: StockAdjustmentsComponent,
       canActivate: [permissionGuard(P.STOCK_ADJUST)] },
     { path: 'inventory/master-product-ledger', component: MasterProductLedgerComponent,

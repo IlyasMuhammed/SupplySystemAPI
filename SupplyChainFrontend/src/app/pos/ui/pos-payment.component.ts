@@ -393,12 +393,12 @@ export class PosPaymentComponent implements OnInit {
         try {
             if (this.exchangeKey()) {
                 const saved = await this.flow.submitExchange(this.tenders());
-                await this.router.navigate(['/pos/return-receipt', saved.localId]);
+                await this.router.navigate(['/pos/return-receipt', saved.localId], { state: { justCompleted: true } });
                 return;
             }
             const hasCredit = this.tenders().some(t => t.method === 'ON_ACCOUNT');
             const order = await this.orders.completeSale({ tenders: this.tenders(), offlineCredit: hasCredit && this.offlineCreditFlag });
-            await this.router.navigate(['/pos/receipt', order.localId]);
+            await this.router.navigate(['/pos/receipt', order.localId], { state: { justCompleted: true } });
         } catch (e) {
             if (e instanceof ManagerRequiredError) this.error.set(`${e.message} Go back to the exchange to authorize.`);
             else this.error.set(errorMessage(e, this.exchangeKey() ? 'The exchange could not be completed.' : 'The sale could not be completed.'));

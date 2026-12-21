@@ -132,14 +132,21 @@ export async function onHand(productUuid: string): Promise<Record<string, number
 export const total = (m: Record<string, number>): number => Object.values(m).reduce((a, b) => a + b, 0);
 
 async function adjust(variantId: number, adjType: 'INCREASE' | 'DECREASE', qty: number, batch: string | undefined, expiry: string | undefined, reason: string, cost = 10): Promise<void> {
-    const res = ok(await api('POST', 'stock-adjustments', { variantId, warehouseId: seed().warehouse.id, adjType, reason, qtyAdjusted: qty, unitCost: cost, batchNumber: batch, expiryDate: expiry }), `adjust ${adjType} ${batch}`);
+    const post = (exp?: string) => api('POST', 'stock-adjustments', { variantId, warehouseId: seed().warehouse.id, adjType, reason, qtyAdjusted: adjType === 'DECREASE' ? -qty : qty, unitCost: cost, batchNumber: batch, expiryDate: exp });
+    let r = await post(expiry);
+    const m = /already in stock with expiry (\d+ \w+ \d{4})/.exec(JSON.stringify(r.body));
+    if (r.status === 422 && m) { const d = new Date(m[1] + ' UTC'); r = await post(d.toISOString().slice(0, 10)); } // a batch number keeps the expiry it was first received with
+    const res = ok(r, `adjust ${adjType} ${batch}`);
     if (res.status === 'PENDING_APPROVAL') ok(await api('POST', `stock-adjustments/${res.uuid}/approve`), 'approve adjustment');
 }
 
 /** Puts a batch of an SE product at exactly `qty` (not for expired batches). */
 export async function setBatchQty(p: SeProduct, batch: string, offDays: number, qty: number): Promise<void> {
     const cur = (await onHand(p.productUuid!))[batch] ?? 0;
-    if (cur < qty) await adjust(p.variantId!, 'INCREASE', qty - cur, batch, day(offDays), 'SE test reset', p.cost);
+    if (cur < qty) {
+        const existing = (await batchesOf(p.productUuid!)).find(x => x.batchNumber === batch)?.expiryDate; // a batch number keeps its expiry
+        await adjust(p.variantId!, 'INCREASE', qty - cur, batch, existing ? String(existing).slice(0, 10) : day(offDays), 'SE test reset', p.cost);
+    }
     else if (cur > qty) await adjust(p.variantId!, 'DECREASE', cur - qty, batch, undefined, 'SE test reset', p.cost);
 }
 

@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { PosDb } from './pos-db';
+import { CFG, PosDb } from './pos-db';
 import { Shelf, expiredBlock, outOfStockBlock, shelfOf } from './pos-pharmacy';
 import { StockRow } from './pos.models';
 
@@ -13,6 +13,8 @@ export class PosShelf {
     /** True for a pharmacy till (the server sent batches or medicine details): only then is an empty shelf a hard stop. */
     private readonly pharmacy = signal(false);
     /** Items that hold no stock (services, prepared goods): never stopped for lack of stock. */
+    /** True on a device that has never downloaded stock: an empty shelf then means nothing is known yet, not that nothing is in stock. */
+    readonly awaitingStock = signal(false);
     private readonly untracked = signal<ReadonlySet<string>>(new Set());
 
     async refresh(): Promise<void> {
@@ -27,6 +29,7 @@ export class PosShelf {
         this.pending.set(pending);
         this.untracked.set(new Set(catalog.filter(c => c.isStockable === false).map(c => c.variantUuid)));
         this.pharmacy.set(pharmacy);
+        this.awaitingStock.set(pharmacy && rows.length === 0 && !(await this.db.getConfig<string>(CFG.lastStockAt)));
         this.rows.set(new Map(rows.map(r => [r.variantUuid, r])));
     }
 
@@ -36,12 +39,13 @@ export class PosShelf {
     }
 
     /** Why this many of the item may not be sold, or null. Expired stock stops every business that has batches; an empty shelf stops a pharmacy. */
-    block(variantUuid: string, quantity: number, name: string): string | null {
+    block(variantUuid: string, quantity: number, name: string, loose?: { unitsPerPack: number; unit: string } | null): string | null {
         const shelf = this.of(variantUuid);
         const expired = expiredBlock(shelf, quantity, name);
         if (expired || !this.pharmacy() || this.untracked().has(variantUuid)) return expired;
+        if (this.awaitingStock()) return 'Stock is still loading on this till. Wait a moment for the first sync to finish.';
         const row = this.rows().get(variantUuid);
         const have = shelf ? shelf.sellable : Math.max(0, (row?.available ?? 0) - (this.pending().get(variantUuid) ?? 0));
-        return outOfStockBlock(have, quantity, name);
+        return outOfStockBlock(have, quantity, name, loose);
     }
 }

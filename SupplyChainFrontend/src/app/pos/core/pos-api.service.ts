@@ -61,7 +61,7 @@ export class PosApi {
 
     // ── §3 PIN + sessions ──
     pinSignIn(terminalUuid: string, pin: string, userId?: number) {
-        return this.http.post<PinSignIn>('pos/auth/pin', { terminalUuid, pin, userId: userId ?? null }, { auth: 'device', timeoutMs: 12000 });
+        return this.http.post<PinSignIn>('pos/auth/pin', { terminalUuid, pin, userId: userId ?? null }, { auth: 'device', timeoutMs: 30000 });
     }
     startSession(shiftUuid: string, localId?: string) {
         return this.http.post<CashierSession>('pos/sessions', { shiftUuid, localId: localId ?? null }, { auth: 'auto' });

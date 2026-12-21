@@ -33,10 +33,12 @@ internal sealed class PosStockPoster : IPosStockPoster
     private readonly IInventoryLedgerService      _ledger;
     private readonly IOrganizationTimeZoneLookup? _zones;
     private readonly IModuleGate?                 _modules;
+    private readonly PosCostOfSalesPoster?        _cogs;
 
     public PosStockPoster(InventoryDbContext db, IInventoryLedgerService ledger, IOrganizationTimeZoneLookup? zones = null,
-        IModuleGate? modules = null)
+        IModuleGate? modules = null, PosCostOfSalesPoster? cogs = null)
     {
+        _cogs    = cogs;
         _db      = db;
         _ledger  = ledger;
         _zones   = zones;
@@ -57,7 +59,9 @@ internal sealed class PosStockPoster : IPosStockPoster
         {
             try
             {
-                return await PostOnceAsync(posting, ct);
+                var result = await PostOnceAsync(posting, ct);
+                if (_cogs is not null) await _cogs.PostAsync(posting, ct); // A52 — the GL side; replays are no-ops
+                return result;
             }
             // Lost a race on InventoryItem.RowVersion, or two first sales created the same default row: forget what was
             // loaded and re-plan from fresh rows. Inside a caller's transaction the caller retries the whole unit.

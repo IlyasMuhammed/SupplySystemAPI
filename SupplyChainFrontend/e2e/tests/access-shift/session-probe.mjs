@@ -1,0 +1,16 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED='0';
+import { readFileSync } from 'node:fs';
+const API='https://localhost:52800/api';
+const seed=JSON.parse(readFileSync(new URL('../../seed.json',import.meta.url),'utf8'));
+const T=seed.terminals.T6;
+const call=async(m,p,b,t)=>{const r=await fetch(`${API}/${p}`,{method:m,headers:{'Content-Type':'application/json',...(t?{Authorization:`Bearer ${t}`}:{})},body:b===undefined?undefined:JSON.stringify(b)});return {s:r.status,j:await r.json().catch(()=>null)};};
+const probe=async(label,t)=>{const r=await call('GET',`pos/terminals/${T}/shifts/current`,undefined,t);console.log(label,'->',r.s);};
+const email='cashier@e2epharmacy.test',pw='E2e@Pharma2026';
+const portal=async()=> (await call('POST','auth/login',{email,password:pw})).j.result.accessToken;
+const pin=async(portalTk)=>{const r=await call('POST','pos/auth/pin',{terminalUuid:T,pin:'1234'},portalTk);return r.j?.result?.accessToken;};
+const p1=await portal(); const pinA=await pin(p1);
+await probe('1 pinA after pin sign-in',pinA); await probe('1 portal1 after pin sign-in',p1);
+const p2=await portal();
+await probe('2 pinA after a SECOND portal login of same user',pinA); await probe('2 portal1 after second portal login',p1);
+const pinB=await pin(p2);
+await probe('3 pinA after a SECOND pin sign-in (same user, same terminal)',pinA); await probe('3 pinB',pinB); await probe('3 portal2 after pin sign-in',p2);

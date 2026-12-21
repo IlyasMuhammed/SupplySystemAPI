@@ -328,4 +328,30 @@ public sealed class UngatedEndpointsRatchetTests : IClassFixture<SapWebApplicati
             .Select(r => r.Controller)
             .Should().BeEmpty();
     }
+
+    /// <summary>
+    /// Bulk stock entry: every action is gated, and posting (which moves stock) needs its own code, held only by owner / manager
+    /// roles. No entry in <see cref="Allowed"/> may ever be added for this controller.
+    /// </summary>
+    [Fact]
+    public async Task Bulk_stock_entry_is_fully_gated_and_posting_needs_its_own_permission_held_by_managers_only()
+    {
+        var actions = _f.Services.GetRequiredService<IActionDescriptorCollectionProvider>()
+            .ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
+            .Where(a => a.ControllerTypeInfo.Name == "BulkStockEntriesController").ToList();
+        actions.Should().NotBeEmpty();
+        actions.Should().OnlyContain(a => a.EndpointMetadata.OfType<RequirePermissionAttribute>().Any(), "no action of the bulk stock sheet is sign-in only");
+        Allowed.Should().NotContain(r => r.Controller == "BulkStockEntriesController");
+
+        var post = actions.Single(a => a.ActionName == "Post").EndpointMetadata.OfType<RequirePermissionAttribute>().Single();
+        post.AnyOf.Should().Equal(PermissionCodes.STOCK_BULK_ENTRY_POST);
+        PermissionCodes.All.Should().Contain(PermissionCodes.STOCK_BULK_ENTRY_POST);
+
+        var holders = await _f.QueryAsync(
+            "SELECT DISTINCT r.RoleCode FROM auth.RolePermissions rp JOIN auth.Roles r ON r.RoleID = rp.RoleID " +
+            "JOIN auth.Permissions p ON p.PermissionID = rp.PermissionID WHERE p.Code = @c AND r.RoleCode IN " +
+            "('SYSTEM_ADMIN','ORG_ADMIN','INVENTORY_MANAGER','WAREHOUSE_OPERATOR','PURCHASE_OFFICER','PROCUREMENT_MANAGER','FINANCE_OFFICER','FINANCE_MANAGER','REQUESTER','AUDITOR')",
+            ("@c", PermissionCodes.STOCK_BULK_ENTRY_POST));
+        holders.Select(h => (string)h["RoleCode"]!).Should().BeEquivalentTo(["SYSTEM_ADMIN", "ORG_ADMIN", "INVENTORY_MANAGER"]);
+    }
 }

@@ -331,6 +331,8 @@ internal sealed class InventoryRepository : IInventoryRepository
                 p.Name.ToLower().Contains(search) ||
                 p.Sku.ToLower().Contains(search)  ||
                 (p.ShortName != null && p.ShortName.ToLower().Contains(search)) ||
+                // A pharmacist looks a medicine up by its salt as often as by its brand.
+                (p.Pharma != null && p.Pharma.GenericName != null && p.Pharma.GenericName.ToLower().Contains(search)) ||
                 p.Variants.Any(v => v.Barcode != null && v.Barcode.ToLower().Contains(search)));
         }
 
@@ -460,6 +462,7 @@ internal sealed class InventoryRepository : IInventoryRepository
                         Barcode           = v.Barcode,
                         PurchasePrice     = v.PurchasePrice,
                         SellingPrice      = v.SellingPrice,
+                        Mrp               = v.Mrp,
                         LastPurchasePrice = v.LastPurchasePrice,
                         WeightKg          = v.WeightKg,
                         Dimensions        = v.Dimensions,
@@ -729,6 +732,7 @@ internal sealed class InventoryRepository : IInventoryRepository
         Barcode       = req.Barcode,
         PurchasePrice = req.PurchasePrice ?? throw new BadRequestException("PurchasePrice is required when no variants are specified."),
         SellingPrice  = req.SellingPrice,
+        Mrp           = MrpRules.Check(req.SellingPrice, req.Mrp),
         WeightKg      = req.WeightKg,
         Dimensions    = req.Dimensions,
         IsDefault     = true,
@@ -913,6 +917,7 @@ internal sealed class InventoryRepository : IInventoryRepository
                     Barcode       = v.Barcode,
                     PurchasePrice = v.PurchasePrice,
                     SellingPrice  = v.SellingPrice,
+                    Mrp           = MrpRules.Check(v.SellingPrice, v.Mrp),
                     WeightKg      = v.Weight,
                     Dimensions    = v.Dimensions,
                     IsDefault     = v.IsDefault,
@@ -1087,6 +1092,7 @@ internal sealed class InventoryRepository : IInventoryRepository
             Barcode       = req.Barcode,
             PurchasePrice = req.PurchasePrice,
             SellingPrice  = req.SellingPrice,
+            Mrp           = MrpRules.Check(req.SellingPrice, req.Mrp),
             WeightKg      = req.Weight,
             Dimensions    = req.Dimensions,
             IsDefault     = req.IsDefault,
@@ -1137,6 +1143,7 @@ internal sealed class InventoryRepository : IInventoryRepository
         variant.Barcode       = newBarcode;
         variant.PurchasePrice = req.PurchasePrice;
         variant.SellingPrice  = req.SellingPrice;
+        variant.Mrp           = MrpRules.Check(req.SellingPrice, req.Mrp);
         variant.WeightKg      = req.Weight;
         variant.Dimensions    = req.Dimensions;
         variant.IsDefault     = req.IsDefault;
@@ -2005,6 +2012,15 @@ internal sealed class InventoryRepository : IInventoryRepository
 
     public async Task<StockAdjustmentResult> CreateAdjustmentAsync(CreateAdjustmentRequest req, int userId)
     {
+        // The type names the direction for write-offs and damage; a positive number there would silently ADD stock.
+        var adjType = req.AdjType?.Trim();
+        if (req.QtyAdjusted > 0m && (string.Equals(adjType, "Write-off", StringComparison.OrdinalIgnoreCase)
+                                     || string.Equals(adjType, "Damage", StringComparison.OrdinalIgnoreCase)
+                                     || string.Equals(adjType, "DECREASE", StringComparison.OrdinalIgnoreCase)))
+            throw new BadRequestException($"A {adjType} reduces stock: enter a negative quantity.");
+        if (req.QtyAdjusted < 0m && string.Equals(adjType, "INCREASE", StringComparison.OrdinalIgnoreCase))
+            throw new BadRequestException("An INCREASE adds stock: enter a positive quantity.");
+
         var strategy = _db.Database.CreateExecutionStrategy();
 
         return await strategy.ExecuteAsync(async () =>
@@ -2047,6 +2063,11 @@ internal sealed class InventoryRepository : IInventoryRepository
             }
 
             var qtyBefore = item.QtyOnHand;
+            // Stock cannot be taken out beyond what is available: reserved stock belongs to an order.
+            if (req.QtyAdjusted < 0m && -req.QtyAdjusted > qtyBefore - item.QtyReserved)
+                throw new BadRequestException(qtyBefore - item.QtyReserved <= 0m
+                    ? "There is no available stock to remove."
+                    : $"Only {qtyBefore - item.QtyReserved:0.####} available; the adjustment removes {-req.QtyAdjusted:0.####}.");
             var qtyAfter  = qtyBefore + req.QtyAdjusted;
 
             var aboveThreshold =

@@ -16,6 +16,7 @@ import { PosShelf } from '../core/pos-shelf.service';
 import { POS_TOAST_KEY } from '../core/pos-hub.service';
 import { isWalkIn } from '../core/pos-payment-rules';
 import { KeyboardWedgeDetector, hasBarcodeDetector } from '../core/pos-scanner';
+import { discountCapBlock } from '../core/pos-pharmacy';
 import { CatalogItem, DiscountType, POS_PERM, SyncCustomer } from '../core/pos.models';
 import { PosState } from '../core/pos-state.service';
 import { PosMoneyPipe, PosQtyPipe } from './pos-money.pipe';
@@ -101,8 +102,13 @@ export class PosSellComponent implements OnDestroy {
     }
 
     /** Adds to the cart, saying why when it may not be sold and offering what may be instead. */
-    private addToCart(item: CatalogItem, quantity: number, barcode?: string | null): void {
-        const added = this.cart.add(item, quantity, barcode);
+    /** The "Loose" button on a tile: one strip / tablet. */
+    tapLoose(item: CatalogItem): void {
+        this.addToCart(item, 1, null, true);
+    }
+
+    private addToCart(item: CatalogItem, quantity: number, barcode?: string | null, loose = false): void {
+        const added = this.cart.add(item, quantity, barcode, loose);
         if (!added) {
             const why = this.cart.refusal()!;
             if (item.matchKey) void this.showAlternatives(item, null, why);
@@ -125,7 +131,12 @@ export class PosSellComponent implements OnDestroy {
 
     readonly mobileTab = signal<MobileTab>('products');
 
-    readonly canDiscount = computed(() => this.auth.has(POS_PERM.ORDER_DISCOUNT));
+    /** Everyone with a signed-in till may ask for a discount; without the right it needs a supervisor's PIN. */
+    readonly canDiscount = computed(() => !!this.auth.cashier());
+    readonly ownsDiscount = computed(() => this.auth.has(POS_PERM.ORDER_DISCOUNT));
+    readonly needsApprovalPin = computed(() => !this.ownsDiscount() && !this.cart.discountApprover());
+    discountPin = '';
+    readonly discountError = signal<string | null>(null);
     /** A39: returns / exchanges start from the selling screen too. */
     readonly canReturn = computed(() => this.auth.has(POS_PERM.ORDER_RETURN) && this.state.features().returns);
     readonly cameraSupported = hasBarcodeDetector();
@@ -260,6 +271,8 @@ export class PosSellComponent implements OnDestroy {
 
     openDiscount(target: CartLine | 'order'): void {
         if (!this.canDiscount()) return;
+        this.discountPin = '';
+        this.discountError.set(null);
         this.discountTarget.set(target);
         if (target === 'order') {
             this.discountType = this.cart.orderDiscountType() === 'AMOUNT' ? 'AMOUNT' : 'PERCENT';
@@ -270,12 +283,34 @@ export class PosSellComponent implements OnDestroy {
         }
     }
 
-    applyDiscount(remove = false): void {
+    async applyDiscount(remove = false): Promise<void> {
         const t = this.discountTarget();
         const type: DiscountType = remove ? 'NONE' : this.discountType;
         const value = remove ? 0 : (this.discountValue ?? 0);
+        this.discountError.set(null);
+        if (!remove && value > 0 && this.needsApprovalPin()) {
+            const res = await this.auth.verifyStaffPinOffline(this.discountPin.trim());
+            if (!res.ok) { this.discountError.set(res.message); return; }
+            if (!res.staff.permissions.includes(POS_PERM.ORDER_DISCOUNT)) {
+                this.discountError.set(`${res.staff.name} cannot approve discounts.`);
+                return;
+            }
+            this.cart.discountApprover.set({ userId: res.staff.userId, name: res.staff.name });
+        }
+        const prev = t === 'order'
+            ? { type: this.cart.orderDiscountType(), value: this.cart.orderDiscountValue() }
+            : t ? { type: t.discountType, value: t.discountValue } : null;
         if (t === 'order') this.cart.setOrderDiscount(type, value);
         else if (t) this.cart.setLineDiscount(t.localLineId, type, value);
+        const totals = this.cart.totals();
+        const why = discountCapBlock(totals.discountAmount, totals.subtotal);
+        if (why && prev) {
+            if (t === 'order') this.cart.setOrderDiscount(prev.type, prev.value);
+            else if (t) this.cart.setLineDiscount(t.localLineId, prev.type, prev.value);
+            this.discountError.set(why);
+            return;
+        }
+        if (!this.cart.hasDiscount() && !this.ownsDiscount()) this.cart.discountApprover.set(null);
         this.discountTarget.set(null);
     }
 

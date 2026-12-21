@@ -13,6 +13,8 @@ internal interface IGrnRepository
     Task InspectLineAsync(Guid grnUuid, Guid lineUuid, InspectGrnLineRequest req, int inspectedBy);
     Task SubmitAsync(Guid grnUuid, int modifiedBy);
     Task MarkAllocationRunAsync(Guid grnUuid, int runBy);
+    /// <summary>Keeps why a GRN was rejected on the GRN itself (QC reject also records who and when).</summary>
+    Task RecordRejectionAsync(Guid grnUuid, string? reason, int rejectedBy, bool atQc);
     Task<PaginatedResponse<GrnListItemModel>> GetListAsync(GrnListFilter filter);
     Task<GrnDetailModel?> GetByIdAsync(Guid uuid);
 }

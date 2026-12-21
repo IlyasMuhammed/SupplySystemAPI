@@ -1,7 +1,7 @@
 <div class="sell" [attr.data-tab]="mobileTab()" data-testid="pos-sell">
     <!-- ── products ── -->
     <section class="products" aria-label="Products">
-        <pos-product-grid [showCamera]="cameraSupported" (picked)="tap($event.item, $event.barcode)" (code)="searchCode($event)" (camera)="openCamera()"></pos-product-grid>
+        <pos-product-grid [showCamera]="cameraSupported" (picked)="tap($event.item, $event.barcode)" (loosePicked)="tapLoose($event)" (code)="searchCode($event)" (camera)="openCamera()"></pos-product-grid>
     </section>
 
     <!-- ── cart ── -->
@@ -30,7 +30,7 @@
                         <span class="tot">{{ lineTotal(idx) | posMoney }}</span>
                     </div>
                     <div class="sub">
-                        {{ l.quantity | posQty }}@if (l.isWeighable) { {{ l.uomCode || 'kg' }} } × {{ l.unitPrice | posMoney }}
+                        {{ l.quantity | posQty }}@if (l.isWeighable) { {{ l.uomCode || 'kg' }} }@if (l.unitsPerPack) { <span data-testid="pos-line-unit">{{ l.unitLabel || 'unit' }}{{ l.quantity === 1 ? '' : 's' }}</span> } × {{ l.unitPrice | posMoney }}
                         @if (lineDiscount(idx) > 0) { · <span style="color: var(--sms-ok)">−{{ lineDiscount(idx) | posMoney }}</span> }
                         @if (l.discountType === 'PERCENT') { ({{ l.discountValue }}%) }
                     </div>
@@ -149,6 +149,12 @@
             <button class="pos-btn grow" type="button" [class.on]="discountType === 'AMOUNT'" (click)="discountType = 'AMOUNT'">Amount</button>
         </div>
         <input class="pos-input" type="number" inputmode="decimal" step="0.01" min="0" [max]="discountType === 'PERCENT' ? 100 : null" [(ngModel)]="discountValue" (keyup.enter)="applyDiscount()" autofocus data-testid="pos-discount-value" />
+        @if (needsApprovalPin()) {
+            <input class="pos-input" type="password" inputmode="numeric" maxlength="6" placeholder="Supervisor PIN" [(ngModel)]="discountPin" (keyup.enter)="applyDiscount()" data-testid="pos-discount-pin" />
+        } @else if (!ownsDiscount() && cart.discountApprover()) {
+            <p class="muted" data-testid="pos-discount-approver">Approved by {{ cart.discountApprover()?.name }}</p>
+        }
+        @if (discountError(); as e) { <p class="pos-banner er" data-testid="pos-discount-error">{{ e }}</p> }
         <div class="row">
             <button class="pos-btn danger" type="button" (click)="applyDiscount(true)">Remove</button>
             <span class="grow"></span>

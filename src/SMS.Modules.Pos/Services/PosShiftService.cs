@@ -39,9 +39,12 @@ internal sealed class PosShiftService : IPosShiftService
     private readonly PosReadModel       _read;
     private readonly IPosNumberSequence _numbers;
     private readonly IPosShiftTotals    _totals;
+    private readonly IPosShiftGlPostings? _gl;
 
-    public PosShiftService(PosDbContext db, ITenantContext tenant, PosReadModel read, IPosNumberSequence numbers, IPosShiftTotals totals)
+    public PosShiftService(PosDbContext db, ITenantContext tenant, PosReadModel read, IPosNumberSequence numbers, IPosShiftTotals totals,
+        IPosShiftGlPostings? gl = null)
     {
+        _gl      = gl;
         _db      = db;
         _tenant  = tenant;
         _read    = read;
@@ -158,6 +161,7 @@ internal sealed class PosShiftService : IPosShiftService
             s.IsActive = false; s.EndedAt = now; s.EndReason = PosSessionEndReason.ShiftClosed;
         }
         await SaveAsync(ct);
+        if (_gl is not null) await _gl.PostCloseVarianceAsync(shift, caller.UserId, ct); // A52 — cash over/short to the GL
         return await _read.ShiftAsync(shift, ct);
     }
 
@@ -219,6 +223,8 @@ internal sealed class PosShiftService : IPosShiftService
         var payments = await _db.Payments.AsNoTracking().Where(p => p.Order.ShiftId == shift.Id)
             .Select(p => new { p.Method, p.Amount, p.ChangeGiven, p.IsRefund, p.Order.OrderType, p.Order.Status }).ToListAsync(ct);
         var sessions = await _db.CashierSessions.AsNoTracking().Where(s => s.ShiftId == shift.Id).OrderBy(s => s.StartedAt).ToListAsync(ct);
+        var byCashier = await _read.SessionsAsync(sessions, ct);
+        await _read.AddSessionlessAsync(byCashier, shift.Id, shift.Uuid, shift.OpenedAt, ct);
         return new PosShiftSummaryModel
         {
             Shift = await _read.ShiftAsync(shift, ct),
@@ -229,7 +235,7 @@ internal sealed class PosShiftService : IPosShiftService
                 var refunds = payments.Where(p => p.Method == m && p.IsRefund).Sum(p => p.Amount);
                 return new PosMethodTotalModel { Method = m, Sales = sales, Refunds = refunds, Net = sales - refunds };
             }).ToList(),
-            ByCashier = await _read.SessionsAsync(sessions, ct)
+            ByCashier = byCashier
         };
     }
 
@@ -249,6 +255,9 @@ internal sealed class PosShiftService : IPosShiftService
         if (req.Amount <= 0) throw new BadRequestException("Amount must be greater than zero.");
         if (reason is null || !PosCashReason.All.Contains(reason)) throw new BadRequestException("Unknown cash movement reason.");
         if (decimal.Round(req.Amount, 2) != req.Amount) throw new BadRequestException("Amount can have at most 2 decimals.");
+        // Cash cannot leave the drawer faster than it came in. Offline replays (they carry a LocalId) were already taken at the till, so they are not refused here.
+        if (direction == PosCashDirection.Out && localId is null && req.Amount > shift.ExpectedCashClosing)
+            throw new BadRequestException($"Cash out of {req.Amount:N2} is more than the {shift.ExpectedCashClosing:N2} expected in the drawer.");
         if (!caller.Has(PosPermissions.StoreManage) && !await IsStaffAsync(shift.StoreId, caller.UserId, ct))
             throw new BadRequestException("You are not staff of this store.");
 

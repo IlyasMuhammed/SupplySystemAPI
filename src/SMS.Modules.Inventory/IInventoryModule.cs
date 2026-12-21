@@ -122,9 +122,12 @@ public static class InventoryModuleExtensions
             sp.GetRequiredService<InventoryDbContext>(), sp.GetService<ISyncLookupReader>()));
         // A38 (INV) — POS stock postings (no reservation, may go negative, D-9) and the POS catalog read side (D-6).
         // IPosChangeListener (POS-B) is resolved optionally by InventoryDbContext after each save / commit.
+        services.AddScoped<PosCostOfSalesPoster>();
         services.AddScoped<IPosStockPoster, PosStockPoster>();
         services.AddScoped<IPosCatalogSource, PosCatalogSource>();
         services.AddScoped<IExpiryStockService, ExpiryStockService>();
+        services.AddScoped<SMS.Modules.Inventory.BulkStock.IBulkStockEntryService, SMS.Modules.Inventory.BulkStock.BulkStockEntryService>();
+        services.AddScoped<SMS.Modules.Inventory.BulkStock.IBulkStockExcelService>(sp => (SMS.Modules.Inventory.BulkStock.BulkStockEntryService)sp.GetRequiredService<SMS.Modules.Inventory.BulkStock.IBulkStockEntryService>());
         // A40 (TINV) — what the Import module can load into Inventory, each through this module's own rules
         // (docs/data-import). UNIT lives in Lookups; the opening-date provider and product ledger are Finance's (optional).
         services.AddScoped<IImportTarget, Import.ProductCategoryImportTarget>();

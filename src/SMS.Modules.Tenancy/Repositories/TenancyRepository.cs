@@ -144,9 +144,9 @@ internal sealed class TenancyRepository : ITenancyRepository
 
             // The modules the super admin ticked at creation (plus what they depend on); null keeps the plan's defaults.
             // Without a ticked list, the industry's default modules decide, limited by the plan.
+            // Modules do not depend on the plan: an industry's modules are all offered, not just the plan's.
             var picked = req.ModuleCodes ?? (IEnumerable<string>?)IndustryLicensing.Modules(req.IndustryDefaultModules,
-                features.Where(f => templates.TryGetValue(f.Id, out var on) && on).Select(f => f.FeatureCode)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase));
+                features.Select(f => f.FeatureCode).ToHashSet(StringComparer.OrdinalIgnoreCase));
             var chosen = picked is null ? null : IndustryLicensing.WithDependencies(picked);
             var licensedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var skippedModules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -164,8 +164,7 @@ internal sealed class TenancyRepository : ITenancyRepository
                         ? chosen.Contains(feature.FeatureCode)
                         : licensedCodes.Contains(feature.ParentModuleCode);
                     isEnabledByDefault = feature.IsAvailable
-                        && (feature.IsCore || (inChosenModule && (feature.ParentModuleCode is null || isEnabledByDefault
-                            || TenancyFeatureCatalog.IsIndustryOnly(feature.ParentModuleCode))));
+                        && (feature.IsCore || inChosenModule);
                     if (isEnabledByDefault) licensedCodes.Add(feature.FeatureCode);
                 }
                 // A51 P7 (A51-D10) — a NEW organization is not licensed for a feature that is ComingSoon or hidden (nobody is grandfathered

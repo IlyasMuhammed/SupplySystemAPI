@@ -504,25 +504,21 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
     this.presetIndustryName = null;
     this.presetSkipped = [];
     this.presetNotInPlan = [];
-    if (!industry || !preset.length) { this.useAllPlanDefaults(); return; }
+    // Modules do not depend on the plan: the industry's preset, or nothing ticked.
+    if (!industry || !preset.length) { this.selectedModules = new Set(); return; }
     const usable = new Map(this.moduleChoices.filter(m => !this.isComingSoon(m)).map(m => [m.featureCode, m]));
-    // The plan limits the industry's modules; an industry's own modules are in no plan and come with the industry.
-    const plan = this.planDefaults.get(String(this.form.get('plan')?.value ?? '').toUpperCase());
-    const inPlan = (c: string) => !plan || plan.has(c) || !!usable.get(c)?.isIndustryOnly;
-    this.selectedModules = new Set(preset.filter(c => usable.has(c) && inPlan(c)));
+    this.selectedModules = new Set(preset.filter(c => usable.has(c)));
     this.presetSkipped = preset.filter(c => !usable.has(c));
-    this.presetNotInPlan = preset.filter(c => usable.has(c) && !inPlan(c)).map(c => usable.get(c)!.featureName);
     this.presetIndustryName = industry.label;
   }
 
-  /** Tick what the chosen plan includes by default; the super admin then adjusts. */
+  /** Tick every module that can be licensed now; the super admin then adjusts. */
   useAllPlanDefaults() {
     this.presetIndustryName = null;
     this.presetSkipped = [];
     this.presetNotInPlan = [];
-    const defaults = this.planDefaults.get(String(this.form.get('plan')?.value ?? '').toUpperCase());
     this.selectedModules = new Set(this.moduleChoices
-      .filter(m => !this.isComingSoon(m) && defaults?.has(m.featureCode)).map(m => m.featureCode));
+      .filter(m => !this.isComingSoon(m)).map(m => m.featureCode));
   }
 
   /** A51 P8: Coming Soon / hidden features are not licensed at creation (the server skips them too). */
@@ -541,6 +537,10 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
   }
 
   confirmCreate() {
+    if (this.selectedModules.size === 0) {
+      this.messageService.add({ severity: "warn", summary: "Select a module", detail: "Select at least one module to create an organization." });
+      return;
+    }
     this.showFeaturesDialog = false;
     this.createOrEdit();
   }

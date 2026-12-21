@@ -1,0 +1,21 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+import fs from 'node:fs';
+const API = 'https://localhost:52810/api';
+const seed = JSON.parse(fs.readFileSync('seed.json', 'utf8'));
+async function call(m, p, b, t) { const r = await fetch(`${API}/${p}`, { method: m, headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) }, body: b ? JSON.stringify(b) : undefined }); let j; const x = await r.text(); try { j = JSON.parse(x) } catch { j = x } return { s: r.status, b: j }; }
+const login = async (e, p) => (await call('POST', 'auth/login', { email: e, password: p })).b.result.accessToken;
+const admin = await login('admin@e2epharmacy.test', 'E2e@Pharma2026');
+const pin = (await call('POST', 'pos/auth/pin', { terminalUuid: seed.terminals.T1, pin: '4321' }, admin)).b.result.accessToken;
+const shift = (await call('GET', `pos/terminals/${seed.terminals.T1}/shifts/current`, null, pin)).b.result;
+console.log('T1 shift', shift?.status, 'expected', shift?.expectedCashClosing);
+let r = await call('POST', `pos/shifts/${shift.uuid}/cash-movements`, { direction: 'OUT', amount: 9999999, reason: 'SAFE_DROP' }, pin);
+console.log('B-07 cash out 9,999,999 ->', r.s, JSON.stringify(r.b).slice(0, 160));
+r = await call('POST', `pos/shifts/${shift.uuid}/cash-movements`, { direction: 'IN', amount: 10, reason: 'FLOAT_TOP_UP' }, pin); console.log('cash in 10 ->', r.s);
+r = await call('POST', `pos/shifts/${shift.uuid}/cash-movements`, { direction: 'OUT', amount: 10, reason: 'SAFE_DROP' }, pin); console.log('cash out 10 (allowed) ->', r.s);
+r = await call('GET', 'products?search=Paracetamol&pageSize=20', null, admin);
+const names = (r.b.result?.data ?? r.b.result?.items ?? []).map(p => p.name);
+console.log('salt search "Paracetamol" ->', r.s, names.slice(0, 6).join(', '));
+r = await call('POST', 'stock-adjustments', { warehouseId: seed.warehouse.id, variantId: seed.products.D8.variantId, adjType: 'Damage', reason: 'Damage', qtyAdjusted: 1 }, admin);
+console.log('adjustment Damage +1 ->', r.s, JSON.stringify(r.b).slice(0, 140));
+const st = JSON.parse(fs.readFileSync('tests/security-day/se-state.json', 'utf8'));
+console.log('se-state keys', Object.keys(st).join(','));

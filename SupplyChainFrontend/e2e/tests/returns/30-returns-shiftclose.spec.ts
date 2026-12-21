@@ -19,10 +19,11 @@ test('J-14 void after the shift is closed is blocked; a return after close needs
     expect(JSON.stringify(v.body)).toMatch(/within the same shift/i);
     expect((await getOrder(so.uuid)).status).toBe('COMPLETED');
     // return on a terminal with no open shift
-    const r = await doReturn(so.uuid, [{ lineUuid: so.order.lines[0].uuid, qty: 1 }]);
+    const rs = ok(await pcall('admin', 'GET', 'pos/return-reasons'), 'reasons') as any[];
+    const r = await pcall('admin', 'POST', `pos/orders/${so.uuid}/return`, { localId: 'rtr-closed-' + Date.now(), terminalUuid, shiftUuid, reasonUuid: rs[0].uuid, refundMethod: 'CASH', lines: [{ originalLineUuid: so.order.lines[0].uuid, quantity: 1 }] });
     console.log('return with no open shift ->', r.status, JSON.stringify(r.body).slice(0, 200));
     expect(r.status).toBe(400);
-    expect(JSON.stringify(r.body)).toMatch(/Open a shift/i);
+    expect(JSON.stringify(r.body)).toMatch(/shift is not open|Open a shift/i);
     // reopen the shift and the return then works (receipt from a closed shift)
     await openShift();
     const r2 = await doReturn(so.uuid, [{ lineUuid: so.order.lines[0].uuid, qty: 1 }]);

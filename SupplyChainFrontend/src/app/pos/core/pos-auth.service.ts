@@ -88,6 +88,7 @@ export class PosAuth {
         if (!terminal) return { ok: false, message: 'This device is not bound to a terminal.' };
 
         let cashier: PosCashier | null = null;
+        let serverUnreachable = false;
         if (this.conn.online()) {
             try {
                 const res = await this.api.pinSignIn(terminal.uuid, pin);
@@ -104,12 +105,17 @@ export class PosAuth {
                     this.registerFailure();
                     return { ok: false, message: this.failureMessage(msg) };
                 }
-                // unreachable → fall through to the offline check
+                // unreachable (or too slow) → fall through to the offline check
+                serverUnreachable = true;
             }
         }
 
         if (!cashier) {
             cashier = await this.verifyOffline(pin);
+            if (!cashier && serverUnreachable && (await this.db.staffPins.count()) === 0) {
+                // Nothing cached to check the PIN against and the server did not answer: that says nothing about the PIN, so it is not a failed try.
+                return { ok: false, message: 'The server did not answer, so the PIN could not be checked. Try again in a moment.' };
+            }
             if (!cashier) {
                 this.registerFailure();
                 return { ok: false, message: this.failureMessage('Wrong PIN.') };

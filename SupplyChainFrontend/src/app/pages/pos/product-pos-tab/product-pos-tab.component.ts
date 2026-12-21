@@ -77,6 +77,26 @@ export interface PosTabVariant { sku?: string | null; barcode?: string | null; s
       </div>
     </div>
 
+    <div class="sf-ch pt-sub"><h3>Loose units</h3></div>
+    <div class="sf-fields" data-testid="pos-loose">
+      <div class="sf-fld">
+        <label for="posLooseUnits">Units in one pack</label>
+        <p-inputnumber inputId="posLooseUnits" [(ngModel)]="settings.looseUnitsPerPack" [min]="2" [max]="1000" [useGrouping]="false" [disabled]="!canEdit"
+                       placeholder="Leave empty to sell packs only" styleClass="w-full" data-testid="pos-loose-units"></p-inputnumber>
+      </div>
+      <div class="sf-fld">
+        <label for="posLooseLabel">Unit name</label>
+        <input pInputText id="posLooseLabel" [(ngModel)]="settings.looseUnitLabel" maxlength="30" placeholder="strip, tablet, ml" [disabled]="!canEdit || !settings.looseUnitsPerPack" data-testid="pos-loose-label" />
+      </div>
+      <div class="sf-fld">
+        <label for="posLoosePrice">Price per unit</label>
+        <p-inputnumber inputId="posLoosePrice" [(ngModel)]="settings.loosePrice" [min]="0" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [disabled]="!canEdit || !settings.looseUnitsPerPack"
+                       placeholder="Pack price / units" styleClass="w-full" data-testid="pos-loose-price"></p-inputnumber>
+        <small class="sf-mu" data-testid="pos-loose-hint"><ng-container *ngIf="settings.looseUnitsPerPack && variant?.sellingPrice != null; else looseHint">Default {{ (variant!.sellingPrice! / settings.looseUnitsPerPack!) | number:'1.2-2' }} per {{ settings.looseUnitLabel || 'unit' }}</ng-container>
+          <ng-template #looseHint>Shown at the till as a "+1" button next to the pack.</ng-template></small>
+      </div>
+    </div>
+
     <div class="sf-ch pt-sub"><h3>From the default variant</h3></div>
     <div class="sf-kv" data-testid="pos-variant">
       <span>SKU</span><span class="sf-mono">{{ variant?.sku || '—' }}</span>
@@ -158,6 +178,9 @@ export class ProductPosTabComponent implements OnChanges {
       color: this.settings.color ? this.settings.color.toUpperCase() : null,
       imageUrl: trim(this.settings.imageUrl),
       isWeighable: !!this.settings.isWeighable,
+      looseUnitsPerPack: this.settings.looseUnitsPerPack && this.settings.looseUnitsPerPack >= 2 ? Math.round(this.settings.looseUnitsPerPack) : null,
+      looseUnitLabel: trim(this.settings.looseUnitLabel),
+      loosePrice: this.settings.looseUnitsPerPack && this.settings.loosePrice != null ? this.settings.loosePrice : null,
       isFavorite: !!this.settings.isFavorite,
       sortOrder: this.settings.sortOrder ?? 0,
       isPosActive: !!this.settings.isPosActive

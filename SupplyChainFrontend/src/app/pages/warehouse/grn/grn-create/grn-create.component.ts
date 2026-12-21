@@ -144,9 +144,19 @@ export class GrnCreateComponent implements OnInit {
     }
   }
 
+  /** A batch is sellable through its expiry date; the day after it is expired stock. */
+  isPastDate(d: Date | string): boolean {
+    const x = new Date(d);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return x.getTime() < today.getTime();
+  }
+
   onPoSelect(event: any) {
     const po: PoSearchItemModel = event.value ?? event;
     if (po && typeof po === 'object') {
+      // The picker can fire twice for one choice; the second load must not wipe what the clerk has typed.
+      if (this.selectedPo?.uuid === po.uuid) return;
       this.selectedPo = po;
       this.poWarning = RECEIVABLE_STATUSES.has(po.status)
         ? null

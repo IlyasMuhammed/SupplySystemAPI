@@ -202,3 +202,19 @@
   i { margin-right: 0.5rem; }
 }
 .text-secondary { color: var(--sms-text-muted); }
+
+.stock-adjustments-page {
+  .stock-box {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem;
+    margin: -0.4rem 0 1.1rem; padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sms-border); border-radius: 0.5rem; background: var(--sms-surface-2);
+    font-size: 0.8125rem;
+    i { color: var(--sms-primary-text); }
+  }
+  .batch-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
+  .batch-chip {
+    border: 1px solid var(--sms-border); background: var(--sms-surface-2); border-radius: 999px;
+    padding: 0.1rem 0.6rem; font-size: 0.75rem; cursor: pointer; color: var(--text-color);
+    &:hover { border-color: var(--sms-primary); }
+  }
+}

@@ -38,7 +38,10 @@ public enum FinDocType
     ExpensePayment,
     StatutoryRemittance,
     FinalSettlement,
-    PayrollProvision
+    PayrollProvision,
+    // A52 — POS cost of sales (Dr COGS / Cr Inventory at the batch cost the stock posting took) and a shift's cash over/short. Internal GL only: no document, so QuickBooks skips them.
+    PosCostOfSales,
+    PosCashVariance
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]

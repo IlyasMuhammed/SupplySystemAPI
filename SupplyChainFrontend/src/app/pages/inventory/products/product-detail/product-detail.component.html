@@ -1139,6 +1139,13 @@
                        [min]="0" styleClass="w-full">
         </p-inputnumber>
       </div>
+      <div class="adj-field" *ngIf="pharmacy">
+        <label class="adj-label">MRP <span style="font-weight:400">(on the pack, tax-inclusive)</span></label>
+        <p-inputnumber formControlName="mrp" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2"
+                       [min]="0" styleClass="w-full" data-testid="variant-mrp">
+        </p-inputnumber>
+        <small class="text-red-500" *ngIf="variantForm.hasError('aboveMrp')" data-testid="variant-mrp-error">{{ mrpMessage }}</small>
+      </div>
     </div>
 
     <div class="adj-row-2">

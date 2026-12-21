@@ -34,11 +34,11 @@ async function openGrnCreate(page, poNumber: string) {
 const poNo = async (po: string) => okr(await as('admin', 'GET', `purchase-orders/${po}`), 'po').poNumber as string;
 
 test('setup: approved POs for the GRN cases (API)', async () => {
-    if (st.a) return;
-    st.a = await approvedPo([{ pKey: 'P1', qty: 100, price: 60 }]);   // M-04/05
-    st.b = await approvedPo([{ pKey: 'P2', qty: 40, price: 40 }]);    // M-06
-    st.c = await approvedPo([{ pKey: 'P3', qty: 30, price: 45 }]);    // M-07
-    st.an = await poNo(st.a.po); st.bn = await poNo(st.b.po); st.cn = await poNo(st.c.po);
+    if (st.a && st.b && st.c) return;
+    st.a ??= await approvedPo([{ pKey: 'P1', qty: 100, price: 60 }]);   // M-04/05
+    st.b ??= await approvedPo([{ pKey: 'P2', qty: 40, price: 40 }]);    // M-06
+    st.c ??= await approvedPo([{ pKey: 'P3', qty: 30, price: 45 }]);    // M-07
+    st.an ??= await poNo(st.a.po); st.bn = await poNo(st.b.po); st.cn ??= await poNo(st.c.po);
     writeFileSync(SF, JSON.stringify(st));
 });
 

@@ -68,5 +68,15 @@
     "variantUuid": "c5e1aba1-df42-4493-bdf0-5e4ced42799a",
     "price": 250,
     "barcode": "8963956231790"
+  },
+  "PBv2-499329": {
+    "id": 112691,
+    "name": "RT Batchmed sny3la6go",
+    "sku": "PRD-2026-00142-1",
+    "productUuid": "d3693bf9-f1b8-408a-8c15-6468a81c4b5e",
+    "variantId": 112629,
+    "variantUuid": "128826e3-6bca-4710-9da8-0e7f89dcc624",
+    "price": 200,
+    "barcode": "8968662665724"
   }
 }

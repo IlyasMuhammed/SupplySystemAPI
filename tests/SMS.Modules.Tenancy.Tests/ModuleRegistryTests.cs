@@ -165,12 +165,11 @@ public class ModuleRegistryTests
     }
 
     [Fact]
-    public async Task An_org_created_with_no_modules_keeps_only_the_core_entries_so_its_admin_can_only_manage_users()
+    public async Task An_org_cannot_be_created_with_no_modules()
     {
-        var licensed = await LicensedAtCreationAsync([]);
+        var act = () => LicensedAtCreationAsync([]);
 
-        licensed.Should().Contain(["SCREEN_USER_MANAGEMENT", "SCREEN_ROLE_MANAGEMENT", "MODULE_MASTER_DATA"]);
-        licensed.Should().NotContain([ModuleCodes.Customers, ModuleCodes.Inventory, ModuleCodes.Finance, ModuleCodes.Crm, ModuleCodes.Suppliers]);
+        await act.Should().ThrowAsync<SMS.Shared.Exceptions.BadRequestException>().WithMessage("*at least one module*");
     }
 
     [Fact]

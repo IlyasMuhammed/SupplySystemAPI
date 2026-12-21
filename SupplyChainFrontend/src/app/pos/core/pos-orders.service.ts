@@ -9,6 +9,7 @@ import { PosDb } from './pos-db';
 import { PosHttpError } from './pos-http.service';
 import { POS_PERM, LocalOrder, SyncOrder } from './pos.models';
 import { MSG } from './pos-return-rules';
+import { discountCapBlock } from './pos-pharmacy';
 import { PosShifts } from './pos-shift.service';
 import { PosState } from './pos-state.service';
 import { PosSync } from './pos-sync.service';
@@ -58,10 +59,12 @@ export class PosOrders {
         if (!shift || shift.status !== 'OPEN') throw new Error('There is no open shift on this terminal.');
         if (!cashier) throw new Error('Sign in with your PIN first.');
         if (this.cart.isEmpty()) throw new Error('The cart is empty.');
-        if (this.cart.hasDiscount() && !cashier.permissions.includes(POS_PERM.ORDER_DISCOUNT)) {
-            throw new Error('You are not allowed to give discounts.');
+        if (this.cart.hasDiscount() && !cashier.permissions.includes(POS_PERM.ORDER_DISCOUNT) && !this.cart.discountApprover()) {
+            throw new Error('A discount needs a supervisor\'s PIN.');
         }
         const totals = this.cart.totals();
+        const capProblem = discountCapBlock(totals.discountAmount, totals.subtotal);
+        if (capProblem) throw new Error(capProblem);
         const tenderProblem = tenderError(totals.grandTotal, input.tenders);
         if (tenderProblem) throw new Error(tenderProblem);
         // A39 POS-CN-04: store credit is redeemed online only.
@@ -88,6 +91,7 @@ export class PosOrders {
                 localLineId: l.localLineId,
                 variantUuid: l.variantUuid,
                 quantity: l.quantity,
+                ...(l.unitsPerPack ? { unitsPerPack: l.unitsPerPack } : {}),
                 unitPrice: l.unitPrice,
                 discountType: l.discountType,
                 discountValue: l.discountValue,
@@ -107,7 +111,8 @@ export class PosOrders {
             })),
             offlineCredit: input.offlineCredit,
             clientTotals: { subtotal: totals.subtotal, discountAmount: totals.discountAmount, taxTotal: totals.taxTotal, grandTotal: totals.grandTotal },
-            cashierUserId: cashier.userId
+            cashierUserId: cashier.userId,
+            discountApproverUserId: this.cart.hasDiscount() && !cashier.permissions.includes(POS_PERM.ORDER_DISCOUNT) ? (this.cart.discountApprover()?.userId ?? null) : null
         };
 
         return {
@@ -130,9 +135,10 @@ export class PosOrders {
                 header: store.receiptHeader ?? null,
                 footer: store.receiptFooter ?? null,
                 lines: lines.map((l, i) => ({
-                    name: l.name,
+                    name: l.detail && !l.name.toLowerCase().includes(l.detail.split(' ')[0].toLowerCase()) ? `${l.name} ${l.detail}` : l.name,
                     sku: l.sku,
                     quantity: l.quantity,
+                    unit: l.unitsPerPack ? l.unitLabel ?? 'unit' : null,
                     unitPrice: l.unitPrice,
                     discountAmount: totals.lines[i].discountAmount,
                     lineTotal: totals.lines[i].lineTotal
@@ -152,7 +158,7 @@ export class PosOrders {
     async completeSale(input: CompleteSaleInput): Promise<LocalOrder> {
         await this.shelf.refresh();
         for (const line of this.cart.lines()) {
-            const why = this.shelf.block(line.variantUuid, this.cart.quantityOf(line.variantUuid), line.name);
+            const why = this.shelf.block(line.variantUuid, this.cart.quantityOf(line.variantUuid), line.name, line.unitsPerPack ? { unitsPerPack: line.unitsPerPack, unit: line.unitLabel || 'unit' } : null);
             if (why) throw new SaleRefusedError(why);
         }
         const order = this.buildOrder(input);

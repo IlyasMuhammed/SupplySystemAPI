@@ -173,6 +173,8 @@ internal sealed class ProductImportTarget : IImportTarget
 
                     var variant = product.Variants.FirstOrDefault(x => x.IsDefault) ?? product.Variants.OrderBy(x => x.Id).First();
                     if (barcode is not null) variant.Barcode       = barcode;
+                    if (sale is not null && variant.Mrp is { } mrp && sale > mrp)
+                        throw new UnprocessableEntityException($"Row {row.RowNumber}: sale price {sale:0.00} is above the MRP {mrp:0.00} of {plan.Sku}.");
                     if (sale is not null)    variant.SellingPrice  = sale;
                     if (cost is not null)    variant.PurchasePrice = cost.Value;
                     if (weight is not null)  variant.WeightKg      = weight;

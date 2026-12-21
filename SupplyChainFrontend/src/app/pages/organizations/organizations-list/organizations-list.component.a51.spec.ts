@@ -114,7 +114,7 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     await setup();
     component.openNew();
     fixture.detectChanges();
-    expect(q('country-industry-hint')?.textContent).toContain('Leave empty to let the organization admin choose in the setup wizard');
+    expect(q('country-industry-hint')?.textContent).toContain('the admin chooses in the setup wizard');
   });
 
   it('choosing a country loads its industries and fills the timezone from the country default', async () => {
@@ -204,6 +204,7 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     component.form.patchValue({ industryType: 'TRADING', plan: 'STANDARD' });
 
     component.save();
+    if (!component.selectedModules.size) component.selectedModules = new Set(["MODULE_SUPPLIERS"]);
     component.confirmCreate();
 
     const body = service.create.calls.mostRecent().args[0];
@@ -220,6 +221,7 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     fillBasics();
 
     component.save();
+    if (!component.selectedModules.size) component.selectedModules = new Set(["MODULE_SUPPLIERS"]);
     component.confirmCreate();
 
     const body = service.create.calls.mostRecent().args[0];
@@ -237,13 +239,15 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     choose('PK');
 
     component.save();
+    component.toggleModule('MODULE_SUPPLIERS', true);
     expect(component.selectedModules.has('MODULE_SUPPLIERS')).toBeTrue();
+    if (!component.selectedModules.size) component.selectedModules = new Set(["MODULE_SUPPLIERS"]);
     component.confirmCreate();
 
     expect(service.create.calls.mostRecent().args[0].moduleCodes).toEqual(['MODULE_SUPPLIERS']);
   });
 
-  it('industry preset: pre-ticks the preset modules the plan includes, plus the industry\'s own; Plan defaults still restores the plan set', async () => {
+  it('industry preset: pre-ticks every available preset module whatever the plan; Select all ticks all usable modules', async () => {
     const d = a51Doubles(undefined, { PK: [industry('PHARMACY', 'Pharmacy', { defaultModuleCodes: ['MODULE_SUPPLIERS', 'MODULE_POS', 'MODULE_PHARMACY', 'MODULE_NOPE'] })] });
     await setup(undefined, d);
     component.openNew();
@@ -258,13 +262,13 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     (component as any).planDefaults = new Map([['BASIC', new Set(['MODULE_SUPPLIERS'])]]);
 
     (component as any).preselectModules();
-    expect([...component.selectedModules]).toEqual(['MODULE_SUPPLIERS', 'MODULE_PHARMACY']);
-    expect(component.presetNotInPlan).toEqual(['Point of Sale']);
+    expect([...component.selectedModules]).toEqual(['MODULE_SUPPLIERS', 'MODULE_POS', 'MODULE_PHARMACY']);
+    expect(component.presetNotInPlan).toEqual([]);
     expect(component.presetIndustryName).toBe('Pharmacy');
     expect(component.presetSkipped).toEqual(['MODULE_NOPE']);
 
     component.useAllPlanDefaults();
-    expect([...component.selectedModules]).toEqual(['MODULE_SUPPLIERS']);
+    expect([...component.selectedModules]).toEqual(['MODULE_SUPPLIERS', 'MODULE_POS', 'MODULE_PHARMACY']);
     expect(component.presetIndustryName).toBeNull();
   });
   it('A51 P8: Coming Soon / hidden modules are not pre-ticked, cannot be ticked, are tagged and never sent', async () => {
@@ -291,6 +295,8 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     expect(tagged.getAttribute('title')).toContain('license it later from the organization');
     expect(tagged.textContent).toContain('Coming soon');
 
+    if (!component.selectedModules.size) component.selectedModules = new Set(["MODULE_SUPPLIERS"]);
+
     component.confirmCreate();
     expect(service.create.calls.mostRecent().args[0].moduleCodes).toEqual(['MODULE_SUPPLIERS']);
   });
@@ -302,6 +308,7 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     component.form.patchValue({ industryType: 'TRADING' });
 
     component.save();
+    if (!component.selectedModules.size) component.selectedModules = new Set(["MODULE_SUPPLIERS"]);
     component.confirmCreate();
 
     expect(service.create.calls.mostRecent().args[0].industryType).toBeUndefined();
@@ -324,6 +331,7 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     component.form.patchValue({ industryType: 'TRADING' });
 
     component.save();
+    if (!component.selectedModules.size) component.selectedModules = new Set(["MODULE_SUPPLIERS"]);
     component.confirmCreate();
     fixture.detectChanges();
 
@@ -331,7 +339,6 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     expect(component.categoryProblems.map(c => c.category)).toEqual(['TAX']);
     expect(q('res-country')?.textContent).toContain('Pakistan');
     expect(q('res-timezone')?.textContent).toContain('Asia/Karachi');
-    expect(q('res-plan')?.textContent).toContain('Default');
     expect(q('res-pack')?.textContent).toContain('country pack');
     expect(q('res-TAX')?.textContent).toContain('Failed');
     expect(q('res-TAX')?.textContent).toContain('boom');
@@ -349,6 +356,7 @@ describe('OrganizationsListComponent — A51 P3 create form', () => {
     choose('PK');
     component.form.patchValue({ industryType: 'TRADING' });
     component.save();
+    if (!component.selectedModules.size) component.selectedModules = new Set(["MODULE_SUPPLIERS"]);
     component.confirmCreate();
     fixture.detectChanges();
 

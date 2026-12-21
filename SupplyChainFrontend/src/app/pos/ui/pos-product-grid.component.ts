@@ -69,7 +69,9 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
                 &.out .nm { color: var(--sms-danger); }
                 .st.out { background: var(--sms-danger); color: #fff; font-size: .8rem; font-weight: 700; }
             }
+            .loose { align-self: flex-start; font-size: .78rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; border: 1px solid var(--sms-primary); color: var(--sms-primary); background: var(--sms-surface); cursor: pointer; }
             .salt { font-size: .76rem; line-height: 1.2; color: var(--sms-text-muted); }
+            .mrp { font-size: .7rem; line-height: 1.2; color: var(--sms-text-muted); font-variant-numeric: tabular-nums; }
             .empty { padding: 2rem 1rem; text-align: center; color: var(--sms-text-faint); }
             @media (max-width: 767.98px) { .grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } }
         `
@@ -102,7 +104,11 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
                     @if (i.imageUrl) { <img [src]="i.imageUrl" alt="" loading="lazy" /> }
                     <span class="nm">{{ label(i) }}</span>
                     <span class="pr">{{ i.price | posMoney }}@if (i.isWeighable) { <span class="faint"> / {{ i.uomCode || 'kg' }}</span> }</span>
+                    @if (i.looseUnitsPerPack && i.loosePrice != null && !isOut(i)) {
+                        <span class="loose" role="button" tabindex="0" (click)="$event.stopPropagation(); loosePicked.emit(i)" (keydown.enter)="$event.stopPropagation(); loosePicked.emit(i)" [attr.data-testid]="testIdPrefix() + 'loose-' + i.sku" [attr.title]="'Sell one ' + (i.looseUnitLabel || 'unit') + ' (1 of ' + i.looseUnitsPerPack + ')'">+1 {{ i.looseUnitLabel || 'unit' }} · {{ i.loosePrice | posMoney }}</span>
+                    }
                     @if (i.genericName) { <span class="salt" data-testid="pos-salt">{{ salt(i) }}</span> }
+                    @if (i.mrp != null) { <span class="mrp" data-testid="pos-mrp">MRP {{ i.mrp | posMoney }}</span> }
                     @if (shelfOf(i); as sh) {
                         @if (expiredOnly(i)) { <span class="st out" data-testid="pos-expired"><i class="pi pi-ban"></i> Expired</span> }
                         @else if (sh.nearExpiry) { <span class="st low" data-testid="pos-near-expiry">Exp {{ expiry(sh.nearExpiry) }}</span> }
@@ -142,6 +148,8 @@ export class PosProductGridComponent {
     /** data-testid prefix: the selling screen keeps the A38 ids (`pos-`). */
     readonly testIdPrefix = input('pos-');
     readonly picked = output<{ item: CatalogItem; barcode: string | null }>();
+    /** One loose unit (strip / tablet) of an item sold that way. */
+    readonly loosePicked = output<CatalogItem>();
     /** Enter in the search box without a single match: the host looks the text up as a barcode / SKU. */
     readonly code = output<string>();
     readonly camera = output<void>();
@@ -167,6 +175,8 @@ export class PosProductGridComponent {
         let list = this.items();
         if (q) {
             const salts = saltTerms(q);
+            const tokens = q.split(/\s+/).filter(Boolean);
+            const hay = (i: CatalogItem) => [i.name, i.posName, i.variantName, i.genericName, i.strength, i.dosageForm, i.sku].filter(Boolean).join(' ').toLowerCase();
             list = list.filter(
                 i =>
                     i.name.toLowerCase().includes(q) ||
@@ -174,7 +184,9 @@ export class PosProductGridComponent {
                     (i.variantName ?? '').toLowerCase().includes(q) ||
                     salts.some(s => (i.genericName ?? '').toLowerCase().includes(s)) ||
                     i.sku.toLowerCase().includes(q) ||
-                    (i.barcode ?? '').toLowerCase() === q
+                    (i.barcode ?? '').toLowerCase() === q ||
+                    // "paracetamol 500" / "panadol tablet": every word must be found somewhere in the name, salt, strength or form.
+                    (tokens.length > 1 && tokens.every(w => saltTerms(w).some(s => hay(i).includes(s))))
             );
         } else if (cat === 'fav') list = list.filter(i => i.isFavorite);
         else if (cat !== 'all') list = list.filter(i => i.categoryId === cat);
@@ -223,7 +235,7 @@ export class PosProductGridComponent {
      * the server books it as negative stock.
      */
     isOut(i: CatalogItem): boolean {
-        if (i.isStockable === false || !this.stockLoaded()) return false;
+        if (i.isStockable === false || !this.stockLoaded() || this.shelf.awaitingStock()) return false;
         return (this.stockOf(i) ?? 0) <= 0;
     }
 

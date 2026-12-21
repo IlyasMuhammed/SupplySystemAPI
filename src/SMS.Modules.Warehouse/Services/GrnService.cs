@@ -109,8 +109,11 @@ internal sealed class GrnService : IGrnService
     }
 
     // QC reject: rejects the GRN_QC workflow, which sets GRN status to REJECTED.
-    public Task QcRejectAsync(Guid grnUuid, QcRejectRequest req, int rejectedBy) =>
-        _workflow.RejectByDocumentAsync("GRN_QC", grnUuid, rejectedBy, req.Reason);
+    public async Task QcRejectAsync(Guid grnUuid, QcRejectRequest req, int rejectedBy)
+    {
+        await _workflow.RejectByDocumentAsync("GRN_QC", grnUuid, rejectedBy, req.Reason);
+        await _repo.RecordRejectionAsync(grnUuid, req.Reason, rejectedBy, atQc: true);
+    }
 
     public async Task ApproveAsync(Guid grnUuid, int approvedBy, string? remarks = null)
     {
@@ -160,6 +163,8 @@ internal sealed class GrnService : IGrnService
             await EnsureAwaitingApprovalAsync(grnUuid);
             await _docStatus.UpdateStatusAsync("GRN", grnUuid, "REJECTED");
         }
+
+        await _repo.RecordRejectionAsync(grnUuid, rejectionReason, rejectedBy, atQc: false);
 
         var grn = await _repo.GetByIdAsync(grnUuid);
         if (grn is not null)

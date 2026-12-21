@@ -128,7 +128,35 @@ export function saltTerms(query: string): string[] {
 }
 
 /** A pharmacy does not sell what is not on the shelf: nothing is sold below zero. Null when the quantity is covered. */
-export function outOfStockBlock(have: number, quantity: number, name: string): string | null {
-    if (quantity <= have) return null;
+export function outOfStockBlock(have: number, quantity: number, name: string, loose?: { unitsPerPack: number; unit: string } | null): string | null {
+    if (quantity <= have + 1e-6) return null;
+    if (loose) {
+        // Said in what is being sold: "only 7 strips in stock", not "0.7".
+        const left = Math.max(0, Math.floor(have * loose.unitsPerPack + 1e-6));
+        return left > 0 ? `${name}: only ${left} ${pluralUnit(loose.unit, left)} in stock.` : `${name} is out of stock.`;
+    }
     return have > 0 ? `${name}: only ${have} in stock.` : `${name} is out of stock.`;
+}
+
+/** "strip" -> "strips" (one of them stays singular). */
+export function pluralUnit(unit: string, count: number): string {
+    return count === 1 || /s$/i.test(unit) ? unit : `${unit}s`;
+}
+
+/** Packs in a loose quantity, to the 4 decimals stock is kept in (the server rounds the same way). */
+export function packsOf(quantity: number, unitsPerPack?: number | null): number {
+    return unitsPerPack && unitsPerPack > 1 ? Math.round((quantity / unitsPerPack) * 10000) / 10000 : quantity;
+}
+
+/**
+ * Discount policy (Lahore pharmacy default): no order may be discounted by more than this share of its subtotal, whoever
+ * gives it. A cashier without the discount right needs a supervisor's PIN for any discount. The server enforces the same cap.
+ */
+export const MAX_DISCOUNT_PERCENT = 20;
+
+export function discountCapBlock(discountAmount: number, subtotal: number): string | null {
+    if (!(discountAmount > 0) || !(subtotal > 0)) return null;
+    return discountAmount / subtotal * 100 > MAX_DISCOUNT_PERCENT + 1e-9
+        ? `A discount of more than ${MAX_DISCOUNT_PERCENT}% of the bill is not allowed.`
+        : null;
 }

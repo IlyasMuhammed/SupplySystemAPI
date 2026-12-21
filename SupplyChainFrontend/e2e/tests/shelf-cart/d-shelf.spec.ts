@@ -254,10 +254,11 @@ test('D-10j payment-time recheck: stock reduced elsewhere, pay is refused, cart 
     const v = SC.SCJ;
     await tap(page, 'SCJ');
     await setQty(page, 'SCJ', 2);
-    const adj = (type: 'DECREASE' | 'INCREASE', qty: number) => call('POST', 'stock-adjustments', { variantId: v.variantId, warehouseId: s.warehouse.id, adjType: type, reason: 'SC test', qtyAdjusted: qty, unitCost: 10, batchNumber: 'S-J1', ...(type === 'INCREASE' ? { expiryDate: new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10) } : {}) }, t);
+    const adj = (type: 'DECREASE' | 'INCREASE', qty: number) => call('POST', 'stock-adjustments', { variantId: v.variantId, warehouseId: s.warehouse.id, adjType: type, reason: 'SC test', qtyAdjusted: type === 'DECREASE' ? -qty : qty, unitCost: 10, batchNumber: 'S-J1', ...(type === 'INCREASE' ? { expiryDate: new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10) } : {}) }, t);
     const approve = async (r: any) => { if (r.body?.result?.status === 'PENDING_APPROVAL') await call('POST', `stock-adjustments/${r.body.result.uuid}/approve`, {}, t); return r; };
+    const orig = (await batchQty('SCJ'))['S-J1'];
     try {
-        const r = await approve(await adj('DECREASE', 3));
+        const r = await approve(await adj('DECREASE', orig));
         expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
         await syncTill(page);
         // precondition: the till has really received the lower stock (otherwise this would test the sync, not the recheck)
@@ -271,7 +272,7 @@ test('D-10j payment-time recheck: stock reduced elsewhere, pay is refused, cart 
         await expect(line(page, 'SCJ')).toBeVisible(); // cart kept
     } finally {
         const back = await batchQty('SCJ');
-        if ((back['S-J1'] ?? 0) < 3) await approve(await adj('INCREASE', 3 - (back['S-J1'] ?? 0)));
+        if ((back['S-J1'] ?? 0) < orig) await approve(await adj('INCREASE', orig - (back['S-J1'] ?? 0)));
     }
 });
 

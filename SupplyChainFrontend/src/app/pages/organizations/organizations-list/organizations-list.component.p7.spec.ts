@@ -64,6 +64,7 @@ describe('OrganizationsListComponent - A51 P7', () => {
     component.openNew();
     component.form.patchValue({ orgCode: 'ACME', orgName: 'Acme', adminFirstName: 'Jane', adminEmail: 'jane@acme.test' });
     component.save();
+    if (!component.selectedModules.size) component.selectedModules = new Set(['MODULE_SUPPLIERS']);
     component.confirmCreate();
     fixture.detectChanges();
   }

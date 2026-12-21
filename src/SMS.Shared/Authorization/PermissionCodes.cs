@@ -61,6 +61,8 @@ public static class PermissionCodes
     public const string INVENTORY_VIEW     = "INVENTORY_VIEW";
     public const string STOCK_MANAGE       = "STOCK_MANAGE";
     public const string STOCK_ADJUST       = "STOCK_ADJUST";
+    /// <summary>Posting a bulk stock entry sheet: puts stock into many catalog products at once and sets their selling price and reorder level. Owner / manager roles.</summary>
+    public const string STOCK_BULK_ENTRY_POST = "STOCK_BULK_ENTRY_POST";
     public const string REORDER_MANAGE     = "REORDER_MANAGE";
     /// <summary>
     /// A34 D-24 — changing the organization's lead-time defaults (PUT api/lead-time/defaults: pick/pack, shipping,
@@ -614,7 +616,7 @@ public static class PermissionCodes
         PO_VIEW, PO_CREATE, PO_EDIT, PO_APPROVE, PO_CANCEL, PO_TEMPLATE_MANAGE,
         REQUISITION_CREATE, REQUISITION_VIEW_OWN, REQUISITION_VIEW_ALL, REQUISITION_APPROVE,
         BUDGET_VIEW, BUDGET_MANAGE, BUDGET_MONITOR,
-        INVENTORY_VIEW, STOCK_MANAGE, STOCK_ADJUST, REORDER_MANAGE, LEAD_TIME_DEFAULTS_MANAGE,
+        INVENTORY_VIEW, STOCK_MANAGE, STOCK_ADJUST, STOCK_BULK_ENTRY_POST, REORDER_MANAGE, LEAD_TIME_DEFAULTS_MANAGE,
         WAREHOUSE_TRANSFER, GOODS_RECEIVE, PUTAWAY, PICKING, DISPATCH, STOCK_LOCATION_UPDATE,
         GRN_QC_CONFIRM, GRN_APPROVE, GRN_FINANCE_APPROVE,
         MATERIAL_VIEW, MATERIAL_MANAGE,

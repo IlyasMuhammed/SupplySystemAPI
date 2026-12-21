@@ -38,6 +38,22 @@ describe('A38 PosCart', () => {
         expect(cart.lines().map(l => l.quantity)).toEqual([1.235, 0.5]);
     });
 
+    it('adds loose units at the unit price and keeps them apart from whole packs', () => {
+        const item = catalogItem({ price: 150, looseUnitsPerPack: 10, looseUnitLabel: 'strip', loosePrice: 15 });
+        cart.add(item, 2, null, true);
+        cart.add(item, 1, null, true);
+        cart.add(item);
+        expect(cart.lines().map(l => [l.quantity, l.unitPrice, l.unitsPerPack ?? null])).toEqual([[3, 15, 10], [1, 150, null]]);
+        expect(cart.quantityOf('v-1')).toBe(1.3);
+        expect(cart.totals().subtotal).toBe(195);
+    });
+
+    it('sells a pack as a pack when the item has no loose price', () => {
+        const line = cart.add(catalogItem({ looseUnitsPerPack: 10 }), 1, null, true)!;
+        expect(line.unitsPerPack).toBeNull();
+        expect(line.unitPrice).toBe(100);
+    });
+
     it('uses posName on the till', () => {
         cart.add(catalogItem({ posName: 'Chai' }));
         expect(cart.lines()[0].name).toBe('Chai');

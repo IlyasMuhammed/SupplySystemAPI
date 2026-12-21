@@ -36,6 +36,7 @@ internal sealed class PosCatalogSource : IPosCatalogSource
         public int?     CategoryId        { get; init; }
         public string?  UomCode           { get; init; }
         public decimal? SellingPrice      { get; init; }
+        public decimal? Mrp               { get; init; }
         public string?  ImageUrl          { get; init; }
         public bool     VariantActive     { get; init; }
         public bool     ProductActive     { get; init; }
@@ -53,7 +54,7 @@ internal sealed class PosCatalogSource : IPosCatalogSource
         {
             VariantId = v.Id, ProductId = p.Id, VariantUuid = v.Uuid, ProductUuid = p.Uuid, Sku = v.Sku, ProductName = p.Name,
             VariantName = v.IsDefault ? null : v.VariantName, Barcode = v.Barcode, CategoryId = p.CategoryId,
-            UomCode = p.UomCode, SellingPrice = v.SellingPrice, ImageUrl = p.ImageUrl,
+            UomCode = p.UomCode, SellingPrice = v.SellingPrice, Mrp = v.Mrp, ImageUrl = p.ImageUrl,
             VariantActive = v.IsActive, ProductActive = p.IsActive, IsSaleable = p.IsSaleable,
             IsAvailableForPos = v.IsAvailableForPos, IsStockable = p.IsStockable,
             ModifiedAt = v.ModifiedAt > p.ModifiedAt ? v.ModifiedAt : p.ModifiedAt
@@ -143,6 +144,6 @@ internal sealed class PosCatalogSource : IPosCatalogSource
             r.VariantActive && r.ProductActive, r.IsSaleable, r.IsAvailableForPos,
             DateTime.SpecifyKind(r.ModifiedAt, DateTimeKind.Utc), r.IsStockable,
             medicines.GetValueOrDefault(r.ProductId)?.GenericName, medicines.GetValueOrDefault(r.ProductId)?.Strength,
-            medicines.GetValueOrDefault(r.ProductId)?.DosageForm, medicines.GetValueOrDefault(r.ProductId)?.MatchKey)).ToList();
+            medicines.GetValueOrDefault(r.ProductId)?.DosageForm, medicines.GetValueOrDefault(r.ProductId)?.MatchKey, r.Mrp)).ToList();
     }
 }

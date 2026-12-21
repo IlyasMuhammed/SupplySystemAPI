@@ -23,7 +23,44 @@
     <div *ngIf="isLoading" class="sf-card sf-empty"><i class="pi pi-spin pi-spinner"></i> Loading modules…</div>
 
     <ng-container *ngIf="!isLoading">
-      <section class="mod-section" *ngFor="let s of sections; trackBy: trackSection" [attr.data-testid]="'section-' + s.key">
+      <!-- Summary -->
+      <div class="mod-stats" data-testid="module-stats">
+        <div class="mod-stat">
+          <span class="mod-stat-icon tone-ok"><i class="pi pi-check-circle"></i></span>
+          <div><strong>{{ stats.active }}</strong><span>Active modules</span></div>
+        </div>
+        <div class="mod-stat">
+          <span class="mod-stat-icon tone-in"><i class="pi pi-power-off"></i></span>
+          <div><strong>{{ stats.available }}</strong><span>Ready to switch on</span></div>
+        </div>
+        <div class="mod-stat">
+          <span class="mod-stat-icon tone-te"><i class="pi pi-sliders-h"></i></span>
+          <div><strong>{{ stats.featuresOn }}<small> / {{ stats.featuresTotal }}</small></strong><span>Features on in active modules</span></div>
+        </div>
+        <div class="mod-stat">
+          <span class="mod-stat-icon"><i class="pi pi-th-large"></i></span>
+          <div><strong>{{ stats.total }}</strong><span>Modules available to you</span></div>
+        </div>
+      </div>
+
+      <!-- Search + filter -->
+      <div class="mod-toolbar">
+        <span class="mod-search">
+          <i class="pi pi-search"></i>
+          <input type="text" [(ngModel)]="search" (ngModelChange)="applyFilter()" placeholder="Search modules or features…"
+                 aria-label="Search modules" data-testid="module-search" />
+          <button type="button" class="mod-search-clear" *ngIf="search" (click)="clearSearch()" aria-label="Clear search">
+            <i class="pi pi-times"></i>
+          </button>
+        </span>
+        <div class="mod-chips" role="tablist" aria-label="Filter modules">
+          <button type="button" *ngFor="let f of filters" class="mod-chip" role="tab"
+                  [class.on]="filter === f.key" [attr.aria-selected]="filter === f.key"
+                  (click)="setFilter(f.key)" [attr.data-testid]="'filter-' + f.key">{{ f.label }}</button>
+        </div>
+      </div>
+
+      <section class="mod-section" *ngFor="let s of visibleSections; trackBy: trackSection" [attr.data-testid]="'section-' + s.key">
         <div class="mod-section-head">
           <h2>{{ s.title }} <span class="sf-count">{{ s.cards.length }}</span></h2>
           <span class="sf-mu sf-sm">{{ s.sub }}</span>
@@ -32,6 +69,9 @@
         <div class="mod-grid">
           <article class="sf-card mod-card" *ngFor="let vm of s.cards; trackBy: trackCard"
                    [class.mod-off]="!vm.card.isEnabled && vm.card.status !== 'GRACE'"
+                   [class.mod-wide]="vm.expanded"
+                   [class.mod-on]="vm.card.status === 'ACTIVE'"
+                   [class.mod-core]="vm.card.status === 'ALWAYS_ON'"
                    [attr.data-testid]="'card-' + vm.card.code">
             <div class="mod-top">
               <span class="mod-icon"><i [class]="'pi ' + (vm.card.icon || 'pi-th-large')"></i></span>
@@ -53,17 +93,23 @@
             <p class="mod-desc" *ngIf="vm.card.description">{{ vm.card.description }}</p>
 
             <div class="mod-facts sf-sm">
-              <span *ngIf="vm.requires" [attr.data-testid]="'requires-' + vm.card.code">{{ vm.requires }}</span>
-              <span *ngIf="vm.featuresText" class="sf-mu" [attr.data-testid]="'features-' + vm.card.code">{{ vm.featuresText }}</span>
+              <span *ngIf="vm.requires" class="mod-req" [attr.data-testid]="'requires-' + vm.card.code"><i class="pi pi-link"></i>{{ vm.requires }}</span>
               <span *ngIf="vm.card.status === 'GRACE' && vm.card.graceEndsAt" class="mod-grace" [attr.data-testid]="'grace-' + vm.card.code">
                 Open records can be finished until {{ vm.card.graceEndsAt | date:'d MMM y' }}; nothing new can be created.
               </span>
               <span *ngIf="vm.card.disabledAt && !vm.card.isEnabled" class="sf-mu">
                 Switched off {{ vm.card.disabledAt | date:'d MMM y' }}<ng-container *ngIf="vm.card.disabledByName"> by {{ vm.card.disabledByName }}</ng-container>
               </span>
-              <span *ngIf="vm.card.status === 'NOT_LICENSED'" class="sf-mu" [attr.data-testid]="'unlicensed-' + vm.card.code">
-                Not included in your plan — contact your administrator.
+              <span *ngIf="vm.card.status === 'NOT_LICENSED'" class="mod-unlic" [attr.data-testid]="'unlicensed-' + vm.card.code">
+                <i class="pi pi-info-circle"></i>Not included in your plan — contact your administrator.
               </span>
+            </div>
+
+            <div class="mod-feat-meter" *ngIf="vm.featuresText">
+              <div class="mod-meter-bar" role="progressbar" [attr.aria-valuenow]="featurePercent(vm)" aria-valuemin="0" aria-valuemax="100">
+                <span [style.width.%]="featurePercent(vm)"></span>
+              </div>
+              <span class="sf-sm sf-mu" [attr.data-testid]="'features-' + vm.card.code">{{ vm.featuresText }}</span>
             </div>
 
             <div class="mod-actions" *ngIf="vm.card.status !== 'COMING_SOON'">
@@ -77,43 +123,40 @@
               </span>
             </div>
 
-            <div class="mod-features sf-tw" *ngIf="vm.expanded" [attr.data-testid]="'feature-list-' + vm.card.code">
-              <table class="sf-t">
-                <thead><tr><th>Feature</th><th>Status</th><th>Availability</th><th>Depends</th></tr></thead>
-                <tbody>
-                  <tr *ngFor="let fv of vm.features; trackBy: trackFeature" [class.mod-frow-off]="fv.disabled && !fv.locked"
-                      [attr.data-testid]="'feature-' + fv.f.code">
-                    <td>
-                      <strong>{{ fv.f.name }}</strong>
-                      <div class="sf-mu sf-sm" *ngIf="fv.f.description">{{ fv.f.description }}</div>
-                      <div class="sf-sm mod-fnote" *ngIf="fv.note" [attr.data-testid]="'fnote-' + fv.f.code">{{ fv.note }}</div>
-                    </td>
-                    <td>
-                      <span *ngIf="fv.locked" class="sf-pill ok" [attr.data-testid]="'flock-' + fv.f.code"><i class="pi pi-lock"></i> On</span>
-                      <p-toggleswitch *ngIf="!fv.locked" [ngModel]="fv.on" (ngModelChange)="onFeatureToggle(vm, fv, $event)"
-                                      [disabled]="fv.disabled || busy === vm.card.code"
-                                      [attr.data-testid]="'ftoggle-' + fv.f.code"></p-toggleswitch>
-                    </td>
-                    <td><span class="sf-pill" [ngClass]="fv.availabilityTone">{{ fv.availability }}</span></td>
-                    <td class="sf-sm">
-                      <div *ngIf="fv.requiresName">Requires: {{ fv.requiresName }}</div>
-                      <div *ngIf="fv.requiredByNames.length" class="sf-mu">Required by: {{ fv.requiredByNames.join(', ') }}</div>
-                      <span *ngIf="!fv.requiresName && !fv.requiredByNames.length" class="sf-mu">—</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="mod-features" *ngIf="vm.expanded" [attr.data-testid]="'feature-list-' + vm.card.code">
+              <div class="mod-frow" *ngFor="let fv of vm.features; trackBy: trackFeature" [class.mod-frow-off]="fv.disabled && !fv.locked"
+                   [attr.data-testid]="'feature-' + fv.f.code">
+                <div class="mod-fmain">
+                  <strong>{{ fv.f.name }}</strong>
+                  <div class="sf-mu sf-sm" *ngIf="fv.f.description">{{ fv.f.description }}</div>
+                  <div class="sf-sm mod-fnote" *ngIf="fv.note" [attr.data-testid]="'fnote-' + fv.f.code">{{ fv.note }}</div>
+                  <div class="mod-fdeps sf-sm" *ngIf="fv.requiresName || fv.requiredByNames.length">
+                    <span *ngIf="fv.requiresName"><i class="pi pi-link"></i>Requires: {{ fv.requiresName }}</span>
+                    <span *ngIf="fv.requiredByNames.length" class="sf-mu">Required by: {{ fv.requiredByNames.join(', ') }}</span>
+                  </div>
+                </div>
+                <span class="sf-pill" [ngClass]="fv.availabilityTone">{{ fv.availability }}</span>
+                <div class="mod-fswitch">
+                  <span *ngIf="fv.locked" class="sf-pill ok" [attr.data-testid]="'flock-' + fv.f.code"><i class="pi pi-lock"></i> On</span>
+                  <p-toggleswitch *ngIf="!fv.locked" [ngModel]="fv.on" (ngModelChange)="onFeatureToggle(vm, fv, $event)"
+                                  [disabled]="fv.disabled || busy === vm.card.code"
+                                  [attr.data-testid]="'ftoggle-' + fv.f.code"></p-toggleswitch>
+                </div>
+              </div>
             </div>
           </article>
         </div>
       </section>
 
+      <div class="sf-card sf-empty mod-noresult" *ngIf="sections.length && !visibleSections.length" data-testid="no-match">
+        <i class="pi pi-search"></i> No modules match your search.
+        <p-button label="Clear search" [text]="true" size="small" (onClick)="clearSearch()"></p-button>
+      </div>
       <div class="sf-card sf-empty" *ngIf="!sections.length">No modules found.</div>
     </ng-container>
-  </div>
-</sf-page>
+  </div></sf-page>
 
-<!-- Disable confirmation (spec §11.3.3) -->
+<!-- Disable confirmation (spec Â§11.3.3) -->
 <p-dialog [header]="'Disable ' + (disableVm?.card?.name || '') + '?'" [(visible)]="showDisable" [modal]="true"
           [style]="{ width: '520px' }" [draggable]="false" [resizable]="false" (onHide)="onDisableHide()">
   <div class="mod-dlg" *ngIf="impact" data-testid="disable-dialog">
@@ -165,17 +208,17 @@
 </p-dialog>
 
 <!-- History drawer -->
-<p-drawer [(visible)]="showHistory" position="right" [header]="historyName + ' — history'" styleClass="mod-history"
+<p-drawer [(visible)]="showHistory" position="right" [header]="historyName + ' â€” history'" styleClass="mod-history"
           data-testid="history-drawer">
-  <div *ngIf="historyLoading" class="sf-empty"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
+  <div *ngIf="historyLoading" class="sf-empty"><i class="pi pi-spin pi-spinner"></i> Loadingâ€¦</div>
   <div *ngIf="!historyLoading && !historyRows.length" class="sf-empty">No changes recorded yet.</div>
   <div class="sf-tl" *ngIf="!historyLoading && historyRows.length" data-testid="history-list">
     <div class="sf-tl-e" *ngFor="let h of historyRows">
       <span class="sf-pill" [ngClass]="h.tone">{{ h.action }}</span>
       <span>
         <span *ngIf="h.target"><strong>{{ h.target }}</strong><br></span>
-        <span class="sf-mu sf-sm">{{ h.when | date:'d MMM y, HH:mm' }} · {{ h.by }}</span>
-        <span class="sf-mu sf-sm" *ngIf="h.graceDays !== null"> · grace {{ h.graceDays }} days</span>
+        <span class="sf-mu sf-sm">{{ h.when | date:'d MMM y, HH:mm' }} Â· {{ h.by }}</span>
+        <span class="sf-mu sf-sm" *ngIf="h.graceDays !== null"> Â· grace {{ h.graceDays }} days</span>
         <span class="sf-sm" *ngIf="h.notes"><br>{{ h.notes }}</span>
       </span>
     </div>

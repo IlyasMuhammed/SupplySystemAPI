@@ -442,6 +442,11 @@ export interface ProductPosSettings {
   color?: string | null;
   imageUrl?: string | null;
   isWeighable: boolean;
+  /** Loose sale: units in one pack (2 or more) and what they are called; empty = packs only. */
+  looseUnitsPerPack?: number | null;
+  looseUnitLabel?: string | null;
+  /** Optional per-unit price; empty = pack price / units per pack, rounded to 2 decimals. */
+  loosePrice?: number | null;
   isFavorite: boolean;
   sortOrder: number;
   isPosActive: boolean;

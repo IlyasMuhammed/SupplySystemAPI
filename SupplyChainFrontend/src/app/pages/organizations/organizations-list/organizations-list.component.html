@@ -8,7 +8,7 @@
   <div class="sf-lr-head">
     <div>
       <h1>Organizations <span class="sf-count" *ngIf="!isLoading">{{ orgs.length }}</span></h1>
-      <div class="sf-sub">Manage tenant organizations and their subscription plan</div>
+      <div class="sf-sub">Manage tenant organizations and the modules they are licensed for</div>
     </div>
   </div>
 
@@ -36,7 +36,6 @@
       <tr>
         <th pSortableColumn="orgCode">Code <p-sortIcon field="orgCode"></p-sortIcon></th>
         <th pSortableColumn="orgName">Name <p-sortIcon field="orgName"></p-sortIcon></th>
-        <th pSortableColumn="plan" style="width: 10rem">Plan <p-sortIcon field="plan"></p-sortIcon></th>
         <th pSortableColumn="countryCode" style="width: 7rem">Country <p-sortIcon field="countryCode"></p-sortIcon></th>
         <th pSortableColumn="industryType" style="width: 9rem">Industry <p-sortIcon field="industryType"></p-sortIcon></th>
         <th pSortableColumn="setupStatus" style="width: 9rem">Setup <p-sortIcon field="setupStatus"></p-sortIcon></th>
@@ -50,7 +49,6 @@
       <tr>
         <td class="sf-mono">{{ o.orgCode }}</td>
         <td class="font-medium">{{ o.orgName }}</td>
-        <td><p-tag [value]="planLabel(o.plan)" [severity]="planSeverity(o.plan)"></p-tag></td>
         <td class="sf-mono" [attr.data-testid]="'country-' + o.orgCode">{{ o.countryCode || '—' }}</td>
         <td [attr.data-testid]="'industry-' + o.orgCode">{{ o.industryType || '—' }}</td>
         <td [attr.data-testid]="'setup-' + o.orgCode">
@@ -91,7 +89,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="9" class="sf-empty">
+        <td colspan="8" class="sf-empty">
           No organizations found<br />
           <small>Click "Add Organization" to create one.</small>
         </td>
@@ -104,7 +102,7 @@
 </sf-page>
 
 <!-- ── Create / Edit Dialog ─────────────────────────────────────────────────── -->
-<p-dialog [(visible)]="showDialog" [modal]="true" [style]="{ width: '520px' }"
+<p-dialog [(visible)]="showDialog" [modal]="true" [style]="{ width: '700px', maxWidth: '95vw' }"
           [showHeader]="false" [closable]="false" [draggable]="false"
           [contentStyle]="{ padding: '0', borderRadius: '0.875rem', overflow: 'hidden' }">
 
@@ -122,25 +120,19 @@
 
   <form [formGroup]="form" (ngSubmit)="save()" class="dlg-body">
 
-    <div class="dlg-row">
+    <p class="dlg-section-title">Organization</p>
+    <div class="dlg-row dlg-row-code">
       <div class="dlg-field">
         <label class="dlg-label">Organization Code <span class="req">*</span></label>
         <input pInputText formControlName="orgCode" class="w-full" placeholder="e.g. ACME-CORP" maxlength="30"
                [ngClass]="{'ng-invalid ng-dirty': f['orgCode'].invalid && f['orgCode'].touched}" />
-        <small class="dlg-hint" *ngIf="isEditing">Code cannot be changed after creation.</small>
+        <small class="dlg-hint" *ngIf="isEditing">Cannot be changed.</small>
       </div>
       <div class="dlg-field">
-        <label class="dlg-label">Plan</label>
-        <p-dropdown formControlName="plan" [options]="planOptions" optionLabel="label" optionValue="value"
-                    styleClass="w-full" appendTo="body"></p-dropdown>
-        <small class="dlg-hint" *ngIf="isEditing">Use "Manage Features" to change the plan.</small>
+        <label class="dlg-label">Organization Name <span class="req">*</span></label>
+        <input pInputText formControlName="orgName" class="w-full" placeholder="e.g. Acme Corporation" maxlength="200"
+               [ngClass]="{'ng-invalid ng-dirty': f['orgName'].invalid && f['orgName'].touched}" />
       </div>
-    </div>
-
-    <div class="dlg-field">
-      <label class="dlg-label">Organization Name <span class="req">*</span></label>
-      <input pInputText formControlName="orgName" class="w-full" placeholder="e.g. Acme Corporation" maxlength="200"
-             [ngClass]="{'ng-invalid ng-dirty': f['orgName'].invalid && f['orgName'].touched}" />
     </div>
 
     <div class="dlg-row">
@@ -211,8 +203,7 @@
         </div>
       </div>
       <small class="dlg-hint" data-testid="country-industry-hint">
-        Leave empty to let the organization admin choose in the setup wizard. With a country and an industry, the standard
-        default data (chart of accounts, tax codes, currencies and more) is applied when the organization is created.
+        Optional. With a country and an industry, standard default data (chart of accounts, tax codes, currencies…) is applied on creation; otherwise the admin chooses in the setup wizard.
       </small>
       <small class="dlg-hint warn" *ngIf="industriesError" data-testid="industries-error">{{ industriesError }}</small>
       <small class="dlg-hint" *ngIf="f['countryCode'].value && !isLoadingIndustries && !industriesError && industryOptions.length === 0"
@@ -220,11 +211,10 @@
     </ng-container>
 
     <div class="dlg-field">
-      <label class="dlg-label">Base Currency</label>
+      <label class="dlg-label">Base Currency <span class="dlg-hint-inline">· the currency the books are kept in</span></label>
       <p-dropdown formControlName="baseCurrency" [options]="currencyOptions" optionLabel="label" optionValue="value"
                   [filter]="currencyOptions.length > 8" filterBy="label" placeholder="No base currency"
                   styleClass="w-full" appendTo="body" [showClear]="true" data-testid="base-currency"></p-dropdown>
-      <small class="dlg-hint">The currency the books are kept in.</small>
       <small class="dlg-hint warn" *ngIf="baseCurrencyMissing" data-testid="base-currency-missing">
         The current base currency is no longer in the list. Choose one.
       </small>
@@ -234,24 +224,22 @@
     </div>
 
     <ng-container *ngIf="!isEditing">
-      <hr class="md-sep" />
-      <p class="dlg-section-title">Initial Admin</p>
-      <p class="dlg-hint">Created atomically with the organization. They'll receive an email invitation to set their password.</p>
+      <p class="dlg-section-title dlg-section-sep">Initial Admin <span class="dlg-hint-inline">· gets an email invitation to set a password</span></p>
 
       <div class="dlg-row">
         <div class="dlg-field">
-          <label class="dlg-label">Admin First Name <span class="req">*</span></label>
+          <label class="dlg-label">First Name <span class="req">*</span></label>
           <input pInputText formControlName="adminFirstName" class="w-full" maxlength="100"
                  [ngClass]="{'ng-invalid ng-dirty': f['adminFirstName'].invalid && f['adminFirstName'].touched}" />
         </div>
         <div class="dlg-field">
-          <label class="dlg-label">Admin Last Name</label>
+          <label class="dlg-label">Last Name</label>
           <input pInputText formControlName="adminLastName" class="w-full" maxlength="100" />
         </div>
       </div>
 
       <div class="dlg-field">
-        <label class="dlg-label">Admin Email <span class="req">*</span></label>
+        <label class="dlg-label">Email <span class="req">*</span></label>
         <input pInputText formControlName="adminEmail" class="w-full" placeholder="admin@example.com" maxlength="150"
                [ngClass]="{'ng-invalid ng-dirty': f['adminEmail'].invalid && f['adminEmail'].touched}" />
       </div>
@@ -284,7 +272,6 @@
     <div class="sf-fields">
       <div class="sf-fld">Country <b data-testid="res-country">{{ r.country || '—' }}</b></div>
       <div class="sf-fld">Time zone <b data-testid="res-timezone">{{ r.timeZone || '—' }}</b></div>
-      <div class="sf-fld">Plan <b data-testid="res-plan">{{ planLabel(r.plan) }}</b></div>
       <div class="sf-fld" *ngIf="r.industryType">Industry <b>{{ r.industryType }}</b></div>
     </div>
 
@@ -384,10 +371,10 @@
   </div>
 
   <div class="dlg-body" data-testid="feature-picker">
-    <small class="dlg-hint" *ngIf="presetIndustryName" data-testid="preset-hint">Pre-selected for {{ presetIndustryName }}.<ng-container *ngIf="presetSkipped.length"> Not available yet: {{ presetSkipped.join(', ') }}.</ng-container><ng-container *ngIf="presetNotInPlan.length"> Not in the chosen plan: {{ presetNotInPlan.join(', ') }}.</ng-container></small>
+    <small class="dlg-hint" *ngIf="presetIndustryName" data-testid="preset-hint">Pre-selected for {{ presetIndustryName }}.<ng-container *ngIf="presetSkipped.length"> Not available yet: {{ presetSkipped.join(', ') }}.</ng-container></small>
     <div class="dlg-row">
-      <p-button label="Plan defaults" severity="secondary" [text]="true" size="small" type="button"
-                (onClick)="useAllPlanDefaults()"></p-button>
+      <p-button label="Select all" severity="secondary" [text]="true" size="small" type="button"
+                (onClick)="useAllPlanDefaults()" data-testid="select-all"></p-button>
       <p-button label="Select none" severity="secondary" [text]="true" size="small" type="button"
                 (onClick)="clearModules()" data-testid="select-none"></p-button>
     </div>
@@ -404,14 +391,14 @@
     </div>
 
     <p class="dlg-hint warn" *ngIf="selectedModules.size === 0" data-testid="no-features-note">
-      No features selected. The organization admin will only be able to add users. You can license features later from Manage Features.
+      Select at least one module to create the organization.
     </p>
 
     <div class="dlg-footer">
       <p-button label="Back" severity="secondary" [text]="true" type="button"
                 (onClick)="showFeaturesDialog = false"></p-button>
       <p-button label="Create Organization" icon="pi pi-check" type="button" [loading]="isSaving"
-                (onClick)="confirmCreate()" data-testid="confirm-create"></p-button>
+                [disabled]="selectedModules.size === 0" (onClick)="confirmCreate()" data-testid="confirm-create"></p-button>
     </div>
   </div>
 </p-dialog>

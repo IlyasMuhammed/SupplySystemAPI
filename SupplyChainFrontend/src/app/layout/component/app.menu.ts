@@ -423,6 +423,13 @@ export class AppMenu {
                     ]
                 },
                 {
+                    label: 'Stock & Price Entry',
+                    icon: 'pi pi-fw pi-table',
+                    routerLink: ['/portal/pages/inventory/bulk-stock-entry'],
+                    featureCode: 'MODULE_INVENTORY',
+                    permRequired: ['STOCK_ADJUST', 'STOCK_MANAGE', 'STOCK_BULK_ENTRY_POST']
+                },
+                {
                     label: 'Stock Adjustments',
                     icon: 'pi pi-fw pi-arrows-v',
                     routerLink: ['/portal/pages/inventory/stock-adjustments'],

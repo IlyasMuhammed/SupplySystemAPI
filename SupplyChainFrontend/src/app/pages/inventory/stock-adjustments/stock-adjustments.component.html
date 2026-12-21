@@ -79,6 +79,16 @@
               </small>
             </div>
 
+            <!-- Available stock for the picked product in the picked warehouse -->
+            <div class="stock-box" *ngIf="selectedVariantSku && f['warehouseId'].value" data-testid="adj-stock">
+              <i class="pi pi-box"></i>
+              <ng-container *ngIf="stock; else stockLoading">
+                <span>Available here: <b data-testid="adj-available">{{ stock.available }}</b></span>
+                <span class="sf-mu">On hand {{ stock.onHand }}<ng-container *ngIf="stock.reserved"> · {{ stock.reserved }} reserved</ng-container></span>
+              </ng-container>
+              <ng-template #stockLoading><span class="sf-mu">{{ isLoadingStock ? 'Checking stock…' : 'Stock unknown' }}</span></ng-template>
+            </div>
+
             <!-- Adj Type & Reason row -->
             <div class="field-row-2">
               <div class="dd-field">
@@ -124,11 +134,31 @@
                      placeholder="e.g. count sheet #, PO ref..." class="w-full" maxlength="100" />
             </div>
 
+            <!-- Pharmacy: the batch a medicine is adjusted on -->
+            <div class="field-row-2" *ngIf="isMedicine" data-testid="adj-medicine">
+              <div class="field">
+                <label class="field-label">
+                  Batch Number <span class="req">*</span>
+                  <span class="field-hint" *ngIf="f['qtyAdjusted'].value < 0">The batch the stock is taken from</span>
+                </label>
+                <input pInputText formControlName="batchNumber" class="w-full" maxlength="50" data-testid="adj-batch" />
+                <div class="batch-chips" *ngIf="shelfBatches.length" data-testid="adj-batches">
+                  <button type="button" class="batch-chip" *ngFor="let b of shelfBatches" (click)="pickBatch(b)">{{ b.batchNumber }} · {{ b.quantity }}</button>
+                </div>
+              </div>
+              <div class="field" *ngIf="!(f['qtyAdjusted'].value < 0)">
+                <label class="field-label">Expiry Date <span class="req">*</span></label>
+                <p-calendar formControlName="expiryDate" dateFormat="dd M yy" [showIcon]="true" styleClass="w-full"
+                            appendTo="body" data-testid="adj-expiry"></p-calendar>
+              </div>
+            </div>
+
             <!-- Qty Adjusted -->
             <div class="field">
               <label class="field-label">
-                Qty Adjusted <span class="req">*</span>
-                <span class="field-hint">Negative = remove stock</span>
+                {{ removesOnly ? 'Quantity to remove' : 'Qty Adjusted' }} <span class="req">*</span>
+                <span class="field-hint" *ngIf="!removesOnly">Negative = remove stock</span>
+                <span class="field-hint" *ngIf="removesOnly && maxRemovable !== null">Up to {{ maxRemovable }}</span>
               </label>
               <p-inputnumber formControlName="qtyAdjusted" placeholder="e.g. 50 or -10"
                              [showButtons]="true" [min]="-999999" [max]="999999"
@@ -139,22 +169,7 @@
                 <span *ngIf="f['qtyAdjusted'].errors?.['required']">Quantity is required.</span>
                 <span *ngIf="f['qtyAdjusted'].errors?.['nonZero']">Quantity cannot be zero.</span>
               </small>
-            </div>
-
-            <!-- Pharmacy: the batch a medicine is adjusted on -->
-            <div class="field-row-2" *ngIf="isMedicine" data-testid="adj-medicine">
-              <div class="field">
-                <label class="field-label">
-                  Batch Number <span class="req">*</span>
-                  <span class="field-hint" *ngIf="f['qtyAdjusted'].value < 0">The batch the stock is taken from</span>
-                </label>
-                <input pInputText formControlName="batchNumber" class="w-full" maxlength="50" data-testid="adj-batch" />
-              </div>
-              <div class="field" *ngIf="!(f['qtyAdjusted'].value < 0)">
-                <label class="field-label">Expiry Date <span class="req">*</span></label>
-                <p-calendar formControlName="expiryDate" dateFormat="dd M yy" [showIcon]="true" styleClass="w-full"
-                            appendTo="body" data-testid="adj-expiry"></p-calendar>
-              </div>
+              <small class="text-red-500" *ngIf="qtyProblem" data-testid="adj-qty-problem">{{ qtyProblem }}</small>
             </div>
 
             <!-- Unit Cost -->

@@ -36,6 +36,7 @@ import {
 } from '../service-settings-fields/service-settings-fields.component';
 import { MedicineFieldsComponent, medicineFormValue, medicineGroup } from '../medicine-fields/medicine-fields.component';
 import { PHARMACY_MODULE, hasMedicine, medicinePayload } from '../../../../shared/medicine';
+import { MRP_MESSAGE, mrpValidator } from '../../../../shared/mrp';
 import { TenantService } from '../../../service/tenant.service';
 
 // UOM options from FSD Section 6.5 — static, no API call needed
@@ -148,6 +149,7 @@ export class ProductCreateComponent implements OnInit {
 
   /** Medicine details are shown and sent only with the Pharmacy module. */
   get pharmacy(): boolean { return this.tenantService.hasFeature(PHARMACY_MODULE); }
+  readonly mrpMessage = MRP_MESSAGE;
   get medicineForm(): FormGroup { return this.productForm.get('medicine') as FormGroup; }
 
   ngOnInit(): void {
@@ -187,6 +189,7 @@ export class ProductCreateComponent implements OnInit {
       // Pricing (default variant) — required only when creating; edit shows it read-only.
       purchasePrice:       [null, this.isEditMode ? [] : [Validators.required, Validators.min(0)]],
       sellingPrice:        [null, Validators.min(0)],
+      mrp:                 [null, Validators.min(0.01)],
       barcode:             [''],
 
       // Default variant's own channel availability + sale order qty limits — unchecked/empty by
@@ -238,7 +241,7 @@ export class ProductCreateComponent implements OnInit {
       // same create request, so a multi-SKU product (sizes, colors) never needs a second trip to
       // the product-detail "Add Variant" screen just to get its first extra SKU in.
       variants:            this.fb.array([])
-    });
+    }, { validators: mrpValidator });
   }
 
   get variants(): FormArray { return this.productForm.get('variants') as FormArray; }
@@ -249,6 +252,7 @@ export class ProductCreateComponent implements OnInit {
       sku:           [''],
       purchasePrice: [null, [Validators.required, Validators.min(0), Validators.max(100000000)]],
       sellingPrice:  [null, [Validators.min(0), Validators.max(100000000)]],
+      mrp:           [null, Validators.min(0.01)],
       barcode:       [''],
       weight:        [null, Validators.min(0)],
       reorderPoint:  [null, Validators.min(0)],
@@ -259,7 +263,7 @@ export class ProductCreateComponent implements OnInit {
       isAvailableForServices:   [false],
       saleOrderMinQty: [null, Validators.min(0)],
       saleOrderMaxQty: [null, Validators.min(0)]
-    });
+    }, { validators: mrpValidator });
   }
 
   addVariant(): void {
@@ -442,6 +446,8 @@ export class ProductCreateComponent implements OnInit {
   onSubmit(): void {
     if (this.productForm.invalid) {
       this.productForm.markAllAsTouched();
+      if (this.productForm.hasError("aboveMrp") || this.variants.controls.some(v => v.hasError("aboveMrp")))
+        this.messageService.add({ severity: "error", summary: "Error", detail: MRP_MESSAGE });
       return;
     }
 
@@ -511,7 +517,7 @@ export class ProductCreateComponent implements OnInit {
       // top-level Purchase Price/Selling Price/Barcode fields get folded into variant #1
       // (isDefault=true) instead of being sent as scalars.
       const extraVariants = this.variants.value as Array<{
-        variantName: string; sku: string; purchasePrice: number; sellingPrice: number | null;
+        variantName: string; sku: string; purchasePrice: number; sellingPrice: number | null; mrp: number | null;
         barcode: string; weight: number | null; reorderPoint: number | null;
         isAvailableForRetail: boolean; isAvailableForPos: boolean; isAvailableForMirMiv: boolean;
         isAvailableForProduction: boolean; isAvailableForServices: boolean;
@@ -527,6 +533,7 @@ export class ProductCreateComponent implements OnInit {
               sku:           raw.sku || undefined,
               purchasePrice: raw.purchasePrice,
               sellingPrice:  raw.sellingPrice ?? undefined,
+              mrp:           raw.mrp ?? undefined,
               barcode:       raw.barcode || undefined,
               isDefault:     true,
               isAvailableForRetail:     !!raw.isAvailableForRetail,
@@ -542,6 +549,7 @@ export class ProductCreateComponent implements OnInit {
               sku:           v.sku || undefined,
               purchasePrice: v.purchasePrice,
               sellingPrice:  v.sellingPrice ?? undefined,
+              mrp:           v.mrp ?? undefined,
               barcode:       v.barcode || undefined,
               weight:        v.weight ?? undefined,
               reorderPoint:  v.reorderPoint ?? undefined,

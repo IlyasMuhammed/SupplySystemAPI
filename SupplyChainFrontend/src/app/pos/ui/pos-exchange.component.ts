@@ -217,7 +217,7 @@ export class PosExchangeComponent implements OnInit {
         this.busy.set(true);
         try {
             const saved = await this.flow.submitExchange([]);
-            await this.router.navigate(['/pos/return-receipt', saved.localId]);
+            await this.router.navigate(['/pos/return-receipt', saved.localId], { state: { justCompleted: true } });
         } catch (e) {
             if (e instanceof ManagerRequiredError) {
                 this.authReasons.set(e.reasons);

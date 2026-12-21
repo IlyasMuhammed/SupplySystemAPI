@@ -561,8 +561,15 @@ namespace SMS.Modules.Pos.Migrations
                     b.Property<decimal>("TaxPercent")
                         .HasColumnType("decimal(9,4)");
 
+                    b.Property<string>("UnitLabel")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("UnitsPerPack")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("Uuid")
                         .HasColumnType("uniqueidentifier");
@@ -681,6 +688,16 @@ namespace SMS.Modules.Pos.Migrations
 
                     b.Property<bool>("IsWeighable")
                         .HasColumnType("bit");
+
+                    b.Property<decimal?>("LoosePrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("LooseUnitLabel")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("LooseUnitsPerPack")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("ModifiedAt")
                         .HasColumnType("datetime2");

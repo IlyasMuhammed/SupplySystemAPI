@@ -105,6 +105,8 @@ internal sealed class TenancyService : ITenancyService
             throw new BadRequestException("Organization code is required.");
         if (string.IsNullOrWhiteSpace(req.OrgName))
             throw new BadRequestException("Organization name is required.");
+        if (req.ModuleCodes is { Count: 0 })
+            throw new BadRequestException("Select at least one module to create an organization.");
         req.Plan = await ResolvePlanAsync(string.IsNullOrWhiteSpace(req.PlanCode) ? req.Plan : req.PlanCode);
         if (string.IsNullOrWhiteSpace(req.AdminFirstName) || string.IsNullOrWhiteSpace(req.AdminEmail))
             throw new BadRequestException("The initial admin's first name and email are required.");

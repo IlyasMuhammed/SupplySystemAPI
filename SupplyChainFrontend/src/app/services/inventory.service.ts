@@ -160,6 +160,7 @@ export interface ProductVariantModel {
   barcode?: string;
   purchasePrice: number;
   sellingPrice?: number;
+  mrp?: number;
   lastPurchasePrice?: number;
   weightKg?: number;
   dimensions?: string;
@@ -211,6 +212,7 @@ export interface CreateProductVariantRequest {
   barcode?: string;
   purchasePrice: number;
   sellingPrice?: number;
+  mrp?: number;
   weight?: number;
   dimensions?: string;
   isDefault: boolean;
@@ -319,6 +321,7 @@ export interface CreateProductRequest {
   variants?: CreateProductVariantRequest[];
   purchasePrice?: number;
   sellingPrice?: number;
+  mrp?: number;
   barcode?: string;
 }
 

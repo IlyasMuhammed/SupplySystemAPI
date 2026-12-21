@@ -197,6 +197,8 @@ export interface SyncOrderLine {
     localLineId: string;
     variantUuid: string;
     quantity: number;
+    /** Loose sale: quantity counts units, this many to a pack. Absent = whole packs. */
+    unitsPerPack?: number | null;
     unitPrice: number;
     discountType: DiscountType;
     discountValue: number;
@@ -234,6 +236,8 @@ export interface SyncOrder {
     clientTotals: { subtotal: number; discountAmount: number; taxTotal: number; grandTotal: number };
     /** The PIN-signed-in cashier (honoured by the server, POSB; the pusher is recorded separately as syncedBy). */
     cashierUserId?: number | null;
+    /** Supervisor (with POS_ORDER_DISCOUNT) who approved the discount when the cashier has no such right. */
+    discountApproverUserId?: number | null;
 }
 
 export interface SyncResult {
@@ -570,6 +574,10 @@ export interface CatalogItem {
     imageUrl?: string | null;
     color?: string | null;
     isWeighable: boolean;
+    /** Loose sale (a strip or tablet out of a pack): units per pack, unit name and per-unit price. Absent = packs only. */
+    looseUnitsPerPack?: number | null;
+    looseUnitLabel?: string | null;
+    loosePrice?: number | null;
     isFavorite: boolean;
     sortOrder: number;
     isActive: boolean;
@@ -581,6 +589,8 @@ export interface CatalogItem {
     strength?: string | null;
     dosageForm?: string | null;
     matchKey?: string | null;
+    /** Maximum retail price (tax-inclusive) printed on the pack, when the item has one. The till refuses a line priced above it. */
+    mrp?: number | null;
 }
 
 export interface CatalogCategory {
@@ -691,7 +701,7 @@ export interface LocalReceipt {
     taxPercent: number;
     header?: string | null;
     footer?: string | null;
-    lines: { name: string; sku: string; quantity: number; unitPrice: number; discountAmount: number; lineTotal: number }[];
+    lines: { name: string; sku: string; quantity: number; unit?: string | null; unitPrice: number; discountAmount: number; lineTotal: number }[];
     subtotal: number;
     discountAmount: number;
     taxTotal: number;

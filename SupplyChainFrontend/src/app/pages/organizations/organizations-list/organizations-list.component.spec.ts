@@ -217,6 +217,7 @@ describe('OrganizationsListComponent — base currency', () => {
     });
 
     component.save();
+    component.toggleModule('MODULE_SUPPLIERS', true);
     component.confirmCreate();
 
     expect(service.create).toHaveBeenCalledWith(jasmine.objectContaining({ orgCode: 'NEW', baseCurrency: USD }));
@@ -236,27 +237,31 @@ describe('OrganizationsListComponent — base currency', () => {
       expect(service.create).not.toHaveBeenCalled();
     });
 
-    it('offers only built, non-core modules and pre-ticks the plan defaults', async () => {
+    it('offers only built, non-core modules and pre-ticks none (modules do not depend on the plan)', async () => {
       await setup();
       fillNew();
       component.save();
       expect(component.moduleChoices.map(m => m.featureCode)).toEqual(['MODULE_SUPPLIERS', 'MODULE_CRM']);
-      expect([...component.selectedModules]).toEqual(['MODULE_SUPPLIERS']);
+      expect([...component.selectedModules]).toEqual([]);
+      component.useAllPlanDefaults();
+      expect([...component.selectedModules]).toEqual(['MODULE_SUPPLIERS', 'MODULE_CRM']);
     });
 
-    it('with nothing selected, creates the organization with an empty module list', async () => {
+    it('with nothing selected, refuses to create the organization', async () => {
       await setup();
       fillNew();
       component.save();
       component.clearModules();
       component.confirmCreate();
-      expect(service.create.calls.mostRecent().args[0].moduleCodes).toEqual([]);
+      expect(service.create).not.toHaveBeenCalled();
+      expect(component.showFeaturesDialog).toBeTrue();
     });
 
     it('sends the modules that were ticked', async () => {
       await setup();
       fillNew();
       component.save();
+      component.toggleModule('MODULE_SUPPLIERS', true);
       component.toggleModule('MODULE_CRM', true);
       component.confirmCreate();
       expect(service.create.calls.mostRecent().args[0].moduleCodes).toEqual(['MODULE_SUPPLIERS', 'MODULE_CRM']);

@@ -190,7 +190,7 @@ internal sealed partial class PosOrderService
             returnLines.Add(new PosOrderLine
             {
                 OrganizationId = Org, VariantUuid = line.VariantUuid, ProductUuid = line.ProductUuid, ProductName = line.ProductName,
-                VariantName = line.VariantName, Sku = line.Sku, Barcode = line.Barcode, Quantity = sign * qty, UnitPrice = line.UnitPrice,
+                VariantName = line.VariantName, Sku = line.Sku, Barcode = line.Barcode, Quantity = sign * qty, UnitsPerPack = line.UnitsPerPack, UnitLabel = line.UnitLabel, UnitPrice = line.UnitPrice,
                 DiscountType = PosDiscountType.None, DiscountAmount = sign * Calc.Round(line.DiscountAmount * qty / line.Quantity),
                 NetAmount = sign * shareNet, TaxPercent = line.TaxPercent, TaxAmount = sign * shareTax, LineTotal = sign * total, OriginalLineId = line.Id
             });
@@ -223,6 +223,7 @@ internal sealed partial class PosOrderService
         List<PosSyncLineRequest> newLines = [];
         List<string> newLineTypes = [];
         Dictionary<Guid, PosCatalogVariant> variants = [];
+        Dictionary<Guid, PosProductSettings> settings = [];
         string orderDiscountType = PosDiscountType.None;
         (Guid? Uuid, string? Code, decimal Percent) tax = (original.TaxCodeUuid, original.TaxCode, original.TaxPercent);
         if (exchange)
@@ -235,7 +236,7 @@ internal sealed partial class PosOrderService
             orderDiscountType = DiscountType(ex.OrderDiscountType, ex.OrderDiscountValue, "order");
             variants = (await Catalog.GetByVariantUuidsAsync(Org, newLines.Select(l => l.VariantUuid).Distinct().ToList(), ct)).ToDictionary(v => v.VariantUuid);
             var productIds = variants.Values.Select(v => v.ProductUuid).Distinct().ToList();
-            var settings = await _db.ProductSettings.AsNoTracking().Where(p => productIds.Contains(p.ProductUuid)).ToDictionaryAsync(p => p.ProductUuid, ct);
+            settings = await _db.ProductSettings.AsNoTracking().Where(p => productIds.Contains(p.ProductUuid)).ToDictionaryAsync(p => p.ProductUuid, ct);
             foreach (var l in newLines)
             {
                 var v = variants.GetValueOrDefault(l.VariantUuid) ?? throw new BadRequestException($"Product variant {l.VariantUuid} was not found.");
@@ -245,10 +246,10 @@ internal sealed partial class PosOrderService
                     if (!offline) throw new BadRequestException(message);
                     if (!warnings.Contains(message)) warnings.Add(message);
                 }
-                if (l.UnitPrice != v.Price && !flags.Contains(PosOrderFlag.PriceChanged)) flags.Add(PosOrderFlag.PriceChanged);
+                if (LoosePrice(l, settings.GetValueOrDefault(v.ProductUuid), v, offline, warnings) != l.UnitPrice && !flags.Contains(PosOrderFlag.PriceChanged)) flags.Add(PosOrderFlag.PriceChanged);
             }
             if (!offline)
-                await EnsureNotExpiredAsync(store, newLines.Select(l => (l.VariantUuid, l.Quantity)), variants, ct);
+                await EnsureNotExpiredAsync(store, newLines.Select(l => (l.VariantUuid, PosLoose.Packs([(l.Quantity, l.UnitsPerPack)]))), variants, ct);
             var discounted = newLineTypes.Select((t, i) => t != PosDiscountType.None && newLines[i].DiscountValue > 0m).Any(x => x)
                              || (orderDiscountType != PosDiscountType.None && ex.OrderDiscountValue > 0m);
             if (discounted && !caller.Has(PosPermissions.OrderDiscount))
@@ -259,6 +260,7 @@ internal sealed partial class PosOrderService
             tax = await _read.StoreTaxAsync(store, ct);
             calc = Calc.Calculate(newLines.Select((l, i) => new Calc.LineInput(l.Quantity, l.UnitPrice, newLineTypes[i], l.DiscountValue)).ToList(),
                 orderDiscountType, ex.OrderDiscountValue, tax.Percent, store.TaxInclusivePricing);
+            EnforceMrp(newLines, variants, tax.Percent, store.TaxInclusivePricing, offline, flags, warnings);
         }
         var newTotal = calc?.GrandTotal ?? 0m;
         var net = exchange ? newTotal - refundValue : -refundValue;       // > 0 the customer pays, < 0 refunded
@@ -433,7 +435,7 @@ internal sealed partial class PosOrderService
                 {
                     OrganizationId = Org, LineNumber = ++number, LocalLineId = Clean(l.LocalLineId, 64), VariantUuid = v.VariantUuid,
                     ProductUuid = v.ProductUuid, ProductName = Clean(v.ProductName, 300) ?? v.Sku, VariantName = Clean(v.VariantName, 200), Sku = v.Sku,
-                    Barcode = Clean(l.Barcode, 100) ?? Clean(v.Barcode, 100), Quantity = l.Quantity, UnitPrice = l.UnitPrice, CatalogPrice = v.Price,
+                    Barcode = Clean(l.Barcode, 100) ?? Clean(v.Barcode, 100), Quantity = l.Quantity, UnitsPerPack = l.UnitsPerPack, UnitLabel = l.UnitsPerPack is null ? null : Clean(settings.GetValueOrDefault(v.ProductUuid)?.LooseUnitLabel, 30) ?? "unit", UnitPrice = l.UnitPrice, CatalogPrice = LoosePrice(l, settings.GetValueOrDefault(v.ProductUuid), v, offline, warnings),
                     DiscountType = newLineTypes[i], DiscountValue = l.DiscountValue, DiscountAmount = r.DiscountAmount, NetAmount = r.NetAmount,
                     TaxPercent = tax.Percent, TaxAmount = r.TaxAmount, LineTotal = r.LineTotal, Note = Clean(l.Note, 500)
                 });

@@ -31,7 +31,7 @@ plain.beforeAll(async () => {
     }
     root = await login(ROOT.email, ROOT.password);
     const st = await call('GET', 'pos/stores?pageSize=50', undefined, root);
-    foreign.stores = (st.body.result?.data ?? []).filter((x: any) => x.code !== 'PHARM-E2E');
+    foreign.stores = (st.body.result?.data ?? []).filter((x: any) => ['A4410804','CM1','NP1','PH1','PB-01'].includes(x.code)); // root sees every org incl. sibling agents' E2EPHARMA stores (e.g. RT-BR): only known other-org stores count as foreign
     const cu = await call('GET', 'customers?pageSize=50', undefined, root);
     foreign.customers = (cu.body.result?.data ?? []).filter((c: any) => !/^E2E|^BO /i.test(c.name ?? ''));
     const od = await call('GET', 'pos/orders?pageSize=30', undefined, root);
@@ -50,7 +50,7 @@ plain('N-01a E2EPHARMA admin and cashier cannot see another organisation\'s stor
     pexpect(foreign.stores.length, 'no other-org store visible to the platform admin').toBeGreaterThan(0);
     for (const tok of [await E2E_ADMIN(), await E2E_CASHIER()]) {
         const list = await call('GET', 'pos/stores?pageSize=100', undefined, tok);
-        pexpect(list.status).toBe(200);
+        pexpect([200, 403]).toContain(list.status); // cashier lacks store management (N-04)
         const codes = (list.body.result?.data ?? []).map((x: any) => x.code);
         for (const f of foreign.stores) pexpect(codes, `store ${f.code} leaked into the list`).not.toContain(f.code);
         for (const f of foreign.stores.slice(0, 4)) {
@@ -94,7 +94,9 @@ plain('N-01b foreign orders, customers and stock are 404/empty for E2EPHARMA use
     for (const c of foreign.customers) pexpect(ids.has(c.uuid), `customer ${c.name} in my list`).toBe(false);
     const fp = await call('GET', 'products?pageSize=30', undefined, root);
     const mineProd = new Set(Object.values(s.products).map((p: any) => p.productUuid));
-    const foreignProd = (fp.body.result?.data ?? []).find((p: any) => !mineProd.has(p.uuid) && !/^SE |^BO|^E2E/.test(p.name));
+    const own = await call('GET', 'products?pageSize=500', undefined, tok);
+    const ownIds = new Set((own.body.result?.data ?? []).map((p: any) => p.uuid));
+    const foreignProd = (fp.body.result?.data ?? []).find((p: any) => !mineProd.has(p.uuid) && !ownIds.has(p.uuid) && !/^SE |^BO|^E2E/.test(p.name));
     if (foreignProd) {
         const r = await call('GET', `products/${foreignProd.id}`, undefined, tok);
         pexpect([403, 404], 'foreign product detail').toContain(r.status);

@@ -143,7 +143,7 @@ export class PosReturnRefundComponent implements OnInit {
         this.error.set(null);
         try {
             const saved = this.exchange() ? await this.flow.submitExchange([]) : await this.flow.submitReturn();
-            await this.router.navigate(['/pos/return-receipt', saved.localId]);
+            await this.router.navigate(['/pos/return-receipt', saved.localId], { state: { justCompleted: true } });
         } catch (e) {
             if (e instanceof ManagerRequiredError) {
                 this.authReasons.set(e.reasons);

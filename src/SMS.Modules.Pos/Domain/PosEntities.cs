@@ -70,7 +70,8 @@ internal static class PosDiscountType
 internal static class PosOrderFlag
 {
     public const string Offline = "OFFLINE", OfflineCredit = "OFFLINE_CREDIT", CreditOverLimit = "CREDIT_OVER_LIMIT",
-        NegativeStock = "NEGATIVE_STOCK", ExpiredStock = "EXPIRED_STOCK", PriceChanged = "PRICE_CHANGED", DiscountUnauthorized = "DISCOUNT_UNAUTHORIZED";
+        NegativeStock = "NEGATIVE_STOCK", ExpiredStock = "EXPIRED_STOCK", PriceChanged = "PRICE_CHANGED", DiscountUnauthorized = "DISCOUNT_UNAUTHORIZED",
+        PriceAboveMrp = "PRICE_ABOVE_MRP";
     // A39 API-CONTRACT §0
     public const string CrossStore = "CROSS_STORE", AuthorizedOffline = "AUTHORIZED_OFFLINE", AuthorizationInvalid = "AUTHORIZATION_INVALID",
         PolicyOverriddenOffline = "POLICY_OVERRIDDEN_OFFLINE";
@@ -373,6 +374,9 @@ internal class PosOrderLine : ITenantScopedEntity
     public string   Sku              { get; set; } = string.Empty;
     public string?  Barcode          { get; set; }
     public decimal  Quantity         { get; set; }
+    /// <summary>Loose sale: Quantity counts units of 1/UnitsPerPack of a pack (null = whole packs).</summary>
+    public int?     UnitsPerPack     { get; set; }
+    public string?  UnitLabel        { get; set; }
     public decimal  UnitPrice        { get; set; }
     /// <summary>The catalog price when the order arrived (PRICE_CHANGED when it differs).</summary>
     public decimal? CatalogPrice     { get; set; }
@@ -425,6 +429,11 @@ internal class PosProductSettings : ITenantScopedEntity, IHasModifiedAt
     public string?  Color          { get; set; }
     public string?  ImageUrl       { get; set; }
     public bool     IsWeighable    { get; set; }
+    /// <summary>Loose-unit sale (a strip or a tablet out of a pack). Null = packs only.</summary>
+    public int?     LooseUnitsPerPack { get; set; }
+    public string?  LooseUnitLabel    { get; set; }
+    /// <summary>Optional per-unit price; null = pack price / units per pack, rounded to 2 decimals.</summary>
+    public decimal? LoosePrice        { get; set; }
     public bool     IsFavorite     { get; set; }
     public int      SortOrder      { get; set; }
     public bool     IsPosActive    { get; set; } = true;

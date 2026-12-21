@@ -343,6 +343,13 @@
           </p-inputnumber>
         </div>
 
+        <div class="field" *ngIf="pharmacy">
+          <label class="field-label">MRP <span class="field-hint">(printed on the pack, tax-inclusive)</span></label>
+          <p-inputnumber formControlName="mrp" placeholder="0.00" mode="decimal" data-testid="mrp-input"
+                         [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [max]="100000000" styleClass="w-full"></p-inputnumber>
+          <small class="text-red-500" *ngIf="productForm.hasError('aboveMrp')" data-testid="mrp-error">{{ mrpMessage }}</small>
+        </div>
+
         <div class="field">
           <label class="field-label">Barcode</label>
           <input
@@ -435,6 +442,12 @@
               <p-inputnumber formControlName="sellingPrice" placeholder="0.00" mode="decimal"
                              [minFractionDigits]="2" [maxFractionDigits]="4" [min]="0" [max]="100000000"
                              styleClass="w-full"></p-inputnumber>
+            </div>
+            <div class="field" *ngIf="pharmacy">
+              <label class="field-label">MRP</label>
+              <p-inputnumber formControlName="mrp" placeholder="0.00" mode="decimal"
+                             [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [max]="100000000" styleClass="w-full"></p-inputnumber>
+              <small class="text-red-500" *ngIf="variant.hasError('aboveMrp')">{{ mrpMessage }}</small>
             </div>
             <div class="field">
               <label class="field-label">Barcode</label>

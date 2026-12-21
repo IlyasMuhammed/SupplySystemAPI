@@ -349,6 +349,12 @@ public static class DefaultKeys
     public static readonly IReadOnlyDictionary<string, DefaultDefinition> ByKey =
         Definitions.Concat(HrDefinitions).ToDictionary(d => d.Key, StringComparer.Ordinal);
 
+    /// <summary>
+    /// A52 — a derived role (no stored row, so no CHECK-constraint change): the POS shift's cash over/short goes to the
+    /// leaf account named "Cash Over and Short" when the chart has one, else to DEFAULT_ROUNDING (InternalGlPostingTarget).
+    /// </summary>
+    public const string CashOverShort = "DEFAULT_CASH_OVER_SHORT";
+
     /// <summary>The 16 of §8.3 (every organization has them).</summary>
     public static readonly IReadOnlyList<string> All = Definitions.Select(d => d.Key).ToList();
 

@@ -33,6 +33,8 @@ internal sealed class InventoryDbContext : DbContext, ITenantScopedDbContext
     internal DbSet<Bin> Bins => Set<Bin>();
     internal DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
     internal DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
+    internal DbSet<BulkStockEntry> BulkStockEntries => Set<BulkStockEntry>();
+    internal DbSet<BulkStockEntryLine> BulkStockEntryLines => Set<BulkStockEntryLine>();
     internal DbSet<InventoryLedgerEntry> InventoryLedgerEntries => Set<InventoryLedgerEntry>();
     // The source-agnostic reservation ledger behind InventoryItem.QtyReserved.
     internal DbSet<StockReservation> StockReservations => Set<StockReservation>();

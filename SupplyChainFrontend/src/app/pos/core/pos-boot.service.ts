@@ -9,6 +9,7 @@ import { MODULE_POS, TerminalConfig } from './pos.models';
 import { PosShifts } from './pos-shift.service';
 import { PosState } from './pos-state.service';
 import { PosSync } from './pos-sync.service';
+import { PosStorage } from './pos-storage.service';
 import { PosTokens } from './pos-tokens.service';
 
 export type ModuleStatus = 'unknown' | 'enabled' | 'disabled';
@@ -30,6 +31,7 @@ export class PosBoot {
     private readonly conn = inject(PosConnectivity);
 
     readonly moduleStatus = signal<ModuleStatus>('unknown');
+    private readonly storage = inject(PosStorage);
     readonly activated = signal(false);
     readonly activating = signal(false);
 
@@ -100,6 +102,7 @@ export class PosBoot {
         if (!terminal || this.activating()) return;
         this.activating.set(true);
         try {
+            void this.storage.protect();
             await this.sync.start();
             if (this.conn.online()) {
                 const lastFull = await this.db.getConfig<string>(CFG.lastFullSyncAt);

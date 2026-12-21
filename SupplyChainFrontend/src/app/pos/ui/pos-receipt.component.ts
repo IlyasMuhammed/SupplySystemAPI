@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { PosPrinter } from '../core/pos-printer.service';
 import { TooltipModule } from 'primeng/tooltip';
 import { PosOrders } from '../core/pos-orders.service';
 import { LocalOrder } from '../core/pos.models';
@@ -48,7 +49,7 @@ import { PosLabelPipe, PosMoneyPipe, PosQtyPipe } from './pos-money.pipe';
                     <hr />
                     @for (l of o.receipt.lines; track $index) {
                         <div>{{ l.name }}</div>
-                        <div class="ln"><span>&nbsp;&nbsp;{{ l.quantity | posQty }} × {{ l.unitPrice | posMoney }}@if (l.discountAmount > 0) { (−{{ l.discountAmount | posMoney }}) }</span><span>{{ l.lineTotal | posMoney }}</span></div>
+                        <div class="ln"><span>&nbsp;&nbsp;{{ l.quantity | posQty }}@if (l.unit) { {{ l.unit }}{{ l.quantity === 1 ? '' : 's' }} } × {{ l.unitPrice | posMoney }}@if (l.discountAmount > 0) { (−{{ l.discountAmount | posMoney }}) }</span><span>{{ l.lineTotal | posMoney }}</span></div>
                     }
                     <hr />
                     <div class="ln"><span>Subtotal</span><span>{{ o.receipt.subtotal | posMoney }}</span></div>
@@ -72,6 +73,7 @@ import { PosLabelPipe, PosMoneyPipe, PosQtyPipe } from './pos-money.pipe';
     `
 })
 export class PosReceiptComponent implements OnInit, OnDestroy {
+    private readonly printer = inject(PosPrinter);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly orders = inject(PosOrders);
@@ -95,10 +97,17 @@ export class PosReceiptComponent implements OnInit, OnDestroy {
 
     private async load(id: string): Promise<void> {
         this.order.set((await this.orders.get(id)) ?? null);
+        if (this.order() && !this.autoDone) {
+            this.autoDone = true;
+            // let the receipt paint first, then print it
+            setTimeout(() => this.printer.autoPrintIfJustCompleted(), 400);
+        }
     }
 
+    private autoDone = false;
+
     print(): void {
-        window.print();
+        this.printer.print();
     }
 
     newSale(): void {

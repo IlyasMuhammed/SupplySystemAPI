@@ -218,21 +218,28 @@ internal sealed partial class PosOrderService : IPosOrderService
                 if (!offline) throw new BadRequestException(message);
                 if (!warnings.Contains(message)) warnings.Add(message);
             }
-            if (l.UnitPrice != v.Price && !flags.Contains(PosOrderFlag.PriceChanged)) flags.Add(PosOrderFlag.PriceChanged);
+            if (LoosePrice(l, settings.GetValueOrDefault(v.ProductUuid), v, offline, warnings) != l.UnitPrice && !flags.Contains(PosOrderFlag.PriceChanged)) flags.Add(PosOrderFlag.PriceChanged);
         }
 
         // ── Pharmacy: expired stock is never sold. Nobody can override this. An offline sale has already left the counter
         //    (the till applies the same rule there), so it is only flagged when it posts. ──
         if (!offline)
-            await EnsureNotExpiredAsync(store, lines.Select(l => (l.VariantUuid, l.Quantity)), variants, ct);
+            await EnsureNotExpiredAsync(store, lines.Select(l => (l.VariantUuid, PosLoose.Packs([(l.Quantity, l.UnitsPerPack)]))), variants, ct);
 
         // ── discount permission of the session user ──
         var discounted = lineTypes.Select((t, i) => t != PosDiscountType.None && lines[i].DiscountValue > 0m).Any(x => x)
                          || (orderDiscountType != PosDiscountType.None && req.OrderDiscountValue > 0m);
+        string? discountApproval = null;
         if (discounted && !await CanDiscountAsync(cashierId, caller, ct))
         {
-            if (!offline) throw new BadRequestException("You do not have permission to give discounts.");
-            flags.Add(PosOrderFlag.DiscountUnauthorized);
+            // A supervisor's PIN at the till stands in for the cashier's missing right.
+            if (req.DiscountApproverUserId is int approver && approver != cashierId && await CanDiscountAsync(approver, caller, ct))
+                discountApproval = $"Discount approved by user #{approver}.";
+            else
+            {
+                if (!offline) throw new BadRequestException("You do not have permission to give discounts.");
+                flags.Add(PosOrderFlag.DiscountUnauthorized);
+            }
         }
 
         // ── totals (§1) — server totals win ──
@@ -240,6 +247,13 @@ internal sealed partial class PosOrderService : IPosOrderService
         var calc = Calc.Calculate(
             lines.Select((l, i) => new Calc.LineInput(l.Quantity, l.UnitPrice, lineTypes[i], l.DiscountValue)).ToList(),
             orderDiscountType, req.OrderDiscountValue, tax.Percent, store.TaxInclusivePricing);
+        EnforceMrp(lines, variants, tax.Percent, store.TaxInclusivePricing, offline, flags, warnings);
+        // Lahore default policy: no bill is discounted by more than 20% of its subtotal.
+        if (calc.Subtotal > 0m && calc.DiscountAmount > calc.Subtotal * 0.20m + 0.005m)
+        {
+            if (!offline) throw new BadRequestException("A discount of more than 20% of the bill is not allowed.");
+            warnings.Add("Discount is above the 20% limit.");
+        }
         if (req.ClientTotals is { } client
             && (Differs(client.GrandTotal, calc.GrandTotal) || Differs(client.Subtotal, calc.Subtotal)
                 || Differs(client.DiscountAmount, calc.DiscountAmount) || Differs(client.TaxTotal, calc.TaxTotal)))
@@ -302,7 +316,7 @@ internal sealed partial class PosOrderService : IPosOrderService
             PaymentStatus = onAccount <= 0m ? PosPaymentStatus.Paid
                 : onAccount >= calc.GrandTotal - 0.005m ? PosPaymentStatus.CreditSale : PosPaymentStatus.PartialCredit,
             TaxInclusive = store.TaxInclusivePricing, TaxCodeUuid = tax.Uuid, TaxCode = tax.Code, TaxPercent = tax.Percent,
-            Note = Clean(req.Note, 1000), IsOffline = offline, ClientGrandTotal = req.ClientTotals?.GrandTotal,
+            Note = Clean(string.Join(" ", new[] { req.Note, discountApproval }.Where(x => !string.IsNullOrWhiteSpace(x))), 1000), IsOffline = offline, ClientGrandTotal = req.ClientTotals?.GrandTotal,
             BusinessDate = PosClock.BusinessDate(store, now), CreatedAtLocal = createdAtLocal, CreatedAt = now, SyncedAt = now
         };
         foreach (var f in flags) order.AddFlag(f);
@@ -315,8 +329,8 @@ internal sealed partial class PosOrderService : IPosOrderService
             {
                 OrganizationId = Org, LineNumber = i + 1, LocalLineId = Clean(l.LocalLineId, 64), VariantUuid = v.VariantUuid,
                 ProductUuid = v.ProductUuid, ProductName = Clean(v.ProductName, 300) ?? v.Sku, VariantName = Clean(v.VariantName, 200),
-                Sku = v.Sku, Barcode = Clean(l.Barcode, 100) ?? Clean(v.Barcode, 100), Quantity = l.Quantity, UnitPrice = l.UnitPrice,
-                CatalogPrice = v.Price, DiscountType = lineTypes[i], DiscountValue = l.DiscountValue, DiscountAmount = r.DiscountAmount,
+                Sku = v.Sku, Barcode = Clean(l.Barcode, 100) ?? Clean(v.Barcode, 100), Quantity = l.Quantity, UnitsPerPack = l.UnitsPerPack, UnitLabel = l.UnitsPerPack is null ? null : Clean(settings.GetValueOrDefault(v.ProductUuid)?.LooseUnitLabel, 30) ?? "unit", UnitPrice = l.UnitPrice,
+                CatalogPrice = LoosePrice(l, settings.GetValueOrDefault(v.ProductUuid), v, offline, warnings), DiscountType = lineTypes[i], DiscountValue = l.DiscountValue, DiscountAmount = r.DiscountAmount,
                 NetAmount = r.NetAmount, TaxPercent = tax.Percent, TaxAmount = r.TaxAmount, LineTotal = r.LineTotal, Note = Clean(l.Note, 500)
             });
         }
@@ -475,9 +489,29 @@ internal sealed partial class PosOrderService : IPosOrderService
         catch (DbUpdateConcurrencyException) { await _db.Entry(shift).ReloadAsync(ct); }
     }
 
+    /// <summary>
+    /// The catalog price this line is sold against: the pack price, or for a loose line the per-unit price. A loose line must
+    /// match what the product is set up to sell loose (units per pack); a till with a stale catalogue is refused online and
+    /// only warned about offline (the sale has already happened).
+    /// </summary>
+    internal static decimal LoosePrice(PosSyncLineRequest l, PosProductSettings? s, PosCatalogVariant v, bool offline, List<string> warnings)
+    {
+        if (l.UnitsPerPack is null) return v.Price;
+        var message = $"{Name(v)} is not sold loose with {l.UnitsPerPack} units per pack.";
+        if (s?.LooseUnitsPerPack != l.UnitsPerPack)
+        {
+            if (!offline) throw new BadRequestException(message);
+            if (!warnings.Contains(message)) warnings.Add(message);
+            return PosLoose.UnitPrice(v.Price, l.UnitsPerPack, null) ?? v.Price;
+        }
+        return PosLoose.UnitPrice(v.Price, s.LooseUnitsPerPack, s.LoosePrice) ?? v.Price;
+    }
+
     private static string ValidateLine(PosSyncLineRequest l)
     {
         if (l.VariantUuid == Guid.Empty) throw new BadRequestException("Every line needs a product variant.");
+        if (l.UnitsPerPack is { } upp && (upp < 2 || upp > PosLoose.MaxUnitsPerPack || l.Quantity != decimal.Truncate(l.Quantity)))
+            throw new BadRequestException("A loose line needs a whole number of units and 2 to " + PosLoose.MaxUnitsPerPack + " units per pack.");
         if (l.Quantity <= 0m || decimal.Round(l.Quantity, 4) != l.Quantity) throw new BadRequestException("Quantities must be above zero with at most 4 decimals.");
         if (l.UnitPrice < 0m || Calc.Round(l.UnitPrice) != l.UnitPrice) throw new BadRequestException("Prices cannot be negative and have at most 2 decimals.");
         return DiscountType(l.DiscountType, l.DiscountValue, "line");
@@ -627,7 +661,7 @@ internal sealed partial class PosOrderService : IPosOrderService
                 Lines = o.Lines.OrderBy(l => l.LineNumber).Select(l => new PosOrderLineModel
                 {
                     Uuid = l.Uuid, LineNumber = l.LineNumber, VariantUuid = l.VariantUuid, ProductName = l.ProductName, VariantName = l.VariantName,
-                    Sku = l.Sku, Barcode = l.Barcode, Quantity = l.Quantity, UnitPrice = l.UnitPrice, DiscountType = l.DiscountType,
+                    Sku = l.Sku, Barcode = l.Barcode, Quantity = l.Quantity, UnitsPerPack = l.UnitsPerPack, UnitLabel = l.UnitLabel, UnitPrice = l.UnitPrice, DiscountType = l.DiscountType,
                     DiscountValue = l.DiscountValue, DiscountAmount = l.DiscountAmount, NetAmount = l.NetAmount, TaxPercent = l.TaxPercent,
                     TaxAmount = l.TaxAmount, LineTotal = l.LineTotal,
                     OriginalLineUuid = l.OriginalLineId is { } lid ? originalLines.GetValueOrDefault(lid) : null,

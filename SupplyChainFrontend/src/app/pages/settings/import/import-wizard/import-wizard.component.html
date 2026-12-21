@@ -41,17 +41,23 @@
               Start from the template so the columns match.
             </div></div></div>
 
-          <div class="imp-drop" [class.over]="dragOver" [class.has-file]="!!file" (click)="browse()" (dragover)="onDragOver($event)"
-               (dragleave)="onDragLeave()" (drop)="onDrop($event)" role="button" tabindex="0" (keydown.enter)="browse()" data-testid="drop-zone">
+          <div class="imp-drop" [class.over]="dragOver" [class.has-file]="!!file" (dragover)="onDragOver($event)"
+               (dragleave)="onDragLeave()" (drop)="onDrop($event)" data-testid="drop-zone">
+            <input #fileInput type="file" accept=".xlsx,.csv" class="imp-drop-input" (change)="onFileInput($event)" data-testid="file-input" title="Choose a file" />
             <i class="pi" [ngClass]="file ? 'pi-file-excel' : 'pi-cloud-upload'"></i>
             <ng-container *ngIf="!file">
-              <strong>Drop the file here</strong><span class="sf-sm">or click to choose one</span>
+              <strong>Drop the file here</strong><span class="sf-sm">or click to choose one (.xlsx / .csv)</span>
             </ng-container>
             <ng-container *ngIf="file">
               <strong data-testid="file-name">{{ file.name }}</strong><span class="sf-sm">{{ fileSize }} · click to choose another</span>
             </ng-container>
           </div>
-          <input #fileInput type="file" accept=".xlsx,.csv" hidden (change)="onFileInput($event)" data-testid="file-input" />
+
+          <!-- Right under the file, so choosing it and sending it are one glance apart -->
+          <div class="imp-send" *ngIf="file && !fileError && !showSheetPicker && canUpload" style="margin-top:.75rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+            <p-button label="Upload this file" icon="pi pi-upload" [disabled]="!canSubmitUpload" [loading]="uploading" (onClick)="upload()" data-testid="upload-inline"></p-button>
+            <span class="sf-sm sf-mu" *ngIf="!uploading">Then you will match its columns to the system fields.</span>
+          </div>
 
           <div class="imp-note er" *ngIf="fileError" data-testid="file-error" style="margin-top:.75rem">
             <i class="pi pi-times-circle"></i><div>{{ fileError }}</div>

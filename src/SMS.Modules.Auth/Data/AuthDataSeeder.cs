@@ -108,6 +108,7 @@ internal sealed class AuthDataSeeder
         ("View Inventory",                PermissionCodes.INVENTORY_VIEW,        "Read stock levels and item records"),
         ("Manage Stock",                  PermissionCodes.STOCK_MANAGE,          "Add and remove stock items"),
         ("Adjust Stock",                  PermissionCodes.STOCK_ADJUST,          "Record stock adjustments and write-offs"),
+        ("Post Bulk Stock Entry",         PermissionCodes.STOCK_BULK_ENTRY_POST, "Post a bulk stock entry sheet: put stock into many catalog products at once and set their selling price and reorder level"),
         ("Manage Lead Time Defaults",     PermissionCodes.LEAD_TIME_DEFAULTS_MANAGE, "Change the organization's default pick/pack, shipping, buffer, QC and transfer days used to calculate delivery dates"),
         ("Manage Reorder Rules",          PermissionCodes.REORDER_MANAGE,        "Configure reorder points and safety stock"),
 
@@ -930,7 +931,7 @@ internal sealed class AuthDataSeeder
         [(int)EnumRole.InventoryManager] =
         [
             PermissionCodes.INVENTORY_VIEW, PermissionCodes.STOCK_MANAGE,
-            PermissionCodes.STOCK_ADJUST,   PermissionCodes.REORDER_MANAGE,
+            PermissionCodes.STOCK_ADJUST,   PermissionCodes.REORDER_MANAGE, PermissionCodes.STOCK_BULK_ENTRY_POST,
             PermissionCodes.WAREHOUSE_TRANSFER,
             PermissionCodes.GOODS_RECEIVE,  PermissionCodes.PUTAWAY,
             PermissionCodes.GRN_APPROVE,

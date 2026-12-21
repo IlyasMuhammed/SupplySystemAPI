@@ -996,6 +996,114 @@ namespace SMS.Modules.Inventory.Migrations
                     b.ToTable("CatalogSyncRuns", "inventory");
                 });
 
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.BulkStockEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EntryNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("PostedBy")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("Uuid")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<int>("WarehouseId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Uuid")
+                        .IsUnique();
+
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("OrganizationId", "EntryNumber")
+                        .IsUnique();
+
+                    b.ToTable("BulkStockEntries", "inventory");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.BulkStockEntryLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BatchNumber")
+                        .HasMaxLength(42)
+                        .HasColumnType("nvarchar(42)");
+
+                    b.Property<int>("EntryId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Quantity")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("ReorderLevel")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("SellingPrice")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("VariantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId");
+
+                    b.HasIndex("VariantId");
+
+                    b.ToTable("BulkStockEntryLines", "inventory");
+                });
+
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.CategoryAttribute", b =>
                 {
                     b.Property<int>("Id")
@@ -1826,6 +1934,9 @@ namespace SMS.Modules.Inventory.Migrations
 
                     b.Property<DateTime>("ModifiedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("Mrp")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
@@ -2735,6 +2846,36 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Navigation("InventoryItem");
                 });
 
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.BulkStockEntry", b =>
+                {
+                    b.HasOne("SMS.Modules.Inventory.Domain.Warehouse", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.BulkStockEntryLine", b =>
+                {
+                    b.HasOne("SMS.Modules.Inventory.Domain.BulkStockEntry", "Entry")
+                        .WithMany("Lines")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SMS.Modules.Inventory.Domain.ProductVariant", "Variant")
+                        .WithMany()
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Entry");
+
+                    b.Navigation("Variant");
+                });
+
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.StockReservation", b =>
                 {
                     b.HasOne("SMS.Modules.Inventory.Domain.InventoryItem", "InventoryItem")
@@ -2803,6 +2944,11 @@ namespace SMS.Modules.Inventory.Migrations
                         .IsRequired();
 
                     b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("SMS.Modules.Inventory.Domain.BulkStockEntry", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("SMS.Modules.Inventory.Domain.AllocationDemand", b =>

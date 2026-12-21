@@ -429,6 +429,23 @@ internal sealed class GrnRepository : IGrnRepository
         await _wh.SaveChangesAsync();
     }
 
+    public async Task RecordRejectionAsync(Guid grnUuid, string? reason, int rejectedBy, bool atQc)
+    {
+        var grn = await _wh.Grns.FirstOrDefaultAsync(g => g.UUID == grnUuid && !g.IsDelete)
+            ?? throw new NotFoundException("GRN", grnUuid);
+
+        var text = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (text is { Length: > 500 }) text = text[..500];
+        grn.RejectionReason = text;
+        if (atQc)
+        {
+            grn.QcRejectedBy = rejectedBy;
+            grn.QcRejectedAt = DateTime.UtcNow;
+            grn.QcNotes = text is { Length: > 300 } ? text[..300] : text;
+        }
+        await _wh.SaveChangesAsync();
+    }
+
     // ── Queries ───────────────────────────────────────────────────────────────
 
     public async Task<PaginatedResponse<GrnListItemModel>> GetListAsync(GrnListFilter filter)

@@ -26,7 +26,8 @@ import {
   StockAdjustmentModel,
   RejectAdjustmentRequest,
   ProductListItemModel,
-  WarehouseModel
+  WarehouseModel,
+  ShelfBatch
 } from '../../../services/inventory.service';
 import { ProductVariantPickerComponent, VariantPickerSelection } from '../../../shared/product-variant-picker/product-variant-picker.component';
 import { FLOW } from '../../../shared/flow';
@@ -80,6 +81,14 @@ export class StockAdjustmentsComponent implements OnInit {
   /** Pharmacy: the picked product is a medicine, so the adjustment names its batch. */
   isMedicine = false;
   private medicineCheckFor: string | null = null;
+  private selectedVariantUuid: string | null = null;
+  private selectedProductUuid: string | null = null;
+
+  /** What is on the shelf for the picked product in the picked warehouse (for a medicine: its batches). */
+  stock: { onHand: number; reserved: number; available: number } | null = null;
+  shelfBatches: ShelfBatch[] = [];
+  isLoadingStock = false;
+  private stockToken = 0;
 
   // ── Session history ────────────────────────────────────────────────────────
   recentAdjustments: StockAdjustmentModel[] = [];
@@ -112,6 +121,7 @@ export class StockAdjustmentsComponent implements OnInit {
 
   // ── Private helpers ────────────────────────────────────────────────────────
   private _warehouseMap = new Map<number, string>();
+  private _warehouseUuid = new Map<number, string>();
 
   constructor(
     private fb: FormBuilder,
@@ -123,6 +133,9 @@ export class StockAdjustmentsComponent implements OnInit {
 
   ngOnInit(): void {
     this.initForm();
+    this.adjustmentForm.get('adjType')!.valueChanges.subscribe(t => this.onTypeChanged(t));
+    this.adjustmentForm.get('warehouseId')!.valueChanges.subscribe(() => this.loadStock());
+    this.adjustmentForm.get('batchNumber')!.valueChanges.subscribe(() => undefined);
     this.loadLookups();
     this.loadPendingApprovals();
   }
@@ -148,12 +161,92 @@ export class StockAdjustmentsComponent implements OnInit {
     this.selectedProductName = sel.productName ?? '';
     this.selectedVariantSku  = sel.variantSku ?? '';
     this.selectedVariantName = sel.variantName ?? '';
+    this.selectedVariantUuid = sel.variantUuid;
+    this.selectedProductUuid = sel.productUuid;
     this.adjustmentForm.patchValue({ variantId: sel.variantId });
     this.adjustmentForm.get('variantId')!.markAsTouched();
     if (sel.purchasePrice != null) {
       this.adjustmentForm.patchValue({ unitCost: sel.purchasePrice }, { emitEvent: false });
     }
     this.checkMedicine(sel.variantUuid);
+    this.loadStock();
+  }
+
+  // ── Type → reason, quantity direction ───────────────────────────────────────
+  /** A different type clears the reason the old type implied; Damage and Count have an obvious one. */
+  private onTypeChanged(type: string | null): void {
+    const reason = this.adjustmentForm.get('reason')!;
+    const implied = type === 'Damage' ? 'Damage' : type === 'Count' ? 'Count Variance' : null;
+    reason.setValue(implied);
+    reason.markAsUntouched();
+    this.adjustmentForm.get('qtyAdjusted')!.updateValueAndValidity();
+  }
+
+  /** Write-off and Damage only ever take stock out: the clerk types how many, the sign is added here. */
+  get removesOnly(): boolean {
+    const t = this.adjustmentForm?.get('adjType')?.value;
+    return t === 'Write-off' || t === 'Damage';
+  }
+
+  /** The signed quantity that is sent. */
+  get signedQty(): number | null {
+    const q = this.adjustmentForm.get('qtyAdjusted')?.value;
+    if (q === null || q === undefined || q === '') return null;
+    return this.removesOnly ? -Math.abs(Number(q)) : Number(q);
+  }
+
+  /** How much can still be taken out: the batch typed for a medicine, otherwise the product's available stock here. */
+  get maxRemovable(): number | null {
+    if (this.isMedicine) {
+      const b = (this.adjustmentForm.get('batchNumber')?.value ?? '').trim().toLowerCase();
+      if (!b) return null;
+      return this.shelfBatches.find(x => x.batchNumber.toLowerCase() === b)?.quantity ?? 0;
+    }
+    return this.stock ? this.stock.available : null;
+  }
+
+  /** Why the quantity is not acceptable, or null. */
+  get qtyProblem(): string | null {
+    const q = this.signedQty;
+    if (q === null || q >= 0) return null;
+    const max = this.maxRemovable;
+    if (max === null) return null;
+    if (Math.abs(q) > max) {
+      return max <= 0
+        ? (this.isMedicine ? 'That batch has nothing on the shelf here.' : 'There is no available stock to remove here.')
+        : `Only ${max} available${this.isMedicine ? ' in that batch' : ''}; enter ${max} or less.`;
+    }
+    return null;
+  }
+
+  pickBatch(b: ShelfBatch): void {
+    this.adjustmentForm.patchValue({ batchNumber: b.batchNumber });
+  }
+
+  private loadStock(): void {
+    const token = ++this.stockToken;
+    this.stock = null;
+    this.shelfBatches = [];
+    const warehouseId = this.adjustmentForm.get('warehouseId')?.value as number | null;
+    const variant = this.selectedVariantUuid;
+    if (!variant || !warehouseId) return;
+    this.isLoadingStock = true;
+    this.inventoryService.getVariantStock(variant).subscribe({
+      next: res => {
+        if (token !== this.stockToken) return;
+        const row = (res.result ?? []).find(w => w.warehouseId === warehouseId);
+        this.stock = row ? { onHand: row.qtyOnHand, reserved: row.qtyReserved, available: row.qtyAvailable } : { onHand: 0, reserved: 0, available: 0 };
+        this.isLoadingStock = false;
+      },
+      error: () => { if (token === this.stockToken) this.isLoadingStock = false; }
+    });
+    const wuuid = this._warehouseUuid.get(warehouseId);
+    if (this.selectedProductUuid && wuuid && this.tenantService.hasFeature(PHARMACY_MODULE)) {
+      this.inventoryService.getShelfBatches(this.selectedProductUuid, wuuid).subscribe({
+        next: res => { if (token === this.stockToken) this.shelfBatches = (res.result?.batches ?? []).filter(b => b.variantUuid === variant && b.quantity > 0); },
+        error: () => undefined
+      });
+    }
   }
 
   private checkMedicine(variantUuid: string | null): void {
@@ -213,7 +306,7 @@ export class StockAdjustmentsComponent implements OnInit {
           this.warehouseOptions = warehouses.result
             .filter(w => w.isActive)
             .map(w => ({ label: `${w.code} – ${w.name}`, value: w.id }));
-          warehouses.result.forEach(w => this._warehouseMap.set(w.id, w.name));
+          warehouses.result.forEach(w => { this._warehouseMap.set(w.id, w.name); this._warehouseUuid.set(w.id, w.uuid); });
         }
 
         this.isLoadingLookups = false;
@@ -236,7 +329,12 @@ export class StockAdjustmentsComponent implements OnInit {
       return;
     }
 
-    const raw = this.adjustmentForm.value;
+    if (this.qtyProblem) {
+      this.adjustmentForm.get('qtyAdjusted')!.markAsTouched();
+      return;
+    }
+
+    const raw = { ...this.adjustmentForm.value, qtyAdjusted: this.signedQty };
     const payload: CreateAdjustmentRequest = {
       variantId:    raw.variantId,
       warehouseId:  raw.warehouseId,
@@ -319,6 +417,7 @@ export class StockAdjustmentsComponent implements OnInit {
           expiryDate:   null
         });
         ['adjType','reason','qtyAdjusted'].forEach(f => this.adjustmentForm.get(f)?.markAsUntouched());
+        this.loadStock();
       },
       error: (err) => {
         this.isSubmitting = false;

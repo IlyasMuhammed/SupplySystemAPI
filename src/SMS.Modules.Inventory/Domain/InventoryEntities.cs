@@ -126,6 +126,8 @@ internal class ProductVariant : ITenantScopedEntity, IHasModifiedAt
     public string?  Barcode        { get; set; }
     public decimal  PurchasePrice  { get; set; }
     public decimal? SellingPrice   { get; set; }
+    /// <summary>Maximum retail price printed on the pack (DRAP, Pakistan), tax-inclusive. Null = none. A selling price above it is refused.</summary>
+    public decimal? Mrp            { get; set; }
     public decimal? LastPurchasePrice { get; set; }
     public decimal? WeightKg       { get; set; }
     public string?  Dimensions     { get; set; }

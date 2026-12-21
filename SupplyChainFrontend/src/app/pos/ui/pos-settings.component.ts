@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { PosPrinter } from '../core/pos-printer.service';
+import { PosStorage } from '../core/pos-storage.service';
 import { PosAuth } from '../core/pos-auth.service';
 import { PosBoot } from '../core/pos-boot.service';
 import { PosConnectivity } from '../core/pos-connectivity.service';
@@ -39,6 +41,27 @@ import { PosLabelPipe, PosMoneyPipe } from './pos-money.pipe';
                         <button class="pos-btn primary" type="button" (click)="signInDevice()" [disabled]="busy() || !email || !password || !conn.online()">Sign in</button>
                     </div>
                 }
+            </div>
+
+            <div class="pos-card stack" data-testid="settings-storage">
+                <h2>Saved data on this till</h2>
+                @switch (storage.protection()) {
+                    @case ('persistent') { <p><span class="pos-pill ok" data-testid="storage-status">Protected</span> The browser will not clear this till's saved sales or catalogue to free disk space.</p> }
+                    @case ('best-effort') { <div class="pos-banner wn" data-testid="storage-status">The browser has not protected this till's saved data, so it may clear it when the disk runs low, and unsynced sales would be lost. Install the till as an app (browser menu → Install SMS POS) or add the site to the browser's always-allowed storage, then press Check again. Keep the till online so sales sync often.</div> }
+                    @case ('unsupported') { <p class="faint" data-testid="storage-status">This browser cannot report storage protection. Use a current Chrome or Edge.</p> }
+                    @default { <p class="faint" data-testid="storage-status">Checking…</p> }
+                }
+                @if (storage.usedMb() !== null) { <p class="faint">Using {{ storage.usedMb() }} MB of {{ storage.quotaMb() }} MB available.</p> }
+                <div class="row"><button class="pos-btn" type="button" (click)="storage.protect()" data-testid="storage-check">Check again</button></div>
+            </div>
+
+            <div class="pos-card stack" data-testid="settings-printing">
+                <h2>Receipt printing</h2>
+                <label class="row"><input type="checkbox" [checked]="printer.auto()" (change)="printer.setAuto($any($event.target).checked)" data-testid="settings-auto-print" /> <span>Print the receipt automatically when a sale, return or exchange completes</span></label>
+                <label class="row"><span>Copies</span>
+                    <select class="pos-input" style="max-width: 90px" [ngModel]="printer.copies()" (ngModelChange)="printer.setCopies($event)" data-testid="settings-print-copies"><option [ngValue]="1">1</option><option [ngValue]="2">2</option><option [ngValue]="3">3</option></select></label>
+                <p class="faint">This applies to this till only. For printing without the print window, set the thermal printer as the Windows default printer and start Chrome with <span class="mono">--kiosk-printing</span>. In the printer driver, choose "cut paper" and "open cash drawer" after each job.</p>
+                <button class="pos-btn" type="button" (click)="printer.print()" data-testid="settings-test-print"><i class="pi pi-print"></i> Print this page</button>
             </div>
 
             <div class="pos-card stack">
@@ -101,6 +124,8 @@ export class PosSettingsComponent implements OnInit {
     readonly conn = inject(PosConnectivity);
     readonly tokens = inject(PosTokens);
     readonly http = inject(PosHttp);
+    readonly printer = inject(PosPrinter);
+    readonly storage = inject(PosStorage);
     private readonly auth = inject(PosAuth);
     private readonly boot = inject(PosBoot);
     private readonly db = inject(PosDb);

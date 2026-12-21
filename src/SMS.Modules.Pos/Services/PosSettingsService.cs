@@ -76,11 +76,23 @@ internal sealed partial class PosSettingsService : IPosSettingsService
 
         foreach (var i in items)
         {
+            if (i.LooseUnitsPerPack is { } upp && (upp < 2 || upp > PosLoose.MaxUnitsPerPack)) throw new BadRequestException($"Units per pack must be between 2 and {PosLoose.MaxUnitsPerPack}.");
+            if (i.LooseUnitLabel is { Length: > 30 }) throw new BadRequestException("The unit name can have at most 30 characters.");
+            if (i.LoosePrice is { } lp && (lp < 0m || decimal.Round(lp, 2) != lp)) throw new BadRequestException("The loose price cannot be negative and has at most 2 decimals.");
             if (i.PosName is { Length: > 100 }) throw new BadRequestException("The POS name can have at most 100 characters.");
             if (!string.IsNullOrWhiteSpace(i.Color) && !ColorPattern().IsMatch(i.Color.Trim())) throw new BadRequestException("Colour must be #RRGGBB.");
             if (i.ImageUrl is { Length: > 500 }) throw new BadRequestException("The image URL can have at most 500 characters.");
             if (i.PosCategoryId is { } cat && categories is not null && !categories.Contains(cat)) throw new BadRequestException("Unknown POS category.");
         }
+
+        // A loose unit may not cost more than its share of the pack's MRP (DRAP): MRP / units per pack, rounded like the price itself.
+        foreach (var i in items.Where(x => x.LooseUnitsPerPack is > 1 && x.LoosePrice is not null) )
+            if (_catalog is not null)
+                foreach (var v in (await _catalog.GetByProductUuidsAsync(Org, [i.ProductUuid!.Value], ct)).Where(v => v.Mrp is not null))
+                {
+                    var cap = PosTotalsCalculator.Round(v.Mrp!.Value / i.LooseUnitsPerPack!.Value);
+                    if (i.LoosePrice > cap) throw new BadRequestException($"The loose price {i.LoosePrice:0.00} is above the MRP share {cap:0.00} per unit (MRP {v.Mrp:0.00} / {i.LooseUnitsPerPack}).");
+                }
 
         var existing = await _db.ProductSettings.Where(s => ids.Contains(s.ProductUuid)).ToDictionaryAsync(s => s.ProductUuid, ct);
         var now = _clock.GetUtcNow().UtcDateTime;
@@ -91,7 +103,9 @@ internal sealed partial class PosSettingsService : IPosSettingsService
             if (!existing.TryGetValue(uuid, out var s))
                 _db.ProductSettings.Add(s = new PosProductSettings { OrganizationId = Org, ProductUuid = uuid });
             s.PosName = Clean(i.PosName); s.PosCategoryId = i.PosCategoryId; s.Color = Clean(i.Color)?.ToUpperInvariant();
-            s.ImageUrl = Clean(i.ImageUrl); s.IsWeighable = i.IsWeighable; s.IsFavorite = i.IsFavorite; s.SortOrder = i.SortOrder;
+            s.ImageUrl = Clean(i.ImageUrl); s.IsWeighable = i.IsWeighable;
+            s.LooseUnitsPerPack = i.LooseUnitsPerPack; s.LooseUnitLabel = i.LooseUnitsPerPack is null ? null : Clean(i.LooseUnitLabel); s.LoosePrice = i.LooseUnitsPerPack is null ? null : i.LoosePrice;
+            s.IsFavorite = i.IsFavorite; s.SortOrder = i.SortOrder;
             s.IsPosActive = i.IsPosActive; s.ModifiedBy = userId;
             s.ModifiedAt = now; // always bumped (also with no other change) so terminals re-read the item
             _db.Entry(s).Property(x => x.ModifiedAt).IsModified = _db.Entry(s).State != EntityState.Added;
@@ -116,7 +130,7 @@ internal sealed partial class PosSettingsService : IPosSettingsService
     private static PosProductSettingsModel Model(PosProductSettings s) => new()
     {
         ProductUuid = s.ProductUuid, PosName = s.PosName, PosCategoryId = s.PosCategoryId, Color = s.Color, ImageUrl = s.ImageUrl,
-        IsWeighable = s.IsWeighable, IsFavorite = s.IsFavorite, SortOrder = s.SortOrder, IsPosActive = s.IsPosActive, ModifiedAt = s.ModifiedAt
+        IsWeighable = s.IsWeighable, LooseUnitsPerPack = s.LooseUnitsPerPack, LooseUnitLabel = s.LooseUnitLabel, LoosePrice = s.LoosePrice, IsFavorite = s.IsFavorite, SortOrder = s.SortOrder, IsPosActive = s.IsPosActive, ModifiedAt = s.ModifiedAt
     };
 
     // ── customers ──

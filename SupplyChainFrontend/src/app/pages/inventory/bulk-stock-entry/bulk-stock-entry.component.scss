@@ -1,0 +1,76 @@
+.bs-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  .req { color: var(--sms-danger); }
+
+  .bs-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    gap: 0.6rem 0.9rem;
+    padding: 0.8rem 1rem;
+    overflow: visible;
+
+    .bs-f {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 0;
+
+      label { font-size: 0.75rem; font-weight: 600; color: var(--text-color-secondary); }
+    }
+    .bs-search { grid-column: span 2; }
+    .bs-check { justify-content: flex-end; flex-direction: row; align-items: center; gap: 0.75rem; }
+  }
+
+  .bs-problems {
+    padding: 0.6rem 1rem;
+    border-left: 3px solid var(--sms-warn);
+    h2 { font-size: 0.875rem; margin: 0 0 0.3rem; i { color: var(--sms-warn); margin-right: 0.35rem; } }
+    ul { margin: 0; padding-left: 1.1rem; font-size: 0.8125rem; li { margin: 0.1rem 0; } }
+  }
+
+  .bs-notes {
+    padding: 0.7rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    label { font-size: 0.75rem; font-weight: 600; color: var(--text-color-secondary); }
+  }
+
+  ::ng-deep .bs-table {
+    .p-datatable-tbody > tr > td { padding: 0.3rem 0.5rem; vertical-align: top; }
+    .p-datatable-thead > tr > th { white-space: nowrap; }
+    tr.bs-has > td { background: var(--sms-primary-soft); }
+    tr.bs-bad > td { background: color-mix(in srgb, var(--sms-danger) 8%, transparent); }
+  }
+
+  .c-name { min-width: 17rem; }
+  .c-num { width: 7.5rem; text-align: right; }
+  .c-batch { width: 9rem; }
+  .c-date { width: 9.5rem; }
+
+  .bs-pname { font-weight: 600; font-size: 0.875rem; }
+  .bs-psub { font-size: 0.75rem; color: var(--text-color-secondary); }
+  .bs-err { font-size: 0.75rem; color: var(--sms-danger); margin-top: 0.15rem; }
+  .bs-onhand { padding-top: 0.55rem !important; font-variant-numeric: tabular-nums; &.zero { color: var(--sms-danger); } }
+  .bs-mrp { padding-top: 0.55rem !important; color: var(--text-color-secondary); font-variant-numeric: tabular-nums; }
+
+  .bs-in {
+    width: 100%;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid var(--sms-border);
+    border-radius: 0.375rem;
+    background: var(--sms-surface, #fff);
+    color: var(--text-color);
+    font: inherit;
+    font-size: 0.8125rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    &.bs-txt { text-align: left; }
+    &:focus { outline: 2px solid var(--sms-primary); outline-offset: -1px; }
+    &:disabled { background: var(--sms-surface-2); opacity: 0.55; }
+  }
+}

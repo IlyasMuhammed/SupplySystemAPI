@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { PosPrinter } from '../core/pos-printer.service';
 import { PosReturnFlow } from '../core/pos-return-flow.service';
 import { LocalReturn } from '../core/pos.models';
 import { PosBarcodeComponent } from './pos-barcode.component';
@@ -108,6 +109,7 @@ export const RECEIPT_STYLES = `
     `
 })
 export class PosReturnReceiptComponent implements OnInit, OnDestroy {
+    private readonly printer = inject(PosPrinter);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly flow = inject(PosReturnFlow);
@@ -131,6 +133,11 @@ export class PosReturnReceiptComponent implements OnInit, OnDestroy {
 
     private async load(id: string): Promise<void> {
         this.ret.set((await this.flow.get(id)) ?? null);
+        if (this.ret() && !this.autoDone) {
+            this.autoDone = true;
+            // let the receipt paint first, then print it
+            setTimeout(() => this.printer.autoPrintIfJustCompleted(), 400);
+        }
     }
 
     abs(v: number): number {
@@ -141,8 +148,10 @@ export class PosReturnReceiptComponent implements OnInit, OnDestroy {
         return r.receipt.payments.reduce((s, p) => s + (p.changeGiven || 0), 0);
     }
 
+    private autoDone = false;
+
     print(): void {
-        window.print();
+        this.printer.print();
     }
 
     openCredit(r: LocalReturn): void {

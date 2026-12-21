@@ -31,7 +31,6 @@ test('C-03 salbutamol and albuterol both find the inhaler', async ({ page }) => 
 });
 
 test('C-04 salt plus strength narrows to that strength', async ({ page }) => {
-    test.fixme(!process.env.SC_RECHECK, 'APP BUG #1: search never looks at strength/form, so "paracetamol 500" finds nothing (run with SC_RECHECK=1 to re-test after the fix)');
     await search(page, 'scedol 500');
     await expect(tile(page, 'SCA')).toBeVisible();
     await expect(tile(page, 'SCE')).toHaveCount(0); // the 650 mg make

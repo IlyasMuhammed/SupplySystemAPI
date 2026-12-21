@@ -217,6 +217,7 @@ internal sealed class PosOrderLineMap : IEntityTypeConfiguration<PosOrderLine>
         b.Property(x => x.Sku).HasMaxLength(100).IsRequired();
         b.Property(x => x.Barcode).HasMaxLength(100);
         b.Property(x => x.Quantity).HasColumnType(PosColumn.Quantity);
+        b.Property(x => x.UnitLabel).HasMaxLength(30);
         b.Property(x => x.ReturnedQuantity).HasColumnType(PosColumn.Quantity);
         b.Property(x => x.DiscountValue).HasColumnType(PosColumn.Quantity);
         b.Property(x => x.TaxPercent).HasColumnType(PosColumn.Rate);
@@ -264,6 +265,8 @@ internal sealed class PosProductSettingsMap : IEntityTypeConfiguration<PosProduc
         b.Property(x => x.PosName).HasMaxLength(100);
         b.Property(x => x.Color).HasMaxLength(7);
         b.Property(x => x.ImageUrl).HasMaxLength(500);
+        b.Property(x => x.LooseUnitLabel).HasMaxLength(30);
+        b.Property(x => x.LoosePrice).HasColumnType(PosColumn.Money);
     }
 }
 

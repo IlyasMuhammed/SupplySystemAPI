@@ -131,7 +131,7 @@ internal sealed class PosPostingService : IPosPostingService
     {
         if (_stock is null) throw new InvalidOperationException("Stock posting is not available on this server.");
         static List<PosStockLine> Group(IEnumerable<PosOrderLine> ls) =>
-            ls.GroupBy(l => l.VariantUuid).Select(g => new PosStockLine(g.Key, g.Sum(l => Math.Abs(l.Quantity)))).ToList();
+            ls.GroupBy(l => l.VariantUuid).Select(g => new PosStockLine(g.Key, PosLoose.Packs(g.Select(l => (Math.Abs(l.Quantity), l.UnitsPerPack))))).ToList();
         var lines = Group(order.Lines);
         // What a return or void reverses: the original sale of a return / exchange, else this order itself (a void).
         var originalUuid = order.OriginalOrderId is { } originalId

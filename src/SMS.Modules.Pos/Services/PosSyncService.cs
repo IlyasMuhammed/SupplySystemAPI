@@ -111,9 +111,11 @@ internal sealed class PosSyncService : IPosSyncService
                 VariantName = v.VariantName, Barcode = v.Barcode, CategoryId = categoryId,
                 CategoryName = categoryId is { } c ? categoryNames.GetValueOrDefault(c) ?? (c == v.CategoryId ? v.CategoryName : null) : null,
                 UomCode = v.UomCode, Price = v.Price, ImageUrl = s?.ImageUrl ?? v.ImageUrl, Color = s?.Color,
-                IsWeighable = s?.IsWeighable ?? false, IsFavorite = s?.IsFavorite ?? false, SortOrder = s?.SortOrder ?? 0,
+                IsWeighable = s?.IsWeighable ?? false,
+                LooseUnitsPerPack = s?.LooseUnitsPerPack, LooseUnitLabel = s?.LooseUnitsPerPack is null ? null : s.LooseUnitLabel ?? "unit",
+                LoosePrice = PosLoose.UnitPrice(v.Price, s?.LooseUnitsPerPack, s?.LoosePrice), IsFavorite = s?.IsFavorite ?? false, SortOrder = s?.SortOrder ?? 0,
                 IsActive = PosOrderService.IsUsable(v, s), IsStockable = v.IsStockable, ModifiedAt = Later(v.ModifiedAt, s?.ModifiedAt),
-                GenericName = v.GenericName, Strength = v.Strength, DosageForm = v.DosageForm, MatchKey = v.MatchKey
+                GenericName = v.GenericName, Strength = v.Strength, DosageForm = v.DosageForm, MatchKey = v.MatchKey, Mrp = v.Mrp
             };
         }).OrderBy(i => i.ModifiedAt).ThenBy(i => i.Sku).ToList();
 

@@ -56,11 +56,19 @@ export async function openShiftAndSell(page: Page, float = 5000): Promise<void> 
     if (await sell.isVisible()) { await waitSynced(page); return; }
     const open = page.getByTestId('shift-open');
     await expect(open.or(sell)).toBeVisible({ timeout: 90_000 });
-    if (await open.isVisible()) {
-        await page.getByTestId('shift-float').fill(String(float));
-        await open.click();
+    for (let attempt = 0; attempt < 5 && !(await sell.isVisible()); attempt++) {
+        if (await open.isVisible()) {
+            await page.getByTestId('shift-float').fill(String(float));
+            await open.click();
+        }
+        if (await sell.waitFor({ timeout: 60_000 }).then(() => true, () => false)) break;
+        // 'The server could not be reached' = the till holds an offline-style session (no cashier token): lock and PIN in again
+        console.log('openShift: attempt ' + attempt + ' failed (offline-style session / slow API), re-signing in');
+        await page.getByTestId('pos-lock').click();
+        await pinIn(page, 'admin');
+        await expect(open.or(sell)).toBeVisible({ timeout: 90_000 });
     }
-    await expect(sell).toBeVisible({ timeout: 90_000 });
+    await expect(sell).toBeVisible({ timeout: 30_000 });
     await waitSynced(page);
 }
 
@@ -164,6 +172,7 @@ export async function shiftSummary(uuid: string): Promise<any> {
 
 /** Settings page -> Sync now, then back to the selling screen (cart stays). */
 export async function syncNow(page: Page): Promise<void> {
+    await page.keyboard.press('Escape');
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByTestId('pos-settings')).toBeVisible();
     await page.getByTestId('settings-sync').click();
@@ -182,8 +191,13 @@ export async function openHistoryOrder(page: Page, orderNumber: string): Promise
     await search.press('Enter');
     const row = page.getByTestId('history-server').locator('tr', { hasText: orderNumber });
     await expect(row).toBeVisible({ timeout: 120_000 });
-    await row.click();
-    await expect(page.getByRole('dialog').filter({ hasText: orderNumber }).first()).toBeVisible({ timeout: 90_000 });
+    const dlg = page.getByRole('dialog').filter({ hasText: orderNumber }).first();
+    for (let i = 0; i < 4; i++) {
+        await row.click();
+        if (await dlg.waitFor({ timeout: 40_000 }).then(() => true, () => false)) return; // slow API: 'The server could not be reached' -> retry
+        await page.keyboard.press('Escape');
+    }
+    await expect(dlg).toBeVisible({ timeout: 30_000 });
 }
 
 export async function voidOrderFromHistory(page: Page, orderNumber: string, reason: string): Promise<void> {

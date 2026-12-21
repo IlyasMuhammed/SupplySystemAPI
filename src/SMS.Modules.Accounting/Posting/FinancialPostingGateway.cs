@@ -413,7 +413,7 @@ internal sealed class FinancialPostingGateway : IFinancialPostingGateway
             if (string.IsNullOrWhiteSpace(line.AccountCode))
             {
                 if (string.IsNullOrWhiteSpace(line.AccountRole)) problems.Add($"Line {line.LineNumber}: an account role or account code is required.");
-                else if (!DefaultKeys.ByKey.ContainsKey(line.AccountRole)) problems.Add($"Line {line.LineNumber}: unknown account role {line.AccountRole}.");
+                else if (line.AccountRole != DefaultKeys.CashOverShort && !DefaultKeys.ByKey.ContainsKey(line.AccountRole)) problems.Add($"Line {line.LineNumber}: unknown account role {line.AccountRole}.");
             }
         }
         var debit = tx.Lines?.Sum(l => l.Debit) ?? 0m;

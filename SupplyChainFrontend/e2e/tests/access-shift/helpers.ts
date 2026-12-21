@@ -127,8 +127,13 @@ export async function prepareDeviceAc(page: Page, who = ADMIN): Promise<void> {
         await expect(picker.or(pin)).toBeVisible({ timeout: 10_000 });
     }
     if (await picker.isVisible()) {
-        await picker.locator('button', { hasText: 'T6 ·' }).first().click();
-        await expect(pin).toBeVisible({ timeout: 90_000 });
+        for (let i = 0; i < 3; i++) {   // bind can blip on the slow API
+            const b = picker.locator('button', { hasText: 'T6 ·' }).first();
+            if (await b.isVisible().catch(() => false) && await b.isEnabled().catch(() => false)) await b.click();
+            if (await pin.waitFor({ timeout: 60_000 }).then(() => true, () => false)) break;
+            console.log('bind attempt', i + 1, 'did not reach the PIN pad');
+        }
+        await expect(pin).toBeVisible({ timeout: 30_000 });
     }
 }
 
@@ -151,6 +156,30 @@ export async function openShiftUi(page: Page, float: number, threshold = 100) {
         await page.getByTestId('shift-open').click();
         const ok = await page.getByTestId('pos-sell').waitFor({ timeout: 60_000 }).then(() => true, () => false);
         if (ok) return;
+        if (await page.getByText(/session has expired/i).isVisible().catch(() => false)) {   // FINDING: another sign-in of the same user elsewhere killed this till session
+            console.log('SESSION-EXPIRED during open shift: re-signing in with PIN');
+            await page.getByTestId('pos-lock').click();
+            await pinIn(page, '4321');
+            await expect(page.getByTestId('pos-shift')).toBeVisible({ timeout: 90_000 });
+        }
     }
     await expect(page.getByTestId('pos-sell')).toBeVisible({ timeout: 30_000 });
+}
+
+/** Fills the close form and submits; if the PIN sign-in had silently fallen back to an offline session ("session has expired"), re-signs in and retries. */
+export async function submitClose(page: Page, count: number, note?: string, pin = '4321') {
+    for (let i = 0; i < 4; i++) {
+        await page.getByTestId('close-count').fill(String(count));
+        if (note) await page.getByTestId('close-note').fill(note);
+        await page.getByTestId('close-submit').click();
+        const done = await page.getByTestId('close-result').or(page.getByText(/session has expired|already (DISPUTED|RECONCILED)/i)).first().waitFor({ timeout: 150_000 }).then(() => true, () => false);
+        if (await page.getByTestId('close-result').isVisible().catch(() => false)) return;
+        if (await page.getByText(/already (DISPUTED|RECONCILED)/i).isVisible().catch(() => false)) { console.log('close answered slowly; shift already closed server-side'); return; }
+        if (await page.getByText(/session has expired/i).isVisible().catch(() => false)) {
+            console.log('SESSION-EXPIRED on close (offline PIN fallback): re-signing in');
+            await page.getByTestId('pos-lock').click();
+            await pinIn(page, pin);
+            await expect(page.getByTestId('pos-shift-close')).toBeVisible({ timeout: 90_000 });
+        }
+    }
 }

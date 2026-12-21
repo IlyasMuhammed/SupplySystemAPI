@@ -133,14 +133,16 @@ public class PharmacyStockRulesTests
     }
 
     [Fact]
-    public async Task A_business_without_the_pharmacy_module_adjusts_as_before()
+    public async Task A_business_without_the_pharmacy_module_adjusts_as_before_but_cannot_remove_more_than_is_available()
     {
         var shop = await NewShop(pharmacy: false);
 
         await shop.Adjust(5);
-        await shop.Adjust(-8);
+        var tooMuch = () => shop.Adjust(-8);
+        await tooMuch.Should().ThrowAsync<BadRequestException>().WithMessage("*Only 5 available*");
+        await shop.Adjust(-5);
 
-        (await shop.Rows()).Should().ContainSingle().Which.QtyOnHand.Should().Be(-3m);
+        (await shop.Rows()).Should().ContainSingle().Which.QtyOnHand.Should().Be(0m);
     }
 
     // ── Transfers ───────────────────────────────────────────────────────────────

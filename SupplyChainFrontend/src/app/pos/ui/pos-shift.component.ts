@@ -211,6 +211,12 @@ export class PosShiftComponent implements OnInit {
     async saveCash(): Promise<void> {
         const dir = this.cashDir();
         if (!dir) return;
+        // Cash cannot leave the drawer faster than it came in: the expected cash would go negative.
+        const expected = this.state.shift()?.expectedCashClosing;
+        if (dir === 'OUT' && expected != null && (this.cashAmount ?? 0) > expected) {
+            this.cashError.set(`Cash out of ${(this.cashAmount ?? 0).toFixed(2)} is more than the ${expected.toFixed(2)} expected in the drawer.`);
+            return;
+        }
         try {
             await this.shifts.addCashMovement(dir, this.cashAmount ?? 0, this.cashReason, this.cashNote);
             this.cashDir.set(null);
