@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CFG, PosDb } from './pos-db';
-import { Shelf, expiredBlock, outOfStockBlock, shelfOf } from './pos-pharmacy';
+import { Shelf, expiredBlock, outOfStockBlock, packsOf, shelfOf } from './pos-pharmacy';
 import { StockRow } from './pos.models';
 
 /** What is on the shelf by batch, as the till knows it: the last stock snapshot less the sales not synced yet. */
@@ -25,7 +25,8 @@ export class PosShelf {
         const orders = pharmacy ? await this.db.orders.where('syncStatus').notEqual('synced').toArray() : [];
         const pending = new Map<string, number>();
         for (const order of orders)
-            for (const line of order.payload.lines) pending.set(line.variantUuid, (pending.get(line.variantUuid) ?? 0) + line.quantity);
+            // Stock is in packs: five loose tablets of a 24-pack are 0.2083 of one, not five.
+            for (const line of order.payload.lines) pending.set(line.variantUuid, (pending.get(line.variantUuid) ?? 0) + packsOf(line.quantity, line.unitsPerPack));
         this.pending.set(pending);
         this.untracked.set(new Set(catalog.filter(c => c.isStockable === false).map(c => c.variantUuid)));
         this.pharmacy.set(pharmacy);
@@ -41,7 +42,7 @@ export class PosShelf {
     /** Why this many of the item may not be sold, or null. Expired stock stops every business that has batches; an empty shelf stops a pharmacy. */
     block(variantUuid: string, quantity: number, name: string, loose?: { unitsPerPack: number; unit: string } | null): string | null {
         const shelf = this.of(variantUuid);
-        const expired = expiredBlock(shelf, quantity, name);
+        const expired = expiredBlock(shelf, quantity, name, loose);
         if (expired || !this.pharmacy() || this.untracked().has(variantUuid)) return expired;
         if (this.awaitingStock()) return 'Stock is still loading on this till. Wait a moment for the first sync to finish.';
         const row = this.rows().get(variantUuid);

@@ -3,7 +3,7 @@ import { calculateOrder } from './pos-calculator';
 import { PosAuth } from './pos-auth.service';
 import { PosShelf } from './pos-shelf.service';
 import { CatalogItem, DiscountType, SyncCustomer } from './pos.models';
-import { packsOf } from './pos-pharmacy';
+import { noPriceBlock, packsOf } from './pos-pharmacy';
 import { mrpRefusal } from './pos-mrp';
 import { PosState } from './pos-state.service';
 
@@ -143,6 +143,11 @@ export class PosCart {
         const unitLabel = upp ? item.looseUnitLabel || 'unit' : null;
         const price = upp ? item.loosePrice! : item.price;
         const qty = upp ? Math.max(1, Math.round(quantity)) : item.isWeighable ? round3(quantity) : Math.max(1, Math.round(quantity));
+        const unpriced = noPriceBlock(item, price, itemLabel(item));
+        if (unpriced) {
+            this.refusal.set(unpriced);
+            return null;
+        }
         const overMrp = mrpRefusal(item, itemLabel(item), price, upp, this.state.taxPercent(), this.state.taxInclusive());
         if (overMrp) {
             this.refusal.set(overMrp);

@@ -67,6 +67,7 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
                 // Not available in stock: red edge and tint plus a bold red label, so it cannot be missed at a glance.
                 &.out { background: var(--sms-danger-soft); border-color: var(--sms-danger); }
                 &.out .nm { color: var(--sms-danger); }
+                &.marked { outline: 3px solid var(--sms-primary); outline-offset: -1px; }
                 .st.out { background: var(--sms-danger); color: #fff; font-size: .8rem; font-weight: 700; }
             }
             .loose { align-self: flex-start; font-size: .78rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; border: 1px solid var(--sms-primary); color: var(--sms-primary); background: var(--sms-surface); cursor: pointer; }
@@ -79,8 +80,8 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
     template: `
         <div class="searchbar">
             <div class="searchwrap">
-                <input #searchBox class="pos-input" type="text" placeholder="Search name, SKU or scan a barcode  (F2)" aria-label="Search products" autocomplete="off"
-                    [ngModel]="search()" (ngModelChange)="search.set($event)" (keyup.enter)="enter()" (keyup.escape)="clearSearch()" [attr.data-testid]="testIdPrefix() + 'search'" />
+                <input #searchBox class="pos-input" type="text" placeholder="Search medicine, salt, SKU or scan a barcode  (F2)" aria-label="Search products" autocomplete="off"
+                    [ngModel]="search()" (ngModelChange)="search.set($event); marked.set(-1)" (keydown.arrowdown)="mark(1, $event)" (keydown.arrowup)="mark(-1, $event)" (keyup.enter)="enter()" (keyup.escape)="clearSearch()" [attr.data-testid]="testIdPrefix() + 'search'" />
                 @if (search()) {
                     <button class="pos-btn ghost clr" type="button" (click)="clearSearch(); searchBox.focus()" aria-label="Clear search" [attr.data-testid]="testIdPrefix() + 'search-clear'"><i class="pi pi-times"></i></button>
                 }
@@ -99,8 +100,8 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
             }
         </div>
         <div class="grid" [attr.data-testid]="testIdPrefix() + 'grid'">
-            @for (i of filtered(); track i.variantUuid) {
-                <button class="tile" [class.out]="isOut(i)" type="button" (click)="picked.emit({ item: i, barcode: null })" [attr.title]="label(i)" [style.border-top-color]="isOut(i) ? 'var(--sms-danger)' : (i.color || catColor(i))" [attr.data-testid]="testIdPrefix() + 'tile-' + i.sku" [attr.data-stock]="isOut(i) ? 'out' : (isLow(i) ? 'low' : null)">
+            @for (i of filtered(); track i.variantUuid; let n = $index) {
+                <button class="tile" [class.out]="isOut(i)" [class.marked]="n === marked()" type="button" (click)="picked.emit({ item: i, barcode: null })" [attr.title]="label(i)" [style.border-top-color]="isOut(i) ? 'var(--sms-danger)' : (i.color || catColor(i))" [attr.data-testid]="testIdPrefix() + 'tile-' + i.sku" [attr.data-stock]="isOut(i) ? 'out' : (isLow(i) ? 'low' : null)">
                     @if (i.imageUrl) { <img [src]="i.imageUrl" alt="" loading="lazy" /> }
                     <span class="nm">{{ label(i) }}</span>
                     <span class="pr">{{ i.price | posMoney }}@if (i.isWeighable) { <span class="faint"> / {{ i.uomCode || 'kg' }}</span> }</span>
@@ -137,6 +138,7 @@ export class PosProductGridComponent {
     private readonly db = inject(PosDb);
     private readonly sync = inject(PosSync);
     private readonly shelf = inject(PosShelf);
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
     readonly salt = saltLine;
     readonly expiry = expiryLabel;
@@ -161,6 +163,8 @@ export class PosProductGridComponent {
     readonly stock = signal<Map<string, number>>(new Map());
     readonly activeCat = signal<CatKey>('all');
     readonly search = signal('');
+    /** The result the arrow keys stand on, -1 for none. Enter adds it. */
+    readonly marked = signal(-1);
 
     /** Products per category, shown on the chips. */
     readonly categoryCounts = computed(() => {
@@ -267,13 +271,36 @@ export class PosProductGridComponent {
         const list = this.filtered();
         if (list.length === 1) {
             this.picked.emit({ item: list[0], barcode: null });
-            this.search.set('');
+            this.clearSearch();
             return;
         }
-        this.code.emit(q);
+        // A scanned or typed code always wins; otherwise Enter adds the marked result.
+        const exact = this.items().some(i => (i.barcode ?? '').toLowerCase() === q.toLowerCase() || i.sku.toLowerCase() === q.toLowerCase());
+        if (exact || list.length === 0) {
+            this.code.emit(q);
+            return;
+        }
+        const at = this.marked();
+        if (at >= 0 && at < list.length) {
+            this.picked.emit({ item: list[at], barcode: null });
+            this.clearSearch();
+            return;
+        }
+        // Several match and none is chosen: mark the first, so a medicine is never added by guesswork.
+        this.mark(1);
+    }
+
+    /** Moves the mark through the results and keeps it in view. */
+    mark(step: number, e?: Event): void {
+        e?.preventDefault();
+        const last = this.filtered().length - 1;
+        if (last < 0 || !this.search().trim()) return;
+        this.marked.set(Math.min(last, Math.max(0, this.marked() + step)));
+        setTimeout(() => this.host.nativeElement.querySelector('.tile.marked')?.scrollIntoView({ block: 'nearest' }));
     }
 
     clearSearch(): void {
         this.search.set('');
+        this.marked.set(-1);
     }
 }

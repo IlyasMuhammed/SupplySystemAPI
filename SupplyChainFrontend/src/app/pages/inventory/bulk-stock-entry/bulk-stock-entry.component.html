@@ -36,6 +36,11 @@
         <p-dropdown [options]="warehouses" [(ngModel)]="warehouseUuid" (onChange)="onWarehouse()" appendTo="body"
                     styleClass="w-full" placeholder="Choose" data-testid="bs-warehouse"></p-dropdown>
       </div>
+      <div class="bs-f" *ngIf="drafts.length">
+        <label>Saved drafts</label>
+        <p-dropdown [options]="drafts" [ngModel]="draftUuid" (onChange)="chooseDraft($event.value)" placeholder="Open a draft"
+                    appendTo="body" styleClass="w-full" data-testid="bs-drafts"></p-dropdown>
+      </div>
       <div class="bs-f bs-search">
         <label>Search</label>
         <input pInputText class="w-full" [(ngModel)]="search" (ngModelChange)="search$.next()"
@@ -78,9 +83,10 @@
 
     <!-- Rows that need fixing, whichever page they are on -->
     <div class="sf-card bs-problems" *ngIf="problems.length" data-testid="bs-problem-list">
-      <div class="sf-ch"><h2><i class="pi pi-exclamation-triangle"></i> {{ problems.length }} row(s) need fixing before saving</h2></div>
+      <div class="sf-ch"><h2><i class="pi pi-exclamation-triangle"></i> {{ problems.length }} line(s) need fixing before saving</h2></div>
       <ul>
-        <li *ngFor="let p of problems | slice:0:6"><b>{{ p.row.name }}</b> — {{ p.messages[0] }}</li>
+        <li *ngFor="let p of problems | slice:0:6"><b>{{ p.row.name }}</b> — {{ p.messages[0] }}
+          <button type="button" class="bs-link" (click)="show(p.row)" [attr.data-testid]="'bs-show-' + p.row.sku">Show</button></li>
         <li *ngIf="problems.length > 6" class="sf-mu">…and {{ problems.length - 6 }} more</li>
       </ul>
     </div>
@@ -88,14 +94,14 @@
     <!-- Grid -->
     <div class="sf-card p0">
       <p-table [value]="rows" [loading]="isLoading" [rowTrackBy]="trackRow" styleClass="p-datatable-sm bs-table"
-               [tableStyle]="{ 'min-width': isPharmacy ? '72rem' : '60rem' }" [scrollable]="true" scrollHeight="flex">
+               [tableStyle]="{ 'min-width': showBatch ? '72rem' : '60rem' }" [scrollable]="true" scrollHeight="flex">
         <ng-template pTemplate="header">
           <tr>
             <th class="c-name">Product</th>
             <th class="c-num">On hand</th>
             <th class="c-num">Stock in <i class="pi pi-info-circle" pTooltip="Quantity received now. It is added to what is on hand."></i></th>
-            <th class="c-batch" *ngIf="isPharmacy">Batch</th>
-            <th class="c-date" *ngIf="isPharmacy">Expiry</th>
+            <th class="c-batch" *ngIf="showBatch">Batch</th>
+            <th class="c-date" *ngIf="showBatch">Expiry</th>
             <th class="c-num">Cost</th>
             <th class="c-num">Selling price</th>
             <th class="c-num" *ngIf="isPharmacy">MRP</th>
@@ -104,48 +110,58 @@
         </ng-template>
 
         <ng-template pTemplate="body" let-r let-i="rowIndex">
-          <tr [class.bs-has]="edits.has(r.variantUuid)" [class.bs-bad]="errors(r).length > 0" [attr.data-testid]="'bs-row-' + r.sku">
+          <ng-container *ngIf="errors(r) as errs">
+          <tr *ngFor="let l of lines(r); let n = index; let last = last" [class.bs-has]="hasInput(l)" [class.bs-bad]="errs[n].length"
+              [class.bs-more]="n > 0" [attr.data-testid]="n ? 'bs-batch-row-' + r.sku + '-' + n : 'bs-row-' + r.sku">
             <td class="c-name">
-              <div class="bs-pname">{{ r.name }}</div>
-              <div class="bs-psub">
+              <div class="bs-pname" *ngIf="n === 0">{{ r.name }}</div>
+              <div class="bs-psub" *ngIf="n > 0">Batch {{ n + 1 }} of {{ r.name }}</div>
+              <div class="bs-psub" *ngIf="n === 0">
                 <span class="sf-mono">{{ r.sku }}</span>
                 <span *ngIf="r.genericName"> · {{ r.genericName }}<span *ngIf="r.strength"> {{ r.strength }}</span></span>
                 <span *ngIf="r.brand"> · {{ r.brand }}</span>
               </div>
-              <div class="bs-err" *ngIf="errors(r).length">{{ errors(r)[0] }}</div>
+              <div class="bs-err" *ngIf="errs[n].length">{{ errs[n][0] }}</div>
+              <div class="bs-acts" *ngIf="r.batchRequired">
+                <button type="button" class="bs-link" *ngIf="last && (n > 0 || hasInput(l))" (click)="addBatch(r)"
+                        [attr.data-testid]="'bs-add-batch-' + r.sku"><i class="pi pi-plus"></i> Add batch</button>
+                <button type="button" class="bs-link" *ngIf="lines(r).length > 1" (click)="removeBatch(r, l)"
+                        [attr.data-testid]="'bs-del-batch-' + r.sku + sfx(n)"><i class="pi pi-times"></i> Remove</button>
+              </div>
             </td>
-            <td class="c-num bs-onhand" [class.zero]="r.onHand <= 0">{{ r.onHand | number:'1.0-4' }}</td>
+            <td class="c-num bs-onhand" [class.zero]="r.onHand <= 0"><ng-container *ngIf="n === 0">{{ r.onHand | number:'1.0-4' }}</ng-container></td>
             <td class="c-num">
-              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [attr.data-testid]="'bs-qty-' + r.sku"
-                     [ngModel]="line(r).quantity" (ngModelChange)="num(r, 'quantity', '' + ($event ?? ''))" />
+              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [attr.data-testid]="'bs-qty-' + r.sku + sfx(n)"
+                     [ngModel]="l.quantity" (ngModelChange)="num(r, l, 'quantity', '' + ($event ?? ''))" />
             </td>
-            <td class="c-batch" *ngIf="isPharmacy">
+            <td class="c-batch" *ngIf="showBatch">
               <input class="bs-in bs-txt" type="text" maxlength="42" [disabled]="!r.batchRequired"
-                     [placeholder]="r.batchRequired ? 'Batch' : '—'" [(ngModel)]="line(r).batchNumber" (ngModelChange)="touched(r)"
-                     [attr.data-testid]="'bs-batch-' + r.sku" />
+                     [placeholder]="r.batchRequired ? 'Batch' : '—'" [(ngModel)]="l.batchNumber" (ngModelChange)="touched(r)"
+                     [attr.data-testid]="'bs-batch-' + r.sku + sfx(n)" />
             </td>
-            <td class="c-date" *ngIf="isPharmacy">
-              <input class="bs-in bs-txt" type="date" [disabled]="!r.expiryRequired" [min]="day"
-                     [(ngModel)]="line(r).expiryDate" (ngModelChange)="touched(r)" [attr.data-testid]="'bs-exp-' + r.sku" />
+            <td class="c-date" *ngIf="showBatch">
+              <input class="bs-in bs-txt" type="date" [disabled]="!r.batchRequired" [min]="day"
+                     [(ngModel)]="l.expiryDate" (ngModelChange)="touched(r)" [attr.data-testid]="'bs-exp-' + r.sku + sfx(n)" />
             </td>
             <td class="c-num">
               <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="r.purchasePrice ? '' + r.purchasePrice : ''"
-                     [ngModel]="line(r).unitCost" (ngModelChange)="num(r, 'unitCost', '' + ($event ?? ''))" [attr.data-testid]="'bs-cost-' + r.sku" />
+                     [ngModel]="l.unitCost" (ngModelChange)="num(r, l, 'unitCost', '' + ($event ?? ''))" [attr.data-testid]="'bs-cost-' + r.sku + sfx(n)" />
             </td>
             <td class="c-num">
-              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="r.sellingPrice != null ? '' + r.sellingPrice : 'not set'"
-                     [ngModel]="line(r).sellingPrice" (ngModelChange)="num(r, 'sellingPrice', '' + ($event ?? ''))" [attr.data-testid]="'bs-price-' + r.sku" />
+              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="n > 0 ? 'same' : r.sellingPrice != null ? '' + r.sellingPrice : 'not set'"
+                     [ngModel]="l.sellingPrice" (ngModelChange)="num(r, l, 'sellingPrice', '' + ($event ?? ''))" [attr.data-testid]="'bs-price-' + r.sku + sfx(n)" />
             </td>
-            <td class="c-num bs-mrp" *ngIf="isPharmacy">{{ r.mrp != null ? (r.mrp | number:'1.2-2') : '—' }}</td>
+            <td class="c-num bs-mrp" *ngIf="isPharmacy"><ng-container *ngIf="n === 0">{{ r.mrp != null ? (r.mrp | number:'1.2-2') : '—' }}</ng-container></td>
             <td class="c-num">
-              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="r.reorderLevel != null ? '' + r.reorderLevel : ''"
-                     [ngModel]="line(r).reorderLevel" (ngModelChange)="num(r, 'reorderLevel', '' + ($event ?? ''))" />
+              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="n > 0 ? 'same' : r.reorderLevel != null ? '' + r.reorderLevel : ''"
+                     [ngModel]="l.reorderLevel" (ngModelChange)="num(r, l, 'reorderLevel', '' + ($event ?? ''))" />
             </td>
           </tr>
+          </ng-container>
         </ng-template>
 
         <ng-template pTemplate="emptymessage">
-          <tr><td [attr.colspan]="isPharmacy ? 9 : 6" class="sf-empty">
+          <tr><td [attr.colspan]="isPharmacy ? 9 : showBatch ? 8 : 6" class="sf-empty">
             {{ isLoading ? 'Loading…' : 'No products match these filters.' }}
           </td></tr>
         </ng-template>

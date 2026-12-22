@@ -78,6 +78,8 @@ export interface BulkEntry {
   postedAt?: string | null;
   lines: BulkLine[];
   issues: BulkIssue[];
+  /** Goes up with every save; sent back so that a save over someone else's change is refused. */
+  version?: number;
 }
 
 export interface BulkEntryListItem {
@@ -88,9 +90,11 @@ export interface BulkEntryListItem {
   lineCount: number;
   createdDate: string;
   postedAt?: string | null;
+  /** Started by the person asking. */
+  isMine?: boolean;
 }
 
-export interface BulkSaveRequest { warehouseUuid: string; notes?: string | null; lines: BulkLine[]; }
+export interface BulkSaveRequest { warehouseUuid: string; notes?: string | null; lines: BulkLine[]; version?: number | null; }
 
 export interface BulkPostResult { uuid: string; entryNumber: string; stockLines: number; productsUpdated: number; }
 
