@@ -19,7 +19,7 @@ namespace SMS.API.Infrastructure;
 public static class NewDatabase
 {
     /// <summary>Before this id, SQL-only migrations are backfills of existing rows: nothing for them to do in an empty database.</summary>
-    private const string FirstRepeatable = "20260918";
+    private const string FirstRepeatable = "20260919";
     private const string Marker = "SMS_CreatingDatabase";
 
     public static void CreateTablesIfEmpty(IServiceProvider services, IReadOnlyCollection<Type> contextTypes)
@@ -45,6 +45,12 @@ public static class NewDatabase
             if (!HasTables(db)) db.GetService<IRelationalDatabaseCreator>().CreateTables();
             RecordContainedMigrations(db);
         }
+
+        // A51's catalog seed was written before 20261213100000_A51_CategoryAutoAdd added this column, and relies on its default.
+        first.Database.ExecuteSqlRaw("""
+            IF NOT EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = N'DF_CC_AutoAddToNewOrganizations')
+                ALTER TABLE [inventory].[CatalogCategories] ADD CONSTRAINT [DF_CC_AutoAddToNewOrganizations] DEFAULT 1 FOR [AutoAddToNewOrganizations];
+            """);
 
         first.Database.ExecuteSqlRaw($"EXEC sys.sp_dropextendedproperty @name = N'{Marker}'");
         log.LogWarning("All tables are created.");

@@ -1,7 +1,9 @@
 <#
   Installs SMS Pharmacy on one Windows 10/11 computer, or updates an existing installation. Safe to run again.
-  What it does: SQL Server Express (if missing) -> C:\SMS -> empty database -> starts SMS -> creates the pharmacy and its owner's
+  What it does: the software in setup.json (what is missing) -> C:\SMS -> empty database -> starts SMS -> creates the pharmacy and its owner's
   login -> daily backup and Desktop shortcuts. No IIS, .NET or SSMS is needed. Run it through Install-SMS.cmd.
+  setup.json lists the software to install, with versions, and may hold the pharmacy's and owner's details; whatever is empty is asked.
+  The owner's password is always asked, never written in a file.
 #>
 param(
     [string]$PharmacyName, [string]$OwnerFirstName, [string]$OwnerLastName, [string]$OwnerEmail, [string]$OwnerPassword,
@@ -11,8 +13,6 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Root = 'C:\SMS'; $App = "$Root\App"; $Url = 'http://localhost:8085'; $Database = 'SMS_Pharmacy'
 $Task = 'SMS Pharmacy'; $BackupTask = 'SMS Pharmacy backup'
-$SqlUrl  = 'https://download.microsoft.com/download/3/8/d/38de7036-2433-4207-8eae-06e247e17b25/SQLEXPR_x64_ENU.exe'
-$SqlHash = '2E61C8BBDE6021F9026C54AD9DB4BBB1227E68761D4C00A6A50A2C70FE7AFE05'
 $SettingsFile = "$App\appsettings.Production.json"
 $DoneFile = "$Root\Support\installed.txt"
 
@@ -68,6 +68,11 @@ try {
     if (-not (Test-Path "$PSScriptRoot\App\SMS.API.exe")) { Stop-With 'The App folder is missing. Copy the whole SMS-Setup folder again.' }
     if ((Get-PSDrive C).Free -lt 10GB) { Stop-With 'Drive C needs at least 10 GB of free space.' }
     $firstTime = -not (Test-Path $DoneFile)
+    try { $plan = Get-Content "$PSScriptRoot\setup.json" -Raw -Encoding UTF8 | ConvertFrom-Json } catch { Stop-With "The file setup.json is missing or has a typing mistake: $($_.Exception.Message)" }
+    if (-not $PharmacyName)   { $PharmacyName   = "$($plan.tenant.name)".Trim() }
+    if (-not $OwnerFirstName) { $OwnerFirstName = "$($plan.owner.firstName)".Trim() }
+    if (-not $OwnerLastName)  { $OwnerLastName  = "$($plan.owner.lastName)".Trim() }
+    if (-not $OwnerEmail)     { $OwnerEmail     = "$($plan.owner.email)".Trim() }
 
     if ($firstTime) {
         if (-not $Unattended) {
@@ -87,36 +92,39 @@ try {
         if (-not ($PharmacyName -and $OwnerFirstName -and $OwnerLastName -and $OwnerEmail) -or -not (Test-Password "$OwnerPassword")) { Stop-With 'The pharmacy name, owner details or password are missing or not valid.' }
     }
 
-    # 1. SQL Server Express
-    $instances = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL' -ErrorAction SilentlyContinue
-    if (-not $instances.SQLEXPRESS) {
-        # SQL Server cannot start on disks that report sectors above 4 KB (many new laptops). Microsoft's documented setting fixes it.
-        $sector = (fsutil fsinfo sectorinfo C: | Select-String 'PhysicalBytesPerSectorForAtomicity\s*:\s*(\d+)').Matches
-        if ($sector -and [int]$sector[0].Groups[1].Value -gt 4096) {
+    # 1. Software
+    Say '1 of 5  Checking the software this computer needs'
+    foreach ($item in $plan.software) {
+        if (Get-Service $item.installedWhenServiceExists -ErrorAction SilentlyContinue) { Write-Host "$($item.name): already here."; continue }
+        if ($item.installedWhenServiceExists -like 'MSSQL$*') {
+            # SQL Server cannot start on disks that report sectors above 4 KB (many new laptops). Microsoft's documented setting fixes it.
+            $sector = (fsutil fsinfo sectorinfo C: | Select-String 'PhysicalBytesPerSectorForAtomicity\s*:\s*(\d+)').Matches
             $key = 'HKLM:\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device'
-            if (-not (Get-ItemProperty $key -Name ForcedPhysicalSectorSizeInBytes -ErrorAction SilentlyContinue)) {
+            if ($sector -and [int]$sector[0].Groups[1].Value -gt 4096 -and -not (Get-ItemProperty $key -Name ForcedPhysicalSectorSizeInBytes -ErrorAction SilentlyContinue)) {
                 New-Item $key -Force | Out-Null
                 New-ItemProperty $key -Name ForcedPhysicalSectorSizeInBytes -PropertyType MultiString -Value '* 4095' -Force | Out-Null
                 Stop-With 'This laptop''s disk needed one setting for SQL Server, and it is now done. RESTART the laptop and run Install-SMS again.'
             }
         }
-        Say '1 of 5  Installing SQL Server Express (10 to 30 minutes). Do not close this window.'
-        $sqlExe = "$PSScriptRoot\SQLEXPR_x64_ENU.exe"
-        if (-not (Test-Path $sqlExe)) {
-            $sqlExe = "$env:TEMP\SQLEXPR_x64_ENU.exe"
+        $exe = Join-Path $PSScriptRoot $item.file
+        $temp = $null
+        if (-not (Test-Path $exe)) {
+            if ("$($item.download)" -notlike 'https://*') { Stop-With "The file $($item.file) is missing. Copy the whole SMS-Setup folder again." }
+            $temp = $exe = Join-Path $env:TEMP (Split-Path $item.file -Leaf)
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            Write-Host 'Downloading it from Microsoft...'
-            Invoke-WebRequest $SqlUrl -OutFile $sqlExe -UseBasicParsing
+            Write-Host "Downloading $($item.name)..."
+            Invoke-WebRequest $item.download -OutFile $exe -UseBasicParsing
         }
-        if ((Get-FileHash $sqlExe -Algorithm SHA256).Hash -ne $SqlHash) { Remove-Item "$env:TEMP\SQLEXPR_x64_ENU.exe" -ErrorAction SilentlyContinue; Stop-With 'The SQL Server file is damaged or incomplete. Run Install-SMS again.' }
-        $x = "$env:TEMP\SMS-SQL"
-        Start-Process $sqlExe "/Q /X:`"$x`"" -Wait
-        $p = Start-Process "$x\SETUP.EXE" ('/Q /IACCEPTSQLSERVERLICENSETERMS /ACTION=Install /FEATURES=SQLEngine /INSTANCENAME=SQLEXPRESS /INSTANCEID=SQLEXPRESS ' +
-            '/UPDATEENABLED=False /SQLSVCSTARTUPTYPE=Automatic /SQLSYSADMINACCOUNTS="BUILTIN\Administrators"') -Wait -PassThru
-        if ($p.ExitCode -notin 0, 3010) { Stop-With "SQL Server was not installed (code $($p.ExitCode)). Send us the newest Summary.txt under C:\Program Files\Microsoft SQL Server\160\Setup Bootstrap\Log." }
-        Remove-Item $x -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item "$env:TEMP\SQLEXPR_x64_ENU.exe" -ErrorAction SilentlyContinue
-    } else { Say '1 of 5  SQL Server Express is already here.' }
+        if ($item.sha256 -and (Get-FileHash $exe -Algorithm SHA256).Hash -ne $item.sha256) {
+            if ($temp) { Remove-Item $temp }
+            Stop-With "The file for $($item.name) is damaged, or is not the version written in setup.json."
+        }
+        Write-Host "Installing $($item.name) $($item.version). This can take 10 to 30 minutes. Do not close this window."
+        $p = Start-Process $exe $item.arguments -Wait -PassThru
+        if ($p.ExitCode -notin 0, 3010) { Stop-With "$($item.name) was not installed (code $($p.ExitCode)). For SQL Server, send us the newest Summary.txt under C:\Program Files\Microsoft SQL Server\160\Setup Bootstrap\Log." }
+        if (-not (Get-Service $item.installedWhenServiceExists -ErrorAction SilentlyContinue)) { Stop-With "$($item.name) finished but is not on this computer. Call us." }
+        if ($temp) { Remove-Item $temp -ErrorAction SilentlyContinue }
+    }
     Start-Service 'MSSQL$SQLEXPRESS'
     if ((Invoke-Sql "SELECT IS_SRVROLEMEMBER('sysadmin')") -ne 1) { Stop-With 'This Windows user may not manage the SQL Server that is already on this computer. Call us.' }
 
@@ -181,14 +189,15 @@ try {
         $platform = Invoke-Api 'auth/login' @{ email = 'admin@sms.local'; password = $adminPassword }
         $token = $platform.data.accessToken
         $have = Invoke-RestMethod "$Url/api/organizations?pageSize=100" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 60
-        if (($have | ConvertTo-Json -Depth 8) -match '"orgCode":\s*"PHARMACY"') {
+        if (($have | ConvertTo-Json -Depth 8) -match ('"orgCode":\s*"' + [regex]::Escape($plan.tenant.code) + '"')) {
             Write-Host 'The pharmacy was already created by an earlier try.'
             $signedIn = $null
             try { $signedIn = Invoke-Api 'auth/login' @{ email = $OwnerEmail; password = $OwnerPassword } } catch { }
             if (-not $signedIn) { Stop-With 'The pharmacy exists but its owner cannot sign in. Call us: we send a new invitation from the platform login.' }
         } else {
             $org = Invoke-Api 'organizations' @{
-                orgCode = 'PHARMACY'; orgName = $PharmacyName; plan = 'BASIC'; countryCode = 'PK'; industryType = 'PHARMACY'; timeZone = 'Asia/Karachi'
+                orgCode = $plan.tenant.code; orgName = $PharmacyName; plan = $plan.tenant.plan; countryCode = $plan.tenant.countryCode
+                industryType = $plan.tenant.industryType; timeZone = $plan.tenant.timeZone; contactPhone = $plan.tenant.phone; address = $plan.tenant.address
                 contactEmail = $OwnerEmail; adminFirstName = $OwnerFirstName; adminLastName = $OwnerLastName; adminEmail = $OwnerEmail
             } $token
             $link = $org.data.invitation.inviteLink

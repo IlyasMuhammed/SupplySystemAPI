@@ -1,10 +1,10 @@
 <#
   Makes the SMS-Setup folder for a pharmacy's computer. Run on a developer machine (or in GitHub Actions) with the .NET 8 SDK and Node 20+:
-      powershell -ExecutionPolicy Bypass -File deploy\pharmacy\Build-Package.ps1 -IncludeSqlServer
-  -IncludeSqlServer also downloads SQL Server Express into the folder, so the pharmacy needs no internet.
+      powershell -ExecutionPolicy Bypass -File deploy\pharmacy\Build-Package.ps1 -IncludeSoftware
+  -IncludeSoftware also downloads everything listed in setup.json into the folder, so the pharmacy needs no internet.
   The repository's appsettings.json is never packed: its secrets must not reach a customer.
 #>
-param([string]$Output = "$PSScriptRoot\..\..\SMS-Setup", [switch]$IncludeSqlServer)
+param([string]$Output = "$PSScriptRoot\..\..\SMS-Setup", [switch]$IncludeSoftware)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Output = [IO.Path]::GetFullPath($Output)
@@ -28,8 +28,14 @@ Copy-Item "$repo\SupplyChainFrontend\dist\sakai-ng\browser" "$Output\App\wwwroot
 Remove-Item "$Output\App\wwwroot\web.config" -ErrorAction SilentlyContinue
 'Install-SMS.cmd', 'Install-SMS.ps1', 'Run-SMS.cmd', 'Backup-SMS.ps1', 'Backup-To-USB.cmd', 'Backup-To-USB.ps1' |
     ForEach-Object { Copy-Item "$PSScriptRoot\$_" $Output -Force }
-if ($IncludeSqlServer -and -not (Test-Path "$Output\SQLEXPR_x64_ENU.exe")) {
-    $url = (Select-String -Path "$PSScriptRoot\Install-SMS.ps1" -Pattern "SqlUrl\s*=\s*'([^']+)'").Matches[0].Groups[1].Value
-    Invoke-WebRequest $url -OutFile "$Output\SQLEXPR_x64_ENU.exe" -UseBasicParsing
+# setup.json is filled in per pharmacy, so one that is already in the folder is kept.
+if (-not (Test-Path "$Output\setup.json")) { Copy-Item "$PSScriptRoot\setup.json" $Output }
+if ($IncludeSoftware) {
+    foreach ($item in (Get-Content "$Output\setup.json" -Raw | ConvertFrom-Json).software) {
+        $file = Join-Path $Output $item.file
+        New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+        if (-not (Test-Path $file)) { Write-Host "Downloading $($item.name)..."; Invoke-WebRequest $item.download -OutFile $file -UseBasicParsing }
+        if ($item.sha256 -and (Get-FileHash $file).Hash -ne $item.sha256) { throw "$($item.file) is not the version in setup.json." }
+    }
 }
 Write-Host "Ready: $Output" -ForegroundColor Green
