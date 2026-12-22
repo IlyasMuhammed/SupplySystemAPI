@@ -188,14 +188,14 @@ try {
         $adminPassword = $settings.Install.AdminPassword
         $platform = Invoke-Api 'auth/login' @{ email = 'admin@sms.local'; password = $adminPassword }
         $token = $platform.data.accessToken
-        $have = Invoke-RestMethod "$Url/api/organizations?pageSize=100" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 60
+        $have = Invoke-RestMethod "$Url/api/system/organizations?pageSize=100" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 60
         if (($have | ConvertTo-Json -Depth 8) -match ('"orgCode":\s*"' + [regex]::Escape($plan.tenant.code) + '"')) {
             Write-Host 'The pharmacy was already created by an earlier try.'
             $signedIn = $null
             try { $signedIn = Invoke-Api 'auth/login' @{ email = $OwnerEmail; password = $OwnerPassword } } catch { }
             if (-not $signedIn) { Stop-With 'The pharmacy exists but its owner cannot sign in. Call us: we send a new invitation from the platform login.' }
         } else {
-            $org = Invoke-Api 'organizations' @{
+            $org = Invoke-Api 'system/organizations' @{
                 orgCode = $plan.tenant.code; orgName = $PharmacyName; plan = $plan.tenant.plan; countryCode = $plan.tenant.countryCode
                 industryType = $plan.tenant.industryType; timeZone = $plan.tenant.timeZone; contactPhone = $plan.tenant.phone; address = $plan.tenant.address
                 contactEmail = $OwnerEmail; adminFirstName = $OwnerFirstName; adminLastName = $OwnerLastName; adminEmail = $OwnerEmail

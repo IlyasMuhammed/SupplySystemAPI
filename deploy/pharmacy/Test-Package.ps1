@@ -19,7 +19,7 @@ Check 'the screens open' ((Invoke-WebRequest $url -UseBasicParsing).Content -mat
 Check 'a deep link opens' ((Status '/pos') -eq 200)
 Check 'an unknown API address is 404' ((Status '/api/nothing-here') -eq 404)
 Check 'the API refuses strangers' ((Status '/api/bulk-stock-entries') -eq 401)
-foreach ($p in '/api/auth/me', '/api/tenant/features', '/api/bulk-stock-entries', '/api/lookups/countries') { $s = Status $p $h; Write-Host "$p -> $s"; Check "$p answers" ($s -lt 500 -and $s -ne 401) }
+foreach ($p in '/api/auth/me', '/api/tenant/current', '/api/bulk-stock-entries', '/api/lookups/countries') { $s = Status $p $h; Write-Host "$p -> $s"; Check "$p answers" ($s -eq 200) }
 Check 'old public admin password is refused' ((Get-Content C:\SMS\Support\platform-login.txt -Raw) -match 'Password: Aa1!')
 Check 'the setup password is gone from the settings' (-not (Select-String C:\SMS\App\appsettings.Production.json -Pattern 'AdminPassword' -Quiet))
 
