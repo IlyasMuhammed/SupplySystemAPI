@@ -187,7 +187,7 @@ try {
         $settings = Get-Content $SettingsFile -Raw | ConvertFrom-Json
         $adminPassword = $settings.Install.AdminPassword
         $platform = Invoke-Api 'auth/login' @{ email = 'admin@sms.local'; password = $adminPassword }
-        $token = $platform.data.accessToken
+        $token = $platform.result.accessToken
         $have = Invoke-RestMethod "$Url/api/system/organizations?pageSize=100" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 60
         if (($have | ConvertTo-Json -Depth 8) -match ('"orgCode":\s*"' + [regex]::Escape($plan.tenant.code) + '"')) {
             Write-Host 'The pharmacy was already created by an earlier try.'
@@ -200,7 +200,7 @@ try {
                 industryType = $plan.tenant.industryType; timeZone = $plan.tenant.timeZone; contactPhone = $plan.tenant.phone; address = $plan.tenant.address
                 contactEmail = $OwnerEmail; adminFirstName = $OwnerFirstName; adminLastName = $OwnerLastName; adminEmail = $OwnerEmail
             } $token
-            $link = $org.data.invitation.inviteLink
+            $link = $org.result.invitation.inviteLink
             if (-not $link) { Stop-With 'The pharmacy was created but SMS gave no link for the owner login. Call us.' }
             [void](Invoke-Api 'auth/accept-invite' @{ token = ($link -split 'token=')[1]; newPassword = $OwnerPassword })
             [void](Invoke-Api 'auth/login' @{ email = $OwnerEmail; password = $OwnerPassword })

@@ -7,7 +7,7 @@ function Check($name, $ok) { if (-not $ok) { throw "FAILED: $name" }; Write-Host
 function Install { $list = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$Package\Install-SMS.ps1", '-Unattended')
     $owner.Keys | ForEach-Object { $list += "-$_"; $list += $owner[$_] }
     & "$PSHOME\powershell.exe" @list | Out-Host; $LASTEXITCODE }
-function Login { (Invoke-RestMethod "$url/api/auth/login" -Method Post -ContentType 'application/json' -Body (@{ email = $owner.OwnerEmail; password = $owner.OwnerPassword } | ConvertTo-Json)).data }
+function Login { (Invoke-RestMethod "$url/api/auth/login" -Method Post -ContentType 'application/json' -Body (@{ email = $owner.OwnerEmail; password = $owner.OwnerPassword } | ConvertTo-Json)).result }
 function Status($path, $headers = @{}) { try { [int](Invoke-WebRequest "$url$path" -UseBasicParsing -Headers $headers).StatusCode } catch { [int]$_.Exception.Response.StatusCode } }
 
 Check 'no repository settings in the package' (-not (Select-String -Path "$Package\App\appsettings*.json" -Pattern 'SmtpPass|AuthToken|mainOrg' -Quiet))
