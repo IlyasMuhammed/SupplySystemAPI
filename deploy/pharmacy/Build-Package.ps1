@@ -18,7 +18,8 @@ try {
     if (-not (Test-Path node_modules)) { Run 'npm ci' { npm ci --legacy-peer-deps } }
     Run 'The screens build' { npx ng build --configuration 'production,pharmacy' }
 } finally { Pop-Location }
-Run 'The server build' { dotnet publish "$repo\src\SMS.API\SMS.API.csproj" -c Release -r win-x64 --self-contained true -o "$Output\App" }
+# Naming a runtime makes NuGet report old System.* facade packages (NU1605) as errors; .NET 8 brings its own copies of them.
+Run 'The server build' { dotnet publish "$repo\src\SMS.API\SMS.API.csproj" -c Release -r win-x64 --self-contained true -o "$Output\App" '-p:WarningsAsErrors=' }
 
 Remove-Item "$Output\App\appsettings*.json", "$Output\App\web.config" -Force -ErrorAction SilentlyContinue
 if (Test-Path "$Output\App\wwwroot") { Remove-Item "$Output\App\wwwroot" -Recurse -Force }
