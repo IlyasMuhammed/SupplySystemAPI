@@ -11,14 +11,14 @@ namespace SMS.Modules.Inventory.ProductCatalog;
 internal sealed record CatalogCopyValues(
     string Name, string? Description, string? Brand,
     string? GenericName, string? Strength, string? DosageForm, string? PackSize, string? DrapRegNo,
-    decimal? SalePrice)
+    decimal? SalePrice, decimal? Mrp = null)
 {
     public static CatalogCopyValues Of(CatalogProduct p) => new(
         p.Name.Trim(), p.Description,
         // A medicine is told apart by its maker, which the catalog keeps as the manufacturer.
         p.Brand ?? (p.Pharma is null ? null : p.Manufacturer),
         p.Pharma?.GenericName, p.Pharma?.Strength, p.Pharma?.DosageForm, p.Pharma?.PackSize, p.Pharma?.DrapRegNo,
-        p.DefaultSalePrice);
+        p.DefaultSalePrice, p.Mrp);
 
     public static CatalogCopyValues Of(Product p) => new(
         p.Name, p.Description, p.Brand,

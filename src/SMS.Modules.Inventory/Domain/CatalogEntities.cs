@@ -52,7 +52,9 @@ internal class CatalogProduct
     public string DefaultUomCode { get; set; } = string.Empty;
     public decimal? DefaultSalePrice { get; set; }
     public decimal? DefaultCostPrice { get; set; }
-    /// <summary>D-6 — what the two prices are in. Null when the product carries no price.</summary>
+    /// <summary>Maximum retail price printed on the pack, tax included. An organization with this currency gets it with the product.</summary>
+    public decimal? Mrp { get; set; }
+    /// <summary>D-6 — what the prices are in. Null when the product carries no price.</summary>
     public string? CurrencyCode { get; set; }
     public string? DefaultTaxCode { get; set; }
     public string? DefaultBarcode { get; set; }

@@ -3592,6 +3592,9 @@ namespace SMS.Modules.Finance.Migrations
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("UnitsPerPack")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("VariantUuid")
                         .HasColumnType("uniqueidentifier");
 

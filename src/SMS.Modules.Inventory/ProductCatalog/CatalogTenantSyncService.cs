@@ -91,9 +91,7 @@ internal static class CatalogSyncPlan
         var copies = await db.Products.IgnoreQueryFilters().AsNoTracking().Include(p => p.Pharma)
             .Where(p => p.OrganizationId == org && tenantIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, ct);
-        var names = (await db.Products.IgnoreQueryFilters().AsNoTracking()
-                .Where(p => p.OrganizationId == org && p.IsActive).Select(p => p.Name).ToListAsync(ct))
-            .Select(n => n.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = await CatalogNameBook.LoadAsync(db, org, ct);
 
         var byCatalogId = links.ToDictionary(l => l.CatalogProductId);
         var items = new List<SyncPlanItem>(products.Count);
@@ -101,9 +99,10 @@ internal static class CatalogSyncPlan
         {
             if (!byCatalogId.TryGetValue(product.Id, out var link) || !copies.TryGetValue(link.TenantProductId, out var copy))
             {
-                var clash = !names.Add(product.Name.Trim());
-                items.Add(new(product.Id, product.Code, product.Name, clash ? SyncAction.Skip : SyncAction.New,
-                    clash ? NameInUse : null, false, false, null));
+                var name = names.Take(product);
+                items.Add(new(product.Id, product.Code, product.Name, name is null ? SyncAction.Skip : SyncAction.New,
+                    name is null ? NameInUse : name != product.Name.Trim() ? $"Another medicine has this name, so it is added as \"{name}\"." : null,
+                    false, false, null));
                 continue;
             }
 
@@ -163,7 +162,7 @@ internal sealed class CatalogTenantSyncService : ICatalogTenantSyncService
         // The ones needing a look first: skipped, then kept edits and price changes.
         var samples = plan
             .Where(i => i.Action != SyncAction.Unchanged || i.PriceChanged || i.KeptOwnEdits)
-            .OrderBy(i => i.Action == SyncAction.Skip ? 0 : i.KeptOwnEdits || i.PriceChanged ? 1 : 2)
+            .OrderBy(i => i.Action == SyncAction.Skip ? 0 : i.KeptOwnEdits || i.PriceChanged || i.Note is not null ? 1 : 2)
             .Take(50)
             .Select(i => new CatalogSyncSample(i.Code, i.Name, i.Action.ToString(),
                 i.Note ?? (i.PriceChanged ? "The catalog price changed; the organization's price is not touched." : null)))
@@ -248,6 +247,7 @@ internal sealed class CatalogTenantSyncService : ICatalogTenantSyncService
 /// Works a run in batches, as the target organization (so nothing it writes can land elsewhere). Running it again is
 /// safe: copies already made are found by their import record, so an interrupted run resumes where it stopped.
 /// Selling and cost prices, stock, reorder levels, batches, SKU, category and status of existing copies are never written.
+/// The printed MRP is, where the organization has none or still has the catalog's last one: it is a legal limit, not a price.
 /// </summary>
 internal sealed class CatalogTenantSyncJob : ICatalogTenantSyncJob
 {
@@ -314,7 +314,9 @@ internal sealed class CatalogTenantSyncJob : ICatalogTenantSyncJob
             .Where(p => ids.Contains(p.Id)).OrderBy(p => p.Code).ToListAsync();
         var plan = await CatalogSyncPlan.BuildAsync(db, org, products, CancellationToken.None);
 
-        var updated = await UpdateCopiesAsync(db, org, products, plan.Where(i => i.Action == SyncAction.Update).ToList());
+        var copier = (TenantCatalogService)services.GetRequiredService<ITenantCatalogService>();
+        var currency = await copier.BaseCurrencyAsync(org, CancellationToken.None);
+        var updated = await UpdateCopiesAsync(db, org, currency, messages, products, plan.Where(i => i.Action == SyncAction.Update).ToList());
         if (updated.Count > 0)
         {
             db.ChangeTracker.Clear();
@@ -327,7 +329,6 @@ internal sealed class CatalogTenantSyncJob : ICatalogTenantSyncJob
         if (fresh.Count > 0)
         {
             db.ChangeTracker.Clear();
-            var copier = (TenantCatalogService)services.GetRequiredService<ITenantCatalogService>();
             var result = await copier.CopyAsync(category, products.Where(p => fresh.Contains(p.Id)).ToList(), userId, user);
             created = result.Imported;
             refused = result.Skipped;
@@ -349,7 +350,7 @@ internal sealed class CatalogTenantSyncJob : ICatalogTenantSyncJob
     }
 
     /// <summary>The catalog-owned values of existing copies; returns the ids of the products whose values changed.</summary>
-    private static async Task<List<int>> UpdateCopiesAsync(InventoryDbContext db, Guid org, List<CatalogProduct> products,
+    private static async Task<List<int>> UpdateCopiesAsync(InventoryDbContext db, Guid org, string? currency, List<string> messages, List<CatalogProduct> products,
         List<SyncPlanItem> items)
     {
         if (items.Count == 0) return [];
@@ -398,8 +399,27 @@ internal sealed class CatalogTenantSyncJob : ICatalogTenantSyncJob
                 written.Add(copy.Id);
             }
 
+            var syncedMrp = values.Mrp;
+            if (values.Mrp is { } mrp && TenantCatalogService.SameCurrency(catalog[link.CatalogProductId], currency)
+                && copy.Variants.FirstOrDefault(v => v.IsDefault) is { } pack && pack.Mrp != mrp && (pack.Mrp is null || pack.Mrp == last?.Mrp))
+            {
+                if (pack.SellingPrice > mrp)
+                {
+                    // Setting it would stop the medicine being sold at its own price: the organization lowers the price first.
+                    syncedMrp = last?.Mrp;
+                    if (messages.Count < MaxMessages)
+                        messages.Add($"{copy.Name}: the MRP {mrp:0.00} was not set, because its selling price {pack.SellingPrice:0.00} is higher. Lower the price, then sync again.");
+                }
+                else
+                {
+                    pack.Mrp = mrp;
+                    copy.UpdatedDate = DateTime.UtcNow;
+                    if (!written.Contains(copy.Id)) written.Add(copy.Id);
+                }
+            }
+
             // The price the organization was first given stays on record, so a catalog price change keeps being reported.
-            link.SyncedValues = (values with { SalePrice = last is null ? values.SalePrice : last.SalePrice }).ToJson();
+            link.SyncedValues = (values with { SalePrice = last is null ? values.SalePrice : last.SalePrice, Mrp = syncedMrp }).ToJson();
             link.SyncedAt = DateTime.UtcNow;
         }
         await db.SaveChangesAsync();

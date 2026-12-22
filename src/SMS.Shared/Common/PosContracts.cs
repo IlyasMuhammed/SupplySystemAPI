@@ -32,7 +32,9 @@ public static class PosPaymentMethod
 /// Invariant: LineTotal = NetAmount + TaxAmount; NetAmount is exclusive of tax and after every discount.</summary>
 public sealed record CounterSaleLine(
     Guid SourceLineUuid, Guid VariantUuid, string Description, decimal Quantity, decimal UnitPrice,
-    decimal DiscountAmount, decimal NetAmount, Guid? TaxCodeUuid, string? TaxCode, decimal TaxPercent, decimal TaxAmount, decimal LineTotal);
+    decimal DiscountAmount, decimal NetAmount, Guid? TaxCodeUuid, string? TaxCode, decimal TaxPercent, decimal TaxAmount, decimal LineTotal,
+    // A loose sale: Quantity counts units, this many to a pack. Null = whole packs. Stock and cost are always in packs.
+    int? UnitsPerPack = null);
 
 /// <summary>A tender net of change. ON_ACCOUNT tenders create no payment: that part stays on the customer's balance.</summary>
 public sealed record CounterSaleTender(Guid SourceUuid, string Method, decimal Amount, string? Reference);
@@ -81,7 +83,11 @@ public static class PosStockTransactionType
     public const string Sale = "POS_SALE", Return = "POS_RETURN", Void = "POS_VOID";
 }
 
-public sealed record PosStockLine(Guid VariantUuid, decimal Quantity);
+/// <summary>
+/// Quantity in packs. <paramref name="Tolerance"/> is set for loose sales: half a loose unit, in packs. Loose units are whole and
+/// stock keeps 4 decimals (1/24 = 0.0417), so a smaller gap to what a batch holds is rounding, and the batch is taken to zero.
+/// </summary>
+public sealed record PosStockLine(Guid VariantUuid, decimal Quantity, decimal Tolerance = 0m);
 
 /// <summary>Direction OUT for POS_SALE, IN for POS_RETURN / POS_VOID.</summary>
 public sealed record PosStockPosting(

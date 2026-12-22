@@ -335,10 +335,11 @@ internal sealed partial class CatalogService : ICatalogService
         if (request.DefaultSalePrice < 0 || request.DefaultCostPrice < 0)
             throw new BadRequestException("Prices cannot be negative.");
         var currency = Optional(request.CurrencyCode, "Currency code", 3)?.ToUpperInvariant();
-        if ((request.DefaultSalePrice is not null || request.DefaultCostPrice is not null) && currency is not { Length: 3 })
+        if ((request.DefaultSalePrice is not null || request.DefaultCostPrice is not null || request.Mrp is not null) && currency is not { Length: 3 })
             throw new BadRequestException("Give a three-letter currency code with the prices.");
         entity.DefaultSalePrice = request.DefaultSalePrice;
         entity.DefaultCostPrice = request.DefaultCostPrice;
+        entity.Mrp              = MrpRules.Check(request.DefaultSalePrice, request.Mrp);
         entity.CurrencyCode     = currency;
 
         if (request.DefaultMinStock < 0 || request.DefaultReorderQty < 0)
@@ -410,7 +411,7 @@ internal sealed partial class CatalogService : ICatalogService
     {
         Id = p.Id, Uuid = p.Uuid, CatalogCategoryId = p.CatalogCategoryId, Code = p.Code, Name = p.Name,
         Description = p.Description, CategoryName = p.Category?.CategoryName ?? "", IndustryCode = p.Category?.IndustryCode ?? "",
-        DefaultUomCode = p.DefaultUomCode, DefaultSalePrice = p.DefaultSalePrice, DefaultCostPrice = p.DefaultCostPrice,
+        DefaultUomCode = p.DefaultUomCode, DefaultSalePrice = p.DefaultSalePrice, DefaultCostPrice = p.DefaultCostPrice, Mrp = p.Mrp,
         CurrencyCode = p.CurrencyCode, DefaultTaxCode = p.DefaultTaxCode, DefaultBarcode = p.DefaultBarcode, Brand = p.Brand,
         Manufacturer = p.Manufacturer, Tags = p.Tags, DefaultMinStock = p.DefaultMinStock, DefaultReorderQty = p.DefaultReorderQty,
         ImportCount = p.ImportCount, SourceTenantName = p.SourceTenantName, Status = p.Status,

@@ -188,6 +188,8 @@ internal class SalesInvoiceLine : ITenantScopedEntity
 
     public string  Description     { get; set; } = string.Empty;
     public decimal Quantity        { get; set; }
+    /// <summary>A loose POS line: Quantity counts units, this many to a pack. Null = Quantity is in stock units (packs).</summary>
+    public int?    UnitsPerPack    { get; set; }
     public decimal UnitPrice       { get; set; }
     public decimal DiscountPercent { get; set; }
     public decimal TaxPercent      { get; set; }
@@ -200,4 +202,8 @@ internal class SalesInvoiceLine : ITenantScopedEntity
 
     /// <summary>A49 E-13: a service line's own income account (leaf code). Null: the GL line goes to DEFAULT_REVENUE.</summary>
     public string? IncomeAccountCode { get; set; }
+
+    /// <summary>A quantity of this line in stock units: 5 tablets of a 24-pack are 0.2083 packs. What stock and cost are kept in.</summary>
+    internal decimal InPacks(decimal quantity) =>
+        UnitsPerPack is > 1 ? Math.Round(quantity / UnitsPerPack.Value, 4, MidpointRounding.AwayFromZero) : quantity;
 }

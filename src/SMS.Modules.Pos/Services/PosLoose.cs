@@ -21,6 +21,13 @@ internal static class PosLoose
         return total;
     }
 
+    /// <summary>Half a loose unit in packs: any smaller difference is rounding, since loose units are whole. 0 for whole packs.</summary>
+    public static decimal Slack(int? unitsPerPack) => unitsPerPack is > 1 ? 0.5m / unitsPerPack.Value : 0m;
+
+    /// <summary>The slack of a set of lines of one product: its smallest loose unit's, 0 when none is loose.</summary>
+    public static decimal Slack(IEnumerable<int?> unitsPerPack) =>
+        unitsPerPack.Where(u => u is > 1).Select(u => Slack(u)).DefaultIfEmpty(0m).Min();
+
     /// <summary>Stock quantity (in packs) of a set of sale quantities.</summary>
     public static decimal Packs(IEnumerable<(decimal Quantity, int? UnitsPerPack)> lines)
     {

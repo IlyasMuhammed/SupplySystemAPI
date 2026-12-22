@@ -224,7 +224,7 @@ internal sealed partial class PosOrderService : IPosOrderService
         // ── Pharmacy: expired stock is never sold. Nobody can override this. An offline sale has already left the counter
         //    (the till applies the same rule there), so it is only flagged when it posts. ──
         if (!offline)
-            await EnsureNotExpiredAsync(store, lines.Select(l => (l.VariantUuid, PosLoose.Packs([(l.Quantity, l.UnitsPerPack)]))), variants, ct);
+            await EnsureNotExpiredAsync(store, lines.Select(l => (l.VariantUuid, PosLoose.Packs([(l.Quantity, l.UnitsPerPack)]), PosLoose.Slack(l.UnitsPerPack))), variants, ct);
 
         // ── discount permission of the session user ──
         var discounted = lineTypes.Select((t, i) => t != PosDiscountType.None && lines[i].DiscountValue > 0m).Any(x => x)
@@ -247,6 +247,7 @@ internal sealed partial class PosOrderService : IPosOrderService
         var calc = Calc.Calculate(
             lines.Select((l, i) => new Calc.LineInput(l.Quantity, l.UnitPrice, lineTypes[i], l.DiscountValue)).ToList(),
             orderDiscountType, req.OrderDiscountValue, tax.Percent, store.TaxInclusivePricing);
+        EnforcePriced(lines, variants, offline, warnings);
         EnforceMrp(lines, variants, tax.Percent, store.TaxInclusivePricing, offline, flags, warnings);
         // Lahore default policy: no bill is discounted by more than 20% of its subtotal.
         if (calc.Subtotal > 0m && calc.DiscountAmount > calc.Subtotal * 0.20m + 0.005m)

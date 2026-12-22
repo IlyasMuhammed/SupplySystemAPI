@@ -146,7 +146,7 @@ internal sealed class PosStockPoster : IPosStockPoster
 
         var lines = posting.Lines
             .GroupBy(l => l.VariantUuid)
-            .Select(g => (VariantUuid: g.Key, Quantity: g.Sum(l => l.Quantity)))
+            .Select(g => (VariantUuid: g.Key, Quantity: g.Sum(l => l.Quantity), Tolerance: g.Max(l => l.Tolerance)))
             .ToList();
         var uuids = lines.Select(l => l.VariantUuid).ToList();
 
@@ -183,7 +183,7 @@ internal sealed class PosStockPoster : IPosStockPoster
         {
             negative.Clear(); // the execution strategy may run this again
             expired.Clear();
-            foreach (var (variantUuid, quantity) in lines)
+            foreach (var (variantUuid, quantity, tolerance) in lines)
             {
                 var variant = variants[variantUuid];
                 if (!variant.Product.IsStockable) continue;
@@ -195,12 +195,12 @@ internal sealed class PosStockPoster : IPosStockPoster
                 // Read before deducting: did this sale need more than the unexpired stock, with expired stock on the shelf?
                 var soldPastExpiry = posting.IsOutbound
                     && rows.Any(r => calendar.IsExpired(r.ExpiryDate) && r.QtyOnHand - r.QtyReserved > 0m)
-                    && rows.Where(r => !calendar.IsExpired(r.ExpiryDate)).Sum(r => Math.Max(0m, r.QtyOnHand - r.QtyReserved)) < quantity;
+                    && rows.Where(r => !calendar.IsExpired(r.ExpiryDate)).Sum(r => Math.Max(0m, r.QtyOnHand - r.QtyReserved)) < quantity - tolerance;
                 if (soldPastExpiry) expired.Add(variantUuid);
 
                 var moves = posting.IsOutbound
-                    ? Deduct(rows, variant, warehouse.Id, org, quantity, calendar)
-                    : AddBack(rows, variant, warehouse.Id, org, quantity,
+                    ? Deduct(rows, variant, warehouse.Id, org, quantity, tolerance, calendar)
+                    : AddBack(rows, variant, warehouse.Id, org, quantity, tolerance,
                         toBatches ? await BatchesSoldAsync(org, origin!.Value, variant.Id, ct) : []);
 
                 foreach (var (item, qty, unitCost) in moves)
@@ -258,9 +258,12 @@ internal sealed class PosStockPoster : IPosStockPoster
             .Select(v => v.Uuid).ToListAsync(ct);
     }
 
-    /// <summary>Free unexpired stock first (FEFO, then oldest row); the rest goes negative on the default row.</summary>
+    /// <summary>
+    /// Free unexpired stock first (FEFO, then oldest row); the rest goes negative on the default row. Within
+    /// <paramref name="tolerance"/> of what a row holds, the row is taken whole: a loose sale leaves no crumbs and owes none.
+    /// </summary>
     private List<(InventoryItem Item, decimal Qty, decimal UnitCost)> Deduct(
-        List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, decimal quantity, ExpiryCalendar calendar)
+        List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, decimal quantity, decimal tolerance, ExpiryCalendar calendar)
     {
         var taken     = new Dictionary<InventoryItem, decimal>();
         var remaining = quantity;
@@ -272,11 +275,12 @@ internal sealed class PosStockPoster : IPosStockPoster
             var free = row.QtyOnHand - row.QtyReserved;
             if (free <= 0m) continue;
 
-            var take = Math.Min(free, remaining);
+            var whole = Math.Abs(free - remaining) < tolerance;
+            var take  = whole ? free : Math.Min(free, remaining);
             row.QtyOnHand  -= take;
             row.LastUpdated = now;
             taken[row]      = take;
-            remaining      -= take;
+            remaining       = whole ? 0m : remaining - take;
         }
 
         if (remaining > 0m)
@@ -314,7 +318,7 @@ internal sealed class PosStockPoster : IPosStockPoster
     }
 
     private List<(InventoryItem Item, decimal Qty, decimal UnitCost)> AddBack(
-        List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, decimal quantity, List<SoldBatch> batches)
+        List<InventoryItem> rows, ProductVariant variant, int warehouseId, Guid org, decimal quantity, decimal tolerance, List<SoldBatch> batches)
     {
         var cost      = AverageCost(rows) ?? FallbackCost(variant);
         var moves     = new List<(InventoryItem, decimal, decimal)>();
@@ -323,12 +327,13 @@ internal sealed class PosStockPoster : IPosStockPoster
         foreach (var batch in batches)
         {
             if (remaining <= 0m) break;
-            var take = Math.Min(batch.Outstanding, remaining);
+            var whole = Math.Abs(batch.Outstanding - remaining) < tolerance;
+            var take  = whole ? batch.Outstanding : Math.Min(batch.Outstanding, remaining);
             var row  = BatchRow(rows, variant, warehouseId, org, batch, cost);
             row.QtyOnHand  += take;
             row.LastUpdated = DateTime.UtcNow;
             moves.Add((row, take, row.UnitCost ?? cost));
-            remaining -= take;
+            remaining = whole ? 0m : remaining - take;
         }
 
         if (remaining > 0m)

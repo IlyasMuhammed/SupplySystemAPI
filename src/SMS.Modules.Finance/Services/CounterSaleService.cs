@@ -162,6 +162,7 @@ internal sealed class CounterSaleService : ICounterSaleService
                         SourceLineUuid  = l.SourceLineUuid,
                         Description     = Truncate(string.IsNullOrWhiteSpace(l.Description) ? "Item" : l.Description.Trim(), 300),
                         Quantity        = l.Quantity,
+                        UnitsPerPack    = l.UnitsPerPack,
                         UnitPrice       = l.UnitPrice,
                         DiscountPercent = 0m,
                         DiscountAmount  = l.DiscountAmount,
@@ -279,6 +280,7 @@ internal sealed class CounterSaleService : ICounterSaleService
         {
             if (l.VariantUuid == Guid.Empty) throw new BadRequestException("A POS line has no product variant.");
             Quantity(l.Quantity);
+            if (l.UnitsPerPack is < 2) throw new BadRequestException("A loose POS line needs at least 2 units per pack.");
             Money(l.UnitPrice, "unit price"); Money(l.DiscountAmount, "discount"); Money(l.NetAmount, "net amount");
             Money(l.TaxAmount, "tax amount"); Money(l.LineTotal, "line total");
             if (l.TaxPercent is < 0m or > 100m || decimal.Round(l.TaxPercent, 2) != l.TaxPercent)
@@ -573,6 +575,7 @@ internal sealed class CounterSaleService : ICounterSaleService
                 OriginalLineUuid = l.Original.UUID,
                 Description      = l.Original.Description,
                 Quantity         = l.Qty,
+                UnitsPerPack     = l.Original.UnitsPerPack,
                 UnitPrice        = l.Original.UnitPrice,
                 DiscountPercent  = 0m,
                 DiscountAmount   = null,
@@ -619,7 +622,7 @@ internal sealed class CounterSaleService : ICounterSaleService
 
             var unit = Math.Max(0m, Math.Round(sale.Cost / sale.Qty, 4, MidpointRounding.AwayFromZero));
             await _productLedger.TrackEntryAsync(new ProductLedgerPosting(
-                l.Original.VariantUuid, ProductLedgerEntryTypes.ReturnIn, ProductLedgerDirections.In, l.Qty, unit,
+                l.Original.VariantUuid, ProductLedgerEntryTypes.ReturnIn, ProductLedgerDirections.In, l.Original.InPacks(l.Qty), unit,
                 CounterSaleReferences.CreditNote, creditNote.UUID, creditNote.InvoiceNumber, userId,
                 ProductUuid: sale.ProductUuid, PartnerId: original.PartnerId,
                 Narration: Truncate($"Credit note {creditNote.InvoiceNumber} ({sourceNumber}): {l.Qty:0.####} back at {unit:0.####}", 500),

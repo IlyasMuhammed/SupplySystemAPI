@@ -14,7 +14,8 @@ public interface IBulkStockEntryService
 {
     Task<BulkGridPage> GridAsync(BulkGridFilter filter, CancellationToken ct = default);
     Task<BulkGridFacets> FacetsAsync(CancellationToken ct = default);
-    Task<List<BulkEntryListItem>> ListAsync(string? status, CancellationToken ct = default);
+    /// <summary>Newest first; <paramref name="userId"/> marks the entries that person started.</summary>
+    Task<List<BulkEntryListItem>> ListAsync(string? status, int userId = 0, CancellationToken ct = default);
     Task<BulkEntryModel> GetAsync(Guid uuid, CancellationToken ct = default);
     /// <summary>Creates the draft (<paramref name="uuid"/> null) or replaces the lines of an existing one.</summary>
     Task<BulkEntryModel> SaveAsync(Guid? uuid, BulkSaveRequest request, int userId, CancellationToken ct = default);
@@ -33,6 +34,8 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
 {
     internal const string ReferenceType = "BULK_STOCK_ENTRY";
     private const int MaxLines = 20_000;
+    private const int PostChunk = 200;
+    private const string ChangedMeanwhile = "Someone else changed or posted this draft while you had it open. Open it again to see the latest version.";
 
     private readonly InventoryDbContext _db;
     private readonly ITenantContext _tenant;
@@ -184,7 +187,7 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
 
     // ── Drafts ──────────────────────────────────────────────────────────────────
 
-    public async Task<List<BulkEntryListItem>> ListAsync(string? status, CancellationToken ct = default)
+    public async Task<List<BulkEntryListItem>> ListAsync(string? status, int userId = 0, CancellationToken ct = default)
     {
         var org = Org;
         var q = _db.BulkStockEntries.IgnoreQueryFilters().AsNoTracking().Where(e => e.OrganizationId == org);
@@ -193,7 +196,7 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
             .Select(e => new BulkEntryListItem
             {
                 Uuid = e.Uuid, EntryNumber = e.EntryNumber, WarehouseName = e.Warehouse.Name, Status = e.Status,
-                LineCount = e.Lines.Count, CreatedDate = e.CreatedDate, PostedAt = e.PostedAt
+                LineCount = e.Lines.Count, IsMine = e.CreatedBy == userId, CreatedDate = e.CreatedDate, PostedAt = e.PostedAt
             }).ToListAsync(ct);
     }
 
@@ -241,6 +244,8 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
         {
             entry = await LoadAsync(uuid.Value, track: true, ct);
             if (entry.Status != BulkStockStatus.Draft) throw new ConflictException("This entry is already posted and can no longer be changed.");
+            if (request.Version is { } opened && opened != entry.Version) throw new ConflictException(ChangedMeanwhile);
+            entry.Version++;   // a post that has already read the old lines now fails its own version check
             _db.BulkStockEntryLines.RemoveRange(entry.Lines);
             entry.Lines.Clear();
         }
@@ -258,7 +263,12 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
                 ExpiryDate = l.ExpiryDate?.Date, UnitCost = l.UnitCost, SellingPrice = l.SellingPrice, ReorderLevel = l.ReorderLevel
             });
 
-        await _db.SaveChangesAsync(ct);
+        try { await _db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException)
+        {
+            _db.ChangeTracker.Clear();
+            throw new ConflictException(ChangedMeanwhile);
+        }
         return await GetAsync(entry.Uuid, ct);
     }
 
@@ -311,24 +321,25 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
             f.Id, f.Uuid, f.ProductUuid, f.Sku, f.Name, f.Active, f.Stockable, f.Serial, f.Batch, medicines.Contains(f.Id), f.Mrp));
     }
 
-    private async Task<List<BulkHeldBatch>> HeldBatchesAsync(int warehouseId, IEnumerable<BulkVariantInfo> medicines, CancellationToken ct)
+    /// <summary>Batches held in any of the organization's warehouses: a batch has one expiry wherever it stands.</summary>
+    private async Task<List<BulkHeldBatch>> HeldBatchesAsync(IEnumerable<BulkVariantInfo> medicines, CancellationToken ct)
     {
         var org = Org;
         var ids = medicines.Where(m => m.IsMedicine).Select(m => m.Id).Distinct().ToList();
         var held = new List<BulkHeldBatch>();
         foreach (var chunk in ids.Chunk(1000))
             held.AddRange((await _db.InventoryItems.IgnoreQueryFilters().AsNoTracking()
-                    .Where(i => i.OrganizationId == org && i.WarehouseId == warehouseId && chunk.Contains(i.VariantId)
+                    .Where(i => i.OrganizationId == org && chunk.Contains(i.VariantId)
                              && i.BatchNumber != null && i.ExpiryDate != null && i.QtyOnHand != 0m)
                     .Select(i => new { i.VariantId, i.BatchNumber, i.ExpiryDate }).ToListAsync(ct))
                 .Select(i => new BulkHeldBatch(i.VariantId, i.BatchNumber!, i.ExpiryDate!.Value)));
         return held;
     }
 
-    private async Task<List<BulkIssue>> CheckAsync(int warehouseId, IReadOnlyList<(int Row, BulkLineModel Line)> lines, CancellationToken ct)
+    private async Task<List<BulkIssue>> CheckAsync(IReadOnlyList<(int Row, BulkLineModel Line)> lines, CancellationToken ct)
     {
         var variants = await VariantInfoAsync(lines.Select(l => l.Line.VariantUuid), ct);
-        var held = await HeldBatchesAsync(warehouseId, variants.Values, ct);
+        var held = await HeldBatchesAsync(variants.Values, ct);
         var calendar = await ExpiryCalendar.ForOrganizationAsync(_zones, Org, ct);
         return BulkStockRules.Check(lines, variants, held, calendar);
     }
@@ -359,10 +370,10 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
         var model = new BulkEntryModel
         {
             Uuid = entry.Uuid, EntryNumber = entry.EntryNumber, WarehouseUuid = entry.Warehouse.Uuid, WarehouseName = entry.Warehouse.Name,
-            Status = entry.Status, Notes = entry.Notes, CreatedDate = entry.CreatedDate, PostedAt = entry.PostedAt, Lines = lines
+            Status = entry.Status, Notes = entry.Notes, CreatedDate = entry.CreatedDate, PostedAt = entry.PostedAt, Version = entry.Version, Lines = lines
         };
         if (entry.Status == BulkStockStatus.Draft)
-            model.Issues = await CheckAsync(entry.WarehouseId, lines.Select((l, i) => (i + 1, l)).ToList(), ct);
+            model.Issues = await CheckAsync(lines.Select((l, i) => (i + 1, l)).ToList(), ct);
         return model;
     }
 
@@ -382,7 +393,7 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
             var byId = variants.Values.ToDictionary(v => v.Id);
             var lines = entry.Lines.OrderBy(l => l.LineNo).Select((l, i) => (Row: i + 1, Line: ToModel(l, byId))).ToList();
 
-            var held = await HeldBatchesAsync(entry.WarehouseId, variants.Values, ct);
+            var held = await HeldBatchesAsync(variants.Values, ct);
             var issues = BulkStockRules.Check(lines, variants, held, await ExpiryCalendar.ForOrganizationAsync(_zones, org, ct));
             if (issues.Count > 0)
             {
@@ -401,8 +412,19 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
             var stockLines = 0;
             var updated = new HashSet<int>();
 
-            foreach (var line in entry.Lines.OrderBy(l => l.LineNo))
+            // Every save looks through all that is tracked, so with thousands of lines tracked a big sheet crawls. The entry is
+            // saved: from here only the current chunk's stock and products are kept.
+            var posting = entry.Lines.OrderBy(l => l.LineNo).ToList();
+            _db.ChangeTracker.Clear();
+
+            foreach (var (line, index) in posting.Select((l, i) => (l, i)))
             {
+                if (index > 0 && index % PostChunk == 0)
+                {
+                    await _db.SaveChangesAsync(ct);
+                    _db.ChangeTracker.Clear();
+                }
+
                 var info = byId[line.VariantId];
                 var quantity = line.Quantity ?? 0m;
                 if (quantity > 0m)

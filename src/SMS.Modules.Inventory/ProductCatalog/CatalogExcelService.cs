@@ -30,7 +30,7 @@ internal sealed class CatalogExcelService : ICatalogExcelService
         ["Code", "Name", "Description", "UoM", "SalePrice", "CostPrice", "Currency", "TaxCode", "Brand", "Manufacturer", "Tags", "MinStock", "ReorderQty", "Barcode"];
 
     /// <summary>Added to a pharmacy category's sheet.</summary>
-    internal static readonly string[] MedicineColumns = ["GenericName", "Strength", "DosageForm", "PackSize", "DrapRegNo"];
+    internal static readonly string[] MedicineColumns = ["GenericName", "Strength", "DosageForm", "PackSize", "DrapRegNo", "Mrp"];
 
     private static readonly string[] RequiredColumns = ["Code", "Name", "UoM"];
     private const int MaxRows = 2000;
@@ -70,7 +70,7 @@ internal sealed class CatalogExcelService : ICatalogExcelService
                 p.DefaultTaxCode, p.Brand, p.Manufacturer, p.Tags, p.DefaultMinStock, p.DefaultReorderQty, p.DefaultBarcode
             ];
             if (medicine)
-                values = [.. values, p.Pharma?.GenericName, p.Pharma?.Strength, p.Pharma?.DosageForm, p.Pharma?.PackSize, p.Pharma?.DrapRegNo];
+                values = [.. values, p.Pharma?.GenericName, p.Pharma?.Strength, p.Pharma?.DosageForm, p.Pharma?.PackSize, p.Pharma?.DrapRegNo, p.Mrp];
             for (var c = 0; c < values.Length; c++) sheet.Cell(row, c + 1).Value = values[c];
         }
         sheet.SheetView.FreezeRows(1);
@@ -132,6 +132,7 @@ internal sealed class CatalogExcelService : ICatalogExcelService
                         DefaultUomCode = Text("UoM"),
                         DefaultSalePrice = Number(row, headers, "SalePrice"),
                         DefaultCostPrice = Number(row, headers, "CostPrice"),
+                        Mrp = Number(row, headers, "Mrp"),
                         CurrencyCode = Text("Currency"),
                         DefaultTaxCode = Text("TaxCode"),
                         Brand = Text("Brand"),

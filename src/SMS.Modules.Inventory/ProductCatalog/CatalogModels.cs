@@ -51,6 +51,7 @@ public sealed record CatalogProductDto
     public string DefaultUomCode { get; init; } = "";
     public decimal? DefaultSalePrice { get; init; }
     public decimal? DefaultCostPrice { get; init; }
+    public decimal? Mrp { get; init; }
     public string? CurrencyCode { get; init; }
     public string? DefaultTaxCode { get; init; }
     public string? DefaultBarcode { get; init; }
@@ -75,6 +76,8 @@ public class CatalogProductRequest
     public string? DefaultUomCode { get; set; }
     public decimal? DefaultSalePrice { get; set; }
     public decimal? DefaultCostPrice { get; set; }
+    /// <summary>Printed maximum retail price, tax included.</summary>
+    public decimal? Mrp { get; set; }
     public string? CurrencyCode { get; set; }
     public string? DefaultTaxCode { get; set; }
     public string? DefaultBarcode { get; set; }
