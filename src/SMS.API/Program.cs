@@ -294,7 +294,12 @@ builder.Services.AddSwaggerGen(s =>
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+var dbContextTypes = builder.Services.Select(d => d.ServiceType).Distinct()
+    .Where(t => t.IsSubclassOf(typeof(Microsoft.EntityFrameworkCore.DbContext))).ToList();
 var app = builder.Build();
+
+// A new, empty database gets all modules' tables first; an existing one is left to the modules' own migrations below.
+SMS.API.Infrastructure.NewDatabase.CreateTablesIfEmpty(app.Services, dbContextTypes);
 
 // Lets every Hangfire background job resolve the ambient ITenantContext to the org that actually
 // enqueued it, instead of a hardcoded default — see TenantPropagatingJobFilter for why this exists.
