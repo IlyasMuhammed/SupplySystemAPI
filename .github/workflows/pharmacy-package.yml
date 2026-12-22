@@ -1,0 +1,43 @@
+name: Pharmacy package
+
+# Builds the SMS-Setup folder and really installs it on a clean Windows machine: SQL Server Express, an empty database, the first
+# start, the pharmacy and its owner's login, a restart, a backup and an update. This is the only check of a NEW database.
+on:
+  push:
+    branches: [Pharmacy_SMS]
+    paths: ['src/**', 'SupplyChainFrontend/**', 'deploy/pharmacy/**', '.github/workflows/pharmacy-package.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Build the package
+        shell: powershell
+        run: deploy\pharmacy\Build-Package.ps1 -Output "$env:RUNNER_TEMP\SMS-Setup"
+      - name: Install it and try it
+        shell: powershell
+        run: deploy\pharmacy\Test-Package.ps1 -Package "$env:RUNNER_TEMP\SMS-Setup"
+      - name: SMS log
+        if: failure()
+        shell: powershell
+        run: |
+          Get-ScheduledTaskInfo 'SMS Pharmacy' -ErrorAction SilentlyContinue | Format-List
+          Get-Content C:\SMS\Logs\sms.log -ErrorAction SilentlyContinue | Select-Object -First 80
+          Get-Content C:\SMS\Logs\sms.log -Tail 80 -ErrorAction SilentlyContinue
+          Get-Content C:\SMS\Logs\backup.log -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SMS-Setup
+          path: ${{ runner.temp }}/SMS-Setup
+          retention-days: 14

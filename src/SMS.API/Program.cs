@@ -356,6 +356,19 @@ app.MapControllers();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapPosHub();               // A38: /hubs/pos
 app.MapImportHub();            // A40: /hubs/import
+
+// Single-computer installation (deploy/pharmacy): the built screens are in wwwroot and this process serves them too.
+// Where they are not deployed with the API (Azure, development) nothing here applies.
+if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "", "index.html")))
+{
+    app.MapFallback("/api/{**rest}", () => Results.NotFound()).AllowAnonymous();
+    app.MapFallback("/hubs/{**rest}", () => Results.NotFound()).AllowAnonymous();
+    app.MapFallbackToFile("index.html", new StaticFileOptions
+    {
+        // Always asked for again, so an update is seen at the next opening.
+        OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache"
+    }).AllowAnonymous();
+}
 app.Run();
 
 public partial class Program { }

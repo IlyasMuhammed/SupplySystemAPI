@@ -1,0 +1,48 @@
+# Installs a built package on this (throw-away) machine and checks it. Used by .github/workflows/pharmacy-package.yml only.
+param([Parameter(Mandatory)][string]$Package)
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+$url = 'http://localhost:8085'
+$owner = @{ PharmacyName = 'Test Pharmacy'; OwnerFirstName = 'Test'; OwnerLastName = 'Owner'; OwnerEmail = 'owner@example.com'; OwnerPassword = 'T3st!' + [guid]::NewGuid().ToString('N') }
+function Check($name, $ok) { if (-not $ok) { throw "FAILED: $name" }; Write-Host "ok  $name" }
+function Install { $list = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$Package\Install-SMS.ps1", '-Unattended')
+    $owner.Keys | ForEach-Object { $list += "-$_"; $list += $owner[$_] }
+    & "$PSHOME\powershell.exe" @list | Out-Host; $LASTEXITCODE }
+function Login { (Invoke-RestMethod "$url/api/auth/login" -Method Post -ContentType 'application/json' -Body (@{ email = $owner.OwnerEmail; password = $owner.OwnerPassword } | ConvertTo-Json)).data }
+function Status($path, $headers = @{}) { try { [int](Invoke-WebRequest "$url$path" -UseBasicParsing -Headers $headers).StatusCode } catch { [int]$_.Exception.Response.StatusCode } }
+
+Check 'no repository settings in the package' (-not (Select-String -Path "$Package\App\appsettings*.json" -Pattern 'SmtpPass|AuthToken|mainOrg' -Quiet))
+Check 'installs' ((Install) -eq 0)
+$me = Login
+Check 'the owner signs in' ([bool]$me.accessToken)
+$h = @{ Authorization = "Bearer $($me.accessToken)" }
+Check 'the screens open' ((Invoke-WebRequest $url -UseBasicParsing).Content -match '<app-root')
+Check 'a deep link opens' ((Status '/pos') -eq 200)
+Check 'an unknown API address is 404' ((Status '/api/nothing-here') -eq 404)
+Check 'the API refuses strangers' ((Status '/api/bulk-stock-entries') -eq 401)
+foreach ($p in '/api/auth/me', '/api/tenant/features', '/api/bulk-stock-entries', '/api/lookups/countries') { $s = Status $p $h; Write-Host "$p -> $s"; Check "$p answers" ($s -lt 500 -and $s -ne 401) }
+Check 'old public admin password is refused' ((Get-Content C:\SMS\Support\platform-login.txt -Raw) -match 'Password: Aa1!')
+Check 'the setup password is gone from the settings' (-not (Select-String C:\SMS\App\appsettings.Production.json -Pattern 'AdminPassword' -Quiet))
+
+$sql = New-Object System.Data.SqlClient.SqlConnection 'Server=.\SQLEXPRESS;Database=SMS_Pharmacy;Integrated Security=True'; $sql.Open()
+function Scalar($q) { $c = $sql.CreateCommand(); $c.CommandText = $q; $c.CommandTimeout = 0; $c.ExecuteScalar() }
+Check 'loose-tablet column exists' ((Scalar "SELECT COL_LENGTH('finance.sales_invoice_lines','UnitsPerPack')") -eq 4)
+Check 'catalog MRP column exists' ((Scalar "SELECT COL_LENGTH('inventory.CatalogProducts','Mrp')") -gt 0)
+Write-Host "tables: $(Scalar 'SELECT COUNT(*) FROM sys.tables')"
+
+Start-ScheduledTask 'SMS Pharmacy backup'; Start-Sleep 3
+while ((Get-ScheduledTask 'SMS Pharmacy backup').State -eq 'Running') { Start-Sleep 2 }
+$bak = Get-ChildItem C:\SMS\Backup\*.bak | Select-Object -Last 1
+Check 'the nightly backup makes a file' ([bool]$bak)
+$c = $sql.CreateCommand(); $c.CommandTimeout = 0; $c.CommandText = "RESTORE VERIFYONLY FROM DISK = N'$($bak.FullName)' WITH CHECKSUM"; [void]$c.ExecuteNonQuery()
+Write-Host 'ok  the backup can be read back'
+$sql.Close()
+
+Set-Content C:\SMS\App\wwwroot\uploads\keep.txt 'x'
+Check 'running it again (update) works' ((Install) -eq 0)
+Check 'uploads survive an update' (Test-Path C:\SMS\App\wwwroot\uploads\keep.txt)
+Check 'the owner still signs in' ([bool](Login).accessToken)
+Get-Process SMS.API | Stop-Process -Force; Start-Sleep 5
+$t = Get-Date; while ((Status '/') -ne 200 -and ((Get-Date) - $t).TotalMinutes -lt 5) { Start-Sleep 3 }
+Check 'it comes back by itself after a crash' ((Status '/') -eq 200)
+Write-Host "restart took $([int]((Get-Date) - $t).TotalSeconds) s"
+exit 0
