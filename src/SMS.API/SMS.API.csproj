@@ -36,6 +36,11 @@
     <Watch Remove="wwwroot\uploads\**" />
   </ItemGroup>
 
+  <!-- The pharmacy package only (deploy/pharmacy/Build-Package.ps1): our public key inside the program turns the licence check on. -->
+  <ItemGroup Condition="'$(LicencePublicKeyFile)' != ''">
+    <EmbeddedResource Include="$(LicencePublicKeyFile)" LogicalName="licence-public-key" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\SMS.Shared\SMS.Shared.csproj" />
     <ProjectReference Include="..\SMS.Modules.Auth\SMS.Modules.Auth.csproj" />

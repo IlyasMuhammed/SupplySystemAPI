@@ -3,5 +3,7 @@
 export const environment = {
   production: true,
   apiUrl: `${window.location.origin}/api`,
-  apiOrigin: window.location.origin
+  apiOrigin: window.location.origin,
+  // The licence screen (src/app/licence): only the package for a pharmacy's own computer has a licence check.
+  licence: true
 };

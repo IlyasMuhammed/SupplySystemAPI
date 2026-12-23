@@ -357,6 +357,8 @@ app.UseAccountingModule();     // A42: GL tables in schema finance (guarded migr
 app.UseHrmModule();            // A49: hrm schema migrations + seed of organizations with MODULE_HRM on (none until licensed by hand)
 app.UseOnboardingModule();     // A50: onboarding schema migration (legacy orgs backfilled Completed) + built-in setup packs + checklist job
 
+SMS.API.Licensing.LicenceCheck.UseLicenceCheck(app); // the pharmacy package only: one computer, one end date
+
 app.MapControllers();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapPosHub();               // A38: /hubs/pos

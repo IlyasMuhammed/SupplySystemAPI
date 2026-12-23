@@ -219,7 +219,8 @@ try {
 
     Write-Host ''
     Write-Host 'SUCCESS. SMS Pharmacy is ready.' -ForegroundColor Green
-    Write-Host 'Open it with the "SMS Pharmacy" icon on the Desktop and sign in with the owner email and password.'
+    Write-Host 'Open it with the "SMS Pharmacy" icon on the Desktop. The first time it shows a computer code: send us that code,'
+    Write-Host 'load the licence file we send back, then sign in with the owner email and password.'
     if (-not $Unattended) { Start-Process $Url }
     exit 0
 } catch {

@@ -5,7 +5,7 @@ name: Pharmacy package
 on:
   push:
     branches: [Pharmacy_SMS]
-    paths: ['src/**', 'SupplyChainFrontend/**', 'deploy/pharmacy/**', '.github/workflows/pharmacy-package.yml']
+    paths: ['src/**', 'SupplyChainFrontend/**', 'deploy/pharmacy/**', 'tools/licence-maker/**', '.github/workflows/pharmacy-package.yml']
   workflow_dispatch:
 
 concurrency:
@@ -32,6 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
+      - run: dotnet test tests/SMS.Modules.Auth.Tests -c Release --filter FullyQualifiedName~Licensing
       - run: dotnet build src/SMS.API/SMS.API.csproj -c Release -v q -clp:ErrorsOnly
       - name: Start twice
         run: |
@@ -61,12 +62,14 @@ jobs:
         with: { dotnet-version: '8.0.x' }
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
-      - name: Build the package
+      - name: Build the package, with a throw-away licence key
         shell: powershell
-        run: deploy\pharmacy\Build-Package.ps1 -Output "$env:RUNNER_TEMP\SMS-Setup"
+        run: |
+          tools\licence-maker\SMS-Licence-Maker.ps1 -Action CreateKey -Folder "$env:RUNNER_TEMP\licences"
+          deploy\pharmacy\Build-Package.ps1 -Output "$env:RUNNER_TEMP\SMS-Setup" -LicencePublicKey "$env:RUNNER_TEMP\licences\licence-public-key.xml"
       - name: Install it and try it
         shell: powershell
-        run: deploy\pharmacy\Test-Package.ps1 -Package "$env:RUNNER_TEMP\SMS-Setup"
+        run: deploy\pharmacy\Test-Package.ps1 -Package "$env:RUNNER_TEMP\SMS-Setup" -LicenceFolder "$env:RUNNER_TEMP\licences"
       - name: SMS log
         if: failure()
         shell: powershell
@@ -75,7 +78,17 @@ jobs:
           Get-Content C:\SMS\Logs\sms.log -ErrorAction SilentlyContinue | Select-Object -First 80
           Get-Content C:\SMS\Logs\sms.log -Tail 80 -ErrorAction SilentlyContinue
           Get-Content C:\SMS\Logs\backup.log -ErrorAction SilentlyContinue
+      # The package that was just tested, with our real public key in place of the throw-away one.
+      - name: Put in the real licence key
+        if: hashFiles('deploy/pharmacy/licence-public-key.xml') != ''
+        shell: powershell
+        run: deploy\pharmacy\Build-Package.ps1 -Output "$env:RUNNER_TEMP\SMS-Setup" -ServerOnly
+      - name: No real key yet
+        if: hashFiles('deploy/pharmacy/licence-public-key.xml') == ''
+        shell: powershell
+        run: Write-Host '::warning::No package to download: add deploy/pharmacy/licence-public-key.xml first (tools/licence-maker).'
       - uses: actions/upload-artifact@v4
+        if: hashFiles('deploy/pharmacy/licence-public-key.xml') != ''
         with:
           name: SMS-Setup
           path: ${{ runner.temp }}/SMS-Setup

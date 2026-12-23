@@ -6,5 +6,7 @@ export const environment = {
   apiUrl: 'https://localhost:52800/api',
   // Bare origin, no /api suffix — needed for resolving relative file URLs the backend returns
   // (attachments, uploads) and for the couple of services that build their own /api/... paths.
-  apiOrigin: 'https://localhost:52800'
+  apiOrigin: 'https://localhost:52800',
+  // The licence screen (src/app/licence): only the package for a pharmacy's own computer has a licence check.
+  licence: false
 };

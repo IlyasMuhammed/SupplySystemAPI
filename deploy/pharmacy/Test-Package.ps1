@@ -1,5 +1,5 @@
 # Installs a built package on this (throw-away) machine and checks it. Used by .github/workflows/pharmacy-package.yml only.
-param([Parameter(Mandatory)][string]$Package)
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$LicenceFolder)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $url = 'http://localhost:8085'
 $owner = @{ PharmacyName = 'Test Pharmacy'; OwnerFirstName = 'Test'; OwnerLastName = 'Owner'; OwnerEmail = 'owner@example.com'; OwnerPassword = 'T3st!' + [guid]::NewGuid().ToString('N') }
@@ -15,6 +15,34 @@ Check 'installs' ((Install) -eq 0)
 $me = Login
 Check 'the owner signs in' ([bool]$me.accessToken)
 $h = @{ Authorization = "Bearer $($me.accessToken)" }
+
+# --- the licence ---
+$maker = "$PSScriptRoot\..\..\tools\licence-maker\SMS-Licence-Maker.ps1"
+function New-TestLicence($code, $expires) {
+    $file = Join-Path $LicenceFolder ([guid]::NewGuid().ToString('N') + '.lic')
+    & $maker -Action Issue -Pharmacy 'Test Pharmacy' -ComputerCode $code -Expires $expires -OutFile $file -Folder $LicenceFolder | Out-Null
+    [IO.File]::ReadAllText($file)
+}
+function Activate($text) {
+    try { (Invoke-RestMethod "$url/api/licence/activate" -Method Post -ContentType 'application/json' -Body (@{ licence = $text } | ConvertTo-Json)).result.state }
+    catch { "refused: $($_.ErrorDetails.Message)" }
+}
+function LicenceState { (Invoke-RestMethod "$url/api/licence/status").result }
+function PostStatus($path) { try { [int](Invoke-WebRequest "$url$path" -Method Post -UseBasicParsing -Headers $h -ContentType 'application/json' -Body '{}').StatusCode } catch { [int]$_.Exception.Response.StatusCode } }
+$before = LicenceState
+Write-Host "computer code: $($before.computerCode)"
+Check 'a new computer has no licence' ($before.state -eq 'NotActivated')
+Check 'nothing opens without a licence' ((Status '/api/bulk-stock-entries' $h) -eq 403)
+Check 'the code stays the same' ((LicenceState).computerCode -eq $before.computerCode)
+$year = (Get-Date).AddYears(1).ToString('yyyy-MM-dd')
+$good = New-TestLicence $before.computerCode $year
+$otherCode = 'AH2LU5H-R3IDIRZ-QO7AQ6N-KSUKCGD-BXVAAQJ-R2NAAQA-GUQHBB2-BHPOVQA'
+Check 'a licence for another computer is refused' ((Activate (New-TestLicence $otherCode $year)) -match 'another computer')
+$p = $good.Split('.')
+$changed = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($p[0])).Replace($year, '2099-01-01'))) + '.' + $p[1]
+Check 'a changed end date is refused' ((Activate $changed) -match 'not a valid')
+Check 'still closed after wrong files' ((Status '/api/bulk-stock-entries' $h) -eq 403)
+Check 'the right licence is accepted' ((Activate $good) -eq 'Active')
 Check 'the screens open' ((Invoke-WebRequest $url -UseBasicParsing).Content -match '<app-root')
 Check 'a deep link opens' ((Status '/pos') -eq 200)
 Check 'an unknown API address is 404' ((Status '/api/nothing-here') -eq 404)
@@ -37,10 +65,22 @@ $c = $sql.CreateCommand(); $c.CommandTimeout = 0; $c.CommandText = "RESTORE VERI
 Write-Host 'ok  the backup can be read back'
 $sql.Close()
 
+function Restart-Sms { Get-Process SMS.API | Stop-Process -Force; Start-Sleep 5; $until = (Get-Date).AddMinutes(5); while ((Status '/') -ne 200 -and (Get-Date) -lt $until) { Start-Sleep 3 } }
+function Set-StoredLicence($text) { $q = New-Object System.Data.SqlClient.SqlConnection 'Server=.\SQLEXPRESS;Database=SMS_Pharmacy;Integrated Security=True'; $q.Open(); $c = $q.CreateCommand(); $c.CommandText = 'UPDATE dbo.SmsLicence SET LicenceText = @t'; [void]$c.Parameters.AddWithValue('@t', $text); [void]$c.ExecuteNonQuery(); $q.Close(); Restart-Sms }
+Set-StoredLicence (New-TestLicence $before.computerCode (Get-Date).AddDays(-8).ToString('yyyy-MM-dd'))
+Check 'an ended licence is noticed' ((LicenceState).state -eq 'Expired')
+Check 'records can still be seen' ((Status '/api/bulk-stock-entries' $h) -eq 200)
+Check 'nothing new can be entered' ((PostStatus '/api/bulk-stock-entries') -eq 403)
+Set-StoredLicence (New-TestLicence $otherCode $year)
+Check 'a database copied from another computer stays closed' ((LicenceState).state -eq 'WrongComputer' -and (Status '/api/bulk-stock-entries' $h) -eq 403)
+Check 'a new licence opens it again' ((Activate (New-TestLicence $before.computerCode $year)) -eq 'Active')
+Check 'entries work again' ((PostStatus '/api/bulk-stock-entries') -ne 403)
+
 Set-Content C:\SMS\App\wwwroot\uploads\keep.txt 'x'
 Check 'running it again (update) works' ((Install) -eq 0)
 Check 'uploads survive an update' (Test-Path C:\SMS\App\wwwroot\uploads\keep.txt)
 Check 'the owner still signs in' ([bool](Login).accessToken)
+Check 'the licence survives an update' ((LicenceState).state -eq 'Active')
 Get-Process SMS.API | Stop-Process -Force; Start-Sleep 5
 $t = Get-Date; while ((Status '/') -ne 200 -and ((Get-Date) - $t).TotalMinutes -lt 5) { Start-Sleep 3 }
 Check 'it comes back by itself after a crash' ((Status '/') -eq 200)
