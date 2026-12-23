@@ -25,7 +25,12 @@ function New-TestLicence($code, $expires) {
 }
 function Activate($text) {
     try { (Invoke-RestMethod "$url/api/licence/activate" -Method Post -ContentType 'application/json' -Body (@{ licence = $text } | ConvertTo-Json)).result.state }
-    catch { "refused: $($_.ErrorDetails.Message)" }
+    catch {
+        $body = $_.ErrorDetails.Message
+        if (-not $body -and $_.Exception.Response) { $r = New-Object IO.StreamReader $_.Exception.Response.GetResponseStream(); $r.BaseStream.Position = 0; $body = $r.ReadToEnd() }
+        Write-Host "  answer: $($_.Exception.Message) $body"
+        "refused: $body"
+    }
 }
 function LicenceState { (Invoke-RestMethod "$url/api/licence/status").result }
 function PostStatus($path) { try { [int](Invoke-WebRequest "$url$path" -Method Post -UseBasicParsing -Headers $h -ContentType 'application/json' -Body '{}').StatusCode } catch { [int]$_.Exception.Response.StatusCode } }
