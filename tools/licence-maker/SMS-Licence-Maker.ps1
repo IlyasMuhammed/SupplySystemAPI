@@ -152,7 +152,9 @@ $name = Add-Control TextBox 20 42 600 28 ''
 $code = Add-Control TextBox 20 102 600 28 ''
 [void](Add-Control Label 20 138 300 22 '3. The licence ends on')
 $until = Add-Control DateTimePicker 20 162 200 28 ''
-$until.Format = 'Custom'; $until.CustomFormat = 'dd MMM yyyy'; $until.MinDate = (Get-Date).Date; $until.Value = (Get-Date).Date.AddYears(1)
+$until.Format = 'Custom'; $until.CustomFormat = 'dd MMM yyyy';
+# Set when the window is made: a date set before that is not shown.
+$form.Add_Load({ $until.MinDate = [datetime]::Today; $until.Value = [datetime]::Today.AddYears(1) })
 $make = Add-Control Button 420 156 200 38 'Make the licence'
 [void](Add-Control Label 20 210 600 22 'Licences you have made (red: ended, or ends within 30 days)')
 $list = Add-Control ListView 20 234 600 220 ''
@@ -178,6 +180,7 @@ $restore.Add_Click({ Invoke-Safely {
 $copyPublic.Add_Click({ Invoke-Safely { [Windows.Forms.Clipboard]::SetText([IO.File]::ReadAllText($PublicFile)); Show-Info 'The public key is copied. It is safe to share: it can check licences but not make them.' } })
 $make.Add_Click({ Invoke-Safely {
     $c = Read-ComputerCode $code.Text
+    if ($until.Value.Date -lt [datetime]::Today.AddDays(28) -and -not (Confirm-Yes "This licence ends on $($until.Value.ToString('dd MMM yyyy')), in $(($until.Value.Date - [datetime]::Today).Days) day(s).`n`nIs that right?")) { return }
     $before = Get-Licences
     $sameComputer = @($before | Where-Object { $_.Computer -eq $c.Text -and $_.Pharmacy -ne $name.Text.Trim() })
     $samePharmacy = @($before | Where-Object { $_.Pharmacy -eq $name.Text.Trim() -and $_.Computer -ne $c.Text })
@@ -192,6 +195,7 @@ $make.Add_Click({ Invoke-Safely {
 Update-Screen
 if ($Action -eq 'Picture') {
     $form.Show(); [Windows.Forms.Application]::DoEvents()
+    if ($until.Value.Date -ne [datetime]::Today.AddYears(1)) { throw 'The window does not start one year ahead.' }
     $bmp = New-Object Drawing.Bitmap $form.Width, $form.Height
     $form.DrawToBitmap($bmp, (New-Object Drawing.Rectangle 0, 0, $form.Width, $form.Height)); $bmp.Save($OutFile); $form.Close(); exit 0
 }
