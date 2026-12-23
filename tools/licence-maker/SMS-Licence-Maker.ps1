@@ -8,7 +8,7 @@
   Without -Action it opens a window. The actions are for scripts and for the package test.
 #>
 param(
-    [ValidateSet('', 'CreateKey', 'Issue')][string]$Action = '',
+    [ValidateSet('', 'CreateKey', 'Issue', 'Functions', 'Picture')][string]$Action = '',
     [string]$Pharmacy, [string]$ComputerCode, [string]$Expires, [string]$OutFile,
     [string]$Folder = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'SMS Licences')
 )
@@ -104,6 +104,8 @@ function New-Licence([string]$pharmacy, [string]$code, [datetime]$expires, [stri
 if ($Action -eq 'CreateKey') { New-Key; Write-Host "Public key: $PublicFile"; exit 0 }
 if ($Action -eq 'Issue') { New-Licence $Pharmacy $ComputerCode ([datetime]::ParseExact($Expires, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)) $OutFile; exit 0 }
 
+if ($Action -eq 'Functions') { return }
+
 # --- the window ---
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
@@ -188,4 +190,9 @@ $make.Add_Click({ Invoke-Safely {
     Show-Info "The licence is saved. Send this file to the pharmacy:`n$($s.FileName)"
 } })
 Update-Screen
+if ($Action -eq 'Picture') {
+    $form.Show(); [Windows.Forms.Application]::DoEvents()
+    $bmp = New-Object Drawing.Bitmap $form.Width, $form.Height
+    $form.DrawToBitmap($bmp, (New-Object Drawing.Rectangle 0, 0, $form.Width, $form.Height)); $bmp.Save($OutFile); $form.Close(); exit 0
+}
 [void]$form.ShowDialog()

@@ -13,6 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  licence-maker:
+    name: Licence maker
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: tools\licence-maker\Test-Licence-Maker.ps1
   new-database:
     name: Start on an empty database
     runs-on: ubuntu-latest
