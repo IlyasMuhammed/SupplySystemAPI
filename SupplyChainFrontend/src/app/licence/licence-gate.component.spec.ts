@@ -14,7 +14,7 @@ describe('LicenceGateComponent', () => {
     const q = (id: string) => (f.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-testid="${id}"]`);
     const base: LicenceStatus = { state: 'NotActivated', message: 'SMS needs a licence.', computerCode: 'ABCDEFG-HIJKLMN', warn: false };
     const settle = async () => {
-        await new Promise((r) => setTimeout(r, 50)); // reading a file takes real time
+        await new Promise((r) => setTimeout(r));
         f.detectChanges();
     };
     const answer = async (s: Partial<LicenceStatus>) => {
@@ -32,13 +32,8 @@ describe('LicenceGateComponent', () => {
         f.detectChanges();
     });
 
-    const choose = (text: string) => {
-        const files = new DataTransfer();
-        files.items.add(new File([text], 'shop.lic'));
-        const input = q('licence-file') as HTMLInputElement;
-        input.files = files.files;
-        return f.componentInstance.load(input);
-    };
+    /** A chosen file whose text is there at once: reading a real one takes an unknown time. */
+    const choose = (text: string) => f.componentInstance.load({ files: [{ size: text.length, text: () => Promise.resolve(text) }], value: 'shop.lic' } as unknown as HTMLInputElement);
 
     it('covers SMS and shows the computer code until there is a licence', async () => {
         await answer({});
