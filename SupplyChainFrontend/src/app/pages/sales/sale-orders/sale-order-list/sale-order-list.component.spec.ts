@@ -9,6 +9,7 @@ import { of, throwError } from 'rxjs';
 import { SaleOrderListComponent, SALE_ORDER_STATUS_SEVERITY, formatCode } from './sale-order-list.component';
 import { SaleOrderService, SaleOrderModel } from '../../../../services/sale-order.service';
 import { BusinessPartnerService } from '../../../../services/business-partner.service';
+import { toDateOnly } from '../../../../shared/date-only';
 import { AuthService } from '../../../service/auth.service';
 
 function order(overrides: Partial<SaleOrderModel> = {}): SaleOrderModel {
@@ -70,8 +71,17 @@ describe('SaleOrderListComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('SO-2026-00042');
     expect(text).toContain('SO-2026-00043');
-    expect(text).toContain('Self Pickup');
+    expect(text).toContain('Customer collects');
     expect(component.isLoading).toBeFalse();
+  });
+
+  it('says how late an open order is, and nothing once it is fulfilled', async () => {
+    const now = new Date(), due = toDateOnly(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2));
+    await setup([order({ expectedDeliveryDate: due }), order({ uuid: 'so-2', status: 'FULFILLED', expectedDeliveryDate: due })]);
+    fixture.detectChanges();
+    component.onPageChange({ first: 0, rows: 20 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent.match(/Late by 2 days/g)!.length).toBe(1);
   });
 
   it('sends only the filters that are set', async () => {

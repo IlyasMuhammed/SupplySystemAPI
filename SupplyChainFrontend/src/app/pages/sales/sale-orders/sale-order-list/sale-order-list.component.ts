@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -37,6 +37,10 @@ export const SALE_ORDER_STATUS_SEVERITY: Record<string, Severity> = {
 export { formatCode };
 
 import { DemoBadgeComponent } from '../../../../shared/components/demo-badge/demo-badge.component';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { StatusPipe } from '../../../../layout/labels/status.pipe';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
+import { daysUntil } from '../../../../shared/date-only';
 
 @Component({
   selector: 'app-sale-order-list',
@@ -44,13 +48,15 @@ import { DemoBadgeComponent } from '../../../../shared/components/demo-badge/dem
   imports: [
     CommonModule, RouterModule, FormsModule,
     TableModule, ButtonModule, InputTextModule, InputIconModule, IconFieldModule,
-    TagModule, TooltipModule, ToastModule, DropdownModule, DemoBadgeComponent, ...FLOW
+    TagModule, TooltipModule, ToastModule, DropdownModule, DemoBadgeComponent, LabelPipe, StatusPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './sale-order-list.component.html',
   styleUrls: ['./sale-order-list.component.scss'],
   providers: [MessageService]
 })
 export class SaleOrderListComponent implements OnInit, OnDestroy {
+  private readonly labels = inject(Labels);
+
   orders: SaleOrderModel[] = [];
   totalRecords = 0;
   currentPage  = 1;
@@ -134,7 +140,7 @@ export class SaleOrderListComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         this.orders = [];
         this.totalRecords = 0;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load sale orders.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -173,9 +179,10 @@ export class SaleOrderListComponent implements OnInit, OnDestroy {
     this.load();
   }
 
+  /** Whole days past a date, or 0. */
+  daysLate(date?: string | null): number { return date ? Math.max(0, -daysUntil(date)) : 0; }
+
   getStatusSeverity(status: string): Severity {
     return SALE_ORDER_STATUS_SEVERITY[status] ?? 'secondary';
   }
-
-  formatStatus(code?: string | null): string { return formatCode(code); }
 }
