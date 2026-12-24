@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { AppLayout } from './app/layout/component/app.layout';
-import { Dashboard } from './app/pages/dashboard/dashboard';
+import { HomeComponent } from './app/pages/dashboard/home.component';
 import { Notfound } from './app/pages/notfound/notfound';
 import { SignUp } from './app/pages/auth/SignUp';
 import { ActivationComponent } from './app/pages/auth/activation';
@@ -24,7 +24,7 @@ export const appRoutes: Routes = [
         canActivateChild: [platformScopeGuard, featureVisibilityGuard],
         children: [
             // A50 D-7 — the first login of a setup admin (setup NotStarted) opens the setup wizard instead.
-            { path: 'dashboard', component: Dashboard, canActivate: [setupWizardRedirectGuard] },
+            { path: 'dashboard', component: HomeComponent, canActivate: [setupWizardRedirectGuard] },
             { path: 'access-denied', component: AccessDeniedComponent },
             { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
             { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') },

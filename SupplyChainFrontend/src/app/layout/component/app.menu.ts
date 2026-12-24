@@ -9,6 +9,8 @@ import { ModuleService } from '../../services/module.service';
 import { AccountingService } from '../../services/accounting.service';
 import { hrmMenuGroup, HRM_ROUTE } from '../../pages/hrm/core/hrm.nav';
 import { organizationSettingsGroup } from '../../pages/onboarding/onboarding.nav';
+import { arrangeMenu } from '../industry/arrange-menu';
+import { industryLayout } from '../industry/industry-layouts';
 import {
     AP_READ, ARAP_SETTINGS_READ, AR_READ, CREDIT_MEMO_READ, CREDIT_READ, DEBIT_MEMO_READ, DUNNING_PROCEDURE_READ, DUNNING_RUN_READ, MATCH_READ, PAYMENT_RUN_READ, SCHEDULE_READ,
     STATEMENT_READ, VENDOR_STATEMENT_READ
@@ -44,6 +46,10 @@ export type NavItem = MenuItem & {
     items?: NavItem[];
     /** Set by filterItems on a visible ComingSoon item (A51 P4). */
     comingSoon?: boolean;
+    /** Industry menu: a link above the groups. */
+    topLink?: boolean;
+    /** Industry menu: the "More (n)" entry of a group; reads "Show less" while open. */
+    moreToggle?: boolean;
 };
 
 /** A42 — the three GL codes every A42 page opens for. */
@@ -69,7 +75,7 @@ const REPORT_PERMS = ['REPORT_VIEW', 'REPORT_EXPORT', 'AUDIT_LOG_VIEW'];
     imports: [CommonModule, AppMenuitem, RouterModule],
     template: `<ul class="layout-menu">
         <ng-container *ngFor="let item of model(); let i = index">
-            <li app-menuitem *ngIf="!item.separator" [item]="item" [index]="i" [root]="true"></li>
+            <li app-menuitem *ngIf="!item.separator" [item]="item" [index]="i" [root]="!item.topLink"></li>
             <li *ngIf="item.separator" class="menu-separator"></li>
         </ng-container>
     </ul> `
@@ -1114,10 +1120,13 @@ export class AppMenu {
         // organization menus belong to the organizations' own users, so they are not shown here.
         const menu = tenant.isSuperAdmin ? this.fullMenu.filter(item => item.superAdminOnly) : this.fullMenu;
 
-        return this.withGlState(this.filterItems(menu, {
+        const visible = this.withGlState(this.filterItems(menu, {
             isSuperAdmin: tenant.isSuperAdmin,
             states: new Map((tenant.featureStates ?? []).map(s => [s.code, s] as const))
         }));
+        // What may be seen is settled above; an industry's layout only orders and names it.
+        const layout = tenant.isSuperAdmin ? null : industryLayout(tenant.enabledFeatureCodes);
+        return layout ? arrangeMenu(visible, layout) : visible;
     });
 
     /**

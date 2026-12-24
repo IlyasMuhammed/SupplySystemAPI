@@ -33,6 +33,7 @@ public static class PosModuleExtensions
         services.AddScoped<IPosShiftTotals, PosShiftTotals>();
         services.AddScoped<IPosHubNotifier, PosHubNotifier>();
         services.AddScoped<IPosStoreService, PosStoreService>();
+        services.AddScoped<IPosDashboardService, PosDashboardService>();
         services.AddScoped<IPosSessionService, PosSessionService>();
         services.AddScoped<IPosShiftGlPostings, PosShiftGlPostings>();
         services.AddScoped<IPosShiftService, PosShiftService>();

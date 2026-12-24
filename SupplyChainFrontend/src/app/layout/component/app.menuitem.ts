@@ -27,9 +27,9 @@ import { LayoutService } from '../service/layout.service';
                 <i class="pi pi-fw pi-angle-down layout-submenu-toggler" *ngIf="item.items"></i>
             </div>
             <a *ngIf="!root && (!item.routerLink || item.items) && item.visible !== false" [attr.href]="item.disabled ? null : item.url" (click)="itemClick($event)" [ngClass]="item.styleClass" [attr.target]="item.target"
-               [attr.aria-disabled]="item.disabled ? 'true' : null" [attr.tabindex]="item.disabled ? -1 : 0" pRipple>
+               [attr.aria-disabled]="item.disabled ? 'true' : null" [attr.aria-expanded]="item.items ? active : null" [attr.rel]="item.target === '_blank' ? 'noopener' : null" [attr.tabindex]="item.disabled ? -1 : 0" pRipple>
                 <i [ngClass]="item.icon" class="layout-menuitem-icon"></i>
-                <span class="layout-menuitem-text">{{ item.label }}</span>
+                <span class="layout-menuitem-text">{{ item['moreToggle'] && active ? 'Show less' : item.label }}</span>
                 <span class="menuitem-coming-soon-badge" *ngIf="item.disabled && item.badge">{{ item.badge }}</span>
                 <i class="pi pi-fw pi-angle-down layout-submenu-toggler" *ngIf="item.items"></i>
             </a>
@@ -138,7 +138,8 @@ export class AppMenuitem {
         const opts = this.item.routerLinkActiveOptions ?? AppMenuitem.SUBSET;
         if (!this.router.isActive(link, opts)) return false;
         if (this.item.queryParams && !this.queryParamsMatch(this.item.queryParams)) return false;
-        return !(this.siblings ?? []).some((s) => {
+        // An industry menu spreads one area over several lists, so its links compare with every other one (peers).
+        return !((this.item['peers'] as MenuItem[] | undefined) ?? this.siblings ?? []).some((s) => {
             if (s === this.item || s.items || s.visible === false) return false;
             const other = AppMenuitem.linkOf(s);
             if (!other) return false;

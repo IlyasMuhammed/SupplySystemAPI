@@ -15,9 +15,9 @@ import { TenantService } from '../../pages/service/tenant.service';
                 <i class="pi pi-box"></i>
             </div>
             <div class="sidebar-brand-text">
-                <span class="sidebar-brand-name">SupplyChain MS</span>
+                <span class="sidebar-brand-name">SCM</span>
                 <span class="sidebar-brand-sub" *ngIf="tenantService.tenant() as t; else plainSub">{{ t.orgName }} ({{ t.orgCode }})</span>
-                <ng-template #plainSub><span class="sidebar-brand-sub">Supply Management System</span></ng-template>
+                <ng-template #plainSub><span class="sidebar-brand-sub">Supply Chain Management</span></ng-template>
             </div>
         </div>
 

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 
 import { PosOrderListComponent, orderRow } from './order-list.component';
 import { PosAdminService, PosOrderListItem } from '../../../services/pos-admin.service';
@@ -120,5 +121,16 @@ describe('PosOrderListComponent (A38)', () => {
     component.clearShift();
     expect(pos.getOrders.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ shiftUuid: null }));
     expect(customers.getCustomers).not.toHaveBeenCalled();
+  });
+
+  it('?type=RETURN (the menu\'s Returns) lists returns only, and going back to Bills lists everything', async () => {
+    await setup({ type: 'RETURN' });
+    expect(pos.getOrders).toHaveBeenCalledWith(jasmine.objectContaining({ orderType: 'RETURN' }));
+
+    const params = new BehaviorSubject(convertToParamMap({ type: 'RETURN' }));
+    (TestBed.inject(ActivatedRoute) as any).queryParamMap = params;
+    component.ngOnInit();
+    params.next(convertToParamMap({}));
+    expect(pos.getOrders.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ orderType: '', page: 1 }));
   });
 });

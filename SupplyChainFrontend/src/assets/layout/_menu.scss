@@ -239,6 +239,58 @@
     }
 }
 
+// ── Industry menu (shops): links above the groups, "More (n)" at the foot of a group ─────────
+
+.layout-menu {
+    > li:not(.layout-root-menuitem) > a {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.6rem 0.7rem;
+        border-radius: 8px;
+        color: var(--sms-navy-text);
+        cursor: pointer;
+        font-size: 0.92rem;
+        font-weight: 600;
+
+        .layout-menuitem-icon { width: 1.3rem; text-align: center; }
+
+        &:hover { background-color: var(--sms-navy-2); color: #ffffff; }
+        &:focus-visible { @include focused-inset(); }
+        // Open POS is the one solid button up here.
+        &.active-route { background-color: var(--sms-navy-2); color: #ffffff; }
+
+        &.menu-open-pos {
+            justify-content: center;
+            min-height: 3rem;
+            margin-bottom: 0.5rem;
+            background-color: var(--sms-nav-active);
+            color: #ffffff;
+            font-size: 1.02rem;
+
+            &:hover { filter: brightness(1.12); }
+        }
+    }
+
+    // The toggle sits below what it opens, and the links it opens read as part of the same list.
+    li.menu-more {
+        display: flex;
+        flex-direction: column-reverse;
+
+        > a { color: var(--sms-navy-muted); font-weight: 400; }
+
+        > ul { margin-left: 0; padding-left: 0; border-left: 0; margin-top: 0; }
+
+        > ul > li > a {
+            padding: 0.55rem 0.7rem;
+            gap: 0.7rem;
+
+            .layout-menuitem-text { font-size: 0.86rem; }
+            .layout-menuitem-icon { width: 1.3rem; font-size: 1rem; }
+        }
+    }
+}
+
 // ── Separator ─────────────────────────────────────────────────────────────────
 
 .menu-separator {

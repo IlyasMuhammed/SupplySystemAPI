@@ -103,6 +103,7 @@ CashMovement { uuid; direction; amount; reason; note?; performedByName; performe
 | `POST api/pos/orders/sync/batch` | POS_ORDER_CREATE | `{ orders: SyncOrder[] }` → `SyncResult[]` (processed in `createdAtLocal` order; one failure does not stop the rest) |
 | `GET api/pos/orders/{uuid}` | POS_ORDER_VIEW (or own order with POS_ORDER_CREATE) | `PosOrder` |
 | `GET api/pos/orders/by-local/{localId}` | POS_ORDER_CREATE | `PosOrder` |
+| `GET api/pos/dashboard` | POS_ORDER_VIEW (today, lastDays) or POS_SHIFT_VIEW (openShifts) | `PosDashboard` — the shop home page; a part the caller may not see is null |
 | `GET api/pos/orders?storeUuid&terminalUuid&shiftUuid&customerUuid&status&orderType&from&to&search&page&pageSize` | POS_ORDER_VIEW | `Paginated<PosOrderListItem>` |
 | `PATCH api/pos/orders/{uuid}/void` | POS_ORDER_VOID | `{ reason }` → `PosOrder` (same shift, shift OPEN/CLOSING, sale not returned) |
 | `POST api/pos/orders/{uuid}/return` | POS_ORDER_RETURN + FEATURE_POS_RETURNS | `ReturnRequest` → `PosOrder` (the RETURN order) |

@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, ParamMap, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CalendarModule } from 'primeng/calendar';
@@ -12,7 +12,7 @@ import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
-import { catchError, map, of } from 'rxjs';
+import { Subscription, catchError, map, of, skip } from 'rxjs';
 
 import {
   POS_FLAGS, POS_ORDER_STATUSES, POS_ROUTE, PosAdminService, PosOrderListItem, PosOrderStatus, PosOrderType, posError, posFlagLabel, posFlagTone
@@ -172,6 +172,7 @@ export class PosOrderListComponent implements OnInit, OnDestroy {
   terminalOptions: Option[] = [];
   customerOptions: Option[] = [];
 
+  private paramsSub?: Subscription;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
@@ -180,6 +181,14 @@ export class PosOrderListComponent implements OnInit, OnDestroy {
     this.storeUuid = qp.get('store');
     this.customerUuid = qp.get('customer');
     this.search = qp.get('search') ?? '';   // e.g. from a POS sales invoice: the order number
+    this.orderType = this.typeFrom(qp);
+    // The menu's Bills and Returns are this page with another type: moving between them keeps the component.
+    this.paramsSub = this.activated.queryParamMap?.pipe(skip(1)).subscribe(params => {
+      const type = this.typeFrom(params);
+      if (type === this.orderType) return;
+      this.orderType = type;
+      this.applyFilters();
+    });
     storeOptions$(this.service).subscribe(o => this.storeOptions = o);
     if (this.storeUuid) this.loadTerminals();
     if (this.auth.hasPermission('CUSTOMER_VIEW')) {
@@ -190,7 +199,14 @@ export class PosOrderListComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy(): void { if (this.searchTimer) clearTimeout(this.searchTimer); }
+  ngOnDestroy(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.paramsSub?.unsubscribe();
+  }
+
+  private typeFrom(params: ParamMap): PosOrderType | '' {
+    return this.typeOptions.find(o => o.value === params.get('type'))?.value ?? '';
+  }
 
   load(): void {
     this.isLoading = true;
