@@ -69,6 +69,18 @@ public class PurchaseOrdersController : ControllerBase
         return Ok(ApiResponse<List<PoSearchItemModel>>.Ok(result));
     }
 
+    /// <summary>Items to order: by name, salt or code (search), one scanned barcode, or the variants of lines already chosen (ids).</summary>
+    [HttpGet("items")]
+    [RequirePermission(PermissionCodes.PO_CREATE, PermissionCodes.PO_EDIT)]
+    public async Task<IActionResult> FindItems([FromServices] IOrderItemsService items, [FromQuery] string? search, [FromQuery] string? barcode, [FromQuery] Guid[]? ids, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<OrderItemModel>>.Ok(await items.FindAsync(search, barcode, ids, ct)));
+
+    /// <summary>What this supplier delivers and is running low.</summary>
+    [HttpGet("low-stock")]
+    [RequirePermission(PermissionCodes.PO_CREATE, PermissionCodes.PO_EDIT)]
+    public async Task<IActionResult> LowStock([FromServices] IOrderItemsService items, [FromQuery] Guid supplierUuid, [FromQuery] int? supplierId, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<OrderItemModel>>.Ok(await items.LowStockAsync(supplierUuid, supplierId, ct)));
+
     [HttpGet("{uuid:guid}")]
     public async Task<IActionResult> GetPurchaseOrderById(Guid uuid)
     {

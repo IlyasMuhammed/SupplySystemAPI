@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, OnDestroy, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TenantService } from '../../../service/tenant.service';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
@@ -16,13 +16,13 @@ import { DialogModule } from 'primeng/dialog';
 import { CheckboxModule } from 'primeng/checkbox';
 import { MessageService } from 'primeng/api';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-import { DemandService, CreatePoRequest, VendorResponseModel } from '../../../../services/demand.service';
+import { catchError, map } from 'rxjs/operators';
+import { DemandService, CreatePoRequest, OrderItem, VendorResponseModel } from '../../../../services/demand.service';
 import { SupplierService, SupplierScoreSummaryModel, SupplierDetailModel } from '../../../../services/supplier.service';
-import { InventoryService, ProductListItemModel, WarehouseModel } from '../../../../services/inventory.service';
+import { InventoryService, WarehouseModel } from '../../../../services/inventory.service';
 import { AuthService } from '../../../service/auth.service';
 import { AttachmentListComponent } from '../../../../shared/attachment-list/attachment-list.component';
-import { ProductVariantPickerComponent, VariantPickerSelection } from '../../../../shared/product-variant-picker/product-variant-picker.component';
+import type { VariantPickerSelection } from '../../../../shared/product-variant-picker/product-variant-picker.component';
 import { RateCardService, DiscountTierDto } from '../../../../services/rate-card.service';
 import { MoneyService } from '../../../../services/money.service';
 import { DocCurrencyPicker } from '../../../../shared/doc-currency/doc-currency-picker';
@@ -31,6 +31,8 @@ import { MoneyPipe } from '../../../../shared/money/money.pipe';
 import { FLOW } from '../../../../shared/flow';
 import { PurchasePricingService } from '../../../../services/purchase-pricing.service';
 import { PoLinePricing, addPricingControls, PRICE_TOAST_KEY, ymd } from '../po-line-pricing';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { ItemSearchComponent } from '../../../warehouse/receive-stock/item-search.component';
 import { conversionTooltip, price2, price4 } from '../../../../services/purchase-pricing.service';
 
 @Component({
@@ -40,7 +42,7 @@ import { conversionTooltip, price2, price4 } from '../../../../services/purchase
     CommonModule, RouterModule, ReactiveFormsModule, FormsModule,
     ButtonModule, InputTextModule, TextareaModule, InputNumberModule,
     DropdownModule, CalendarModule, DividerModule, ToastModule, TooltipModule,
-    DialogModule, CheckboxModule, AttachmentListComponent, ProductVariantPickerComponent,
+    DialogModule, CheckboxModule, AttachmentListComponent, ItemSearchComponent, LabelPipe,
     DocCurrencyPanelComponent, MoneyPipe,
     ...FLOW
   ],
@@ -58,6 +60,7 @@ export class PoCreateComponent implements OnInit, OnDestroy {
   /** A46 C1 — a PO being created is always a DRAFT, so the order date is always editable here. */
   readonly orderDateEditable = true;
   form!: FormGroup;
+  showMissing = false;
   isSubmitting = false;
   minDate = new Date();
 
@@ -73,15 +76,21 @@ export class PoCreateComponent implements OnInit, OnDestroy {
   readonly moneyCode = { display: 'code' } as const;
   loadingSuppliers = false;
   private suppliersMap = new Map<string, string>();
+  private supplierIds = new Map<string, number>();
 
   // SC-007 — advisory-only grade warning, never blocks save. Dismissible; re-shown if the supplier changes again.
   supplierGradeWarning: { severity: 'danger' | 'warn'; text: string } | null = null;
   private supplierGradeWarningDismissed = false;
 
-  products: ProductListItemModel[] = [];
-  /** What is typed in the product box is searched on the server: a catalogue can run to thousands. */
-  readonly productSearch = { activeOnly: true };
-  loadingProducts = false;
+  private readonly labels = inject(Labels);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly search = viewChild(ItemSearchComponent);
+  /** What is known of the items on the order, by variant: stock and last price are shown, never saved. */
+  readonly items = new Map<string, OrderItem>();
+  /** This supplier's items that run low and are not on the order yet. */
+  lowStock: OrderItem[] = [];
+  choosingLow = false;
+  readonly findItems = (term: string) => this.demandService.findOrderItems({ search: term }).pipe(map(r => r.result ?? []));
 
   prOptions: { label: string; value: string }[] = [];
   loadingPrs = false;
@@ -168,7 +177,7 @@ export class PoCreateComponent implements OnInit, OnDestroy {
     }
     this.currency.load();
     this.loadSuppliers();
-    this.loadProducts();
+    this.applyProductPrefill();
     this.loadPrs();
     this.loadQuotations();
     this.loadWarehouses();
@@ -187,6 +196,10 @@ export class PoCreateComponent implements OnInit, OnDestroy {
             this.warehousesMap.set(w.uuid, w.name);
             return { label: `${w.code} — ${w.name}`, value: w.uuid };
           });
+        // One place to receive, or a shop: its first one, which can be changed.
+        const first = this.warehouseOptions[0]?.value;
+        if (first && !this.prefillWarehouseId && !this.form.get('deliveryWarehouseId')?.value && (this.warehouseOptions.length === 1 || this.labels.industry()))
+          this.form.patchValue({ deliveryWarehouseId: first, deliveryWarehouseName: this.warehousesMap.get(first) ?? '' });
         if (this.prefillWarehouseId && this.warehousesMap.has(this.prefillWarehouseId)) {
           this.form.patchValue({
             deliveryWarehouseId:   this.prefillWarehouseId,
@@ -207,6 +220,7 @@ export class PoCreateComponent implements OnInit, OnDestroy {
         this.suppliersMap.clear();
         this.supplierOptions = data.map(s => {
           this.suppliersMap.set(s.uuid, s.supplierName);
+          this.supplierIds.set(s.uuid, s.id);
           return { label: s.supplierName, value: s.uuid };
         });
       },
@@ -214,29 +228,22 @@ export class PoCreateComponent implements OnInit, OnDestroy {
     });
   }
 
-  private loadProducts() {
-    this.loadingProducts = true;
-    this.inventoryService.getProducts({ activeOnly: true, pageSize: 500 }).subscribe({
-      next: res => {
-        this.loadingProducts = false;
-        this.products = res?.result?.data ?? [];
-        this.applyProductPrefill();
-      },
-      error: () => { this.loadingProducts = false; }
-    });
-  }
-
+  /** From Low Stock: the product (its default variant) and how many. An unknown one is ignored. */
   private applyProductPrefill() {
     const id = this.prefillProductId;
     if (!id) return;
-    const apply = () => {
-      this.lines.at(0).patchValue({ productUuid: id });
-      if (this.prefillQty) this.lines.at(0).patchValue({ quantity: this.prefillQty });
-    };
-    if (this.products.some(p => p.uuid === id)) { apply(); return; }
-    // Not on the first page: check that this one product exists. An unknown one is ignored.
     this.inventoryService.getProducts({ uuid: id, activeOnly: true, page: 1, pageSize: 1 }).subscribe({
-      next: res => { if (res?.result?.data?.some(p => p.uuid === id)) apply(); },
+      next: res => {
+        const product = res?.result?.data?.find(p => p.uuid === id);
+        if (!product) return;
+        this.demandService.findOrderItems({ barcode: product.sku }).subscribe({
+          next: r => {
+            const item = r.result?.find(x => x.productUuid === id);
+            if (item) this.addItem(item, this.prefillQty ?? undefined);
+          },
+          error: () => {}
+        });
+      },
       error: () => {}
     });
   }
@@ -275,6 +282,7 @@ export class PoCreateComponent implements OnInit, OnDestroy {
     this.checkSupplierGrade(event.value, name);
     this.applySupplierCurrency(event.value);
     for (let i = 0; i < this.lines.length; i++) this.checkDiscountSuggestion(i);
+    this.loadLowStock(event.value);
   }
 
   // SC-007 — non-blocking grade check. Grade F -> red warning, Grade D -> softer amber warning,
@@ -334,8 +342,117 @@ export class PoCreateComponent implements OnInit, OnDestroy {
     return id ? (this.warehousesMap.get(id) ?? '') : '';
   }
 
-  lineEffectiveWarehousePlaceholder(i: number): string {
-    return this.headerWarehouseName ? `Default: ${this.headerWarehouseName}` : 'Same as PO default…';
+  // ── Items ─────────────────────────────────────────────────────────────────
+
+  private loadLowStock(supplierId: string | null) {
+    this.lowStock = [];
+    this.choosingLow = false;
+    if (!supplierId) return;
+    this.demandService.lowStockOf(supplierId, this.supplierIds.get(supplierId)).subscribe({
+      next: r => { if (this.form.get('supplierId')?.value === supplierId) this.lowStock = r.result ?? []; },
+      error: () => { /* a suggestion only */ }
+    });
+  }
+
+  get lowLeft(): OrderItem[] {
+    const on = new Set(this.lines.controls.map(c => c.get('variantUuid')?.value));
+    return this.lowStock.filter(i => !on.has(i.variantUuid));
+  }
+
+  addAllLow() { for (const item of this.lowLeft) this.addItem(item, this.suggested(item), false); this.choosingLow = false; }
+  suggested(item: OrderItem): number { return item.reorderQty || Math.max(1, (item.reorderPoint ?? 0) - item.onHand); }
+
+  /** Scanned, or typed with no match chosen. */
+  scanned(text: string) {
+    this.demandService.findOrderItems({ barcode: text }).subscribe({
+      next: r => {
+        const item = r.result?.[0];
+        if (item) this.addItem(item);
+        else this.messageService.add({ severity: 'warn', summary: this.labels.get('receive.nothingFound', { text }) });
+      },
+      error: () => this.messageService.add({ severity: 'error', summary: this.labels.get('receive.loadFailed', { what: this.labels.get('receive.search') }) })
+    });
+  }
+
+  /** On the order already: the cursor goes to its quantity. */
+  addItem(item: OrderItem, quantity?: number, focus = true) {
+    this.items.set(item.variantUuid, item);
+    let i = this.lines.controls.findIndex(c => c.get('variantUuid')?.value === item.variantUuid);
+    if (i < 0) {
+      i = this.freeLine();
+      if (quantity) this.lines.at(i).patchValue({ quantity });
+      this.lines.at(i).patchValue({ specification: item.specification ?? '' });
+      this.onLineVariantSelected(i, {
+        productUuid: item.productUuid, variantUuid: item.variantUuid, productName: item.name, variantName: 'Default', uomCode: item.unit, purchasePrice: item.lastPrice
+      } as VariantPickerSelection);
+    }
+    if (focus) this.focusCell(i, 'quantity');
+  }
+
+  /** Something that is not kept as an item: ordered by its description. */
+  addText(text: string) {
+    const i = this.freeLine();
+    this.lines.at(i).patchValue({ itemDescription: text });
+    this.focusCell(i, 'quantity');
+  }
+
+  private freeLine(): number {
+    const blank = this.lines.controls.findIndex(c => this.isBlank(c));
+    if (blank >= 0) return blank;
+    this.addLine();
+    return this.lines.length - 1;
+  }
+
+  /** The form always has a line; one nothing was put on is not shown and not sent. */
+  isBlank(line: { get(name: string): any }): boolean { return !line.get('variantUuid')?.value && !line.get('productUuid')?.value && !line.get('itemDescription')?.value; }
+  get filledCount(): number { return this.lines.controls.filter(c => !this.isBlank(c)).length; }
+  get totalQuantity(): number { return this.lines.controls.reduce((s, c) => s + (this.isBlank(c) ? 0 : Number(c.get('quantity')?.value) || 0), 0); }
+  itemOf(line: { get(name: string): any }): OrderItem | undefined { return this.items.get(line.get('variantUuid')?.value); }
+  isLow(item: OrderItem): boolean { return item.reorderPoint != null && item.onHand <= item.reorderPoint; }
+  amountOf(line: { get(name: string): any }): number { return (line.get('quantity')?.value ?? 0) * (line.get('unitPrice')?.value ?? 0); }
+
+  /** A shop buys at last time's price and seldom keeps price lists: it is warned only when there is no price at all. */
+  warningOf(line: { get(name: string): any }): string | null {
+    return this.labels.industry() && line.get('unitPrice')?.value > 0 ? null : this.pricing.warning(line);
+  }
+  /** One currency says nothing about a rate. */
+  get showCurrency(): boolean { return !this.labels.industry() || this.currency.options.length > 1; }
+
+  /** An imported line can carry a unit the list does not have. */
+  unitsOf(line: { get(name: string): any }): { label: string; value: string }[] {
+    const unit = line.get('unitOfMeasure')?.value as string | null;
+    return !unit || this.uomOptions.some(u => u.value === unit) ? this.uomOptions : [{ label: unit, value: unit }, ...this.uomOptions];
+  }
+
+  /** Stock and last price of lines that came from a requisition or a quotation. */
+  private describeLines() {
+    const ids = [...new Set(this.lines.controls.map(c => c.get('variantUuid')?.value as string | null).filter((v): v is string => !!v && !this.items.has(v)))];
+    if (!ids.length) return;
+    this.demandService.findOrderItems({ ids }).subscribe({ next: r => (r.result ?? []).forEach(i => this.items.set(i.variantUuid, i)), error: () => {} });
+  }
+
+  // ── Keyboard ──────────────────────────────────────────────────────────────
+
+  @HostListener('document:keydown.f2', ['$event'])
+  toSearch(e: Event) { e.preventDefault(); this.search()?.focus(); }
+
+  /** Enter never sends the order: from the quantity it goes to the price, from the price back to the search box for the next item. */
+  onEnter(e: Event) {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, textarea, [data-search]')) return;
+    e.preventDefault();
+    const cell = target.closest<HTMLElement>('[data-cell]')?.dataset['cell'];
+    if (!cell) return;
+    const [i, name] = cell.split(':');
+    if (name === 'quantity') this.focusCell(+i, 'price'); else if (name === 'price') this.search()?.focus();
+  }
+
+  private focusCell(i: number, name: string) {
+    setTimeout(() => {
+      const input = this.host.nativeElement.querySelector<HTMLInputElement>(`[data-cell="${i}:${name}"] input`);
+      input?.focus();
+      input?.select();
+    });
   }
 
   // PV-004 — fires on every product OR variant change from the two-level picker. Item
@@ -443,6 +560,7 @@ export class PoCreateComponent implements OnInit, OnDestroy {
           this.lines.push(group);
         }
         if (this.lines.length === 0) this.lines.push(this.newLine());
+        this.describeLines();
 
         // Auto-lock supplier if PR has an awarded quotation
         const aq = res.result.linkedAwardedQuotation;
@@ -495,6 +613,7 @@ export class PoCreateComponent implements OnInit, OnDestroy {
           this.lines.push(group);
         }
         if (this.lines.length === 0) this.lines.push(this.newLine());
+        this.describeLines();
 
         // Auto-lock supplier from awarded quotation
         if (awarded) {
@@ -546,6 +665,7 @@ export class PoCreateComponent implements OnInit, OnDestroy {
     this.lockOriginalSupplierName = supplierName;
     this.unlockAuditNote = '';
     this.checkSupplierGrade(supplierId, supplierName);
+    this.loadLowStock(supplierId);
   }
 
   private clearSupplierLock() {
@@ -610,7 +730,8 @@ export class PoCreateComponent implements OnInit, OnDestroy {
       requiredDate:     [null],
       lineNotes:        [''],
       budgetCode:       [''],
-      requiresInspection: [true]
+      // A shop checks what it receives on the Receive Stock page; a formal inspection is asked for line by line.
+      requiresInspection: [!this.labels.industry()]
     });
     addPricingControls(g);
     return this.pricing ? this.pricing.attach(g) : g;
@@ -622,7 +743,9 @@ export class PoCreateComponent implements OnInit, OnDestroy {
 
   addLine()             { this.lines.push(this.newLine()); }
   removeLine(i: number) {
-    if (this.lines.length > 1) { this.pricing.detach(this.lines.at(i) as FormGroup); this.lines.removeAt(i); }
+    this.pricing.detach(this.lines.at(i) as FormGroup);
+    this.lines.removeAt(i);
+    if (!this.lines.length) this.addLine();
   }
 
   get estimatedTotal(): number {
@@ -631,11 +754,24 @@ export class PoCreateComponent implements OnInit, OnDestroy {
     );
   }
 
-  onSubmit() {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+  /** Both save the order as a draft; "later" goes back to the list, otherwise the order opens, to be sent for approval. */
+  onSubmit(later = false) {
+    if (this.isSubmitting) return;
+    this.showMissing = true;
+    const filled = this.lines.controls.filter(c => !this.isBlank(c));
+    const header = Object.entries(this.form.controls).some(([name, c]) => name !== 'lines' && c.invalid);
+    if (header || !filled.length || filled.some(c => c.invalid)) {
+      this.form.markAllAsTouched();
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.labels.get(this.form.get('supplierId')?.invalid ? 'order.needSupplier' : !filled.length ? 'order.needLines' : 'order.needQuantity')
+      });
+      return;
+    }
 
     this.isSubmitting = true;
     const v = this.form.getRawValue();
+    v.lines = v.lines.filter((l: any) => l.variantUuid || l.productUuid || l.itemDescription);
 
     const req: CreatePoRequest = {
       supplierId:            v.supplierId,
@@ -672,8 +808,8 @@ export class PoCreateComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.isSubmitting = false;
         if (res.success) {
-          this.messageService.add({ severity: 'success', summary: 'Created', detail: 'Purchase order created.' });
-          setTimeout(() => this.router.navigate(['/portal/pages/demand/purchase-orders', res.result]), 1200);
+          this.messageService.add({ severity: 'success', summary: this.labels.get(later ? 'order.savedLater' : 'order.created') });
+          setTimeout(() => this.router.navigate(later ? ['/portal/pages/demand/purchase-orders'] : ['/portal/pages/demand/purchase-orders', res.result]), 1200);
         }
       },
       error: (err) => {

@@ -580,6 +580,22 @@ export interface LinkedPrModel {
 // SERVICE
 // ═══════════════════════════════════════════════════════════════════════════════
 
+/** An item as the order screen needs it (GET api/purchase-orders/items). */
+export interface OrderItem {
+  variantUuid: string;
+  productUuid: string;
+  name: string;
+  sku: string;
+  barcode?: string | null;
+  unit?: string | null;
+  packSize?: string | null;
+  specification?: string | null;
+  onHand: number;
+  reorderPoint?: number | null;
+  reorderQty?: number | null;
+  lastPrice?: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DemandService {
   constructor(private http: HttpClient) {}
@@ -704,6 +720,22 @@ export class DemandService {
     params = params.set('page',     filter.page     ?? 1);
     params = params.set('pageSize', filter.pageSize ?? 20);
     return this.http.get<ApiResponse<PaginatedResponse<PoListItemModel>>>(`${BASE}/purchase-orders`, { params });
+  }
+
+  /** Items to put on an order: typed text, one scanned barcode, or the variants already on it. */
+  findOrderItems(by: { search?: string; barcode?: string; ids?: string[] }): Observable<ApiResponse<OrderItem[]>> {
+    let params = new HttpParams();
+    if (by.search)  params = params.set('search', by.search);
+    if (by.barcode) params = params.set('barcode', by.barcode);
+    for (const id of by.ids ?? []) params = params.append('ids', id);
+    return this.http.get<ApiResponse<OrderItem[]>>(`${BASE}/purchase-orders/items`, { params });
+  }
+
+  /** What this supplier delivers and is running low. */
+  lowStockOf(supplierUuid: string, supplierId?: number | null): Observable<ApiResponse<OrderItem[]>> {
+    let params = new HttpParams().set('supplierUuid', supplierUuid);
+    if (supplierId) params = params.set('supplierId', String(supplierId));
+    return this.http.get<ApiResponse<OrderItem[]>>(`${BASE}/purchase-orders/low-stock`, { params });
   }
 
   searchPosForGrn(q?: string, receivableOnly?: boolean): Observable<ApiResponse<PoSearchItemModel[]>> {

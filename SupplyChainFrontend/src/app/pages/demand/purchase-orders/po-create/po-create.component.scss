@@ -67,48 +67,48 @@
   }
 }
 
-// ── Line editor ────────────────────────────────────────────────────────────
-.line-card {
-  border: 1px solid var(--sms-border); border-radius: var(--sms-radius);
-  margin-bottom: .625rem;
-  &:last-child { margin-bottom: 0; }
+// ── Layout ─────────────────────────────────────────────────────────────────
+.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 14px; }
+.fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fld > label, .find label { font-weight: 600; font-size: .86rem; margin: 0; }
+.three { grid-column: span 3; }
+.fld input, .fld textarea { width: 100%; }
+.p-error, .danger { color: var(--sms-danger); }
+small { display: block; font-size: .8rem; color: var(--sms-text-muted); font-weight: 400; }
+small.danger { color: var(--sms-danger); }
+.note { margin-top: 14px; }
+.grow { flex: 1; }
+.link { border: 0; background: none; color: var(--sms-primary-text); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 0; }
 
-  .line-header {
-    display: flex; align-items: center; gap: .65rem;
-    padding: .5rem 1rem;
-    background: var(--sms-surface-2);
-    border-bottom: 1px solid var(--sms-border);
-    border-radius: var(--sms-radius) var(--sms-radius) 0 0;
-  }
-  .line-num {
-    width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
-    background: var(--sms-primary-soft);
-    display: flex; align-items: center; justify-content: center;
-    font-size: .75rem; font-weight: 700; color: var(--sms-primary-text);
-  }
-  .line-title { flex: 1; font-size: .86rem; font-weight: 600; color: var(--sms-text); }
-  .line-body { padding: .875rem 1rem; }
-}
+.low { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; padding: 12px 16px; border-radius: 8px; background: var(--sms-warn-soft); }
+.low .grow span { display: block; }
+.low ul { flex-basis: 100%; margin: 0; padding: 0; list-style: none; max-height: 260px; overflow: auto; }
+.low li { display: flex; align-items: center; gap: 18px; padding: 8px 0; border-top: 1px solid var(--sms-border); }
 
-.line-grid { gap: .75rem 1rem; }
-
-.line-inspection-toggle {
-  flex-direction: row !important; align-items: center; gap: .55rem !important;
-  label { font-weight: 500 !important; cursor: pointer; }
-}
-
-// ghost placeholder text for line warehouse when inheriting header default
-::ng-deep .line-warehouse-dd .p-placeholder { color: var(--sms-teal); font-style: italic; }
-
-.add-line-btn {
-  width: 100%;
-  border: 1px dashed var(--sms-primary-soft-border); border-radius: 8px;
-  background: transparent; color: var(--sms-primary-text);
-  padding: .6rem; cursor: pointer;
-  font: inherit; font-size: .86rem; font-weight: 600;
-  display: flex; align-items: center; justify-content: center; gap: .4rem;
-  &:hover { background: var(--sms-primary-soft); border-color: var(--sms-primary); }
-}
+.find { padding: 14px 18px; }
+.find label { display: flex; flex-direction: column; gap: 6px; }
+.order-date-banner { margin: 0 18px 14px; }
+.scroll { overflow-x: auto; }
+table { width: 1980px; min-width: 100%; table-layout: fixed; border-collapse: collapse; }
+th { padding: 10px 8px; text-align: left; font-size: .8rem; font-weight: 600; color: var(--sms-text-muted); background: var(--sms-surface-2); border-block: 1px solid var(--sms-border); }
+td { padding: 10px 8px; vertical-align: top; border-bottom: 1px solid var(--sms-border-soft); }
+.item { position: sticky; left: 0; z-index: 2; width: 220px; padding: 18px 12px 10px 18px; background: var(--sms-surface); border-right: 1px solid var(--sms-border); overflow-wrap: anywhere; }
+th.item { padding: 10px 18px; background: var(--sms-surface-2); }
+.n { text-align: right; } .c { text-align: center; }
+td.last, td.n > strong { padding-top: 18px; } td.n > strong { display: block; padding-top: 8px; } td.last > strong { padding-top: 0; }
+td.c { padding-top: 17px; }
+.w60 { width: 60px; } .w70 { width: 70px; } .w80 { width: 90px; } .w100 { width: 110px; } .w120 { width: 125px; } .w130 { width: 130px; } .w150 { width: 155px; } .w180 { width: 180px; } .w200 { width: 200px; } .w220 { width: 220px; }
+td input, td select { width: 100%; min-height: 38px; padding: 7px 9px; }
+td select { background: var(--sms-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%237b8794' stroke-width='1.6'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 7px center; padding-right: 22px; }
+:host ::ng-deep .lines { td p-inputnumber, td .p-inputnumber, td p-calendar, td .p-calendar, td .p-datepicker { width: 100%; } td .p-inputnumber-input { width: 100%; min-height: 38px; padding: 7px 9px; text-align: right; } td .p-datepicker-input { min-height: 38px; padding: 7px 9px; } }
+.src { display: block; margin-top: 3px; } .src.quiet { display: none; } .src .price-src-badge { margin: 0; }
+.del { width: 34px; height: 34px; border: 1px solid var(--sms-border); border-radius: 8px; background: var(--sms-surface); color: var(--sms-danger); cursor: pointer; &:hover { background: var(--sms-danger-soft); } }
+td.c .del { margin-top: -6px; }
+.warnrow td { padding: 0 0 10px; } .warnrow .price-warning { position: sticky; left: 18px; width: min(1080px, 90vw); margin-left: 18px; }
+.none { padding: 28px 18px; text-align: left; color: var(--sms-text-muted); } .none span { position: sticky; left: 18px; } .none.danger { color: var(--sms-danger); }
+.foot { gap: 12px 26px; } .foot > span > strong { display: block; font-size: 1.15rem; }
+@media (max-width: 1000px) { .four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .three { grid-column: span 2; } }
+@media (max-width: 560px) { .four { grid-template-columns: minmax(0, 1fr); } .three { grid-column: auto; } }
 
 // ── sdlg dialog system ────────────────────────────────────────────────────────
 
@@ -181,7 +181,6 @@
 .price-warning { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .6rem .75rem;
   border: 1px solid #f0c36d; background: #fff8e6; border-radius: 8px; color: #6b4a00; }
 .price-warning .price-warning-text { flex: 1 1 14rem; }
-.order-date-banner { margin-bottom: .75rem; }
 
 .conv-info { color: var(--sms-info, #2563eb); margin-left: .35rem; cursor: help; }
 

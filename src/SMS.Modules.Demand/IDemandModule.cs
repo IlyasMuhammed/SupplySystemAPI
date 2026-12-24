@@ -24,6 +24,7 @@ public static class DemandModuleExtensions
                 sql.EnableRetryOnFailure(3, TimeSpan.FromMilliseconds(500), null)));
 
         services.AddScoped<IRequisitionRepository, RequisitionRepository>();
+        services.AddScoped<IOrderItemsService, OrderItemsService>();
         services.AddScoped<IRequisitionService, RequisitionService>();
         services.AddScoped<IQuotationRepository, QuotationRepository>();
         services.AddScoped<IRfqLinkTokenService, RfqLinkTokenService>();

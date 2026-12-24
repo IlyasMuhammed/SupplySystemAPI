@@ -48,7 +48,9 @@ describe('PoCreateComponent — A45 auto-pricing', () => {
 
   beforeEach(async () => {
     demand = jasmine.createSpyObj<DemandService>('DemandService',
-      ['createPo', 'getPrs', 'getPrById', 'getQuotations', 'getQuotationById', 'getQuotationComparison']);
+      ['createPo', 'findOrderItems', 'lowStockOf', 'getPrs', 'getPrById', 'getQuotations', 'getQuotationById', 'getQuotationComparison']);
+    demand.findOrderItems.and.returnValue(ok([]));
+    demand.lowStockOf.and.returnValue(ok([]));
     demand.createPo.and.returnValue(ok('po-new'));
     demand.getPrs.and.returnValue(ok({ data: [], totalRecords: 0 }));
     demand.getQuotations.and.returnValue(ok({ data: [], totalRecords: 0 }));

@@ -4,6 +4,7 @@ using SMS.Modules.Demand.Data;
 using SMS.Modules.Demand.Domain;
 using SMS.Modules.Demand.Services;
 using SMS.Modules.Inventory.Data;
+using SMS.Modules.Inventory.Services;
 using SMS.Modules.Warehouse.Data;
 using SMS.Modules.Warehouse.Domain;
 using SMS.Modules.Warehouse.Models;
@@ -69,16 +70,8 @@ internal sealed class ReceiveStockService : IReceiveStockService
     public async Task<IReadOnlyList<ReceiveItemModel>> FindItemsAsync(string? search, string? barcode, CancellationToken ct = default)
     {
         var active = _inv.ProductVariants.AsNoTracking().Where(v => v.IsActive && v.Product.IsActive);
-        if (!string.IsNullOrWhiteSpace(barcode))
-        {
-            var code = barcode.Trim();
-            return await ItemsAsync(active.Where(v => v.Barcode == code || v.Sku == code || (v.IsDefault && v.Product.Sku == code)), 5, ct);
-        }
-        var term = search?.Trim().ToLower();
-        if (string.IsNullOrEmpty(term)) return [];
-        return await ItemsAsync(active.Where(v => v.Product.Name.ToLower().Contains(term) || v.VariantName.ToLower().Contains(term)
-            || v.Sku.ToLower().Contains(term) || (v.Barcode != null && v.Barcode.Contains(term))
-            || (v.Product.Pharma != null && v.Product.Pharma.GenericName != null && v.Product.Pharma.GenericName.ToLower().Contains(term))), 20, ct);
+        if (!string.IsNullOrWhiteSpace(barcode)) return await ItemsAsync(active.WithCode(barcode), 5, ct);
+        return string.IsNullOrWhiteSpace(search) ? [] : await ItemsAsync(active.Matching(search), 20, ct);
     }
 
     private async Task<List<ReceiveItemModel>> ItemsAsync(IQueryable<Inventory.Domain.ProductVariant> variants, int take, CancellationToken ct)
@@ -92,7 +85,7 @@ internal sealed class ReceiveStockService : IReceiveStockService
         var medicines = await PharmacyReceipt.MedicineVariantsAsync(_inv, _modules, Org, rows.Select(r => (Guid?)r.Uuid));
         return rows.Select(r => new ReceiveItemModel
         {
-            VariantUuid = r.Uuid, ProductUuid = r.ProductUuid, Name = r.IsDefault || r.VariantName == r.Product ? r.Product : $"{r.Product} - {r.VariantName}",
+            VariantUuid = r.Uuid, ProductUuid = r.ProductUuid, Name = ItemSearch.DisplayName(r.Product, r.VariantName, r.IsDefault),
             Sku = r.Sku, Barcode = r.Barcode, Unit = r.UomCode, PackSize = r.PackSize, BatchRequired = medicines.Contains(r.Uuid), ToReview = r.NeedsReview,
             LastPrice = r.LastPurchasePrice ?? (r.PurchasePrice > 0m ? r.PurchasePrice : null), SalePrice = r.SellingPrice, Mrp = r.Mrp
         }).ToList();

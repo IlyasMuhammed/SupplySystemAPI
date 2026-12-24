@@ -34,83 +34,20 @@
     </div>
   </ng-template>
 </p-toast>
-<sf-page [crumbs]="['Procurement', 'Purchase orders', 'New purchase order']">
+<sf-page [crumbs]="['menu.purchaseOrders' | label, 'menu.newPurchaseOrder' | label]">
+  <header class="sf-hdr sf-compact"><div>
+    <h1>{{ 'order.title' | label }}</h1>
+    <div class="sf-meta">{{ 'order.subtitle' | label }}</div>
+  </div></header>
 
-  <header class="sf-hdr sf-compact">
-    <h1>New purchase order</h1>
-    <span class="sf-mu">Create a PO manually or import lines from an approved requisition or awarded quotation</span>
-  </header>
-
-  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="sf-form">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" (keydown.enter)="onEnter($event)" class="sf-form">
     <div class="sf-body">
 
-      <!-- ── Import ───────────────────────────────────────────────────────── -->
+      <!-- ── The order ────────────────────────────────────────────────────── -->
       <section class="sf-card">
-        <div class="sf-ch">
-          <h2>Import items from requisition / quotation</h2>
-          <span class="sf-mu sf-sm">Pre-fill line items from an approved requisition or an awarded quotation</span>
-        </div>
-        <div class="sf-fields">
-
-          <div class="sf-fld">
-            <label>From Requisition</label>
-            <p-dropdown
-              [options]="prOptions" [(ngModel)]="selectedPrUuid"
-              [ngModelOptions]="{standalone: true}"
-              optionLabel="label" optionValue="value"
-              placeholder="Select an approved requisition…"
-              [filter]="true" filterBy="label"
-              [loading]="loadingPrs" [showClear]="true"
-              styleClass="w-full"
-              (onChange)="onPrSelect($event.value)">
-            </p-dropdown>
-          </div>
-
-          <div class="sf-fld">
-            <label>From Quotation</label>
-            <p-dropdown
-              [options]="quotationOptions" [(ngModel)]="selectedQuotationUuid"
-              [ngModelOptions]="{standalone: true}"
-              optionLabel="label" optionValue="value"
-              placeholder="Select an awarded quotation…"
-              [filter]="true" filterBy="label"
-              [loading]="loadingQuotations" [showClear]="true"
-              styleClass="w-full"
-              (onChange)="onQuotationSelect($event.value)">
-            </p-dropdown>
-          </div>
-
-          <div class="sf-fld full" *ngIf="importSource && !loadingImport">
-            <div class="import-status">
-              <i class="pi pi-check-circle"></i>
-              Lines imported from {{ importSource === 'pr' ? 'Requisition' : 'Quotation' }}.
-              Review and adjust below, then click <strong>Create Purchase Order</strong>.
-              <a class="clear-link" href="#" (click)="$event.preventDefault(); clearImport()">Clear import</a>
-            </div>
-          </div>
-
-          <div class="sf-fld full" *ngIf="loadingImport">
-            <div class="import-status loading">
-              <i class="pi pi-spin pi-spinner"></i> Loading lines…
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      <!-- ── Vendor & General ─────────────────────────────────────────────── -->
-      <section class="sf-card">
-        <div class="sf-ch">
-          <h2>Vendor &amp; general</h2>
-          <span class="sf-mu sf-sm">Select the supplier and set general purchase order metadata</span>
-        </div>
-
-        <div class="sf-fields">
-
-          <!-- Supplier — full width -->
-          <div class="sf-fld full">
-            <label>Supplier <span class="required">*</span></label>
-
+        <div class="four">
+          <div class="fld">
+            <label>{{ 'order.supplier' | label }}</label>
             <!-- Locked state -->
             <div *ngIf="supplierLocked" class="supplier-lock-wrap">
               <div class="supplier-locked-display">
@@ -130,19 +67,47 @@
             </div>
 
             <!-- Editable state -->
-            <p-dropdown *ngIf="!supplierLocked"
-                        formControlName="supplierId"
-                        [options]="supplierOptions" optionLabel="label" optionValue="value"
-                        [filter]="true" filterBy="label"
-                        placeholder="Search and select a supplier…"
-                        [loading]="loadingSuppliers"
-                        [showClear]="true"
-                        styleClass="w-full"
-                        [class.p-invalid]="isInvalid('supplierId')"
-                        (onChange)="onSupplierChange($event)">
-            </p-dropdown>
-            <small class="p-error" *ngIf="!supplierLocked && isInvalid('supplierId')">Please select a supplier</small>
-
+            <p-dropdown *ngIf="!supplierLocked" formControlName="supplierId" [options]="supplierOptions" optionLabel="label" optionValue="value" [filter]="true" filterBy="label"
+                        [placeholder]="'order.supplierHint' | label" [loading]="loadingSuppliers" [showClear]="true" styleClass="w-full" appendTo="body"
+                        [class.p-invalid]="isInvalid('supplierId')" (onChange)="onSupplierChange($event)" data-testid="po-supplier"></p-dropdown>
+            <small class="p-error" *ngIf="!supplierLocked && isInvalid('supplierId')">{{ 'order.needSupplier' | label }}</small>
+          </div>
+          <!-- A46 C1 — DRAFT only; the line prices are looked up for this date. -->
+          <div class="fld" data-testid="po-order-date-field">
+            <label>{{ 'order.date' | label }}</label>
+            <p-calendar formControlName="orderDate" dateFormat="d M yy" [showIcon]="true" styleClass="w-full" appendTo="body" data-testid="po-order-date"></p-calendar>
+          </div>
+          <div class="fld">
+            <label>{{ 'order.deliveryDate' | label }}</label>
+            <p-calendar formControlName="deliveryDate" dateFormat="d M yy" [minDate]="minDate" [showIcon]="true" styleClass="w-full" appendTo="body"></p-calendar>
+          </div>
+          <div class="fld">
+            <label>{{ 'order.into' | label }}</label>
+            <p-dropdown formControlName="deliveryWarehouseId" [options]="warehouseOptions" optionLabel="label" optionValue="value" [filter]="true" filterBy="label"
+                        [placeholder]="'order.intoHint' | label" [loading]="loadingWarehouses" [showClear]="true" styleClass="w-full" appendTo="body" (onChange)="onHeaderWarehouseChange($event)" data-testid="po-into"></p-dropdown>
+          </div>
+          <!-- A35 P3-14 — the rate is locked at approval against the purchase base. -->
+          <div class="fld" data-testid="po-currency-field">
+            <label>{{ 'order.currency' | label }}</label>
+            <p-dropdown formControlName="currencyId" [options]="currency.options" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" placeholder="Purchase base currency"
+                        styleClass="w-full" appendTo="body" data-testid="po-currency"></p-dropdown>
+          </div>
+          <div class="fld">
+            <label for="po-title">{{ 'order.name' | label }}</label>
+            <input id="po-title" pInputText formControlName="title" [placeholder]="'order.optional' | label" maxlength="150" />
+          </div>
+          <div class="fld">
+            <label>{{ 'order.fromRequisition' | label }}</label>
+            <p-dropdown [options]="prOptions" [(ngModel)]="selectedPrUuid" [ngModelOptions]="{standalone: true}" optionLabel="label" optionValue="value" [placeholder]="'order.approvedRequisition' | label"
+                        [filter]="true" filterBy="label" [loading]="loadingPrs" [showClear]="true" styleClass="w-full" appendTo="body" (onChange)="onPrSelect($event.value)"></p-dropdown>
+          </div>
+          <div class="fld">
+            <label>{{ 'order.fromQuotation' | label }}</label>
+            <p-dropdown [options]="quotationOptions" [(ngModel)]="selectedQuotationUuid" [ngModelOptions]="{standalone: true}" optionLabel="label" optionValue="value" [placeholder]="'order.awardedQuotation' | label"
+                        [filter]="true" filterBy="label" [loading]="loadingQuotations" [showClear]="true" styleClass="w-full" appendTo="body" (onChange)="onQuotationSelect($event.value)"></p-dropdown>
+          </div>
+        </div>
+        <app-doc-currency-panel *ngIf="showCurrency ? currency.doc : null as cd" [doc]="cd" lockPoint="approval" domain="PURCHASE"></app-doc-currency-panel>
             <!-- SC-007 — advisory-only grade warning. Never blocks save; dismissible. -->
             <div class="grade-warning-banner" [class.grade-warning-danger]="supplierGradeWarning?.severity === 'danger'"
                  [class.grade-warning-warn]="supplierGradeWarning?.severity === 'warn'"
@@ -154,218 +119,110 @@
                 <i class="pi pi-times"></i>
               </button>
             </div>
+          <div class="note" *ngIf="importSource && !loadingImport">
+            <div class="import-status">
+              <i class="pi pi-check-circle"></i>
+              Lines imported from {{ importSource === 'pr' ? 'Requisition' : 'Quotation' }}.
+              Review and adjust below, then click <strong>Create Purchase Order</strong>.
+              <a class="clear-link" href="#" (click)="$event.preventDefault(); clearImport()">Clear import</a>
+            </div>
           </div>
 
-          <!-- A46 C1 — the PO's order date: DRAFT only; it is the date the line prices are looked up for. -->
-          <div class="sf-fld" data-testid="po-order-date-field">
-            <label>Order Date</label>
-            <p-calendar formControlName="orderDate" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" appendTo="body" data-testid="po-order-date"></p-calendar>
+          <div class="note" *ngIf="loadingImport">
+            <div class="import-status loading">
+              <i class="pi pi-spin pi-spinner"></i> Loading lines…
+            </div>
           </div>
 
-          <!-- A35 P3-14 — PO currency; the rate is locked at approval against the purchase base. -->
-          <div class="sf-fld full" data-testid="po-currency-field">
-            <label>Currency</label>
-            <p-dropdown formControlName="currencyId" [options]="currency.options" optionLabel="label" optionValue="value"
-                        [filter]="true" filterBy="label" placeholder="Purchase base currency" styleClass="w-full"
-                        appendTo="body" data-testid="po-currency"></p-dropdown>
-            <app-doc-currency-panel *ngIf="currency.doc as cd" [doc]="cd" lockPoint="approval" domain="PURCHASE"></app-doc-currency-panel>
-          </div>
-
-          <!-- PO Title | Delivery Date -->
-          <div class="sf-fld">
-            <label>PO Title</label>
-            <input pInputText formControlName="title" placeholder="Optional title"
-                   class="w-full" maxlength="150" />
-          </div>
-          <div class="sf-fld">
-            <label>Delivery Date</label>
-            <p-calendar formControlName="deliveryDate" dateFormat="dd/mm/yy" [minDate]="minDate"
-                        [showIcon]="true" styleClass="w-full" appendTo="body"></p-calendar>
-          </div>
-
-          <!-- Delivery Warehouse (header default) -->
-          <div class="sf-fld full">
-            <label>Delivery Warehouse <span class="hint">(default for all lines)</span></label>
-            <p-dropdown formControlName="deliveryWarehouseId"
-                        [options]="warehouseOptions" optionLabel="label" optionValue="value"
-                        [filter]="true" filterBy="label"
-                        placeholder="Select default warehouse…"
-                        [loading]="loadingWarehouses"
-                        [showClear]="true"
-                        styleClass="w-full"
-                        (onChange)="onHeaderWarehouseChange($event)">
-            </p-dropdown>
-            <small class="hint" *ngIf="headerWarehouseName">Lines without a per-line override will be received at <strong>{{ headerWarehouseName }}</strong>.</small>
-          </div>
-
-          <!-- Notes -->
-          <div class="sf-fld full">
-            <label>Notes</label>
-            <textarea pTextarea formControlName="notes" rows="2" class="w-full"
-                      maxlength="1000" placeholder="Any special instructions…"></textarea>
-          </div>
-
+        <div class="low" *ngIf="lowLeft.length" data-testid="low-stock">
+          <span class="grow"><strong>{{ (lowLeft.length === 1 ? 'order.lowOne' : 'order.low') | label: { n: lowLeft.length } }}</strong><span>{{ 'order.lowText' | label }}</span></span>
+          <p-button type="button" [label]="(lowLeft.length === 1 ? 'order.lowAddOne' : 'order.lowAdd') | label: { n: lowLeft.length }" (onClick)="addAllLow()" data-testid="low-add"></p-button>
+          <p-button type="button" [label]="(choosingLow ? 'order.lowClose' : 'order.lowChoose') | label" severity="secondary" [outlined]="true" (onClick)="choosingLow = !choosingLow" data-testid="low-choose"></p-button>
+          <ul *ngIf="choosingLow">
+            <li *ngFor="let i of lowLeft"><strong class="grow">{{ i.name }}</strong><span>{{ 'order.stock' | label }}: {{ i.onHand | number:'1.0-2' }}</span><span>{{ 'order.reorderAt' | label: { n: i.reorderPoint ?? 0 } }}</span>
+              <button type="button" class="link" (click)="addItem(i, suggested(i), false)">{{ 'order.add' | label }} {{ suggested(i) | number:'1.0-2' }}</button></li>
+          </ul>
         </div>
       </section>
 
-      <!-- ── Line Items ──────────────────────────────────────────────────── -->
-      <section class="sf-card">
-        <div class="sf-ch">
-          <h2>Line items <span class="sf-pill">{{ lines.length }}</span></h2>
-          <span class="sf-mu sf-sm">Order total <strong class="sf-num" data-testid="po-estimated-total">{{ estimatedTotal | money:currency.code:moneyCode }}</strong></span>
-        </div>
-
+      <!-- ── What to order ────────────────────────────────────────────────── -->
+      <section class="sf-card p0 lines">
+        <div class="find" data-search><label>{{ 'receive.add' | label }}
+          <app-item-search [source]="findItems" newLabel="order.addText" (chosen)="addItem($event)" (scanned)="scanned($event)" (createNew)="addText($event)"></app-item-search></label></div>
         <div class="price-warning order-date-banner" *ngIf="pricing.orderDateBanner as ob" data-testid="order-date-banner">
           <i class="pi pi-exclamation-triangle"></i>
           <span class="price-warning-text">Order date changed. {{ ob.count }} line(s) may have different prices for the new date.</span>
           <p-button label="Re-lookup All" size="small" type="button" (onClick)="pricing.reLookupAll()" data-testid="order-date-relookup"></p-button>
           <p-button label="Keep Current Prices" size="small" severity="secondary" [outlined]="true" type="button" (onClick)="pricing.keepCurrentPrices()" data-testid="order-date-keep"></p-button>
         </div>
-        <div formArrayName="lines">
-          <div *ngFor="let line of lines.controls; let i = index" [formGroupName]="i" class="line-card">
-
-            <div class="line-header">
-              <div class="line-num">{{ i + 1 }}</div>
-              <span class="line-title">Line {{ i + 1 }}</span>
-              <p-button icon="pi pi-times" severity="danger" [text]="true" size="small"
-                        type="button" (onClick)="removeLine(i)"
-                        [disabled]="lines.length === 1" pTooltip="Remove line" tooltipPosition="left"></p-button>
-            </div>
-
-            <div class="line-body">
-              <div class="sf-fields line-grid">
-
-                <!-- Product → Variant (PV-004 two-level picker) | Quantity -->
-                <div class="sf-fld">
-                  <label>Product</label>
-                  <app-product-variant-picker
-                    [products]="products"
-                    [serverSearch]="productSearch"
-                    [productUuid]="line.get('productUuid')?.value"
-                    [variantUuid]="line.get('variantUuid')?.value"
-                    (selectionChange)="onLineVariantSelected(i, $event)">
-                  </app-product-variant-picker>
-                </div>
-                <div class="sf-fld">
-                  <label>Quantity <span class="required">*</span></label>
-                  <p-inputNumber formControlName="quantity" [minFractionDigits]="0" [maxFractionDigits]="4"
-                                 [min]="0.0001" [max]="999999" [maxlength]="12" [class.p-invalid]="lineIsInvalid(i,'quantity')"
-                                 (onBlur)="onQuantityBlur(i)"
-                                 styleClass="w-full"></p-inputNumber>
-                  <small class="p-error" *ngIf="lineIsInvalid(i,'quantity')">Must be between 0 and 999,999</small>
-                </div>
-
-                <!-- Per-line Warehouse override -->
-                <div class="sf-fld full">
-                  <label>Receiving Warehouse <span class="hint">(override)</span></label>
-                  <p-dropdown formControlName="warehouseId"
-                              [options]="warehouseOptions" optionLabel="label" optionValue="value"
-                              [filter]="true" filterBy="label"
-                              [placeholder]="lineEffectiveWarehousePlaceholder(i)"
-                              [loading]="loadingWarehouses"
-                              [showClear]="true"
-                              styleClass="w-full line-warehouse-dd"
-                              (onChange)="onLineWarehouseChange(i, $event)">
-                  </p-dropdown>
-                </div>
-
-                <!-- Description | Specification -->
-                <div class="sf-fld">
-                  <label>Item Description <span class="required">*</span></label>
-                  <input pInputText formControlName="itemDescription"
-                         placeholder="Item description…"
-                         [class.p-invalid]="lineIsInvalid(i,'itemDescription')" class="w-full" maxlength="200" />
-                  <small class="p-error" *ngIf="lineIsInvalid(i,'itemDescription')">Required</small>
-                </div>
-                <div class="sf-fld">
-                  <label>Specification</label>
-                  <input pInputText formControlName="specification"
-                         placeholder="Technical specs or details…"
-                         class="w-full" maxlength="300" />
-                </div>
-
-                <!-- UoM | Unit Price -->
-                <div class="sf-fld">
-                  <label>Unit of Measure</label>
-                  <p-dropdown formControlName="unitOfMeasure" [options]="uomOptions"
-                              optionLabel="label" optionValue="value" styleClass="w-full"></p-dropdown>
-                </div>
-                <div class="sf-fld">
-                  <label>Unit Price <span class="required">*</span>
-                    <span class="price-src-badge" [ngClass]="'src-' + pricing.sourceOf(line)" data-testid="po-line-price-source">{{ pricing.label(line) }}</span>
-                    <i class="pi pi-info-circle conv-info" *ngIf="line.get('conversionInfo')?.value as ci"
-                       [pTooltip]="conversionTooltip(ci)" tooltipPosition="top" data-testid="po-line-converted-info"></i>
-                  </label>
-                  <p-inputNumber formControlName="unitPrice" mode="decimal" [inputId]="'unitPrice-' + i"
-                                 [minFractionDigits]="2" [maxFractionDigits]="4"
-                                 [min]="0" [max]="9999999" styleClass="w-full"></p-inputNumber>
-                  <input *ngIf="pricing.sourceOf(line) === 2" pInputText formControlName="priceOverrideReason"
-                         placeholder="Override reason (optional)" class="w-full price-override-reason"
-                         maxlength="250" data-testid="po-line-override-reason" />
-                </div>
-                <div class="sf-fld full" *ngIf="pricing.warning(line) as pw" data-testid="po-line-price-warning">
-                  <div class="price-warning">
-                    <i class="pi pi-exclamation-triangle"></i>
-                    <span class="price-warning-text">{{ pw }}</span>
-                    <p-button label="Enter Manually" size="small" severity="secondary" [outlined]="true" type="button"
-                              (onClick)="pricing.enterManually($any(line))" data-testid="po-line-enter-manually"></p-button>
-                    <p-button label="Create RFQ" size="small" severity="secondary" [outlined]="true" type="button"
-                              (onClick)="pricing.createRfq($any(line))" data-testid="po-line-create-rfq"></p-button>
-                  </div>
-                </div>
-
-                <!-- Required Date | Line Notes -->
-                <div class="sf-fld">
-                  <label>Required Date</label>
-                  <p-calendar formControlName="requiredDate" dateFormat="dd/mm/yy" [minDate]="minDate"
-                              [showIcon]="true" styleClass="w-full" appendTo="body"></p-calendar>
-                </div>
-                <div class="sf-fld">
-                  <label>Line Notes</label>
-                  <input pInputText formControlName="lineNotes"
-                         placeholder="Special instructions…"
-                         class="w-full" maxlength="500" />
-                </div>
-                <div class="sf-fld">
-                  <label>Budget Code</label>
-                  <input pInputText formControlName="budgetCode" placeholder="e.g. CAPEX-2025"
-                         class="w-full" maxlength="30" />
-                </div>
-
-                <!-- Inspection requirement -->
-                <div class="sf-fld full line-inspection-toggle">
-                  <p-checkbox formControlName="requiresInspection" [binary]="true" [inputId]="'requiresInspection-' + i"></p-checkbox>
-                  <label [for]="'requiresInspection-' + i">Requires inspection at GRN</label>
-                </div>
-
-              </div>
-            </div>
-
-          </div>
+        <div class="scroll" formArrayName="lines">
+          <table>
+            <thead><tr>
+              <th class="item">{{ 'order.item' | label }}</th><th class="n w80">{{ 'order.stock' | label }}</th><th class="w130">{{ 'order.unit' | label }}</th><th class="n w100">{{ 'order.quantity' | label }}</th>
+              <th class="n w80">{{ 'order.lastPrice' | label }}</th><th class="n w120">{{ 'order.newPrice' | label }}</th><th class="n w100">{{ 'order.amount' | label }}</th><th class="w150">{{ 'order.neededBy' | label }}</th>
+              <th class="w180">{{ 'order.lineInto' | label }}</th><th class="w220">{{ 'order.description' | label }}</th><th class="w220">{{ 'order.specification' | label }}</th><th class="c w70">{{ 'order.inspect' | label }}</th>
+              <th class="w130">{{ 'order.budgetCode' | label }}</th><th class="w200">{{ 'order.lineNotes' | label }}</th><th class="w60"></th>
+            </tr></thead>
+            <tbody>
+              <ng-container *ngFor="let line of lines.controls; let i = index">
+                <ng-container *ngIf="!isBlank(line)" [formGroupName]="i">
+                  <tr data-testid="po-line">
+                    <td class="item"><strong>{{ itemOf(line)?.name || line.get('itemDescription')?.value }}</strong><small *ngIf="!line.get('variantUuid')?.value">{{ 'order.notListed' | label }}</small></td>
+                    <td class="n"><ng-container *ngIf="itemOf(line) as it"><strong [class.danger]="isLow(it)">{{ it.onHand | number:'1.0-2' }}</strong><small *ngIf="it.reorderPoint">{{ 'order.reorderAt' | label: { n: it.reorderPoint } }}</small></ng-container></td>
+                    <td><select class="p-inputtext" formControlName="unitOfMeasure" [attr.aria-label]="'order.unit' | label"><option [ngValue]="null"></option><option *ngFor="let u of unitsOf(line)" [ngValue]="u.value">{{ u.label }}</option></select></td>
+                    <td class="n" [attr.data-cell]="i + ':quantity'"><p-inputNumber formControlName="quantity" [minFractionDigits]="0" [maxFractionDigits]="4" [min]="0" [max]="999999" [maxlength]="12" [class.p-invalid]="lineIsInvalid(i,'quantity')"
+                                     (onBlur)="onQuantityBlur(i)" styleClass="w-full" [ariaLabel]="'order.quantity' | label"></p-inputNumber>
+                      <small class="danger" *ngIf="lineIsInvalid(i,'quantity')">{{ 'order.needQuantity' | label }}</small></td>
+                    <td class="n last">{{ itemOf(line)?.lastPrice | number:'1.0-4' }}</td>
+                    <td class="n" [attr.data-cell]="i + ':price'"><p-inputNumber formControlName="unitPrice" mode="decimal" [inputId]="'unitPrice-' + i" [minFractionDigits]="2" [maxFractionDigits]="4" [min]="0" [max]="9999999" styleClass="w-full" [ariaLabel]="'order.newPrice' | label"></p-inputNumber>
+                      <span class="src" [class.quiet]="pricing.sourceOf(line) === 0"><span class="price-src-badge" [ngClass]="'src-' + pricing.sourceOf(line)" data-testid="po-line-price-source">{{ pricing.label(line) }}</span>
+                        <i class="pi pi-info-circle conv-info" *ngIf="line.get('conversionInfo')?.value as ci" [pTooltip]="conversionTooltip(ci)" tooltipPosition="top" data-testid="po-line-converted-info"></i></span>
+                      <input *ngIf="pricing.sourceOf(line) === 2" pInputText formControlName="priceOverrideReason" placeholder="Override reason (optional)" class="price-override-reason" maxlength="250" data-testid="po-line-override-reason" /></td>
+                    <td class="n last"><strong>{{ amountOf(line) | number:'1.0-2' }}</strong></td>
+                    <td><p-calendar formControlName="requiredDate" [showOnFocus]="false" dateFormat="d M yy" [minDate]="minDate" [showIcon]="true" [placeholder]="(form.get('deliveryDate')?.value | date:'d MMM yy') || ''" styleClass="w-full" appendTo="body"></p-calendar></td>
+                    <td><select class="p-inputtext" formControlName="warehouseId" (change)="onLineWarehouseChange(i, { value: line.get('warehouseId')?.value })" [attr.aria-label]="'order.lineInto' | label" data-testid="line-into">
+                      <option [ngValue]="null">{{ headerWarehouseName || ('order.lineIntoSame' | label) }}</option><option *ngFor="let w of warehouseOptions" [ngValue]="w.value">{{ w.label }}</option></select></td>
+                    <td><input pInputText formControlName="itemDescription" [class.p-invalid]="lineIsInvalid(i,'itemDescription')" maxlength="200" [attr.aria-label]="'order.description' | label" /></td>
+                    <td><input pInputText formControlName="specification" [placeholder]="'order.optional' | label" maxlength="300" [attr.aria-label]="'order.specification' | label" /></td>
+                    <td class="c"><p-checkbox formControlName="requiresInspection" [binary]="true" [inputId]="'requiresInspection-' + i" [ariaLabel]="'order.inspect' | label"></p-checkbox></td>
+                    <td><input pInputText formControlName="budgetCode" [placeholder]="'order.optional' | label" maxlength="30" [attr.aria-label]="'order.budgetCode' | label" /></td>
+                    <td><input pInputText formControlName="lineNotes" [placeholder]="'order.optional' | label" maxlength="500" [attr.aria-label]="'order.lineNotes' | label" /></td>
+                    <td class="c"><button type="button" class="del" tabindex="-1" (click)="removeLine(i)" [attr.aria-label]="('common.remove' | label) + ', ' + line.get('itemDescription')?.value" data-testid="po-line-remove"><i class="pi pi-trash"></i></button></td>
+                  </tr>
+                  <tr *ngIf="warningOf(line) as pw" class="warnrow"><td colspan="15"><div class="price-warning" data-testid="po-line-price-warning">
+                    <i class="pi pi-exclamation-triangle"></i><span class="price-warning-text">{{ pw }}</span>
+                    <p-button label="Enter Manually" size="small" severity="secondary" [outlined]="true" type="button" (onClick)="pricing.enterManually($any(line))" data-testid="po-line-enter-manually"></p-button>
+                    <p-button label="Create RFQ" size="small" severity="secondary" [outlined]="true" type="button" (onClick)="pricing.createRfq($any(line))" data-testid="po-line-create-rfq"></p-button>
+                  </div></td></tr>
+                </ng-container>
+              </ng-container>
+              <tr *ngIf="!filledCount"><td colspan="15" class="none" [class.danger]="showMissing"><span>{{ 'order.empty' | label }}</span></td></tr>
+            </tbody>
+          </table>
         </div>
-
-        <button class="add-line-btn" type="button" (click)="addLine()">
-          <i class="pi pi-plus"></i> Add Line Item
-        </button>
       </section>
 
-      <!-- ── Attachments ─────────────────────────────────────────────────── -->
+      <!-- ── Notes and attachments ────────────────────────────────────────── -->
       <section class="sf-card">
-        <app-attachment-list interfaceCode="PO" [documentId]="poUuid" label="Attachments"></app-attachment-list>
+        <div class="sf-ch"><h2>{{ 'order.notesTitle' | label }}</h2></div>
+        <div class="four">
+          <div class="fld three"><label for="po-notes">{{ 'order.notes' | label }}</label><textarea id="po-notes" pTextarea formControlName="notes" rows="2" maxlength="1000" [placeholder]="'order.notesHint' | label"></textarea></div>
+          <div class="fld"><label>{{ 'order.attachments' | label }}</label><app-attachment-list interfaceCode="PO" [documentId]="poUuid" [inline]="true" label=""></app-attachment-list></div>
+        </div>
       </section>
     </div>
 
-    <!-- ── Actions ─────────────────────────────────────────────────────── -->
-    <div class="sf-fbar">
-      <span class="sf-mu sf-sm">The rate locks when the order is approved.</span>
+    <!-- ── Actions ────────────────────────────────────────────────────────── -->
+    <div class="sf-fbar foot">
+      <span><small>{{ 'order.items' | label }}</small><strong>{{ filledCount }}</strong></span>
+      <span><small>{{ 'receive.quantity' | label }}</small><strong>{{ totalQuantity | number:'1.0-4' }}</strong></span>
+      <span><small>{{ 'order.total' | label }}</small><strong data-testid="po-estimated-total">{{ estimatedTotal | money:currency.code:moneyCode }}</strong></span>
       <span class="sf-end">
-        <p-button label="Cancel" severity="secondary" [text]="true" type="button"
-                  routerLink="/portal/pages/demand/purchase-orders"></p-button>
-        <p-button label="Create Purchase Order" icon="pi pi-check" type="submit"
-                  [loading]="isSubmitting"></p-button>
+        <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true" type="button" routerLink="/portal/pages/demand/purchase-orders"></p-button>
+        <p-button [label]="'order.saveLater' | label" severity="secondary" [outlined]="true" type="button" [disabled]="isSubmitting" (onClick)="onSubmit(true)" data-testid="po-save-later"></p-button>
+        <p-button [label]="'order.create' | label" icon="pi pi-check" type="submit" [loading]="isSubmitting" data-testid="po-create"></p-button>
       </span>
     </div>
-
   </form>
 </sf-page>
 

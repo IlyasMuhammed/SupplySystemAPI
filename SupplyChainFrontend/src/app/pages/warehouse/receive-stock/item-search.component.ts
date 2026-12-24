@@ -1,8 +1,11 @@
 import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, inject, signal, viewChild } from '@angular/core';
 import { InputTextModule } from 'primeng/inputtext';
-import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { LabelPipe } from '../../../layout/labels/labels';
+import type { LabelKey } from '../../../layout/labels/labels.en';
 import { ReceiveItem, ReceiveStockService } from '../../../services/receive-stock.service';
+
+export type FoundItem = Pick<ReceiveItem, 'variantUuid' | 'name' | 'packSize' | 'unit'>;
 
 /** One box for a scanner and for typing: Enter takes the highlighted match (the first, until another is chosen), or is a scan when no list is open. */
 @Component({
@@ -22,7 +25,7 @@ import { ReceiveItem, ReceiveStockService } from '../../../services/receive-stoc
         </li>
       } @empty {
         <li class="none">{{ 'receive.nothingFound' | label: { text: text() } }}
-          @if (scan) { <button type="button" (mousedown)="$event.preventDefault(); create()" data-testid="add-new">{{ 'receive.addNew' | label }}</button> }</li>
+          @if (scan) { <button type="button" (mousedown)="$event.preventDefault(); create()" data-testid="add-new">{{ newLabel | label }}</button> }</li>
       }
     </ul>
   }
@@ -41,7 +44,11 @@ button { border: 0; background: none; color: var(--sms-primary-text); font: inhe
 export class ItemSearchComponent implements OnDestroy {
   /** Off: only choosing from the list. */
   @Input() scan = true;
-  @Output() readonly chosen = new EventEmitter<ReceiveItem>();
+  /** Where the items come from: receiving's own search, unless the page brings another. */
+  @Input() source?: (term: string) => Observable<FoundItem[]>;
+  /** What the "nothing found" link offers. */
+  @Input() newLabel: LabelKey = 'receive.addNew';
+  @Output() readonly chosen = new EventEmitter<any>();
   /** Enter on a text the list has no choice for: a barcode, most likely. */
   @Output() readonly scanned = new EventEmitter<string>();
   @Output() readonly createNew = new EventEmitter<string>();
@@ -50,12 +57,12 @@ export class ItemSearchComponent implements OnDestroy {
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
   private readonly terms = new Subject<string>();
   readonly open = signal(false);
-  readonly found = signal<ReceiveItem[]>([]);
+  readonly found = signal<FoundItem[]>([]);
   readonly active = signal(-1);
   readonly text = signal('');
 
   // An empty term cancels a search still on its way, so a scan is never followed by a late list.
-  private readonly searching = this.terms.pipe(debounceTime(200), switchMap((t) => (t.length < 2 ? of(null) : this.api.search(t).pipe(catchError(() => of(null)))))).subscribe((r) => {
+  private readonly searching = this.terms.pipe(debounceTime(200), switchMap((t) => (t.length < 2 ? of(null) : (this.source?.(t) ?? this.api.search(t)).pipe(catchError(() => of(null)))))).subscribe((r) => {
     if (!r || !this.box().nativeElement.value.trim()) return;
     this.found.set(r);
     this.active.set(r.length ? 0 : -1);
@@ -88,7 +95,7 @@ export class ItemSearchComponent implements OnDestroy {
     }
   }
 
-  choose(item: ReceiveItem): void { this.clear(); this.chosen.emit(item); }
+  choose(item: FoundItem): void { this.clear(); this.chosen.emit(item); }
   create(): void { const text = this.text(); this.clear(); this.createNew.emit(text); }
 
   private clear(): void {
