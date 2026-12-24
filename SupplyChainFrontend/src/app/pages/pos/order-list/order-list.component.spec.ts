@@ -6,7 +6,9 @@ import { BehaviorSubject } from 'rxjs';
 import { PosOrderListComponent, orderRow } from './order-list.component';
 import { PosAdminService, PosOrderListItem } from '../../../services/pos-admin.service';
 import { CustomerService } from '../../../services/customer.service';
+import { TenantService } from '../../service/tenant.service';
 import { AuthService } from '../../service/auth.service';
+import { Labels } from '../../../layout/labels/labels';
 import { ok, storeFixture, terminalFixture } from '../pos-fixtures.testing';
 
 const item = (over: Partial<PosOrderListItem> = {}): PosOrderListItem => ({
@@ -40,6 +42,7 @@ describe('PosOrderListComponent (A38)', () => {
         provideNoopAnimations(), provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
         { provide: PosAdminService, useValue: pos },
+        { provide: TenantService, useValue: { tenant: () => null } },
         { provide: CustomerService, useValue: customers },
         { provide: AuthService, useValue: {
           hasPermission: (c: string) => perms.includes(c),
@@ -80,8 +83,8 @@ describe('PosOrderListComponent (A38)', () => {
   });
 
   it('orderRow labels each posting combination', () => {
-    expect(orderRow(item({ stockPosted: false, financePosted: false })).postingLabel).toBe('Not posted');
-    expect(orderRow(item({ stockPosted: false, financePosted: true })).postingLabel).toBe('Finance only');
+    expect(orderRow(item({ stockPosted: false, financePosted: false })).postingKey).toBe('bills.notPosted');
+    expect(orderRow(item({ stockPosted: false, financePosted: true })).postingKey).toBe('bills.financeOnly');
     expect(orderRow(item()).postingTone).toBe('ok');
   });
 
@@ -102,7 +105,8 @@ describe('PosOrderListComponent (A38)', () => {
     component.onDateChange();
     expect(pos.getOrders.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
       storeUuid: 's-1', terminalUuid: 't-1', customerUuid: 'c-1', orderType: 'RETURN', status: 'VOIDED', search: 'RET-',
-      from: '2026-10-10', to: '2026-10-11', page: 1
+      // The reader's own days, as the server's UTC times.
+      from: new Date(2026, 9, 10).toISOString(), to: new Date(2026, 9, 11, 23, 59, 59, 999).toISOString(), page: 1
     }));
     component.onStoreChange();
     expect(component.terminalUuid).toBeNull();
@@ -121,6 +125,37 @@ describe('PosOrderListComponent (A38)', () => {
     component.clearShift();
     expect(pos.getOrders.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ shiftUuid: null }));
     expect(customers.getCustomers).not.toHaveBeenCalled();
+  });
+
+  it('opens Bills on today, and every day for Returns, one shift, or after Clear filters', async () => {
+    const asked = () => pos.getOrders.calls.mostRecent().args[0]!;
+    const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+    await setup();
+    expect(asked().from).toBe(midnight);
+    expect(component.dayPick).toBe(0);
+    component.setDays(7);
+    expect(asked().from).toBe(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).toISOString());
+    component.resetFilters();
+    expect([asked().from, asked().to, component.dayPick]).toEqual([null, null, null]);
+    await setup({ type: 'RETURN' });
+    expect(asked().from).toBeNull();
+    await setup({ shift: 'sh-1' });
+    expect(asked().from).toBeNull();
+  });
+
+  it('says it in Urdu, keeps every filter under More filters, and F2 goes to the search', async () => {
+    await setup();
+    const show = (id: string) => el.querySelector(`[data-testid="${id}"]`);
+    expect(['type-filter', 'store-filter', 'terminal-filter'].map(show)).toEqual([null, null, null]);
+    component.more = true;
+    TestBed.inject(Labels).language.set('ur');
+    fixture.detectChanges();
+    expect(['type-filter', 'store-filter', 'terminal-filter'].every(id => !!show(id))).toBeTrue();
+    expect(el.querySelector('h1')!.textContent).toContain('بل');
+    expect(el.querySelector('[data-flag="NEGATIVE_STOCK"]')!.textContent).toContain('اسٹاک منفی');
+    expect(component.typeOptions[1].label).toBe('فروخت');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', cancelable: true }));
+    expect((document.activeElement as HTMLElement).dataset['testid']).toBe('search');
   });
 
   it('?type=RETURN (the menu\'s Returns) lists returns only, and going back to Bills lists everything', async () => {
