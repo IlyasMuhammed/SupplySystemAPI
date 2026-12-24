@@ -20,6 +20,8 @@ export const EN = {
     'common.more': 'More ({n})',
     'common.language': 'Language',
 
+    'group.sales': 'Sales', 'group.items': 'Items',
+
     'receive.back': 'Back to stock received',
     'receive.title': 'Receive stock',
     'receive.subtitle': "Enter the supplier's bill, then the {items} that came",
@@ -304,6 +306,30 @@ export const EN = {
 
     'dashboard.toReviewOne': 'new {item} to complete',
     'dashboard.toReview': 'new {items} to complete',
+
+    // ── Sales lists ──
+    'list.refresh': 'Refresh',
+    'list.clear': 'Clear filters',
+    'list.more': 'More filters',
+    'list.less': 'Fewer filters',
+    'list.all': 'All',
+    'list.open': 'Open',
+    'list.edit': 'Edit',
+    'list.customer': 'Customer',
+    'list.allCustomers': 'All customers',
+    'list.status': 'Status',
+    'list.total': 'Total',
+    'list.lateOne': 'Late by 1 day',
+    'list.late': 'Late by {n} days',
+    'list.error': 'Error',
+    'list.failed': 'Could not load this list. Check the connection and try again.',
+    'status.DRAFT': 'Draft',
+    'status.OPEN': 'Open',
+    'status.CLOSED': 'Closed',
+    'status.CANCELLED': 'Cancelled',
+    'status.ACTIVE': 'Active',
+    'status.INACTIVE': 'Inactive',
+    'status.PAID': 'Paid',
 
     'audit.title': 'Check before stock',
     'audit.on': 'Goods wait for an audit and approval before they enter stock',
