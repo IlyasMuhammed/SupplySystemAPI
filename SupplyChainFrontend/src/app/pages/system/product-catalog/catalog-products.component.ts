@@ -23,7 +23,7 @@ import { CatalogSyncDialogComponent } from './catalog-sync-dialog.component';
 
 const blank = (categoryId: number | null): CatalogProductRequest => ({
   catalogCategoryId: categoryId ?? 0, code: '', name: '', description: null, defaultUomCode: '', defaultSalePrice: null,
-  defaultCostPrice: null, currencyCode: null, defaultTaxCode: null, defaultBarcode: null, brand: null, manufacturer: null,
+  defaultCostPrice: null, mrp: null, currencyCode: null, defaultTaxCode: null, defaultBarcode: null, brand: null, manufacturer: null,
   tags: null, defaultMinStock: null, defaultReorderQty: null, status: 'Active', medicine: {}
 });
 
@@ -168,6 +168,9 @@ const num = (v: unknown) => v === null || v === undefined || v === '' ? null : N
       <input pInputText id="cp-sale" type="number" min="0" [(ngModel)]="form.defaultSalePrice" data-testid="f-sale" /></div>
     <div class="sf-fld"><label for="cp-cost">Cost price</label>
       <input pInputText id="cp-cost" type="number" min="0" [(ngModel)]="form.defaultCostPrice" data-testid="f-cost" /></div>
+    <div class="sf-fld"><label for="cp-mrp">MRP (printed retail price)</label>
+      <input pInputText id="cp-mrp" type="number" min="0" [(ngModel)]="form.mrp" data-testid="f-mrp" />
+      <span class="sf-mu">Nothing is sold above it.</span></div>
     <div class="sf-fld"><label for="cp-cur" [class.sf-req]="hasPrice">Currency</label>
       <input pInputText id="cp-cur" [(ngModel)]="form.currencyCode" maxlength="5" placeholder="PKR" data-testid="f-currency" />
       <span class="sf-mu">Prices are copied only to organizations with this base currency.</span></div>
@@ -242,7 +245,7 @@ export class CatalogProductsComponent implements OnInit {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-  get hasPrice(): boolean { return num(this.form.defaultSalePrice) !== null || num(this.form.defaultCostPrice) !== null; }
+  get hasPrice(): boolean { return num(this.form.defaultSalePrice) !== null || num(this.form.defaultCostPrice) !== null || num(this.form.mrp) !== null; }
 
   categoriesOf(industry: string | null): CatalogCategory[] {
     return industry ? this.categories.filter(c => c.industryCode === industry) : this.categories;
@@ -354,6 +357,7 @@ export class CatalogProductsComponent implements OnInit {
       defaultUomCode: f.defaultUomCode.trim(),
       defaultSalePrice: num(f.defaultSalePrice),
       defaultCostPrice: num(f.defaultCostPrice),
+      mrp: num(f.mrp),
       currencyCode: text(f.currencyCode)?.toUpperCase() ?? null,
       defaultTaxCode: text(f.defaultTaxCode),
       defaultBarcode: text(f.defaultBarcode),

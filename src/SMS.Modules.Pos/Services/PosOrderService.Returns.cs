@@ -249,7 +249,7 @@ internal sealed partial class PosOrderService
                 if (LoosePrice(l, settings.GetValueOrDefault(v.ProductUuid), v, offline, warnings) != l.UnitPrice && !flags.Contains(PosOrderFlag.PriceChanged)) flags.Add(PosOrderFlag.PriceChanged);
             }
             if (!offline)
-                await EnsureNotExpiredAsync(store, newLines.Select(l => (l.VariantUuid, PosLoose.Packs([(l.Quantity, l.UnitsPerPack)]))), variants, ct);
+                await EnsureNotExpiredAsync(store, newLines.Select(l => (l.VariantUuid, PosLoose.Packs([(l.Quantity, l.UnitsPerPack)]), PosLoose.Slack(l.UnitsPerPack))), variants, ct);
             var discounted = newLineTypes.Select((t, i) => t != PosDiscountType.None && newLines[i].DiscountValue > 0m).Any(x => x)
                              || (orderDiscountType != PosDiscountType.None && ex.OrderDiscountValue > 0m);
             if (discounted && !caller.Has(PosPermissions.OrderDiscount))
@@ -260,6 +260,7 @@ internal sealed partial class PosOrderService
             tax = await _read.StoreTaxAsync(store, ct);
             calc = Calc.Calculate(newLines.Select((l, i) => new Calc.LineInput(l.Quantity, l.UnitPrice, newLineTypes[i], l.DiscountValue)).ToList(),
                 orderDiscountType, ex.OrderDiscountValue, tax.Percent, store.TaxInclusivePricing);
+            EnforcePriced(newLines, variants, offline, warnings);
             EnforceMrp(newLines, variants, tax.Percent, store.TaxInclusivePricing, offline, flags, warnings);
         }
         var newTotal = calc?.GrandTotal ?? 0m;

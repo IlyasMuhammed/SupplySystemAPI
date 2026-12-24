@@ -1,0 +1,110 @@
+name: Pharmacy package
+
+# Builds the SMS-Setup folder and really installs it on a clean Windows machine: SQL Server Express, an empty database, the first
+# start, the pharmacy and its owner's login, a restart, a backup and an update. This is the only check of a NEW database.
+on:
+  push:
+    branches: [Pharmacy_SMS]
+    paths: ['src/**', 'SupplyChainFrontend/**', 'deploy/pharmacy/**', 'tools/**', '.github/workflows/pharmacy-package.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  licence-maker:
+    name: Licence programs
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - shell: powershell
+        run: tools\Test-Licence-Tools.ps1 -Out "$env:RUNNER_TEMP\tools"
+  new-database:
+    name: Start on an empty database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env: { ACCEPT_EULA: 'Y', MSSQL_PID: Express, MSSQL_SA_PASSWORD: 'Throwaway-CI-2022' }
+        ports: ['1433:1433']
+    env:
+      ASPNETCORE_ENVIRONMENT: Production
+      Urls: http://localhost:8085
+      Data__mainOrg: Server=localhost;Database=SMS_Pharmacy;User Id=sa;Password=Throwaway-CI-2022;TrustServerCertificate=True;MultipleActiveResultSets=True
+      AppSettings__Secret: throw-away-signing-key-of-this-check-only-0123456789
+      Install__AdminPassword: Throwaway-CI-2022!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet test tests/SMS.Modules.Auth.Tests -c Release --filter FullyQualifiedName~Licensing
+      - run: dotnet build src/SMS.API/SMS.API.csproj -c Release -v q -clp:ErrorsOnly
+      - name: Start twice
+        run: |
+          cp deploy/pharmacy/appsettings.json src/SMS.API/bin/Release/net8.0/appsettings.json
+          cd src/SMS.API/bin/Release/net8.0
+          for i in $(seq 1 30); do docker exec ${{ job.services.sql.id }} /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Throwaway-CI-2022 -b -Q "IF DB_ID('SMS_Pharmacy') IS NULL CREATE DATABASE SMS_Pharmacy" && break; sleep 3; done
+          for run in 1 2; do
+            dotnet SMS.API.dll > log$run.txt 2>&1 &
+            pid=$!
+            for i in $(seq 1 200); do
+              curl -s -o /dev/null http://localhost:8085/api/auth/me && break
+              kill -0 $pid 2>/dev/null || break
+              sleep 2
+            done
+            if ! curl -s -o /dev/null http://localhost:8085/api/auth/me; then echo "::error::start $run failed"; grep -vE "^ +at (Microsoft|System)" log$run.txt | tail -60; exit 1; fi
+            echo "start $run ok after about $((i*2)) s"
+            grep -A12 -E "^(fail|crit):|NewDatabase" log$run.txt | grep -vE "^ +at (Microsoft|System)" | head -80
+            kill $pid; wait $pid || true
+          done
+  package:
+    needs: new-database
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Build the package, with a throw-away licence key
+        shell: powershell
+        run: |
+          dotnet build tools\licence-maker -c Release -o "$env:RUNNER_TEMP\maker" -v q -clp:ErrorsOnly
+          & "$env:RUNNER_TEMP\maker\SMS-Licence-Maker.exe" create-key --folder "$env:RUNNER_TEMP\licences" | Out-Host
+          deploy\pharmacy\Build-Package.ps1 -Output "$env:RUNNER_TEMP\Built" -Zip -LicencePublicKey "$env:RUNNER_TEMP\licences\licence-public-key.xml"
+      - name: Install it and try it, from the zip as a customer would
+        shell: powershell
+        run: |
+          Expand-Archive "$env:RUNNER_TEMP\Built.zip" "$env:RUNNER_TEMP\SMS-Setup"
+          deploy\pharmacy\Test-Package.ps1 -Package "$env:RUNNER_TEMP\SMS-Setup" -LicenceFolder "$env:RUNNER_TEMP\licences" -Maker "$env:RUNNER_TEMP\maker\SMS-Licence-Maker.exe"
+      - name: SMS log
+        if: failure()
+        shell: powershell
+        run: |
+          Get-ScheduledTaskInfo 'SMS Pharmacy' -ErrorAction SilentlyContinue | Format-List
+          Get-Content C:\SMS\Logs\sms.log -ErrorAction SilentlyContinue | Select-Object -First 80
+          Get-Content C:\SMS\Logs\sms.log -Tail 80 -ErrorAction SilentlyContinue
+          Get-Content C:\SMS\Logs\backup.log -ErrorAction SilentlyContinue
+      # The package that was just tested, with our real public key in place of the throw-away one.
+      - name: Put in the real licence key
+        if: hashFiles('deploy/pharmacy/licence-public-key.xml') != ''
+        shell: powershell
+        run: deploy\pharmacy\Build-Package.ps1 -Output "$env:RUNNER_TEMP\SMS-Setup" -ServerOnly
+      - name: No real key yet
+        if: hashFiles('deploy/pharmacy/licence-public-key.xml') == ''
+        shell: powershell
+        run: |
+          Write-Host '::warning::No package to download: add deploy/pharmacy/licence-public-key.xml first (tools/licence-maker).'
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('deploy/pharmacy/licence-public-key.xml') != ''
+        with:
+          name: SMS-Setup
+          path: ${{ runner.temp }}/SMS-Setup
+          retention-days: 14

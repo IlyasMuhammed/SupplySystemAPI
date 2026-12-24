@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using SMS.Modules.Auth.Domain;
 using SMS.Shared.Authorization;
 using SMS.Shared.Common;
@@ -11,10 +12,14 @@ internal sealed class AuthDataSeeder
     private readonly AuthDbContext _db;
     private readonly IPasswordHasher<UserAccount> _hasher;
 
-    public AuthDataSeeder(AuthDbContext db, IPasswordHasher<UserAccount> hasher)
+    private readonly string? _firstAdminPassword;
+
+    /// <param name="config">"Install:AdminPassword" gives the first admin a password of its own on a new installation.</param>
+    public AuthDataSeeder(AuthDbContext db, IPasswordHasher<UserAccount> hasher, IConfiguration? config = null)
     {
         _db = db;
         _hasher = hasher;
+        _firstAdminPassword = config?["Install:AdminPassword"];
     }
 
     public async Task SeedAsync()
@@ -1154,7 +1159,7 @@ internal sealed class AuthDataSeeder
             CreatedBy   = 0,
             CreatedDate = DateTime.UtcNow
         };
-        admin.Password = _hasher.HashPassword(admin, "Admin@12345");
+        admin.Password = _hasher.HashPassword(admin, string.IsNullOrWhiteSpace(_firstAdminPassword) ? "Admin@12345" : _firstAdminPassword);
 
         _db.UserAccounts.Add(admin);
         await _db.SaveChangesAsync();

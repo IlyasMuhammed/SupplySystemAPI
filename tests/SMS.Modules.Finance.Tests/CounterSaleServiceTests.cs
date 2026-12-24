@@ -401,6 +401,29 @@ public sealed class CounterSaleServiceTests
     }
 
     [Fact]
+    public async Task A_loose_sale_costs_its_share_of_a_pack_in_the_ledger_and_the_reports_and_so_does_its_return()
+    {
+        var v = await StockedVariantAsync(10m, 400m);                                             // packs of 24 at 400
+        var tablets = Line(v, 5m, 20m) with { UnitsPerPack = 24 };                                // 5 tablets for 100
+        var sale = await SaleAsync([tablets], Cash(100m));
+
+        await using (var scope = _desk.Scope())
+        {
+            var sold = await scope.Db.ProductLedgerEntries.AsNoTracking().SingleAsync(e => e.VariantUuid == v && e.ReferenceId == sale.SalesInvoiceUuid);
+            (sold.Quantity, sold.TotalCost).Should().Be((0.2083m, 83.32m));
+            (await scope.Db.SalesInvoiceLines.AsNoTracking().SingleAsync(l => l.SalesInvoice.UUID == sale.SalesInvoiceUuid))
+                .Should().Match<SMS.Modules.Finance.Domain.SalesInvoiceLine>(l => l.Quantity == 5m && l.UnitsPerPack == 24);
+        }
+        (await SalesReports().GetSalesByProductAsync(new SalesByProductFilter())).Items.Should().ContainSingle()
+            .Which.Should().Match<SalesByProductItem>(i => i.QuantitySold == 0.2083m && i.Revenue == 100m);
+
+        await ReturnAsync(sale, [ReturnLine(sale, 0, 5m, 100m)], Cash(100m));
+        await using var after = _desk.Scope();
+        var back = await after.Db.ProductLedgerEntries.AsNoTracking().Where(e => e.VariantUuid == v && e.EntryType == "RETURN_IN").SingleAsync();
+        (back.Quantity, back.TotalCost).Should().Be((0.2083m, 83.32m));
+    }
+
+    [Fact]
     public async Task Product_profitability_nets_a_partial_pos_return_out_of_revenue_and_cost()
     {
         var v = await StockedVariantAsync(10m, 20m);

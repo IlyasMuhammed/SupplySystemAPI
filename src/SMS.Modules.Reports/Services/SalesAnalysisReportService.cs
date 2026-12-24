@@ -93,7 +93,8 @@ internal sealed class SalesAnalysisReportService : ISalesAnalysisReportService
             group l by new { l.VariantUuid, l.SalesInvoice.CurrencyCode } into g
             select new LineSum(
                 g.Key.VariantUuid, g.Key.CurrencyCode,
-                g.Sum(x => x.Quantity),
+                // Packs: a loose POS line counts units, so five tablets of a 24-pack are not five packs.
+                g.Sum(x => x.UnitsPerPack == null ? x.Quantity : x.Quantity / (decimal)x.UnitsPerPack.Value),
                 g.Sum(x => x.TaxAmount == null ? x.Quantity * x.UnitPrice : 0m),
                 g.Sum(x => x.TaxAmount == null ? x.Quantity * x.UnitPrice * x.DiscountPercent / 100m : 0m),
                 g.Sum(x => x.TaxAmount != null ? x.LineTotal - (x.TaxAmount ?? 0m) : 0m))).ToListAsync();
@@ -104,7 +105,7 @@ internal sealed class SalesAnalysisReportService : ISalesAnalysisReportService
             group l by new { l.VariantUuid, l.SalesInvoice.CurrencyCode } into g
             select new LineSum(
                 g.Key.VariantUuid, g.Key.CurrencyCode,
-                -g.Sum(x => x.Quantity), 0m, 0m,
+                -g.Sum(x => x.UnitsPerPack == null ? x.Quantity : x.Quantity / (decimal)x.UnitsPerPack.Value), 0m, 0m,
                 -g.Sum(x => x.LineTotal - (x.TaxAmount ?? 0m)))).ToListAsync();
 
         var lines = sold.Concat(credited).ToList();
@@ -131,7 +132,7 @@ internal sealed class SalesAnalysisReportService : ISalesAnalysisReportService
                 ProductUuid  = g.Key.Product,
                 g.Key.CurrencyCode,
                 Variant      = g.Min(l => l.VariantUuid),
-                Quantity     = g.Sum(l => l.Quantity),
+                Quantity     = Math.Round(g.Sum(l => l.Quantity), 4, MidpointRounding.AwayFromZero),
                 // Rounded once, on the product's total, the way an invoice rounds its own header.
                 Revenue      = Cents(g.Sum(l => l.Gross)) - Cents(g.Sum(l => l.Discount)) + g.Sum(l => l.Net)
             })

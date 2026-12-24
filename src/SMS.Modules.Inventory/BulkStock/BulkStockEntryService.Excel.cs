@@ -47,7 +47,7 @@ internal sealed partial class BulkStockEntryService : IBulkStockExcelService
             var batch = await GridAsync(new BulkGridFilter
             {
                 Search = filter.Search, CategoryId = filter.CategoryId, Salt = filter.Salt, Form = filter.Form,
-                Manufacturer = filter.Manufacturer, ZeroStockOnly = filter.ZeroStockOnly, WarehouseUuid = filter.WarehouseUuid,
+                Manufacturer = filter.Manufacturer, Brand = filter.Brand, SupplierUuid = filter.SupplierUuid, ZeroStockOnly = filter.ZeroStockOnly, WarehouseUuid = filter.WarehouseUuid,
                 Page = page++, PageSize = 200
             }, ct);
             all.AddRange(batch.Items);
@@ -189,11 +189,13 @@ internal sealed partial class BulkStockEntryService : IBulkStockExcelService
             var org = Org;
             var wanted = skus.Select(s => s.Sku).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var bySku = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+            var current = new Dictionary<Guid, (decimal? Price, decimal? Reorder)>();
             foreach (var chunk in wanted.Chunk(1000))
             {
                 var found = await _db.ProductVariants.IgnoreQueryFilters().AsNoTracking()
                     .Where(v => v.OrganizationId == org && (chunk.Contains(v.Sku) || (v.IsDefault && chunk.Contains(v.Product.Sku))))
-                    .Select(v => new { v.Uuid, v.Sku, ProductSku = v.Product.Sku, v.IsDefault }).ToListAsync(ct);
+                    .Select(v => new { v.Uuid, v.Sku, ProductSku = v.Product.Sku, v.IsDefault, v.SellingPrice, v.ReorderPoint }).ToListAsync(ct);
+                foreach (var v in found) current[v.Uuid] = (v.SellingPrice, v.ReorderPoint);
                 foreach (var v in found.Where(v => chunk.Contains(v.Sku, StringComparer.OrdinalIgnoreCase))) bySku.TryAdd(v.Sku, v.Uuid);
                 foreach (var v in found.Where(v => v.IsDefault)) bySku.TryAdd(v.ProductSku, v.Uuid);
             }
@@ -208,22 +210,28 @@ internal sealed partial class BulkStockEntryService : IBulkStockExcelService
                     continue;
                 }
                 line.VariantUuid = variantUuid;
+                // The template arrives with today's price and reorder level filled in: a row left as it came changes nothing.
+                if (IsUntouched(line, current[variantUuid])) { result.SheetRows--; continue; }
                 accepted.Add((row, line));
             }
 
             // The rows read are judged by the same rules as the screen and the post; their problems are listed by sheet row.
-            result.Errors.AddRange(await CheckAsync(entry.WarehouseId, accepted, ct));
+            result.Errors.AddRange(await CheckAsync(accepted, ct));
             result.Errors = result.Errors.OrderBy(e => e.Row).ThenBy(e => e.Field).ToList();
             result.Imported = accepted.Count;
 
             // The file's rows replace the draft's lines for the same products; the rest of the draft stays.
-            var current = (await GetAsync(uuid, ct)).Lines;
+            var draftLines = (await GetAsync(uuid, ct)).Lines;
             var inFile = accepted.Select(a => a.Line.VariantUuid).ToHashSet();
-            var merged = current.Where(l => !inFile.Contains(l.VariantUuid)).Concat(accepted.Select(a => a.Line)).ToList();
+            var merged = draftLines.Where(l => !inFile.Contains(l.VariantUuid)).Concat(accepted.Select(a => a.Line)).ToList();
             result.Entry = await SaveAsync(uuid, new BulkSaveRequest { WarehouseUuid = entry.Warehouse.Uuid, Notes = entry.Notes, Lines = merged }, userId, ct);
             return result;
         }
     }
+
+    private static bool IsUntouched(BulkLineModel l, (decimal? Price, decimal? Reorder) now) =>
+        l.Quantity is null && l.BatchNumber is null && l.ExpiryDate is null && l.UnitCost is null
+        && (l.SellingPrice is null || l.SellingPrice == now.Price) && (l.ReorderLevel is null || l.ReorderLevel == now.Reorder);
 
     private static string Normalize(string header) => header.Trim().ToLowerInvariant();
 }

@@ -57,8 +57,8 @@ export function shelfOf(row: StockRow | undefined, pending = 0, today: string = 
  * Why this quantity may not be sold, or null. Only expired stock blocks: an item that was never received still sells
  * (the server books it below zero). Nobody can override this.
  */
-export function expiredBlock(shelf: Shelf | null, quantity: number, name: string): string | null {
-    if (!shelf || shelf.expired <= 0 || quantity <= shelf.sellable) return null;
+export function expiredBlock(shelf: Shelf | null, quantity: number, name: string, loose?: { unitsPerPack: number } | null): string | null {
+    if (!shelf || shelf.expired <= 0 || quantity <= shelf.sellable + looseSlack(loose)) return null;
     return shelf.sellable > 0
         ? `${name}: only ${shelf.sellable} can be sold. The rest of the stock is expired.`
         : `${name} cannot be sold: the stock here is expired.`;
@@ -138,13 +138,26 @@ export function saltTerms(query: string): string[] {
 
 /** A pharmacy does not sell what is not on the shelf: nothing is sold below zero. Null when the quantity is covered. */
 export function outOfStockBlock(have: number, quantity: number, name: string, loose?: { unitsPerPack: number; unit: string } | null): string | null {
-    if (quantity <= have + 1e-6) return null;
+    if (quantity <= have + looseSlack(loose)) return null;
     if (loose) {
         // Said in what is being sold: "only 7 strips in stock", not "0.7".
-        const left = Math.max(0, Math.floor(have * loose.unitsPerPack + 1e-6));
+        const left = Math.max(0, Math.round(have * loose.unitsPerPack));
         return left > 0 ? `${name}: only ${left} ${pluralUnit(loose.unit, left)} in stock.` : `${name} is out of stock.`;
     }
     return have > 0 ? `${name}: only ${have} in stock.` : `${name} is out of stock.`;
+}
+
+/**
+ * Stock is kept in packs to 4 decimals, so one tablet of a 24-pack leaves as 0.0417 and the shelf drifts a little with every
+ * loose sale. Loose units are whole, so a gap of less than half a unit is only that drift: the last tablet can still be sold.
+ */
+export function looseSlack(loose?: { unitsPerPack: number } | null): number {
+    return loose && loose.unitsPerPack > 1 ? 0.5 / loose.unitsPerPack - 1e-6 : 1e-6;
+}
+
+/** A medicine without a selling price is not sold: it would leave the shop for nothing. Null when there is a price. */
+export function noPriceBlock(item: Pick<CatalogItem, 'genericName' | 'matchKey'>, price: number, name: string): string | null {
+    return (item.genericName || item.matchKey) && !(price > 0) ? `${name} has no selling price. Set its price before selling it.` : null;
 }
 
 /** "strip" -> "strips" (one of them stays singular). */

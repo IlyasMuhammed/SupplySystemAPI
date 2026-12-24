@@ -520,11 +520,11 @@ internal sealed class SalesInvoiceService : ISalesInvoiceService
             // A49 E-13: a service line has no variant and moves no stock.
             foreach (var line in invoice.Lines.Where(l => l.VariantUuid != Guid.Empty).OrderBy(l => l.LineNo))
                 tracked.Add(await _productLedger.TrackEntryAsync(new ProductLedgerPosting(
-                    line.VariantUuid, ProductLedgerEntryTypes.Sale, ProductLedgerDirections.Out, line.Quantity, UnitCost: null,
+                    line.VariantUuid, ProductLedgerEntryTypes.Sale, ProductLedgerDirections.Out, line.InPacks(line.Quantity), UnitCost: null,
                     "SalesInvoice", invoice.UUID, invoice.InvoiceNumber, userId,
                     PartnerId: invoice.PartnerId,
                     Narration: Truncate(
-                        $"Invoice {invoice.InvoiceNumber} line {line.LineNo}: {line.Quantity:0.####} sold at {line.UnitPrice:0.####}", 500),
+                        $"Invoice {invoice.InvoiceNumber} line {line.LineNo}: {line.Quantity:0.####}{(line.UnitsPerPack is { } units ? $" loose (of {units} per pack)" : "")} sold at {line.UnitPrice:0.####}", 500),
                     EntryDate: now), allowNegativeStock));
         }
         catch (Exception ex)

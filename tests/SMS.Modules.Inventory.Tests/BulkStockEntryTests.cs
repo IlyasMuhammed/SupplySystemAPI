@@ -257,4 +257,50 @@ public class BulkStockEntryTests
         var item = await s.Db.InventoryItems.AsNoTracking().SingleAsync();
         (item.QtyOnHand, item.UnitCost).Should().Be((20m, 3m));
     }
+
+    [Fact]
+    public async Task A_batch_keeps_one_expiry_across_warehouses()
+    {
+        var s = await NewShop();
+        var medId = await s.Db.ProductVariants.Where(v => v.Uuid == s.MedUuid).Select(v => v.Id).SingleAsync();
+        var branch = new Domain.Warehouse { Uuid = Guid.NewGuid(), OrganizationId = s.Org, Name = "Branch", Code = "BR", IsActive = true };
+        s.Db.Warehouses.Add(branch);
+        await s.Db.SaveChangesAsync();
+        s.Db.InventoryItems.Add(new InventoryItem { OrganizationId = s.Org, VariantId = medId, WarehouseId = branch.Id, BatchNumber = "B1", ExpiryDate = Next, QtyOnHand = 3m });
+        await s.Db.SaveChangesAsync();
+
+        var draft = await s.Service.SaveAsync(null, Draft(s, new BulkLineModel { VariantUuid = s.MedUuid, Quantity = 10, BatchNumber = "B1", ExpiryDate = Next.AddDays(40), UnitCost = 4m }), User);
+        draft.Issues.Should().ContainSingle(i => i.Code == "EXPIRY_MISMATCH");
+    }
+
+    [Fact]
+    public async Task A_save_over_someone_elses_change_is_refused_and_a_draft_knows_whose_it_is()
+    {
+        var s = await NewShop();
+        BulkLineModel Gauze(decimal qty) => new() { VariantUuid = s.GauzeUuid, Quantity = qty, UnitCost = 2m };
+        var opened = await s.Service.SaveAsync(null, Draft(s, Gauze(1)), User);
+        var theirs = Draft(s, Gauze(2)); theirs.Version = opened.Version;
+        (await s.Service.SaveAsync(opened.Uuid, theirs, User + 1)).Version.Should().Be(opened.Version + 1);
+
+        var mine = Draft(s, Gauze(3)); mine.Version = opened.Version;
+        await FluentActions.Awaiting(() => s.Service.SaveAsync(opened.Uuid, mine, User)).Should().ThrowAsync<ConflictException>();
+        (await s.Service.GetAsync(opened.Uuid)).Lines.Single().Quantity.Should().Be(2m);
+
+        (await s.Service.ListAsync("DRAFT", User)).Single().IsMine.Should().BeTrue();
+        (await s.Service.ListAsync("DRAFT", User + 1)).Single().IsMine.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_sheet_longer_than_one_chunk_posts_every_line()
+    {
+        var s = await NewShop();
+        var lines = Enumerable.Range(1, 450).Select(n => new BulkLineModel
+            { VariantUuid = s.MedUuid, Quantity = 1, BatchNumber = $"L{n}", ExpiryDate = Next, UnitCost = 2m, SellingPrice = 9m }).ToArray();
+        var draft = await s.Service.SaveAsync(null, Draft(s, lines), User);
+
+        (await s.Service.PostAsync(draft.Uuid, User)).Should().Match<BulkPostResult>(r => r.StockLines == 450 && r.ProductsUpdated == 1);
+        (await s.Db.InventoryItems.AsNoTracking().SumAsync(i => i.QtyOnHand)).Should().Be(450m);
+        (await s.Db.ProductVariants.AsNoTracking().SingleAsync(v => v.Uuid == s.MedUuid)).SellingPrice.Should().Be(9m);
+        (await s.Service.GetAsync(draft.Uuid)).Status.Should().Be("POSTED");
+    }
 }

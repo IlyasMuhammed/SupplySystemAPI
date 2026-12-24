@@ -93,7 +93,16 @@ export class PosSellComponent implements OnDestroy {
         const target = this.alternativesFor();
         const replaced = target?.lineId ? this.cart.lines().find(l => l.localLineId === target.lineId) : null;
         this.alternativesFor.set(null);
-        const added = this.cart.add(item, replaced?.quantity ?? 1);
+        // A loose line stays loose: five tablets are swapped for five tablets, never for five packs.
+        const loose = !!replaced?.unitsPerPack;
+        if (loose) {
+            const unit = replaced!.unitLabel || 'unit';
+            if (!item.looseUnitsPerPack || item.loosePrice == null || (item.looseUnitLabel || 'unit').toLowerCase() !== unit.toLowerCase()) {
+                this.toast('error', 'Cannot swap', `${itemLabel(item)} is not set up to be sold by the ${unit}. Add it as a pack, or set its loose units first.`);
+                return;
+            }
+        }
+        const added = this.cart.add(item, replaced?.quantity ?? 1, null, loose);
         if (!added) {
             this.toast('error', 'Cannot sell', this.cart.refusal()!);
             return;

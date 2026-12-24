@@ -17,12 +17,12 @@ import { FLOW } from '../../../shared/flow';
 import { PHARMACY_MODULE } from '../../../shared/medicine';
 import { InventoryService, WarehouseModel } from '../../../services/inventory.service';
 import {
-  BulkEntry, BulkGridFacets, BulkGridFilter, BulkGridRow, BulkStockEntryService
+  BulkEntry, BulkEntryListItem, BulkGridFacets, BulkGridFilter, BulkGridRow, BulkLine, BulkStockEntryService
 } from '../../../services/bulk-stock-entry.service';
 import { AuthService } from '../../service/auth.service';
 import { TenantService } from '../../service/tenant.service';
 import {
-  BulkLineVm, checkLine, emptyLine, fromServerLine, hasInput, summarize, toServerLine
+  BulkLineVm, checkLines, emptyLine, fromServerLine, hasInput, summarize, toServerLine, today
 } from './bulk-stock-entry.logic';
 
 type Opt<T> = { label: string; value: T | null };
@@ -77,19 +77,25 @@ export class BulkStockEntryComponent implements OnInit {
   readonly pageSize = 50;
   isLoading = false;
 
-  /** Everything typed so far, by variant. It survives a change of filter or page. */
-  readonly edits = new Map<string, BulkLineVm>();
+  /** Everything typed so far, by variant: one line per batch. It survives a change of filter or page. */
+  readonly edits = new Map<string, BulkLineVm[]>();
   /** Every row that has been shown, so a typed row can be checked and listed after its page is gone. */
   private readonly known = new Map<string, BulkGridRow>();
-  /** Server problems of the last save, by variant. */
-  serverIssues = new Map<string, string[]>();
+  /** Server problems of the last save, by the line they are about. */
+  serverIssues = new Map<BulkLineVm, string[]>();
 
   draftUuid: string | null = null;
+  private draftVersion: number | null = null;
+  /** Unposted drafts of the organization, to open one on purpose. */
+  drafts: Opt<string>[] = [];
   notes = '';
   isSaving = false;
-  readonly day = new Date().toISOString().slice(0, 10);
+  /** The reader's own calendar day: in UTC it is still yesterday until 5 am in Pakistan. */
+  readonly day = today();
 
   get isPharmacy(): boolean { return this.tenant.hasFeature(PHARMACY_MODULE); }
+  /** Outside the Pharmacy module a batch-tracked product still needs somewhere to type its batch. */
+  get showBatch(): boolean { return this.isPharmacy || this.rows.some(r => r.batchRequired); }
   get canPost(): boolean { return this.auth.hasPermission('STOCK_BULK_ENTRY_POST'); }
 
   ngOnInit(): void {
@@ -110,28 +116,71 @@ export class BulkStockEntryComponent implements OnInit {
     });
   }
 
-  /** The newest unposted draft is picked up again, so nothing typed and saved is lost. */
+  /** The person's own newest draft is picked up again, so nothing typed and saved is lost. Others' are only listed. */
   private loadDraft(): void {
     this.api.list('DRAFT').subscribe({
       next: res => {
-        const latest = (res.result ?? [])[0];
-        if (!latest) { this.reload(true); return; }
-        this.api.get(latest.uuid).subscribe({
-          next: r => { if (r.result) this.restore(r.result); this.reload(true); },
-          error: () => this.reload(true)
-        });
+        const list = res.result ?? [];
+        this.listDrafts(list);
+        const latest = list.find(d => d.isMine);
+        if (latest) this.openDraft(latest.uuid); else this.reload(true);
       },
       error: () => this.reload(true)
     });
   }
 
+  private listDrafts(list: BulkEntryListItem[]): void {
+    this.drafts = list.map(d => ({
+      label: `${d.entryNumber} · ${d.warehouseName} · ${d.lineCount} line(s) · ${d.isMine ? 'yours' : 'another user'}`, value: d.uuid
+    }));
+  }
+
+  private openDraft(uuid: string): void {
+    this.api.get(uuid).subscribe({
+      next: r => { if (r.result) this.restore(r.result); this.reload(true); },
+      error: () => this.reload(true)
+    });
+  }
+
+  /** Opening another draft replaces what is on the sheet, so rows typed here are asked about first. */
+  chooseDraft(uuid: string | null): void {
+    if (!uuid || uuid === this.draftUuid) return;
+    if (this.changed === 0) { this.openDraft(uuid); return; }
+    this.confirm.confirm({
+      header: 'Open another draft?', message: 'Rows typed here and not saved are lost. Save them as a draft first if you need them.',
+      icon: 'pi pi-exclamation-triangle', acceptLabel: 'Open it', rejectLabel: 'Stay here', accept: () => this.openDraft(uuid)
+    });
+  }
+
   private restore(entry: BulkEntry): void {
     this.draftUuid = entry.uuid;
+    this.draftVersion = entry.version ?? null;
     this.warehouseUuid = entry.warehouseUuid;
     this.notes = entry.notes ?? '';
     this.edits.clear();
-    for (const l of entry.lines) this.edits.set(l.variantUuid, fromServerLine(l));
-    this.applyIssues(entry);
+    const lines = entry.lines.map(s => {
+      const l = fromServerLine(s);
+      if (!this.known.has(s.variantUuid)) this.known.set(s.variantUuid, this.rowOf(s));
+      const same = this.edits.get(s.variantUuid);
+      if (same) same.push(l); else this.edits.set(s.variantUuid, [l]);
+      return l;
+    });
+    this.applyIssues(entry, lines);
+  }
+
+  /** Enough of a product to name and check its line before its page has been shown. The page's own row replaces it. */
+  private rowOf(s: BulkLine): BulkGridRow {
+    return {
+      variantUuid: s.variantUuid, productUuid: '', sku: s.sku ?? '', name: s.productName ?? s.sku ?? 'Product', isMedicine: !!s.isMedicine,
+      batchRequired: !!s.isMedicine || !!s.batchNumber, expiryRequired: !!s.isMedicine, onHand: 0, purchasePrice: 0
+    };
+  }
+
+  /** Brings a row that needs fixing onto the screen. */
+  show(row: BulkGridRow): void {
+    this.clearFilterValues();
+    this.search = row.sku;
+    this.reload(true);
   }
 
   // ── Loading ─────────────────────────────────────────────────────────────────
@@ -162,10 +211,11 @@ export class BulkStockEntryComponent implements OnInit {
 
   onPage(e: { first?: number }): void { this.first = e.first ?? 0; this.reload(); }
 
-  clearFilters(): void {
+  clearFilters(): void { this.clearFilterValues(); this.reload(true); }
+
+  private clearFilterValues(): void {
     this.search = ''; this.categoryId = null; this.supplierUuid = null; this.brand = null;
     this.salt = null; this.form = null; this.zeroStockOnly = false;
-    this.reload(true);
   }
 
   get hasFilters(): boolean {
@@ -176,42 +226,62 @@ export class BulkStockEntryComponent implements OnInit {
   onWarehouse(): void { this.reload(true); }
 
   // ── Editing ─────────────────────────────────────────────────────────────────
-  line(row: BulkGridRow): BulkLineVm {
-    let l = this.edits.get(row.variantUuid);
-    if (!l) { l = emptyLine(); this.edits.set(row.variantUuid, l); }
-    return l;
+  /** The product's lines, one per batch; a product nobody typed in has one empty line. */
+  lines(row: BulkGridRow): BulkLineVm[] {
+    let list = this.edits.get(row.variantUuid);
+    if (!list) { list = [emptyLine()]; this.edits.set(row.variantUuid, list); }
+    return list;
   }
 
-  /** Called after every keystroke: an untouched row leaves the draft again. */
-  touched(row: BulkGridRow): void {
-    const l = this.edits.get(row.variantUuid);
-    if (l && !hasInput(l)) this.edits.delete(row.variantUuid);
-    this.serverIssues.delete(row.variantUuid);
-  }
+  /** Another batch of the same product. */
+  addBatch(row: BulkGridRow): void { this.lines(row).push(emptyLine()); }
 
-  /** Numeric inputs hand back a string; an empty box is null. */
-  num(row: BulkGridRow, key: 'quantity' | 'unitCost' | 'sellingPrice' | 'reorderLevel', value: string): void {
-    const n = value.trim() === '' ? null : Number(value);
-    this.line(row)[key] = n !== null && Number.isFinite(n) ? n : null;
+  removeBatch(row: BulkGridRow, l: BulkLineVm): void {
+    const list = this.lines(row);
+    const at = list.indexOf(l);
+    if (at < 0) return;
+    list.splice(at, 1);
+    this.serverIssues.delete(l);
     this.touched(row);
   }
 
-  errors(row: BulkGridRow): string[] {
-    const l = this.edits.get(row.variantUuid);
-    const local = l ? checkLine(row, l, this.day) : [];
-    return [...local, ...(this.serverIssues.get(row.variantUuid) ?? [])];
+  /** Called after every keystroke. Empty lines are left out when saving; what the server said about the product is stale now. */
+  touched(row: BulkGridRow): void {
+    const list = this.edits.get(row.variantUuid);
+    if (!list) return;
+    if (list.length === 0) this.edits.delete(row.variantUuid);
+    for (const l of list) this.serverIssues.delete(l);
   }
 
-  get changed(): number { return [...this.edits.values()].filter(hasInput).length; }
-  get summary() { return summarize([...this.edits.values()]); }
+  /** Numeric inputs hand back a string; an empty box is null. */
+  num(row: BulkGridRow, l: BulkLineVm, key: 'quantity' | 'unitCost' | 'sellingPrice' | 'reorderLevel', value: string): void {
+    const n = value.trim() === '' ? null : Number(value);
+    l[key] = n !== null && Number.isFinite(n) ? n : null;
+    this.touched(row);
+  }
+
+  /** The problems of each of the product's lines, in the order of lines(). */
+  errors(row: BulkGridRow): string[][] {
+    const list = this.lines(row);
+    return checkLines(row, list, this.day).map((own, i) => [...own, ...(this.serverIssues.get(list[i]) ?? [])]);
+  }
+
+  hasInput = hasInput;
+
+  /** Every line typed in, with its product: what a save sends, in this order. */
+  private get entered(): { uuid: string; line: BulkLineVm }[] {
+    return [...this.edits].flatMap(([uuid, list]) => list.filter(hasInput).map(line => ({ uuid, line })));
+  }
+
+  get changed(): number { return this.entered.length; }
+  get summary() { return summarize(this.entered.map(e => e.line)); }
 
   get problems(): { row: BulkGridRow; messages: string[] }[] {
     const out: { row: BulkGridRow; messages: string[] }[] = [];
-    for (const [uuid, l] of this.edits) {
+    for (const [uuid, list] of this.edits) {
       const row = this.known.get(uuid);
-      if (!row || !hasInput(l)) continue;
-      const messages = this.errors(row);
-      if (messages.length) out.push({ row, messages });
+      if (!row || !list.some(hasInput)) continue;
+      for (const messages of this.errors(row)) if (messages.length) out.push({ row, messages });
     }
     return out;
   }
@@ -225,7 +295,8 @@ export class BulkStockEntryComponent implements OnInit {
       icon: 'pi pi-exclamation-triangle', acceptLabel: 'Clear', rejectLabel: 'Keep',
       accept: () => {
         const uuid = this.draftUuid;
-        this.edits.clear(); this.serverIssues.clear(); this.draftUuid = null;
+        this.edits.clear(); this.serverIssues.clear(); this.draftUuid = null; this.draftVersion = null;
+        this.drafts = this.drafts.filter(d => d.value !== uuid);
         if (uuid) this.api.discard(uuid).subscribe({ error: () => undefined });
       }
     });
@@ -241,14 +312,16 @@ export class BulkStockEntryComponent implements OnInit {
       this.toast.add({ severity: 'warn', summary: 'Fix the highlighted rows', detail: `${this.problems.length} row(s) have a problem.` });
       return;
     }
-    const lines = [...this.edits.entries()].filter(([, l]) => hasInput(l)).map(([uuid, l]) => toServerLine(uuid, l));
+    const sent = this.entered;
+    const lines = sent.map(e => toServerLine(e.uuid, e.line));
     this.isSaving = true;
-    this.api.save(this.draftUuid, { warehouseUuid: this.warehouseUuid, notes: this.notes || null, lines }).subscribe({
+    this.api.save(this.draftUuid, { warehouseUuid: this.warehouseUuid, notes: this.notes || null, lines, version: this.draftUuid ? this.draftVersion : null }).subscribe({
       next: res => {
         const entry = res.result;
         if (!entry) { this.isSaving = false; return; }
         this.draftUuid = entry.uuid;
-        this.applyIssues(entry);
+        this.draftVersion = entry.version ?? null;
+        this.applyIssues(entry, sent.map(e => e.line));
         if (entry.issues.length) {
           this.isSaving = false;
           this.toast.add({ severity: 'warn', summary: 'Not saved cleanly', detail: `${entry.issues.length} problem(s); see the highlighted rows.` });
@@ -267,7 +340,8 @@ export class BulkStockEntryComponent implements OnInit {
               severity: 'success', summary: 'Saved', life: 7000,
               detail: `${p?.entryNumber}: stock added on ${p?.stockLines ?? 0} row(s), price or reorder level changed on ${p?.productsUpdated ?? 0}. The till and warehouse are updated.`
             });
-            this.edits.clear(); this.serverIssues.clear(); this.draftUuid = null; this.notes = '';
+            this.edits.clear(); this.serverIssues.clear(); this.draftUuid = null; this.draftVersion = null; this.notes = '';
+            this.drafts = this.drafts.filter(d => d.value !== entry.uuid);
             this.reload();
           },
           error: err => { this.isSaving = false; this.failed(err); }
@@ -281,14 +355,18 @@ export class BulkStockEntryComponent implements OnInit {
     this.toast.add({ severity: 'error', summary: 'Not saved', detail: err.error?.message || 'The sheet could not be saved.' });
   }
 
-  private applyIssues(entry: BulkEntry): void {
+  /** The server names a problem's line by its place in the draft; lines are the screen's, in that same order. */
+  private applyIssues(entry: BulkEntry, lines: BulkLineVm[]): void {
     this.serverIssues = new Map();
     for (const i of entry.issues) {
-      const uuid = entry.lines[i.row - 1]?.variantUuid;
-      if (!uuid) continue;
-      this.serverIssues.set(uuid, [...(this.serverIssues.get(uuid) ?? []), i.message]);
+      const l = lines[i.row - 1];
+      if (!l) continue;
+      this.serverIssues.set(l, [...(this.serverIssues.get(l) ?? []), i.message]);
     }
   }
+
+  /** Test ids of a further batch line end in its number. */
+  sfx = (n: number) => (n ? `-${n}` : '');
 
   trackRow = (_: number, r: BulkGridRow) => r.variantUuid;
 }

@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using SMS.Modules.Lookups.Domain;
 
 namespace SMS.Modules.Lookups.Data;
@@ -12,6 +14,7 @@ internal sealed class LookupsDataSeeder
     public async Task SeedAsync()
     {
         await _db.Database.EnsureCreatedAsync();
+        await EnsureTablesOnNewDatabaseAsync();
         await EnsureModifiedAtColumnAsync();
         await EnsureCountryMasterColumnsAsync();
 
@@ -183,6 +186,18 @@ internal sealed class LookupsDataSeeder
             if (row.SortOrder == 0) row.SortOrder = sort;
         }
         await _db.SaveChangesAsync();
+    }
+
+    internal async Task EnsureTablesOnNewDatabaseAsync()
+    {
+        // EnsureCreated does nothing once the database holds any table, and on a new installation the auth module's are already
+        // there: without this the first start fails on a missing lookups.LookupTypes.
+        if (!_db.Database.IsSqlServer()) return;
+        var exists = await _db.Database
+            .SqlQueryRaw<int>("SELECT CASE WHEN OBJECT_ID(N'[lookups].[LookupTypes]') IS NULL THEN 0 ELSE 1 END AS [Value]")
+            .SingleAsync();
+        if (exists == 0)
+            await _db.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
     }
 
     /// <summary>

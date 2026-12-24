@@ -305,4 +305,24 @@ public class PosStockPosterTests
 
         (await h.RowsAsync(v, w)).Single().QtyOnHand.Should().Be(5m);
     }
+
+    [Fact]
+    public async Task A_24_pack_sold_one_tablet_at_a_time_ends_at_exactly_zero_and_owes_nothing()
+    {
+        var h = new PosHarness();
+        var w = await h.WarehouseAsync();
+        var v = await h.VariantAsync(batchTracked: true);
+        await h.RowAsync(v, w, 1m, batch: "B-1", expiry: DateTime.UtcNow.AddDays(90), unitCost: 400m);
+
+        for (var n = 1; n <= 24; n++)
+        {
+            var sale = h.Sale(w, Guid.NewGuid(), (v, 0.0417m));
+            var result = await h.Poster.PostAsync(sale with { Lines = [new PosStockLine(v.Uuid, 0.0417m, 0.5m / 24)] });
+            result.NegativeVariantUuids.Should().BeEmpty($"tablet {n} is on the shelf");
+        }
+
+        var rows = await h.RowsAsync(v, w);
+        rows.Should().ContainSingle("no default row is opened for a rounding crumb").Which.QtyOnHand.Should().Be(0m);
+        (await h.Db.InventoryLedgerEntries.AsNoTracking().SumAsync(e => e.QuantityOut ?? 0m)).Should().Be(1m);
+    }
 }

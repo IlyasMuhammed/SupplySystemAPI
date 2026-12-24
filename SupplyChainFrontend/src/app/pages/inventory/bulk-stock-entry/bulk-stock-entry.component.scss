@@ -42,6 +42,7 @@
   ::ng-deep .bs-table {
     .p-datatable-tbody > tr > td { padding: 0.3rem 0.5rem; vertical-align: top; }
     .p-datatable-thead > tr > th { white-space: nowrap; }
+    tr.bs-more > td.c-name { padding-left: 1.5rem; }
     tr.bs-has > td { background: var(--sms-primary-soft); }
     tr.bs-bad > td { background: color-mix(in srgb, var(--sms-danger) 8%, transparent); }
   }
@@ -54,6 +55,12 @@
   .bs-pname { font-weight: 600; font-size: 0.875rem; }
   .bs-psub { font-size: 0.75rem; color: var(--text-color-secondary); }
   .bs-err { font-size: 0.75rem; color: var(--sms-danger); margin-top: 0.15rem; }
+  .bs-acts { display: flex; gap: 0.75rem; margin-top: 0.15rem; }
+  .bs-link {
+    padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 0.75rem; color: var(--sms-primary);
+    i { font-size: 0.65rem; }
+    &:focus-visible { outline: 2px solid var(--sms-primary); outline-offset: 2px; }
+  }
   .bs-onhand { padding-top: 0.55rem !important; font-variant-numeric: tabular-nums; &.zero { color: var(--sms-danger); } }
   .bs-mrp { padding-top: 0.55rem !important; color: var(--text-color-secondary); font-variant-numeric: tabular-nums; }
 

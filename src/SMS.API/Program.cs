@@ -294,7 +294,12 @@ builder.Services.AddSwaggerGen(s =>
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+var dbContextTypes = builder.Services.Select(d => d.ServiceType).Distinct()
+    .Where(t => t.IsSubclassOf(typeof(Microsoft.EntityFrameworkCore.DbContext))).ToList();
 var app = builder.Build();
+
+// A new, empty database gets all modules' tables first; an existing one is left to the modules' own migrations below.
+SMS.API.Infrastructure.NewDatabase.CreateTablesIfEmpty(app.Services, dbContextTypes);
 
 // Lets every Hangfire background job resolve the ambient ITenantContext to the org that actually
 // enqueued it, instead of a hardcoded default — see TenantPropagatingJobFilter for why this exists.
@@ -352,10 +357,25 @@ app.UseAccountingModule();     // A42: GL tables in schema finance (guarded migr
 app.UseHrmModule();            // A49: hrm schema migrations + seed of organizations with MODULE_HRM on (none until licensed by hand)
 app.UseOnboardingModule();     // A50: onboarding schema migration (legacy orgs backfilled Completed) + built-in setup packs + checklist job
 
+SMS.API.Licensing.LicenceCheck.UseLicenceCheck(app); // the pharmacy package only: one computer, one end date
+
 app.MapControllers();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapPosHub();               // A38: /hubs/pos
 app.MapImportHub();            // A40: /hubs/import
+
+// Single-computer installation (deploy/pharmacy): the built screens are in wwwroot and this process serves them too.
+// Where they are not deployed with the API (Azure, development) nothing here applies.
+if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "", "index.html")))
+{
+    app.MapFallback("/api/{**rest}", () => Results.NotFound()).AllowAnonymous();
+    app.MapFallback("/hubs/{**rest}", () => Results.NotFound()).AllowAnonymous();
+    app.MapFallbackToFile("index.html", new StaticFileOptions
+    {
+        // Always asked for again, so an update is seen at the next opening.
+        OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache"
+    }).AllowAnonymous();
+}
 app.Run();
 
 public partial class Program { }

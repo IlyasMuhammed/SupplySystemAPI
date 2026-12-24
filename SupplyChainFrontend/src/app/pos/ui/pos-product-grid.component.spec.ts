@@ -86,4 +86,33 @@ describe('PosProductGridComponent out-of-stock indication', () => {
         expect(chips).toContain('Pain Relief');
         expect(chips.every(t => !/\d/.test(t))).toBeTrue();
     });
+
+    describe('Enter in the search box', () => {
+        const box = (root: HTMLElement) => root.querySelector('[data-testid="pos-search"]') as HTMLInputElement;
+        const key = (root: HTMLElement, type: string, k: string) => { box(root).dispatchEvent(new KeyboardEvent(type, { key: k })); fixture.detectChanges(); };
+
+        it('marks the first of several results, moves with the arrows and adds the marked one', async () => {
+            const root = await render([item('A', { name: 'Panadol 500' }), item('B', { name: 'Panadol Extra' })], []);
+            const picked: string[] = [], codes: string[] = [];
+            fixture.componentInstance.picked.subscribe(p => picked.push(p.item.sku));
+            fixture.componentInstance.code.subscribe(c => codes.push(c));
+            fixture.componentInstance.search.set('panadol'); fixture.detectChanges();
+
+            key(root, 'keyup', 'Enter');
+            expect(picked).toEqual([]);
+            expect(tile(root, 'A').classList).toContain('marked');
+            key(root, 'keydown', 'ArrowDown');
+            expect(tile(root, 'B').classList).toContain('marked');
+            key(root, 'keyup', 'Enter');
+            expect([picked, codes, fixture.componentInstance.search()]).toEqual([['B'], [], '']);
+        });
+
+        it('still looks up an exact code or an unknown one', async () => {
+            const root = await render([item('A1', { name: 'One', barcode: '111' }), item('A11', { name: 'Two' })], []);
+            const codes: string[] = [];
+            fixture.componentInstance.code.subscribe(c => codes.push(c));
+            for (const q of ['A1', '999']) { fixture.componentInstance.search.set(q); fixture.detectChanges(); key(root, 'keyup', 'Enter'); }
+            expect(codes).toEqual(['A1', '999']);
+        });
+    });
 });

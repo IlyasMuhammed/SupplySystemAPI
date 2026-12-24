@@ -36,7 +36,7 @@ public sealed class BulkStockEntriesController : ControllerBase
     [HttpGet]
     [RequirePermission(Drafting, P.STOCK_MANAGE, P.STOCK_BULK_ENTRY_POST)]
     public async Task<IActionResult> List([FromQuery] string? status, CancellationToken ct) =>
-        Ok(ApiResponse<List<BulkEntryListItem>>.Ok(await _service.ListAsync(status, ct)));
+        Ok(ApiResponse<List<BulkEntryListItem>>.Ok(await _service.ListAsync(status, User.GetUserId(), ct)));
 
     [HttpGet("{uuid:guid}")]
     [RequirePermission(Drafting, P.STOCK_MANAGE, P.STOCK_BULK_ENTRY_POST)]

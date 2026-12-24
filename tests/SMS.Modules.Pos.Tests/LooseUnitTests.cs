@@ -102,4 +102,44 @@ public class LooseUnitTests
         var item = h.Catalog.Add("LU5", 10m);
         await FluentActions.Awaiting(() => SetLooseAsync(h, item, 1)).Should().ThrowAsync<BadRequestException>();
     }
+
+    [Fact]
+    public async Task Finance_is_told_a_loose_line_counts_units_and_stock_gets_the_rounding_slack()
+    {
+        var line = new Domain.PosOrderLine { ProductName = "Panadol", Quantity = 5m, UnitsPerPack = 24, UnitLabel = "tablet" };
+        PosPostingService.Describe(line).Should().Be("Panadol (loose tablet, 24 per pack)");
+        PosPostingService.Describe(new Domain.PosOrderLine { ProductName = "Panadol", Quantity = 5m }).Should().Be("Panadol");
+
+        var h = new PosHarness();
+        var (_, terminal, shift, _) = await h.SellingSetupAsync();
+        var item = h.Catalog.Add("LU9", 480m);
+        await SetLooseAsync(h, item, 24);
+        await h.Orders.SyncAsync(LooseSale(h, terminal, shift, item, 5m, 24, 20m), CashierCaller);
+        h.Stock.Posted.Single().Lines.Single().Should().Match<PosStockLine>(l => l.Quantity == 0.2083m && l.Tolerance > 0.02m && l.Tolerance < 0.021m);
+    }
+
+    [Fact]
+    public void Slack_is_half_a_loose_unit_and_nothing_for_packs()
+    {
+        PosLoose.Slack((int?)null).Should().Be(0m);
+        PosLoose.Slack(10).Should().Be(0.05m);
+        PosLoose.Slack([null, 10, 100]).Should().Be(0.005m, "the smallest unit sold decides");
+        PosLoose.Slack(new int?[] { null }).Should().Be(0m);
+    }
+
+    [Fact]
+    public void A_medicine_without_a_price_is_refused_online_and_only_warned_about_offline()
+    {
+        var med = new PosCatalogVariant(Guid.NewGuid(), Guid.NewGuid(), "M0", "Panadol", null, null, null, null, null, 0m, null, true, true, true, DateTime.UtcNow, GenericName: "Paracetamol");
+        var bag = med with { VariantUuid = Guid.NewGuid(), ProductName = "Carry bag", GenericName = null };
+        var map = new Dictionary<Guid, PosCatalogVariant> { [med.VariantUuid] = med, [bag.VariantUuid] = bag };
+        PosSyncLineRequest Line(PosCatalogVariant v, decimal price) => new() { VariantUuid = v.VariantUuid, Quantity = 1m, UnitPrice = price };
+        List<string> warnings = [];
+
+        FluentActions.Invoking(() => PosOrderService.EnforcePriced([Line(med, 0m)], map, false, warnings)).Should().Throw<BadRequestException>().WithMessage("*Panadol*no selling price*");
+        PosOrderService.EnforcePriced([Line(bag, 0m), Line(med, 5m)], map, false, warnings);
+        warnings.Should().BeEmpty();
+        PosOrderService.EnforcePriced([Line(med, 0m)], map, true, warnings);
+        warnings.Should().ContainSingle();
+    }
 }

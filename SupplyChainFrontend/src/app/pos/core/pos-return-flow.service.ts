@@ -5,6 +5,7 @@ import { PosAuth } from './pos-auth.service';
 import { CartLine, itemLabel, newId } from './pos-cart.service';
 import { PosShelf } from './pos-shelf.service';
 import { PosConnectivity } from './pos-connectivity.service';
+import { noPriceBlock } from './pos-pharmacy';
 import { PosDb } from './pos-db';
 import { PosHttpError, isNetworkError } from './pos-http.service';
 import {
@@ -309,6 +310,11 @@ export class PosReturnFlow {
         const existing = this.newLines().find(l => l.variantUuid === item.variantUuid && !l.isWeighable);
         if (existing) {
             this.setNewQty(existing.localLineId, existing.quantity + qty);
+            return;
+        }
+        const unpriced = noPriceBlock(item, item.price, itemLabel(item));
+        if (unpriced) {
+            this.refusal.set(unpriced);
             return;
         }
         if (!this.allowed(item.variantUuid, qty, itemLabel(item))) return;

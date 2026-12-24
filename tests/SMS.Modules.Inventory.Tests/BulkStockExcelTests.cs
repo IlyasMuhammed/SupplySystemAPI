@@ -91,4 +91,30 @@ public class BulkStockExcelTests
         noSku.Position = 0;
         await FluentActions.Awaiting(() => s.Service.ImportAsync(draft.Uuid, noSku, User)).Should().ThrowAsync<BadRequestException>();
     }
+
+    [Fact]
+    public async Task Rows_left_as_the_template_gave_them_are_skipped_and_a_changed_price_is_taken()
+    {
+        var s = await BulkStockEntryTests.NewShop();
+        foreach (var v in s.Db.ProductVariants.Where(v => v.OrganizationId == s.Org)) { v.SellingPrice = 12.5m; v.ReorderPoint = 3m; }
+        await s.Db.SaveChangesAsync();
+        var draft = await s.Service.SaveAsync(null, BulkStockEntryTests.Draft(s), User);
+        var (bytes, _) = await s.Service.ExportTemplateAsync(new BulkGridFilter());
+
+        using var same = Workbook(bytes, _ => { });
+        (await s.Service.ImportAsync(draft.Uuid, same, User)).Should().Match<BulkImportResult>(r => r.SheetRows == 0 && r.Imported == 0 && r.Entry.Lines.Count == 0);
+
+        using var changed = Workbook(bytes, ws => ws.Cell(2, 14).Value = 14);
+        var result = await s.Service.ImportAsync(draft.Uuid, changed, User);
+        result.Entry.Lines.Should().ContainSingle().Which.SellingPrice.Should().Be(14m);
+    }
+
+    [Fact]
+    public async Task The_template_follows_the_brand_filter()
+    {
+        var s = await BulkStockEntryTests.NewShop();
+        var (bytes, _) = await s.Service.ExportTemplateAsync(new BulkGridFilter { Brand = "Getz" });
+        using var wb = new XLWorkbook(new MemoryStream(bytes));
+        wb.Worksheet(1).LastRowUsed()!.RowNumber().Should().Be(2, "only the Getz medicine is listed");
+    }
 }

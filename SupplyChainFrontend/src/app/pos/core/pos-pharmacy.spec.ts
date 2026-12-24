@@ -245,3 +245,51 @@ describe('discount cap', () => {
         expect(m.discountCapBlock(0, 0)).toBeNull();
     });
 });
+
+describe('Loose units and unpriced medicines', () => {
+    beforeEach(() => {
+        clearPosStorage();
+        TestBed.configureTestingModule({ providers: posTestProviders() });
+        TestBed.inject(PosState).syncConfig.set(syncConfig());
+    });
+
+    afterEach(async () => {
+        await dropDb(TestBed.inject(PosDb));
+        clearPosStorage();
+    });
+
+    it('sells all 24 tablets of a 24-pack one at a time, and not a 25th', () => {
+        const loose = { unitsPerPack: 24, unit: 'tablet' };
+        let have = 1;
+        for (let n = 1; n <= 24; n++) {
+            expect(outOfStockBlock(have, 0.0417, 'Panadol', loose)).withContext(`tablet ${n}`).toBeNull();
+            have = Math.round((have - 0.0417) * 10000) / 10000;
+        }
+        expect(outOfStockBlock(have, 0.0417, 'Panadol', loose)).toBe('Panadol is out of stock.');
+        expect(outOfStockBlock(0.0409, 0.0833, 'Panadol', loose)).toBe('Panadol: only 1 tablet in stock.');
+    });
+
+    it('still blocks expired stock for loose units, without losing the last good tablet', () => {
+        const shelf = { sellable: 0.0409, expired: 3, nearExpiry: null };
+        expect(expiredBlock(shelf, 0.0417, 'Panadol', { unitsPerPack: 24 })).toBeNull();
+        expect(expiredBlock(shelf, 0.0833, 'Panadol', { unitsPerPack: 24 })).toContain('expired');
+    });
+
+    it('counts an unsynced loose sale in packs, so five tablets do not empty five packs', async () => {
+        const db = TestBed.inject(PosDb);
+        const shelf = TestBed.inject(PosShelf);
+        await db.catalog.put(catalogItem({ variantUuid: 'v-med', genericName: 'Paracetamol' }));
+        await db.stock.put({ variantUuid: 'v-med', available: 3, undated: 0, batches: [{ batchNumber: 'B1', expiryDate: '2099-01-01', quantity: 3 }] });
+        await db.orders.put({ localId: 'o1', syncStatus: 'pending', createdAtLocal: '2026-12-22T00:00:00Z', payload: { lines: [{ variantUuid: 'v-med', quantity: 5, unitsPerPack: 24 }] } } as never);
+        await shelf.refresh();
+        expect(shelf.of('v-med')!.sellable).toBeCloseTo(3 - 5 / 24, 3);
+        expect(shelf.block('v-med', 2, 'Panadol')).toBeNull();
+    });
+
+    it('refuses a medicine without a price, and still sells other free items', () => {
+        const cart = TestBed.inject(PosCart);
+        expect(cart.add(catalogItem({ variantUuid: 'v-1', name: 'Panadol', price: 0, genericName: 'Paracetamol' }), 1)).toBeNull();
+        expect(cart.refusal()).toContain('no selling price');
+        expect(cart.add(catalogItem({ variantUuid: 'v-2', name: 'Carry bag', price: 0 }), 1)).not.toBeNull();
+    });
+});

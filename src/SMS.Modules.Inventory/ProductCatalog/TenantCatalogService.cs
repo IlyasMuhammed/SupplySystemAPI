@@ -110,7 +110,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
         var products = await matching.Include(p => p.Pharma).OrderBy(p => p.Code)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var imports = await ImportsOfAsync(org, products.Select(p => p.Id).ToList(), ct);
-        var names = await ActiveNamesAsync(org, ct);
+        var names = await CatalogNameBook.LoadAsync(_db, org, ct);
         var currency = await BaseCurrencyAsync(org, ct);
         var pharmacy = _modules is null || await _modules.IsEnabledAsync(org, ModuleCodes.Pharmacy, ct);
 
@@ -128,7 +128,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
             PricesWillBeCopied = SameCurrency(p, currency),
             AlreadyImported = imports.ContainsKey(p.Id),
             TenantProductId = imports.TryGetValue(p.Id, out var productId) ? productId : null,
-            NameInUse = !imports.ContainsKey(p.Id) && names.Contains(p.Name.Trim()),
+            NameInUse = !imports.ContainsKey(p.Id) && !names.CanTake(p),
             Medicine = pharmacy ? MedicineDetails.Of(p.Pharma) : null
         }).ToList();
         return new CatalogPreviewPage(items, total, page, pageSize, categoryTotal, importedTotal);
@@ -181,7 +181,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
         var org = Org;
         var result = new CatalogImportResult { TotalSelected = products.Count };
         var imports = await ImportsOfAsync(org, products.Select(p => p.Id).ToList(), ct);
-        var names = await ActiveNamesAsync(org, ct);
+        var names = await CatalogNameBook.LoadAsync(_db, org, ct);
         var currency = await BaseCurrencyAsync(org, ct);
         var pharmacy = _modules is not null && await _modules.IsEnabledAsync(org, ModuleCodes.Pharmacy, ct);
         int? tenantCategoryId = null;
@@ -194,7 +194,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
                 result.SkippedItems.Add(new(product.Id, product.Name, "Already imported."));
                 continue;
             }
-            if (!names.Add(product.Name.Trim()))
+            if (names.Take(product) is not { } name)
             {
                 result.SkippedItems.Add(new(product.Id, product.Name, "You already have a product with this name."));
                 continue;
@@ -206,7 +206,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
 
             pending.Add((product, new CreateProductRequest
             {
-                Name          = product.Name,
+                Name          = name,
                 Description   = product.Description,
                 CategoryId    = tenantCategoryId,
                 Brand         = values.Brand,
@@ -216,6 +216,7 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
                 MinStockLevel = product.DefaultMinStock,
                 PurchasePrice = copyPrices ? product.DefaultCostPrice ?? 0m : 0m,
                 SellingPrice  = copyPrices ? product.DefaultSalePrice : null,
+                Mrp           = copyPrices ? product.Mrp : null,
                 Barcode       = null, // BR-51-006
                 Medicine      = MedicineDetails.Of(product.Pharma),
                 IsBatchTracked = pharmacy && product.Pharma is not null,
@@ -399,15 +400,10 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
             .Where(i => i.OrganizationId == org && catalogProductIds.Contains(i.CatalogProductId))
             .ToDictionaryAsync(i => i.CatalogProductId, i => i.TenantProductId, ct);
 
-    private async Task<HashSet<string>> ActiveNamesAsync(Guid org, CancellationToken ct) =>
-        (await _db.Products.IgnoreQueryFilters().AsNoTracking()
-            .Where(p => p.OrganizationId == org && p.IsActive).Select(p => p.Name).ToListAsync(ct))
-        .Select(n => n.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-    private async Task<string?> BaseCurrencyAsync(Guid org, CancellationToken ct) =>
+    internal async Task<string?> BaseCurrencyAsync(Guid org, CancellationToken ct) =>
         _currency is null ? null : await _currency.GetBaseCurrencyCodeAsync(org, ct);
 
-    private static bool SameCurrency(CatalogProduct product, string? organizationCurrency) =>
+    internal static bool SameCurrency(CatalogProduct product, string? organizationCurrency) =>
         product.CurrencyCode is not null && organizationCurrency is not null &&
         product.CurrencyCode.Equals(organizationCurrency, StringComparison.OrdinalIgnoreCase);
 

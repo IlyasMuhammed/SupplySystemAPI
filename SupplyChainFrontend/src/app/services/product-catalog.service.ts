@@ -61,6 +61,8 @@ export interface CatalogProduct {
   defaultUomCode: string;
   defaultSalePrice: number | null;
   defaultCostPrice: number | null;
+  /** Printed maximum retail price, tax included, for one unit as sold (a pack). */
+  mrp?: number | null;
   currencyCode: string | null;
   defaultTaxCode: string | null;
   defaultBarcode: string | null;

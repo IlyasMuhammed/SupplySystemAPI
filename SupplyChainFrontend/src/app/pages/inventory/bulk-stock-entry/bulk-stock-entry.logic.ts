@@ -77,6 +77,30 @@ export function checkLine(row: BulkGridRow, l: BulkLineVm, day: string = today()
   return errors;
 }
 
+/**
+ * Every line of one product: each line's own problems, plus those between its lines. The server posts one line per
+ * batch and holds the price and reorder level on the product, so a repeated batch or two different prices are refused.
+ */
+export function checkLines(row: BulkGridRow, lines: BulkLineVm[], day: string = today()): string[][] {
+  const batches = new Set<string>();
+  let price: number | null = null;
+  let reorder: number | null = null;
+  return lines.map(l => {
+    const errors = checkLine(row, l, day);
+    const batch = l.batchNumber.trim().toLowerCase();
+    if ((l.quantity ?? 0) > 0 && batch !== '') {
+      if (batches.has(batch)) errors.push(`Batch ${l.batchNumber.trim()} is already entered for this product; add the quantities together.`);
+      batches.add(batch);
+    }
+    if ((price !== null && l.sellingPrice !== null && l.sellingPrice !== price)
+      || (reorder !== null && l.reorderLevel !== null && l.reorderLevel !== reorder))
+      errors.push('The selling price and reorder level apply to the product: use the same value on every batch, or leave it empty.');
+    price ??= l.sellingPrice;
+    reorder ??= l.reorderLevel;
+    return errors;
+  });
+}
+
 /** How many lines put stock in, and how many only change price / reorder level. */
 export function summarize(lines: BulkLineVm[]): { stockLines: number; priceOnlyLines: number } {
   const used = lines.filter(hasInput);

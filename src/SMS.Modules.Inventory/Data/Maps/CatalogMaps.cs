@@ -35,6 +35,7 @@ internal sealed class CatalogProductMap : IEntityTypeConfiguration<CatalogProduc
         b.Property(x => x.DefaultUomCode).HasMaxLength(10).IsRequired();
         b.Property(x => x.DefaultSalePrice).HasColumnType("decimal(18,2)");
         b.Property(x => x.DefaultCostPrice).HasColumnType("decimal(18,2)");
+        b.Property(x => x.Mrp).HasColumnType("decimal(18,2)");
         b.Property(x => x.CurrencyCode).HasMaxLength(3);
         b.Property(x => x.DefaultTaxCode).HasMaxLength(10);
         b.Property(x => x.DefaultBarcode).HasMaxLength(50);

@@ -87,6 +87,8 @@ public sealed class BulkSaveRequest
     public Guid WarehouseUuid { get; set; }
     public string? Notes { get; set; }
     public List<BulkLineModel> Lines { get; set; } = [];
+    /// <summary>The version the draft was opened at. When given, a save over someone else's change is refused.</summary>
+    public int? Version { get; set; }
 }
 
 public sealed class BulkIssue
@@ -110,6 +112,8 @@ public sealed class BulkEntryModel
     public DateTime CreatedDate { get; set; }
     public DateTime? PostedAt { get; set; }
     public List<BulkLineModel> Lines { get; set; } = [];
+    /// <summary>Goes up with every save and with the post.</summary>
+    public int Version { get; set; }
     /// <summary>What would stop the draft being posted. Empty = ready.</summary>
     public List<BulkIssue> Issues { get; set; } = [];
 }
@@ -121,6 +125,8 @@ public sealed class BulkEntryListItem
     public string WarehouseName { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public int LineCount { get; set; }
+    /// <summary>Started by the person asking.</summary>
+    public bool IsMine { get; set; }
     public DateTime CreatedDate { get; set; }
     public DateTime? PostedAt { get; set; }
 }

@@ -131,7 +131,8 @@ internal sealed class PosPostingService : IPosPostingService
     {
         if (_stock is null) throw new InvalidOperationException("Stock posting is not available on this server.");
         static List<PosStockLine> Group(IEnumerable<PosOrderLine> ls) =>
-            ls.GroupBy(l => l.VariantUuid).Select(g => new PosStockLine(g.Key, PosLoose.Packs(g.Select(l => (Math.Abs(l.Quantity), l.UnitsPerPack))))).ToList();
+            ls.GroupBy(l => l.VariantUuid).Select(g => new PosStockLine(
+                g.Key, PosLoose.Packs(g.Select(l => (Math.Abs(l.Quantity), l.UnitsPerPack))), PosLoose.Slack(g.Select(l => l.UnitsPerPack)))).ToList();
         var lines = Group(order.Lines);
         // What a return or void reverses: the original sale of a return / exchange, else this order itself (a void).
         var originalUuid = order.OriginalOrderId is { } originalId
@@ -186,7 +187,7 @@ internal sealed class PosPostingService : IPosPostingService
                 order.OrganizationId, order.Uuid, order.OrderNumber, order.CustomerUuid, SaleDate(order),
                 order.Lines.OrderBy(l => l.LineNumber).Select(l => new CounterSaleLine(
                     l.Uuid, l.VariantUuid, Describe(l), l.Quantity, l.UnitPrice, l.DiscountAmount, l.NetAmount,
-                    order.TaxCodeUuid, order.TaxCode, l.TaxPercent, l.TaxAmount, l.LineTotal)).ToList(),
+                    order.TaxCodeUuid, order.TaxCode, l.TaxPercent, l.TaxAmount, l.LineTotal, l.UnitsPerPack)).ToList(),
                 tenders, order.CashierUserId, Truncate(order.Note, 500)), ct);
             order.SalesInvoiceUuid   = result.SalesInvoiceUuid;
             order.SalesInvoiceNumber = result.InvoiceNumber;
@@ -245,7 +246,7 @@ internal sealed class PosPostingService : IPosPostingService
             var result = await Finance.PostSaleAsync(new CounterSaleRequest(
                 order.OrganizationId, ExchangeSaleUuid(order.Uuid), order.OrderNumber, order.CustomerUuid, SaleDate(order),
                 newLines.Select(l => new CounterSaleLine(l.Uuid, l.VariantUuid, Describe(l), l.Quantity, l.UnitPrice, l.DiscountAmount, l.NetAmount,
-                    order.TaxCodeUuid, order.TaxCode, l.TaxPercent, l.TaxAmount, l.LineTotal)).ToList(),
+                    order.TaxCodeUuid, order.TaxCode, l.TaxPercent, l.TaxAmount, l.LineTotal, l.UnitsPerPack)).ToList(),
                 tenders, order.CashierUserId, Truncate(order.Note, 500)), ct);
             order.SalesInvoiceUuid   = result.SalesInvoiceUuid;
             order.SalesInvoiceNumber = result.InvoiceNumber;
@@ -323,8 +324,14 @@ internal sealed class PosPostingService : IPosPostingService
 
     private static DateTime SaleDate(PosOrder o) => o.CreatedAtLocal > o.CreatedAt || o.CreatedAtLocal == default ? o.CreatedAt : o.CreatedAtLocal;
 
-    private static string Describe(PosOrderLine l) =>
-        Truncate(string.IsNullOrWhiteSpace(l.VariantName) ? l.ProductName : $"{l.ProductName} – {l.VariantName}", 300)!;
+    /// <summary>The product, and for a loose line the unit its quantity counts: "Panadol (loose tablet, 24 per pack)".</summary>
+    internal static string Describe(PosOrderLine l)
+    {
+        var name = string.IsNullOrWhiteSpace(l.VariantName) ? l.ProductName : $"{l.ProductName} – {l.VariantName}";
+        if (l.UnitsPerPack is not { } units) return Truncate(name, 300)!;
+        var loose = $" (loose {l.UnitLabel ?? "unit"}, {units} per pack)";
+        return Truncate(name, 300 - loose.Length) + loose;
+    }
 
     /// <summary>The void's own idempotency key for Finance (stable per order).</summary>
     internal static Guid VoidSourceUuid(Guid orderUuid) => DerivedUuid(orderUuid, "VOID");
