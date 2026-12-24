@@ -4,11 +4,13 @@ import {
     CatalogCategory,
     CatalogItem,
     ConfigEntry,
+    HeldSale,
     LocalCashMovement,
     LocalOrder,
     LocalReturn,
     LocalSession,
     ReturnReason,
+    Shortage,
     StaffPin,
     StockRow,
     StoreCredit,
@@ -27,6 +29,12 @@ export const POS_DB_V3_CHANGED = {
 };
 
 const PHARMACY_MODULE = 'MODULE_PHARMACY';
+
+/** Version 4: baskets put on hold, and what customers asked for that the shop did not have. Both live on this till only. */
+export const POS_DB_V4_ADDED = {
+    heldSales: 'id, at',
+    shortages: 'id, variantUuid, at'
+};
 
 /** A38 schema (version 1). */
 export const POS_DB_V1 = {
@@ -69,6 +77,9 @@ export class PosDatabase extends Dexie {
     returnReasons!: Table<ReturnReason, string>;
     storeCredits!: Table<StoreCredit, string>;
     returns!: Table<LocalReturn, string>;
+    // v4
+    heldSales!: Table<HeldSale, string>;
+    shortages!: Table<Shortage, string>;
 
     constructor(name: string) {
         super(name);
@@ -80,6 +91,7 @@ export class PosDatabase extends Dexie {
             const modules = (await tx.table('config').get('enabledModules'))?.value as string[] | undefined;
             if (modules?.includes(PHARMACY_MODULE)) await tx.table('config').delete('catalogSince');
         });
+        this.version(4).stores(POS_DB_V4_ADDED);
     }
 
     async getConfig<T>(key: string): Promise<T | undefined> {

@@ -40,6 +40,7 @@ internal sealed class PosStoreMap : IEntityTypeConfiguration<PosStore>
         b.Property(x => x.ReceiptFooter).HasMaxLength(1000);
         b.Property(x => x.OfflineCreditTolerancePct).HasColumnType(PosColumn.Rate);
         b.Property(x => x.VarianceThreshold).HasColumnType(PosColumn.Money);
+        b.Property(x => x.CashierDiscountLimitPct).HasColumnType(PosColumn.Rate);
         b.Property(x => x.RowVersion).IsRowVersion();
 
         b.HasMany(x => x.Terminals).WithOne(x => x.Store).HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Restrict);
@@ -280,6 +281,7 @@ internal sealed class PosCustomerSettingsMap : IEntityTypeConfiguration<PosCusto
         b.HasIndex(x => new { x.OrganizationId, x.ModifiedAt });
         b.Property(x => x.OfflineCreditLimitOverride).HasColumnType(PosColumn.Money);
         b.Property(x => x.MaxSingleCreditOrder).HasColumnType(PosColumn.Money);
+        b.Property(x => x.DefaultDiscountPct).HasColumnType(PosColumn.Rate);
         b.Property(x => x.Notes).HasMaxLength(1000);
     }
 }

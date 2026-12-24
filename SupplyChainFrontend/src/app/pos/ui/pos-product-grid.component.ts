@@ -149,7 +149,7 @@ export class PosProductGridComponent {
     private readonly db = inject(PosDb);
     private readonly sync = inject(PosSync);
     private readonly shelf = inject(PosShelf);
-    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
     readonly salt = saltLine;
     /** Tiles whose salt line is expanded. */
@@ -203,7 +203,10 @@ export class PosProductGridComponent {
         return counts;
     });
 
-    readonly filtered = computed(() => {
+    readonly filtered = computed(() => this.matches().slice(0, GRID_LIMIT));
+
+    /** Everything that matches the search box, else the chosen category. */
+    protected readonly matches = computed(() => {
         const q = this.search().trim().toLowerCase();
         const cat = this.activeCat();
         let list = this.items();
@@ -224,7 +227,7 @@ export class PosProductGridComponent {
             );
         } else if (cat === 'fav') list = list.filter(i => i.isFavorite);
         else if (cat !== 'all') list = list.filter(i => i.categoryId === cat);
-        return list.slice(0, GRID_LIMIT);
+        return list;
     });
 
     label = itemLabel;

@@ -184,6 +184,7 @@ internal sealed class PosSyncService : IPosSyncService
                 CreditLimit = c.CreditLimit, Balance = balances.GetValueOrDefault(c.Uuid)?.Balance ?? 0m, IsActive = c.IsActive, IsSystem = c.IsSystem,
                 AllowPosCredit = !walkIn && s?.AllowPosCredit == true, OfflineCreditLimitOverride = s?.OfflineCreditLimitOverride,
                 MaxSingleCreditOrder = s?.MaxSingleCreditOrder, RequiresIdForCredit = s?.RequiresIdForCredit ?? false,
+                DefaultDiscountPct = walkIn ? null : s?.DefaultDiscountPct,
                 ModifiedAt = Later(c.ModifiedAt, s?.ModifiedAt)
             };
         }).OrderBy(c => c.ModifiedAt).ThenBy(c => c.Code).ToList();

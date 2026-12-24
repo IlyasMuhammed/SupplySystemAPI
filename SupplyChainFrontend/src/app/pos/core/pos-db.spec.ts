@@ -23,7 +23,9 @@ describe('A39 Dexie v2 upgrade (sms-pos)', () => {
 
         const db = new PosDatabase(name);
         await db.open();
-        expect(db.verno).toBe(3);
+        expect(db.verno).toBe(4);
+        await db.heldSales.put({ id: 'h1', at: 'x' } as never);
+        expect(await db.heldSales.orderBy('at').count()).toBe(1);
         expect((await db.orders.get('o1'))?.syncStatus).toBe('pending');
         expect(await db.catalog.where('barcode').equals('1').count()).toBe(1);
         expect(await db.staffPins.count()).toBe(1);

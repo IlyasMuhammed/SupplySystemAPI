@@ -189,6 +189,8 @@ internal sealed partial class PosStoreService : IPosStoreService
         if (r.OfflineCreditTolerancePct is < 0 or > 100) throw new BadRequestException("Offline credit tolerance must be between 0 and 100%.");
         if (r.AutoCloseShiftHours is < 1 or > 168) throw new BadRequestException("Stale shift hours must be between 1 and 168.");
         if (r.VarianceThreshold < 0) throw new BadRequestException("Variance threshold cannot be negative.");
+        if (r.CashierDiscountLimitPct is < 0 or > PosOrderService.MaxDiscountPct)
+            throw new BadRequestException($"The cashier's discount limit must be between 0 and {PosOrderService.MaxDiscountPct:0}%.");
 
         // D-11 — the store's default sales tax code (Finance); none given ⇒ Finance's default sales code, if any.
         TaxCodeInfo? tax = null;
@@ -215,6 +217,7 @@ internal sealed partial class PosStoreService : IPosStoreService
         s.OfflineCreditTolerancePct = r.OfflineCreditTolerancePct ?? s.OfflineCreditTolerancePct;
         s.AutoCloseShiftHours = r.AutoCloseShiftHours ?? s.AutoCloseShiftHours;
         s.VarianceThreshold = r.VarianceThreshold ?? s.VarianceThreshold;
+        s.CashierDiscountLimitPct = r.CashierDiscountLimitPct ?? s.CashierDiscountLimitPct;
     }
 
     // ── Terminals ───────────────────────────────────────────────────────────

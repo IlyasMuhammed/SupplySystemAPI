@@ -122,6 +122,8 @@ internal class PosStore : ITenantScopedEntity, IHasModifiedAt
     public decimal  OfflineCreditTolerancePct { get; set; }
     public int      AutoCloseShiftHours       { get; set; } = 12;
     public decimal  VarianceThreshold         { get; set; }
+    /// <summary>The largest share of a bill (percent) a cashier without the discount right may take off alone. Null = not chosen: 10 for a pharmacy, 0 otherwise.</summary>
+    public decimal? CashierDiscountLimitPct   { get; set; }
     public bool     IsActive                  { get; set; } = true;
     public int      CreatedBy                 { get; set; }
     public DateTime CreatedAt                 { get; set; } = DateTime.UtcNow;
@@ -451,6 +453,8 @@ internal class PosCustomerSettings : ITenantScopedEntity, IHasModifiedAt
     public decimal? OfflineCreditLimitOverride { get; set; }
     public decimal? MaxSingleCreditOrder       { get; set; }
     public bool     RequiresIdForCredit        { get; set; }
+    /// <summary>Regular customer's discount (percent of the bill): the till fills it in when the customer is chosen.</summary>
+    public decimal? DefaultDiscountPct         { get; set; }
     public string?  Notes                      { get; set; }
     public int?     ModifiedBy                 { get; set; }
     public DateTime ModifiedAt                 { get; set; } = DateTime.UtcNow;

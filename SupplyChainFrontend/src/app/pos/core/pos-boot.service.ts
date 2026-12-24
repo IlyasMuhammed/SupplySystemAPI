@@ -150,7 +150,7 @@ export class PosBoot {
         await this.db.orders.where('syncStatus').equals('synced').delete();
         await this.db.cashMovements.where('syncStatus').equals('synced').delete();
         // A39
-        await Promise.all([this.db.returnReasons.clear(), this.db.storeCredits.clear()]);
+        await Promise.all([this.db.returnReasons.clear(), this.db.storeCredits.clear(), this.db.heldSales.clear(), this.db.shortages.clear()]);
         await this.db.returns.where('syncStatus').equals('synced').delete();
         await this.state.setReturnPolicy(null);
         await this.state.setTerminalConfig(null);

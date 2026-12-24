@@ -114,7 +114,7 @@ export class PosShellComponent implements OnInit, OnDestroy {
     private preloadScreens(): void {
         setTimeout(() => {
             void Promise.all([
-                import('./pos-sell.component'),
+                import('./pos-sell-host.component'),
                 import('./pos-payment.component'),
                 import('./pos-receipt.component'),
                 import('./pos-shift.component'),

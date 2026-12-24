@@ -4,13 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TooltipModule } from 'primeng/tooltip';
 import { Tender, addTender, changeTotal, isFullyTendered, quickAmounts, remainingDue, round2, tenderedNet } from '../core/pos-calculator';
-import { PosApi } from '../core/pos-api.service';
 import { PosAuth } from '../core/pos-auth.service';
 import { PosCart, newId } from '../core/pos-cart.service';
+import { PosCredit } from '../core/pos-credit.service';
 import { PosConnectivity } from '../core/pos-connectivity.service';
-import { errorMessage, isNetworkError } from '../core/pos-http.service';
+import { errorMessage } from '../core/pos-http.service';
 import { PosOrders } from '../core/pos-orders.service';
-import { CreditDecision, basicCreditCheck, offlineCreditCheck, onlineCreditCheck } from '../core/pos-payment-rules';
+import { CreditDecision, basicCreditCheck } from '../core/pos-payment-rules';
 import { ManagerRequiredError, PosReturnFlow } from '../core/pos-return-flow.service';
 import { MSG, isCreditExpired, orderKey, storeCreditTender } from '../core/pos-return-rules';
 import { POS_PERM, PaymentMethod, StoreCredit } from '../core/pos.models';
@@ -156,7 +156,7 @@ export class PosPaymentComponent implements OnInit {
     readonly state = inject(PosState);
     readonly conn = inject(PosConnectivity);
     readonly flow = inject(PosReturnFlow);
-    private readonly api = inject(PosApi);
+    private readonly credit = inject(PosCredit);
     private readonly auth = inject(PosAuth);
     private readonly orders = inject(PosOrders);
     private readonly credits = inject(PosStoreCredits);
@@ -364,24 +364,13 @@ export class PosPaymentComponent implements OnInit {
         this.amount = this.due();
     }
 
-    /** ON_ACCOUNT: basic rules, then the live credit check online, else the synced balance with the store's tolerance. */
+    /** ON_ACCOUNT: see {@link PosCredit}. */
     async checkCredit(amount: number): Promise<CreditDecision> {
-        const customer = this.cart.customer();
-        const basic = basicCreditCheck(customer, this.state.features().creditSales);
-        if (!basic.ok || !customer) return basic;
         this.busy.set(true);
         try {
-            if (this.conn.online()) {
-                try {
-                    const credit = await this.api.customerCredit(customer.uuid);
-                    this.offlineCreditFlag = false;
-                    return onlineCreditCheck(credit, amount);
-                } catch (e) {
-                    if (!isNetworkError(e)) return { ok: false, message: errorMessage(e, 'The credit check failed.') };
-                }
-            }
-            this.offlineCreditFlag = true;
-            return offlineCreditCheck(customer, amount, this.state.store()?.offlineCreditTolerancePct ?? 0);
+            const decision = await this.credit.check(this.cart.customer(), amount);
+            if (decision.offline !== undefined) this.offlineCreditFlag = decision.offline;
+            return decision;
         } finally {
             this.busy.set(false);
         }

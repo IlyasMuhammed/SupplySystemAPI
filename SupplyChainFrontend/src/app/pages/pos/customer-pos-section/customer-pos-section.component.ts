@@ -50,6 +50,12 @@ import { CustomerPosSettings, DEFAULT_CUSTOMER_POS_SETTINGS, PosAdminService, po
                   data-testid="cpos-id"></p-checkbox>
       <label for="cpId">Ask for ID before a credit sale</label>
     </div>
+    <div class="sf-fld" *ngIf="!isWalkIn">
+      <label for="cpDisc">Regular discount (%)</label>
+      <p-inputnumber inputId="cpDisc" [(ngModel)]="settings.defaultDiscountPct" mode="decimal" [maxFractionDigits]="2" [min]="0" [max]="20"
+                     [disabled]="!canEdit" placeholder="None" styleClass="w-full" data-testid="cpos-discount"></p-inputnumber>
+      <small class="sf-mu">The till fills this in when the cashier picks this customer.</small>
+    </div>
     <div class="sf-fld cp-wide">
       <label for="cpNotes">Notes for the cashier</label>
       <textarea pTextarea id="cpNotes" rows="2" [(ngModel)]="settings.notes" maxlength="500" [disabled]="!canEdit" data-testid="cpos-notes"></textarea>
@@ -112,6 +118,7 @@ export class CustomerPosSectionComponent implements OnChanges {
       offlineCreditLimitOverride: allow ? (this.settings.offlineCreditLimitOverride ?? null) : null,
       maxSingleCreditOrder: allow ? (this.settings.maxSingleCreditOrder ?? null) : null,
       requiresIdForCredit: allow && !!this.settings.requiresIdForCredit,
+      defaultDiscountPct: this.isWalkIn ? null : (this.settings.defaultDiscountPct || null),
       notes: (this.settings.notes ?? '').trim() || null
     };
     this.pos.saveCustomerSettings(this.customerUuid, req).subscribe({

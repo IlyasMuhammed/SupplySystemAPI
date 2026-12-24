@@ -96,6 +96,12 @@
                            [maxFractionDigits]="2" [disabled]="!canManage" styleClass="w-full" data-testid="cfg-variance"></p-inputnumber>
             <small class="sf-mu">A closing count further off than this puts the shift in dispute; within it the shift is reconciled at close.</small>
           </div>
+          <div class="sf-fld">
+            <label for="cfgDisc">Cashier discount limit (%)</label>
+            <p-inputnumber inputId="cfgDisc" [(ngModel)]="config.cashierDiscountLimitPct" [min]="0" [max]="20" [maxFractionDigits]="2"
+                           [disabled]="!canManage" styleClass="w-full" data-testid="cfg-discount-limit"></p-inputnumber>
+            <small class="sf-mu">A cashier may give up to this much alone. More, up to 20%, needs the PIN of someone allowed to give discounts. 0 = every discount needs it.</small>
+          </div>
           <div class="sf-fld sd-wide">
             <label for="cfgHead">Receipt header</label>
             <textarea pTextarea id="cfgHead" rows="2" [(ngModel)]="config.receiptHeader" [disabled]="!canManage" maxlength="500"

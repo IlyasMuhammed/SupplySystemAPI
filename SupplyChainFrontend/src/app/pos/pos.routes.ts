@@ -15,7 +15,7 @@ export default [
             {
                 path: 'sell',
                 canActivate: [posCashierGuard, posOpenShiftGuard],
-                loadComponent: () => import('./ui/pos-sell.component').then(m => m.PosSellComponent),
+                loadComponent: () => import('./ui/pos-sell-host.component').then(m => m.PosSellHostComponent),
                 title: 'SMS POS · Sell'
             },
             {

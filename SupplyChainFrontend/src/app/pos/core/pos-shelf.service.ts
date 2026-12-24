@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CFG, PosDb } from './pos-db';
-import { Shelf, expiredBlock, outOfStockBlock, packsOf, shelfOf } from './pos-pharmacy';
+import { Shelf, expiredBlock, outOfStockBlock, packsOf, shelfOf, todayIso } from './pos-pharmacy';
 import { StockRow } from './pos.models';
 
 /** What is on the shelf by batch, as the till knows it: the last stock snapshot less the sales not synced yet. */
@@ -39,14 +39,33 @@ export class PosShelf {
         return shelfOf(this.rows().get(variantUuid), this.pending().get(variantUuid) ?? 0);
     }
 
+    /**
+     * Packs that can be sold now, or null when nothing limits it (not a pharmacy, an item that holds no stock, or stock that has not
+     * arrived on this till yet).
+     */
+    have(variantUuid: string): number | null {
+        if (!this.pharmacy() || this.untracked().has(variantUuid) || this.awaitingStock()) return null;
+        const shelf = this.of(variantUuid);
+        return shelf ? shelf.sellable : Math.max(0, (this.rows().get(variantUuid)?.available ?? 0) - (this.pending().get(variantUuid) ?? 0));
+    }
+
+    /** Expiry date of the batch that goes out next, however far away. Null without dated batches. */
+    nextExpiry(variantUuid: string): string | null {
+        const today = todayIso();
+        let taken = this.pending().get(variantUuid) ?? 0;
+        for (const b of [...(this.rows().get(variantUuid)?.batches ?? [])].filter(x => x.expiryDate >= today).sort((x, y) => x.expiryDate.localeCompare(y.expiryDate))) {
+            if (b.quantity > taken) return b.expiryDate;
+            taken -= b.quantity;
+        }
+        return null;
+    }
+
     /** Why this many of the item may not be sold, or null. Expired stock stops every business that has batches; an empty shelf stops a pharmacy. */
     block(variantUuid: string, quantity: number, name: string, loose?: { unitsPerPack: number; unit: string } | null): string | null {
         const shelf = this.of(variantUuid);
         const expired = expiredBlock(shelf, quantity, name, loose);
         if (expired || !this.pharmacy() || this.untracked().has(variantUuid)) return expired;
         if (this.awaitingStock()) return 'Stock is still loading on this till. Wait a moment for the first sync to finish.';
-        const row = this.rows().get(variantUuid);
-        const have = shelf ? shelf.sellable : Math.max(0, (row?.available ?? 0) - (this.pending().get(variantUuid) ?? 0));
-        return outOfStockBlock(have, quantity, name, loose);
+        return outOfStockBlock(this.have(variantUuid) ?? 0, quantity, name, loose);
     }
 }

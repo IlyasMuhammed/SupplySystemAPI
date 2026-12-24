@@ -154,6 +154,9 @@ namespace SMS.Modules.Pos.Migrations
                     b.Property<Guid>("CustomerUuid")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("DefaultDiscountPct")
+                        .HasColumnType("decimal(9,4)");
+
                     b.Property<decimal?>("MaxSingleCreditOrder")
                         .HasColumnType("decimal(18,2)");
 
@@ -1134,6 +1137,9 @@ namespace SMS.Modules.Pos.Migrations
 
                     b.Property<int>("AutoCloseShiftHours")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("CashierDiscountLimitPct")
+                        .HasColumnType("decimal(9,4)");
 
                     b.Property<string>("City")
                         .HasMaxLength(100)

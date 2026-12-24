@@ -54,6 +54,9 @@ internal sealed partial class PosOrderService : IPosOrderService
     private readonly IPosHubNotifier?        _hub;
     private readonly ILogger                 _log;
 
+    /// <summary>No bill is discounted by more than this share of its subtotal, whoever gives it.</summary>
+    public const decimal MaxDiscountPct = 20m;
+
     public PosOrderService(
         PosDbContext db, ITenantContext tenant, PosReadModel read, IPosNumberSequence numbers, IPosShiftTotals totals, IPosPostingService posting,
         IPosCatalogSource? catalog = null, IPosCustomerSource? customers = null, ICustomerBalanceLookup? balances = null,
@@ -226,31 +229,39 @@ internal sealed partial class PosOrderService : IPosOrderService
         if (!offline)
             await EnsureNotExpiredAsync(store, lines.Select(l => (l.VariantUuid, PosLoose.Packs([(l.Quantity, l.UnitsPerPack)]), PosLoose.Slack(l.UnitsPerPack))), variants, ct);
 
-        // ── discount permission of the session user ──
-        var discounted = lineTypes.Select((t, i) => t != PosDiscountType.None && lines[i].DiscountValue > 0m).Any(x => x)
-                         || (orderDiscountType != PosDiscountType.None && req.OrderDiscountValue > 0m);
-        string? discountApproval = null;
-        if (discounted && !await CanDiscountAsync(cashierId, caller, ct))
-        {
-            // A supervisor's PIN at the till stands in for the cashier's missing right.
-            if (req.DiscountApproverUserId is int approver && approver != cashierId && await CanDiscountAsync(approver, caller, ct))
-                discountApproval = $"Discount approved by user #{approver}.";
-            else
-            {
-                if (!offline) throw new BadRequestException("You do not have permission to give discounts.");
-                flags.Add(PosOrderFlag.DiscountUnauthorized);
-            }
-        }
-
         // ── totals (§1) — server totals win ──
         var tax  = await _read.StoreTaxAsync(store, ct);
         var calc = Calc.Calculate(
             lines.Select((l, i) => new Calc.LineInput(l.Quantity, l.UnitPrice, lineTypes[i], l.DiscountValue)).ToList(),
             orderDiscountType, req.OrderDiscountValue, tax.Percent, store.TaxInclusivePricing);
+
+        // ── discount permission of the session user ──
+        // A cashier without the right may give up to the store's limit, or the rate the owner saved for this customer; more needs
+        // a supervisor's PIN at the till, which stands in for the missing right.
+        string? discountApproval = null;
+        var gross = calc.Lines.Sum(l => l.Gross);
+        var given = calc.Lines.Sum(l => l.DiscountAmount);
+        if (given > 0m && !await CanDiscountAsync(cashierId, caller, ct))
+        {
+            var allowed = await _read.CashierDiscountLimitAsync(store, ct);
+            if (!walkIn)
+                allowed = Math.Max(allowed, await _db.CustomerSettings.AsNoTracking().Where(c => c.CustomerUuid == customer.Uuid)
+                    .Select(c => c.DefaultDiscountPct).FirstOrDefaultAsync(ct) ?? 0m);
+            if (given > gross * allowed / 100m + (allowed > 0m ? 0.01m : 0m))
+            {
+                if (req.DiscountApproverUserId is int approver && approver != cashierId && await CanDiscountAsync(approver, caller, ct))
+                    discountApproval = $"Discount approved by user #{approver}.";
+                else
+                {
+                    if (!offline) throw new BadRequestException("You do not have permission to give discounts.");
+                    flags.Add(PosOrderFlag.DiscountUnauthorized);
+                }
+            }
+        }
         EnforcePriced(lines, variants, offline, warnings);
         EnforceMrp(lines, variants, tax.Percent, store.TaxInclusivePricing, offline, flags, warnings);
         // Lahore default policy: no bill is discounted by more than 20% of its subtotal.
-        if (calc.Subtotal > 0m && calc.DiscountAmount > calc.Subtotal * 0.20m + 0.005m)
+        if (calc.Subtotal > 0m && calc.DiscountAmount > calc.Subtotal * MaxDiscountPct / 100m + 0.005m)
         {
             if (!offline) throw new BadRequestException("A discount of more than 20% of the bill is not allowed.");
             warnings.Add("Discount is above the 20% limit.");

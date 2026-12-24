@@ -191,6 +191,81 @@ public class OrderSyncTests
     }
 
     [Fact]
+    public async Task A_cashier_gives_up_to_the_stores_limit_alone_and_more_with_a_supervisor()
+    {
+        var h = new PosHarness();
+        var (store, terminal, shift, item) = await h.SellingSetupAsync();
+        store.CashierDiscountLimitPct.Should().Be(0m); // never set, not a pharmacy: every discount needs a supervisor
+        (await h.Db.Stores.SingleAsync()).CashierDiscountLimitPct = 10m;
+        await h.Db.SaveChangesAsync();
+
+        PosSyncOrderRequest Discounted(decimal pct, decimal cash, int? approver = null)
+        {
+            var r = Sale(terminal, shift, [(item, 1)], cash);
+            r.OrderDiscountType = "PERCENT";
+            r.OrderDiscountValue = pct;
+            r.DiscountApproverUserId = approver;
+            return r;
+        }
+
+        // 10.00 + 17%: 10% off is 10.53, 15% off is 9.95.
+        (await h.Orders.SyncAsync(Discounted(10m, 10.53m), CashierCaller)).Flags.Should().BeEmpty();
+        await FluentActions.Awaiting(() => h.Orders.SyncAsync(Discounted(15m, 9.95m), CashierCaller))
+            .Should().ThrowAsync<BadRequestException>().WithMessage("You do not have permission to give discounts.");
+        (await h.Orders.SyncAsync(Discounted(15m, 9.95m, Admin), CashierCaller)).Flags.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_discount_saved_for_a_customer_needs_no_supervisor()
+    {
+        var h = new PosHarness();
+        var (_, terminal, shift, item) = await h.SellingSetupAsync();
+        var acme = h.Customers.Add("ACME", 100m);
+        await h.Settings.PutCustomerAsync(acme.Uuid, new PosCustomerSettingsModel { DefaultDiscountPct = 5m }, Admin);
+
+        PosSyncOrderRequest FivePercent(Guid? customer)
+        {
+            var r = Sale(terminal, shift, [(item, 1)], 11.12m); // 9.50 + 1.62
+            r.OrderDiscountType = "PERCENT";
+            r.OrderDiscountValue = 5m;
+            r.CustomerUuid = customer;
+            return r;
+        }
+
+        (await h.Orders.SyncAsync(FivePercent(acme.Uuid), CashierCaller)).Flags.Should().BeEmpty();
+        await FluentActions.Awaiting(() => h.Orders.SyncAsync(FivePercent(null), CashierCaller)).Should().ThrowAsync<BadRequestException>();
+        (await h.Sync.CustomersAsync(terminal.Uuid, null, 500)).Customers.Single(c => c.Uuid == acme.Uuid).DefaultDiscountPct.Should().Be(5m);
+    }
+
+    [Fact]
+    public async Task Discount_settings_stay_within_the_bill_limit()
+    {
+        var h = new PosHarness();
+        var acme = h.Customers.Add("ACME", 100m);
+        await FluentActions.Awaiting(() => h.Settings.PutCustomerAsync(acme.Uuid, new PosCustomerSettingsModel { DefaultDiscountPct = 21m }, Admin))
+            .Should().ThrowAsync<BadRequestException>();
+        var request = h.StoreRequest("S9");
+        request.CashierDiscountLimitPct = 21m;
+        await FluentActions.Awaiting(() => h.Stores.CreateStoreAsync(request, Admin)).Should().ThrowAsync<BadRequestException>();
+        request.CashierDiscountLimitPct = 7.5m;
+        (await h.Stores.CreateStoreAsync(request, Admin)).CashierDiscountLimitPct.Should().Be(7.5m);
+    }
+
+    [Fact]
+    public async Task A_pharmacy_that_never_set_the_limit_lets_its_cashiers_give_ten_percent()
+    {
+        var h = new PosHarness();
+        var store = new PosStore();
+        var pharmacy = new PosReadModel(h.Db, h.Tenant, gate: h.Gate);
+        (await pharmacy.CashierDiscountLimitAsync(store)).Should().Be(10m);
+        h.Gate.Off.Add(ModuleCodes.Pharmacy);
+        (await pharmacy.CashierDiscountLimitAsync(store)).Should().Be(0m);
+        store.CashierDiscountLimitPct = 0m; // chosen: every discount needs a supervisor
+        h.Gate.Off.Clear();
+        (await pharmacy.CashierDiscountLimitAsync(store)).Should().Be(0m);
+    }
+
+    [Fact]
     public async Task Discounts_need_the_session_users_permission_online_and_are_flagged_offline()
     {
         var h = new PosHarness();

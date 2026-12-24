@@ -1,0 +1,194 @@
+<div class="counter" data-testid="pos-counter">
+    <section class="left" aria-label="Medicines">
+        <pos-medicine-list (picked)="tap($event.item, $event.barcode)" (loosePicked)="tapLoose($event)" (code)="searchCode($event)"></pos-medicine-list>
+    </section>
+
+    <aside class="bill" aria-label="Bill" data-testid="pos-cart">
+        <div class="bar">
+            <h1>Bill</h1>
+            @if (!cart.isEmpty()) {
+                <button type="button" tabindex="-1" class="sm quiet" [class.armed]="confirmClear()" (click)="clearCart()" data-testid="pos-clear">{{ confirmClear() ? 'Click again to clear' : 'Clear' }}</button>
+            }
+            <button type="button" tabindex="-1" class="sm quiet" [class.on]="!!cart.note()" (click)="openNote()">Note</button>
+            @if (held().length) { <button type="button" tabindex="-1" class="sm held" (click)="heldOpen.set(true)" data-testid="pos-held">{{ held().length }} on hold</button> }
+            <button type="button" tabindex="-1" class="sm" (click)="hold()" [disabled]="cart.isEmpty() && !held().length" data-testid="pos-hold">Hold (F9)</button>
+            @if (canReturn()) { <button type="button" tabindex="-1" class="sm" (click)="startReturn()" data-testid="pos-return">Return (F3)</button> }
+        </div>
+
+        <div class="cust">
+            <label for="ctr-customer">Customer, if needed (F4)</label>
+            <input #cust id="ctr-customer" data-ring data-role="customer" autocomplete="off" placeholder="Walk-in customer"
+                [value]="customerText() ?? cart.customer()?.name ?? ''" (input)="typeCustomer(cust.value)" (blur)="leaveCustomer($event)" data-testid="pos-customer" />
+            @if (customerList()) {
+                <div class="drop" data-testid="pos-customer-list">
+                    @for (c of customerResults().slice(0, 6); track c.uuid; let n = $index) {
+                        <button type="button" tabindex="-1" [class.marked]="n === customerMark()" (mousedown)="$event.preventDefault()" (click)="pickCustomer(c)">
+                            <strong>{{ c.name }}</strong><small>{{ c.mobile || c.phone || c.code }}@if (c.defaultDiscountPct) { , {{ c.defaultDiscountPct }}% discount }@if (c.allowPosCredit) { , credit allowed }</small>
+                        </button>
+                    } @empty {
+                        @if (phoneNotFound() && conn.online()) {
+                            <label for="ctr-new">No customer has this number. Type a name to add them.</label>
+                            <input #fresh id="ctr-new" data-role="new-customer" data-ring autocomplete="off" maxlength="200" placeholder="Customer name, then Enter" [value]="newCustomerName" (input)="newCustomerName = fresh.value" (blur)="leaveCustomer($event)" data-testid="pos-customer-new-name" />
+                        } @else {
+                            <p>{{ phoneNotFound() ? 'No customer has this number. Connect to the internet to add them.' : 'No customer matches. A full phone number lets you add a new one.' }}</p>
+                        }
+                    }
+                    @if (customerError(); as e) { <p class="bad">{{ e }}</p> }
+                </div>
+            }
+        </div>
+
+        <div class="lines" tabindex="-1">
+            @for (l of cart.lines(); track l.localLineId; let idx = $index) {
+                @let note = lineNote(l);
+                <div class="line" [class.marked]="current() === l.localLineId" [attr.data-testid]="'pos-line-' + l.sku">
+                    <span class="nm" [attr.title]="l.name"><strong>{{ shortName(l) }}</strong><small>{{ note.price }}@if (lineDiscount(idx) > 0 && l.discountValue > 0) { <span class="ok"> · {{ l.discountType === 'PERCENT' ? l.discountValue + '%' : (l.discountValue | posMoney) }} off</span> }@if (note.text) { · <span [class.warn]="note.warn">{{ note.text }}</span> }</small></span>
+                    <button type="button" tabindex="-1" class="unit" [class.loose]="!!l.unitsPerPack" (click)="toggleUnit(l)" title="Pack or single (F7)" data-testid="pos-line-unit">{{ unitName(l) }}</button>
+                    <input #q class="qty" data-ring inputmode="decimal" autocomplete="off" [attr.data-role]="'qty-' + l.localLineId" [attr.aria-label]="'Quantity of ' + shortName(l)" [value]="l.quantity"
+                        (focus)="current.set(l.localLineId); q.select()" (blur)="commit(l.localLineId, q, false)" data-testid="pos-qty" />
+                    <strong class="tot">{{ l.unitPrice * l.quantity | posMoney }}</strong>
+                    <span class="mini">
+                        @if (canDiscount()) { <button type="button" tabindex="-1" (click)="openDiscount(l)" [attr.aria-label]="'Discount on ' + shortName(l)" title="Discount on this medicine" data-testid="pos-line-discount">%</button> }
+                        <button type="button" tabindex="-1" (click)="cart.remove(l.localLineId); focusOn('search')" [attr.aria-label]="'Remove ' + shortName(l)" title="Remove (Del)"><i class="pi pi-times"></i></button>
+                    </span>
+                </div>
+            } @empty {
+                <div class="empty" role="status" data-testid="pos-done">
+                    @if (done(); as d) {
+                        <p>{{ d.text }}</p>
+                        @if (d.change !== null) { <p class="give">Change to give <strong data-testid="pos-change-given">{{ d.change | posMoney: currency() }}</strong></p> }
+                        @if (last()) { <button type="button" tabindex="-1" class="sm" (click)="printLast()" data-testid="pos-print-last">Print receipt (Ctrl+P)</button> }
+                    } @else { <p>Scan a medicine, or press F2 and type its name.</p> }
+                </div>
+            }
+        </div>
+
+        @if (short(); as s) {
+            <section class="short" aria-label="Not enough in stock" data-testid="pos-short">
+                <p><strong>@if (s.have > 0) { Only {{ s.have | posQty }} {{ unitOf(s, s.have) }} of {{ shortName({ name: label(s.item) }) }} in stock, {{ s.missing | posQty }} short. } @else { {{ shortName({ name: label(s.item) }) }} is out of stock. }</strong> {{ brands().length ? 'Other brands:' : 'No other brand in stock.' }}</p>
+                @for (b of brands(); track b.item.variantUuid; let n = $index) {
+                    <button type="button" class="brand" data-ring data-short [attr.data-role]="'alt-' + n" (click)="takeBrand(b)" data-testid="pos-short-brand">
+                        <span><strong>{{ shortName({ name: label(b.item) }) }}</strong>, {{ b.price | posMoney }}, {{ b.stock | posQty }} in stock</span><strong class="act">Add {{ b.take | posQty }}</strong>
+                    </button>
+                }
+                <button type="button" class="skip" data-ring data-short data-role="skip" (click)="skipShort()" data-testid="pos-short-skip">Skip, and note {{ s.missing | posQty }} for the next order (Esc)</button>
+            </section>
+        }
+
+        <div class="sum" data-testid="pos-totals">
+            <div>
+                <label for="ctr-discount">Discount, 5% or 100 (F6)</label>
+                <span class="d">
+                    <input #disc id="ctr-discount" data-ring data-role="discount" autocomplete="off" placeholder="0" [value]="discountShown()" [disabled]="cart.isEmpty()" (input)="typeDiscount(disc.value)" (focus)="disc.select()" (blur)="leaveDiscount()" data-testid="pos-order-disc-input" />
+                    <small>{{ discountNote() }}<br /><span [class.need]="cart.needsDiscountApproval()" data-testid="pos-discount-state">{{ discountState() }}</span></small>
+                </span>
+            </div>
+            <div class="t"><small>{{ totalNote() }}</small><strong data-testid="pos-grand-total">{{ total() | posMoney }}</strong></div>
+        </div>
+        @if (discountError() && !discountTarget()) { <p class="bad" role="alert" data-testid="pos-discount-error">{{ discountError() }}</p> }
+
+        <div class="methods" [style.--n]="methodsHere().length">
+            @for (m of methodsHere(); track m) {
+                <button type="button" tabindex="-1" [class.on]="m === method()" [attr.aria-pressed]="m === method()" (click)="setMethod(m)" [attr.data-testid]="'pay-method-' + m">{{ methodName(m) }}</button>
+            }
+        </div>
+        <div class="pay">
+            <div>
+                <label for="ctr-pay">{{ payLabel() }} (F8)</label>
+                <input #payBox id="ctr-pay" data-ring data-role="pay" autocomplete="off" maxlength="100" [attr.inputmode]="method() === 'CASH' ? 'decimal' : 'text'" [class.num]="method() === 'CASH'"
+                    [placeholder]="method() === 'CASH' ? (total() | posMoney) : method() === 'CARD' ? 'From the slip' : 'Optional'" [value]="payText()" (input)="typePay(payBox.value, payBox)" data-testid="pay-amount" />
+            </div>
+            <div class="chg">
+                @if (method() === 'CASH') {
+                    <span class="lbl">{{ change() < 0 ? 'Still to pay' : 'Change to give' }}</span><strong [class.bad]="change() < 0" data-testid="pay-change">{{ (change() < 0 ? -change() : change()) | posMoney }}</strong>
+                }
+            </div>
+            <button type="button" tabindex="-1" class="go" [disabled]="busy() || cart.isEmpty()" (click)="finish()" data-testid="pay-confirm">{{ busy() ? 'Saving…' : payButton() }}</button>
+        </div>
+        @if (payError(); as e) { <p class="bad" role="alert" data-testid="pay-error">{{ e }}</p> }
+    </aside>
+
+    <footer class="keys">
+        <span><b>↑ ↓</b> Choose medicine</span><span><b>Enter</b> Add pack</span><span><b>Shift+Enter</b> Add single</span><span><b>F7</b> Pack or single</span><span><b>Del</b> Remove line</span><span><b>↑ ↓ in payment</b> Change method</span>
+        <span class="end">
+            @if (toOrder().length) { <button type="button" tabindex="-1" (click)="shortagesOpen.set(true)" data-testid="pos-to-order">To order: {{ toOrder().length }}</button> }
+            <button type="button" tabindex="-1" (click)="pay()" [disabled]="cart.isEmpty()" title="Two payment methods, store credit, bank transfer or cheque" data-testid="pos-pay">Split or other payment</button>
+        </span>
+    </footer>
+</div>
+
+@if (last(); as o) { <div class="print-only"><pos-receipt-paper [order]="o"></pos-receipt-paper></div> }
+
+<!-- a supervisor okays a bigger discount -->
+<p-dialog [visible]="pinOpen()" (visibleChange)="!$event && refusePin()" [modal]="true" [focusOnShow]="false" (onShow)="focusDialog()" header="A supervisor’s PIN is needed" [style]="{ width: 'min(460px, 95vw)' }">
+    <form class="stack" (ngSubmit)="approve()">
+        <p>This discount is {{ cart.discountPct() | posQty }}%, {{ cart.discountGiven() | posMoney }} off. {{ approvalText() }}</p>
+        <label class="pos-lbl" for="ctr-pin">Supervisor’s PIN</label>
+        <input id="ctr-pin" name="pin" class="pos-input" type="password" inputmode="numeric" maxlength="6" autocomplete="off" [(ngModel)]="pin" data-first data-testid="pos-pin" />
+        @if (pinError(); as e) { <p class="err-text" role="alert" data-testid="pos-pin-error">{{ e }}</p> }
+        <div class="row">
+            <button class="pos-btn" type="button" (click)="refusePin()">{{ cart.discountLimit() >= 1 ? 'Use the limit' : 'No discount' }} (Esc)</button>
+            <button class="pos-btn" type="button" (click)="hold()">Hold bill (F9)</button>
+            <span class="grow"></span>
+            <button class="pos-btn ok" type="submit" data-testid="pos-pin-ok">Approve</button>
+        </div>
+    </form>
+</p-dialog>
+
+<p-dialog [visible]="heldOpen()" (visibleChange)="!$event && closeDialogs()" [modal]="true" [focusOnShow]="false" (onShow)="focusDialog()" header="Bills on hold" [style]="{ width: 'min(560px, 95vw)' }">
+    <div class="pos-list" data-testid="pos-held-list">
+        @for (h of held(); track h.id; let first = $first) {
+            <div class="row">
+                <button class="pos-btn grow" type="button" [attr.data-first]="first ? '' : null" (click)="bringBack(h)"><span>{{ h.at | date: 'HH:mm' }}, <strong>{{ h.customerName }}</strong>, {{ h.lineCount }} {{ h.lineCount === 1 ? 'medicine' : 'medicines' }}</span><strong>{{ h.total | posMoney }}</strong></button>
+                <button class="pos-btn ghost" type="button" (click)="dropHeld(h)" aria-label="Delete this bill" title="Delete this bill"><i class="pi pi-trash"></i></button>
+            </div>
+        }
+    </div>
+</p-dialog>
+
+<p-dialog [visible]="shortagesOpen()" (visibleChange)="!$event && closeDialogs()" [modal]="true" [focusOnShow]="false" (onShow)="focusDialog()" header="To order" [style]="{ width: 'min(680px, 95vw)' }">
+    <p class="muted">What customers asked for and the shop did not have. Kept on this till; remove a line once it is ordered.</p>
+    <div class="pos-list">
+        <table class="pos-table" data-testid="pos-order-list">
+            <thead><tr><th>Medicine</th><th class="num">Wanted</th><th class="num">Times</th><th>Last asked</th><th></th></tr></thead>
+            <tbody>
+                @for (r of toOrder(); track r.key) {
+                    <tr><td>{{ r.name }}</td><td class="num">{{ r.quantity | posQty }} {{ plural(r.unit, r.quantity) }}</td><td class="num">{{ r.times }}</td><td>{{ r.last | date: 'dd MMM, HH:mm' }}</td>
+                        <td><button class="pos-btn ghost" type="button" (click)="clearShortage(r.ids)" [attr.aria-label]="'Remove ' + r.name"><i class="pi pi-times"></i></button></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</p-dialog>
+
+<!-- discount on one medicine -->
+<p-dialog [visible]="!!discountTarget()" (visibleChange)="!$event && discountTarget.set(null)" [modal]="true" [focusOnShow]="false" (onShow)="focusDialog()" header="Discount on this medicine" [style]="{ width: 'min(400px, 95vw)' }">
+    <div class="stack">
+        <div class="row">
+            <button class="pos-btn grow" type="button" [class.on]="discountType === 'PERCENT'" (click)="discountType = 'PERCENT'">%</button>
+            <button class="pos-btn grow" type="button" [class.on]="discountType === 'AMOUNT'" (click)="discountType = 'AMOUNT'">Amount</button>
+        </div>
+        <input class="pos-input" type="number" inputmode="decimal" min="0" aria-label="Discount" [(ngModel)]="discountValue" (keyup.enter)="applyDiscount()" data-first data-testid="pos-discount-value" />
+        @if (needsApprovalPin()) { <input class="pos-input" type="password" inputmode="numeric" maxlength="6" placeholder="Supervisor PIN" aria-label="Supervisor PIN" [(ngModel)]="discountPin" (keyup.enter)="applyDiscount()" data-testid="pos-discount-pin" /> }
+        @if (discountError(); as e) { <p class="err-text" role="alert">{{ e }}</p> }
+        <div class="row">
+            <button class="pos-btn danger" type="button" (click)="applyDiscount(true)">Remove</button><span class="grow"></span>
+            <button class="pos-btn primary" type="button" (click)="applyDiscount()">Apply</button>
+        </div>
+    </div>
+</p-dialog>
+
+<p-dialog [visible]="!!weighItem()" (visibleChange)="!$event && weighItem.set(null)" [modal]="true" [focusOnShow]="false" (onShow)="focusDialog()" [header]="weighItem() ? label(weighItem()!) : ''" [style]="{ width: 'min(380px, 95vw)' }">
+    <div class="stack">
+        <label class="pos-lbl" for="ctr-weight">Quantity ({{ weighItem()?.uomCode || 'kg' }})</label>
+        <input id="ctr-weight" class="pos-input" type="number" inputmode="decimal" step="0.001" min="0" [(ngModel)]="weighQty" (keyup.enter)="confirmWeight()" data-first />
+        <button class="pos-btn primary lg block" type="button" [disabled]="!weighQty || weighQty <= 0" (click)="confirmWeight()">Add</button>
+    </div>
+</p-dialog>
+
+<p-dialog [visible]="noteOpen()" (visibleChange)="!$event && noteOpen.set(false)" [modal]="true" [focusOnShow]="false" (onShow)="focusDialog()" header="Note on this bill" [style]="{ width: 'min(440px, 95vw)' }">
+    <div class="stack">
+        <textarea class="pos-input" rows="3" maxlength="500" aria-label="Note" [(ngModel)]="noteText" data-first></textarea>
+        <button class="pos-btn primary block" type="button" (click)="saveNote()">Save</button>
+    </div>
+</p-dialog>

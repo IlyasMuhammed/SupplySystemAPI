@@ -78,6 +78,8 @@ export interface PosStore {
     offlineCreditTolerancePct: number;
     autoCloseShiftHours: number;
     varianceThreshold: number;
+    /** Percent of a bill a cashier without the discount right may take off alone (absent on an older cached config = 0). */
+    cashierDiscountLimitPct?: number;
     isActive: boolean;
 }
 
@@ -623,6 +625,8 @@ export interface SyncCustomer {
     offlineCreditLimitOverride?: number | null;
     maxSingleCreditOrder?: number | null;
     requiresIdForCredit: boolean;
+    /** Regular customer's discount (percent), filled in when they are picked. */
+    defaultDiscountPct?: number | null;
     modifiedAt: string;
 }
 
@@ -809,4 +813,29 @@ export interface SyncLogEntry {
 export interface ConfigEntry {
     key: string;
     value: unknown;
+}
+
+/** A basket put aside so the next customer can be served (this till only). */
+export interface HeldSale {
+    id: string;
+    at: string;
+    cashierName: string;
+    customerName: string;
+    lineCount: number;
+    total: number;
+    /** CartSnapshot of the basket. */
+    cart: unknown;
+}
+
+/** Something a customer wanted that was not on the shelf, for the next purchase order (this till only). */
+export interface Shortage {
+    id: string;
+    at: string;
+    variantUuid: string;
+    name: string;
+    sku: string;
+    quantity: number;
+    /** "pack", or the loose unit it was asked for in. */
+    unit: string;
+    cashierName: string;
 }

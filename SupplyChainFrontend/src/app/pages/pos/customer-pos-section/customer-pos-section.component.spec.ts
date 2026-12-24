@@ -40,7 +40,7 @@ describe('CustomerPosSectionComponent (A38)', () => {
     component.settings.notes = '  Pays monthly ';
     component.save();
     expect(pos.saveCustomerSettings).toHaveBeenCalledWith('c-1', {
-      allowPosCredit: true, offlineCreditLimitOverride: 5000, maxSingleCreditOrder: 2000, requiresIdForCredit: true, notes: 'Pays monthly'
+      allowPosCredit: true, offlineCreditLimitOverride: 5000, maxSingleCreditOrder: 2000, requiresIdForCredit: true, defaultDiscountPct: null, notes: 'Pays monthly'
     });
   });
 

@@ -1,0 +1,78 @@
+:host { display: block; height: 100%; }
+
+.counter { display: grid; grid-template-columns: minmax(0, 1fr) clamp(460px, 38vw, 560px); grid-template-rows: minmax(0, 1fr) auto; height: 100%; min-height: 0; }
+.left { display: flex; min-height: 0; min-width: 0; padding: 14px; }
+.bill { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px 16px; background: var(--sms-surface); border-left: 1px solid var(--sms-border); }
+
+button { font: inherit; color: var(--sms-text); cursor: pointer; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+button:focus-visible, .bill input:focus { outline: 3px solid var(--sms-primary); outline-offset: -1px; }
+small { color: var(--sms-text-muted); }
+.ok { color: var(--sms-ok); }
+.warn { color: var(--sms-warn); font-weight: 600; }
+.bad { margin: 0; color: var(--sms-danger); font-size: 14px; }
+label, .lbl { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--sms-text-muted); }
+.bill input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--sms-text-faint); border-radius: 6px; background: var(--sms-input-bg); color: var(--sms-text); font: inherit; }
+
+.bar { display: flex; align-items: center; gap: 8px; h1 { margin-right: auto; font-size: 18px; } }
+.sm { min-height: 34px; padding: 0 12px; border: 1px solid var(--sms-border); border-radius: 6px; background: var(--sms-surface); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.sm:hover:not(:disabled) { background: var(--sms-row-hover); }
+.sm.quiet { border-color: transparent; color: var(--sms-text-muted); padding: 0 8px; }
+.sm.quiet.on { color: var(--sms-primary-text); }
+.sm.quiet.armed { background: var(--sms-danger); color: var(--sms-on-primary); }
+.sm.held { background: var(--sms-warn-soft); border-color: var(--sms-warn); color: var(--sms-warn); }
+
+.cust { position: relative; }
+.drop { position: absolute; z-index: 6; left: 0; right: 0; top: 100%; margin-top: 4px; padding: 6px; border-radius: 8px; background: var(--sms-surface); border: 1px solid var(--sms-border); box-shadow: 0 12px 32px rgba(0, 0, 0, .25);
+    button { display: block; width: 100%; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; text-align: left; line-height: 1.3; }
+    button.marked, button:hover { background: var(--sms-primary-soft); }
+    small { display: block; font-size: 13px; }
+    p, label { margin: 6px 10px; font-size: 14px; }
+}
+
+.lines { flex: 1 1 auto; min-height: 60px; overflow: auto; border-top: 1px solid var(--sms-border); }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) 78px 62px 84px 52px; align-items: center; gap: 8px; min-height: 50px; padding-left: 8px; border-bottom: 1px solid var(--sms-border-soft); }
+.line.marked { background: var(--sms-primary-soft); }
+.nm { min-width: 0; line-height: 1.3; strong, small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } strong { font-size: 14px; font-weight: 600; } small { font-size: 12px; } }
+.unit { min-height: 32px; padding: 0 4px; border: 1px solid var(--sms-border); border-radius: 6px; background: var(--sms-surface); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.unit.loose { background: var(--sms-warn-soft); }
+.bill input.qty { height: 34px; padding: 0 8px; font-size: 16px; font-weight: 600; text-align: right; }
+.tot { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mini { display: flex; justify-content: flex-end; button { width: 26px; height: 34px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--sms-text-muted); } button:hover { background: var(--sms-row-hover); color: var(--sms-text); } }
+.empty { padding: 32px 16px; text-align: center; color: var(--sms-text-muted); p { margin: 0 0 10px; } .give { color: var(--sms-text); strong { display: block; font-size: 30px; color: var(--sms-ok); font-variant-numeric: tabular-nums; } } }
+
+.short { padding: 10px 12px; border: 1px solid var(--sms-warn); border-radius: 8px; background: var(--sms-warn-soft);
+    p { margin: 0 0 8px; font-size: 14px; }
+    .brand { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 38px; margin-bottom: 6px; padding: 0 12px; border: 1px solid var(--sms-border); border-radius: 6px; background: var(--sms-surface); font-size: 14px; text-align: left; span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    .act { flex: 0 0 auto; color: var(--sms-primary-text); }
+    .skip { min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; font-size: 14px; text-decoration: underline; }
+}
+
+.sum { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 8px; background: var(--sms-navy); color: var(--sms-on-primary);
+    label, small { color: var(--sms-navy-text); font-weight: 400; }
+    .d { display: flex; align-items: center; gap: 8px; small { font-size: 13px; line-height: 1.3; } }
+    input { width: 84px; height: 34px; border: 0; text-align: right; }
+    .need { color: #ffc46b; font-weight: 600; } // amber on the navy band, in light and dark
+    .t { margin-left: auto; text-align: right; small { font-size: 13px; } strong { display: block; font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; } }
+}
+.methods { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 8px;
+    button { min-height: 38px; border: 1px solid var(--sms-border); border-radius: 6px; background: var(--sms-surface); font-size: 14px; font-weight: 600; }
+    button.on { background: var(--sms-primary-soft); border-color: var(--sms-primary); color: var(--sms-primary-text); }
+}
+.pay { display: grid; grid-template-columns: 150px 120px minmax(0, 1fr); gap: 12px; align-items: end;
+    input { height: 48px; font-size: 16px; font-weight: 600; } input.num { font-size: 19px; text-align: right; }
+    .chg strong { display: flex; align-items: center; justify-content: flex-end; height: 48px; font-size: 20px; color: var(--sms-ok); font-variant-numeric: tabular-nums; }
+    .chg strong.bad { color: var(--sms-danger); }
+    .go { min-height: 48px; border: 0; border-radius: 8px; background: var(--sms-ok); color: var(--sms-on-primary); font-weight: 700; }
+}
+
+.keys { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; min-height: 36px; padding: 0 16px; background: var(--sms-surface-2); border-top: 1px solid var(--sms-border); color: var(--sms-text-muted); font-size: 13px; white-space: nowrap; overflow: hidden;
+    .end { display: flex; gap: 8px; margin-left: auto; }
+    button { min-height: 28px; padding: 0 10px; border: 1px solid var(--sms-border); border-radius: 6px; background: var(--sms-surface); font-size: 13px; font-weight: 600; }
+}
+
+// The last receipt waits off screen; only the printer sees it.
+.print-only { position: fixed; left: -10000px; top: 0; }
+@media print { .print-only { position: static; left: auto; } }
+
+@media (max-height: 700px) { .bill { gap: 7px; padding-block: 8px; } .sum .t strong { font-size: 30px; } }

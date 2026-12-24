@@ -89,6 +89,8 @@ export interface PosStore {
   offlineCreditTolerancePct: number;
   autoCloseShiftHours: number;
   varianceThreshold: number;
+  /** Percent of a bill a cashier without the discount right may take off alone. */
+  cashierDiscountLimitPct?: number;
   isActive: boolean;
   terminalCount: number;
   activeShiftCount: number;
@@ -117,6 +119,7 @@ export interface PosStoreUpsert {
   offlineCreditTolerancePct: number;
   autoCloseShiftHours: number;
   varianceThreshold: number;
+  cashierDiscountLimitPct?: number | null;
   isActive: boolean;
   rowVersion?: string | null;
 }
@@ -131,7 +134,7 @@ export function storeUpsertFrom(s: PosStore): PosStoreUpsert {
     taxInclusivePricing: s.taxInclusivePricing, defaultTaxCodeUuid: s.defaultTaxCodeUuid ?? null,
     receiptHeader: s.receiptHeader ?? null, receiptFooter: s.receiptFooter ?? null,
     offlineCreditTolerancePct: s.offlineCreditTolerancePct, autoCloseShiftHours: s.autoCloseShiftHours,
-    varianceThreshold: s.varianceThreshold, isActive: s.isActive, rowVersion: s.rowVersion ?? null
+    varianceThreshold: s.varianceThreshold, cashierDiscountLimitPct: s.cashierDiscountLimitPct ?? null, isActive: s.isActive, rowVersion: s.rowVersion ?? null
   };
 }
 
@@ -458,6 +461,8 @@ export interface CustomerPosSettings {
   offlineCreditLimitOverride?: number | null;
   maxSingleCreditOrder?: number | null;
   requiresIdForCredit: boolean;
+  /** A regular customer's discount, percent of the bill. */
+  defaultDiscountPct?: number | null;
   notes?: string | null;
   modifiedAt?: string | null;
 }
@@ -468,7 +473,7 @@ export const DEFAULT_PRODUCT_POS_SETTINGS: ProductPosSettings = {
 };
 
 export const DEFAULT_CUSTOMER_POS_SETTINGS: CustomerPosSettings = {
-  allowPosCredit: false, offlineCreditLimitOverride: null, maxSingleCreditOrder: null, requiresIdForCredit: false, notes: null
+  allowPosCredit: false, offlineCreditLimitOverride: null, maxSingleCreditOrder: null, requiresIdForCredit: false, defaultDiscountPct: null, notes: null
 };
 
 // ── Store reports (computed client-side from the shifts list) ────────────────

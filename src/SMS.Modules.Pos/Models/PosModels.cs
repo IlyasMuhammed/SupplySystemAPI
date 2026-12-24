@@ -68,6 +68,8 @@ public class PosStoreModel
     public decimal   OfflineCreditTolerancePct { get; set; }
     public int       AutoCloseShiftHours       { get; set; }
     public decimal   VarianceThreshold         { get; set; }
+    /// <summary>The limit in force: the store's own, else the default for its kind of business.</summary>
+    public decimal   CashierDiscountLimitPct   { get; set; }
     public bool      IsActive                  { get; set; }
     public int       TerminalCount             { get; set; }
     public int       ActiveShiftCount          { get; set; }
@@ -97,6 +99,8 @@ public class PosStoreUpsertRequest
     public decimal? OfflineCreditTolerancePct { get; set; }
     public int?     AutoCloseShiftHours       { get; set; }
     public decimal? VarianceThreshold         { get; set; }
+    /// <summary>Null = unchanged.</summary>
+    public decimal? CashierDiscountLimitPct   { get; set; }
     /// <summary>Create: defaults to true. Update: null = unchanged; a change runs the PATCH status rules.</summary>
     public bool?    IsActive                  { get; set; }
     /// <summary>Update only; null skips the check.</summary>

@@ -358,6 +358,7 @@ public class PosCustomerSettingsModel
     public decimal?  OfflineCreditLimitOverride { get; set; }
     public decimal?  MaxSingleCreditOrder       { get; set; }
     public bool      RequiresIdForCredit        { get; set; }
+    public decimal?  DefaultDiscountPct         { get; set; }
     public string?   Notes                      { get; set; }
     public DateTime? ModifiedAt                 { get; set; }
 }
@@ -497,6 +498,7 @@ public class PosSyncCustomerModel
     public decimal? OfflineCreditLimitOverride { get; set; }
     public decimal? MaxSingleCreditOrder       { get; set; }
     public bool     RequiresIdForCredit        { get; set; }
+    public decimal? DefaultDiscountPct         { get; set; }
     public DateTime ModifiedAt                 { get; set; }
 }
 

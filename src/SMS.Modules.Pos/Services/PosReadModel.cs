@@ -21,6 +21,7 @@ internal sealed class PosReadModel
     private readonly IOrganizationCurrencyService? _orgCurrency;
     private readonly IOrgCurrencyLookup?           _currencies;
     private readonly TimeProvider                  _clock;
+    private readonly IModuleGate?                  _gate;
     private readonly Dictionary<int, PosUserInfo?> _users = [];
     private readonly Dictionary<Guid, TaxCodeInfo?> _tax = [];
     private string? _currencyCode;
@@ -28,7 +29,8 @@ internal sealed class PosReadModel
 
     public PosReadModel(
         PosDbContext db, ITenantContext tenant, IPosPinService? pins = null, ITaxCodeLookup? taxCodes = null,
-        IOrganizationCurrencyService? orgCurrency = null, IOrgCurrencyLookup? currencies = null, TimeProvider? clock = null)
+        IOrganizationCurrencyService? orgCurrency = null, IOrgCurrencyLookup? currencies = null, TimeProvider? clock = null,
+        IModuleGate? gate = null)
     {
         _db          = db;
         _tenant      = tenant;
@@ -37,6 +39,7 @@ internal sealed class PosReadModel
         _orgCurrency = orgCurrency;
         _currencies  = currencies;
         _clock       = clock ?? TimeProvider.System;
+        _gate        = gate;
     }
 
     public DateTime UtcNow => _clock.GetUtcNow().UtcDateTime;
@@ -86,6 +89,17 @@ internal sealed class PosReadModel
         return tax is null ? (s.DefaultTaxCodeUuid, s.DefaultTaxCode, s.DefaultTaxPercent) : (tax.Uuid, tax.Code, tax.RatePercent);
     }
 
+    /// <summary>What a pharmacy's cashier may take off a bill alone until the owner sets another limit.</summary>
+    public const decimal PharmacyCashierDiscountPct = 10m;
+
+    /// <summary>
+    /// The largest discount (percent of the bill) a cashier without POS_ORDER_DISCOUNT may give alone. A store that never set it
+    /// gets the pharmacy default, or 0 (any discount needs a supervisor) in any other business.
+    /// </summary>
+    public async Task<decimal> CashierDiscountLimitAsync(PosStore s, CancellationToken ct = default) =>
+        s.CashierDiscountLimitPct
+        ?? (_gate is not null && await _gate.IsEnabledAsync(_tenant.OrganizationId, ModuleCodes.Pharmacy, ct) ? PharmacyCashierDiscountPct : 0m);
+
     public async Task<List<PosStoreModel>> StoresAsync(IReadOnlyList<PosStore> stores, CancellationToken ct = default)
     {
         var ids = stores.Select(s => s.Id).ToList();
@@ -109,6 +123,7 @@ internal sealed class PosReadModel
                 DefaultTaxCode = tax?.Code ?? s.DefaultTaxCode, DefaultTaxPercent = tax?.RatePercent ?? s.DefaultTaxPercent,
                 ReceiptHeader = s.ReceiptHeader, ReceiptFooter = s.ReceiptFooter, OfflineCreditTolerancePct = s.OfflineCreditTolerancePct,
                 AutoCloseShiftHours = s.AutoCloseShiftHours, VarianceThreshold = s.VarianceThreshold, IsActive = s.IsActive,
+                CashierDiscountLimitPct = await CashierDiscountLimitAsync(s, ct),
                 TerminalCount = terminals.GetValueOrDefault(s.Id), ActiveShiftCount = shifts.GetValueOrDefault(s.Id),
                 CreatedAt = s.CreatedAt, ModifiedAt = s.ModifiedAt, RowVersion = s.RowVersion
             });

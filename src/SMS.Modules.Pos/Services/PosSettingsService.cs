@@ -148,6 +148,8 @@ internal sealed partial class PosSettingsService : IPosSettingsService
         if (req.AllowPosCredit && customer is not null && PosOrderService.IsWalkIn(customer))
             throw new BadRequestException("Walk-In customers cannot use credit.");
         if (req.OfflineCreditLimitOverride < 0 || req.MaxSingleCreditOrder < 0) throw new BadRequestException("Credit amounts cannot be negative.");
+        if (req.DefaultDiscountPct is < 0 or > PosOrderService.MaxDiscountPct)
+            throw new BadRequestException($"A customer's discount must be between 0 and {PosOrderService.MaxDiscountPct:0}%.");
         if (req.Notes is { Length: > 1000 }) throw new BadRequestException("Notes can have at most 1000 characters.");
 
         var s = await _db.CustomerSettings.FirstOrDefaultAsync(x => x.CustomerUuid == customerUuid, ct);
@@ -156,6 +158,7 @@ internal sealed partial class PosSettingsService : IPosSettingsService
         s.OfflineCreditLimitOverride = req.OfflineCreditLimitOverride is { } o ? PosTotalsCalculator.Round(o) : null;
         s.MaxSingleCreditOrder = req.MaxSingleCreditOrder is { } m ? PosTotalsCalculator.Round(m) : null;
         s.RequiresIdForCredit = req.RequiresIdForCredit;
+        s.DefaultDiscountPct = req.DefaultDiscountPct is > 0 and { } d ? PosTotalsCalculator.Round(d) : null;
         s.Notes = Clean(req.Notes);
         s.ModifiedBy = userId;
         s.ModifiedAt = _clock.GetUtcNow().UtcDateTime;
@@ -173,7 +176,7 @@ internal sealed partial class PosSettingsService : IPosSettingsService
     private static PosCustomerSettingsModel Model(PosCustomerSettings s) => new()
     {
         AllowPosCredit = s.AllowPosCredit, OfflineCreditLimitOverride = s.OfflineCreditLimitOverride, MaxSingleCreditOrder = s.MaxSingleCreditOrder,
-        RequiresIdForCredit = s.RequiresIdForCredit, Notes = s.Notes, ModifiedAt = s.ModifiedAt
+        RequiresIdForCredit = s.RequiresIdForCredit, DefaultDiscountPct = s.DefaultDiscountPct, Notes = s.Notes, ModifiedAt = s.ModifiedAt
     };
 
     private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();

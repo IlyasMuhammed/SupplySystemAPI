@@ -1,8 +1,8 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { calculateOrder } from './pos-calculator';
+import { calculateOrder, round2 } from './pos-calculator';
 import { PosAuth } from './pos-auth.service';
 import { PosShelf } from './pos-shelf.service';
-import { CatalogItem, DiscountType, SyncCustomer } from './pos.models';
+import { CatalogItem, DiscountType, POS_PERM, SyncCustomer } from './pos.models';
 import { noPriceBlock, packsOf } from './pos-pharmacy';
 import { mrpRefusal } from './pos-mrp';
 import { PosState } from './pos-state.service';
@@ -29,14 +29,23 @@ export interface CartLine {
 
 const CART_KEY = 'sms-pos.cart';
 
-interface CartSnapshot {
+/** A basket as kept across a reload, or put aside for later. */
+export interface CartSnapshot {
     userId: number | null;
     lines: CartLine[];
     orderDiscountType: DiscountType;
     orderDiscountValue: number;
     customer: SyncCustomer | null;
     note: string;
-    discountApprover?: { userId: number; name: string } | null;
+    discountApprover?: DiscountApprover | null;
+    customerRate?: boolean;
+}
+
+/** Who okayed this basket's discount, and how much of the bill (percent) they okayed. */
+export interface DiscountApprover {
+    userId: number;
+    name: string;
+    pct?: number;
 }
 
 export function newId(): string {
@@ -70,7 +79,9 @@ export class PosCart {
     readonly customer = signal<SyncCustomer | null>(null);
     readonly note = signal('');
     /** The supervisor who okayed this basket's discounts when the cashier has no discount right (POS_ORDER_DISCOUNT). */
-    readonly discountApprover = signal<{ userId: number; name: string } | null>(null);
+    readonly discountApprover = signal<DiscountApprover | null>(null);
+    /** True while the order discount is the one saved for the customer (it leaves with them). */
+    readonly customerRate = signal(false);
 
     readonly itemCount = computed(() => this.lines().reduce((s, l) => s + (l.isWeighable ? 1 : l.quantity), 0));
     readonly isEmpty = computed(() => this.lines().length === 0);
@@ -86,22 +97,35 @@ export class PosCart {
         })
     );
 
+    /** What is taken off the bill, line and order discounts together, before tax. */
+    readonly discountGiven = computed(() => round2(this.totals().lines.reduce((s, l) => s + l.discountAmount, 0)));
+    /** The same as a share of the undiscounted bill, in percent. */
+    readonly discountPct = computed(() => {
+        const gross = this.totals().lines.reduce((s, l) => s + l.gross, 0);
+        return gross > 0 ? (this.discountGiven() / gross) * 100 : 0;
+    });
+    /** What this cashier may take off alone: the store's limit, or the rate the owner saved for the customer (percent). */
+    readonly discountLimit = computed(() => Math.max(this.state.store()?.cashierDiscountLimitPct ?? 0, this.customer()?.defaultDiscountPct ?? 0));
+    /** The discount is more than the cashier may give and nobody okayed that much. The server applies the same rule. */
+    readonly needsDiscountApproval = computed(() => {
+        const given = this.discountGiven();
+        if (!(given > 0) || this.auth.has(POS_PERM.ORDER_DISCOUNT)) return false;
+        const approver = this.discountApprover();
+        const allowed = approver ? Math.max(this.discountLimit(), approver.pct ?? 100) : this.discountLimit();
+        const gross = this.totals().lines.reduce((s, l) => s + l.gross, 0);
+        return given > (gross * allowed) / 100 + (allowed > 0 ? 0.01 : 0);
+    });
+
+    private readonly auth = inject(PosAuth);
+
     constructor() {
-        const auth = inject(PosAuth);
+        const auth = this.auth;
         auth.cashierChanged$.subscribe(() => this.clear());
         // A page reload (or a browser crash) must not lose the basket: it is kept for the cashier who is still signed in on
         // this tab. A different cashier PIN clears it (cashierChanged$ above); closing the tab drops it with the session.
         this.restore(auth.cashier()?.userId);
         effect(() => {
-            const snapshot: CartSnapshot = {
-                userId: auth.cashier()?.userId ?? null,
-                lines: this.lines(),
-                orderDiscountType: this.orderDiscountType(),
-                orderDiscountValue: this.orderDiscountValue(),
-                customer: this.customer(),
-                note: this.note(),
-                discountApprover: this.discountApprover()
-            };
+            const snapshot = this.snapshot();
             try {
                 if (snapshot.lines.length) sessionStorage.setItem(CART_KEY, JSON.stringify(snapshot));
                 else sessionStorage.removeItem(CART_KEY);
@@ -111,18 +135,49 @@ export class PosCart {
         });
     }
 
+    snapshot(): CartSnapshot {
+        return {
+            userId: this.auth.cashier()?.userId ?? null,
+            lines: this.lines(),
+            orderDiscountType: this.orderDiscountType(),
+            orderDiscountValue: this.orderDiscountValue(),
+            customer: this.customer(),
+            note: this.note(),
+            discountApprover: this.discountApprover(),
+            customerRate: this.customerRate()
+        };
+    }
+
+    /** Puts a kept basket on the till, replacing what is there. */
+    load(s: CartSnapshot): void {
+        this.refusal.set(null);
+        this.lines.set(s.lines);
+        this.orderDiscountType.set(s.orderDiscountType ?? 'NONE');
+        this.orderDiscountValue.set(s.orderDiscountValue ?? 0);
+        this.customer.set(s.customer ?? null);
+        this.note.set(s.note ?? '');
+        this.discountApprover.set(s.discountApprover ?? null);
+        this.customerRate.set(!!s.customerRate);
+    }
+
+    /** Puts a customer on the sale (null = walk-in) with the discount saved for them, unless the cashier typed one. */
+    setCustomer(c: SyncCustomer | null): void {
+        this.customer.set(c);
+        if (this.customerRate()) this.setOrderDiscount('NONE', 0);
+        const rate = c?.defaultDiscountPct ?? 0;
+        if (rate > 0 && this.orderDiscountType() === 'NONE') {
+            this.setOrderDiscount('PERCENT', rate);
+            this.customerRate.set(true);
+        }
+    }
+
     private restore(userId: number | undefined): void {
         try {
             const raw = sessionStorage.getItem(CART_KEY);
             if (!raw || userId === undefined) return;
             const s = JSON.parse(raw) as CartSnapshot;
             if (s.userId !== userId || !Array.isArray(s.lines) || !s.lines.length) return;
-            this.lines.set(s.lines);
-            this.orderDiscountType.set(s.orderDiscountType ?? 'NONE');
-            this.orderDiscountValue.set(s.orderDiscountValue ?? 0);
-            this.customer.set(s.customer ?? null);
-            this.note.set(s.note ?? '');
-            this.discountApprover.set(s.discountApprover ?? null);
+            this.load(s);
         } catch {
             sessionStorage.removeItem(CART_KEY);
         }
@@ -221,6 +276,7 @@ export class PosCart {
         const v = type === 'NONE' ? 0 : clampDiscount(type, value);
         this.orderDiscountType.set(v > 0 ? type : 'NONE');
         this.orderDiscountValue.set(v);
+        this.customerRate.set(false);
     }
 
     /** Drops every discount (used when the cashier lacks POS_ORDER_DISCOUNT after a switch-in of a restored cart). */
@@ -236,6 +292,7 @@ export class PosCart {
         this.customer.set(null);
         this.note.set('');
         this.discountApprover.set(null);
+        this.customerRate.set(false);
     }
 }
 

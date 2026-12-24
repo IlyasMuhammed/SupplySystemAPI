@@ -59,7 +59,7 @@ export class PosOrders {
         if (!shift || shift.status !== 'OPEN') throw new Error('There is no open shift on this terminal.');
         if (!cashier) throw new Error('Sign in with your PIN first.');
         if (this.cart.isEmpty()) throw new Error('The cart is empty.');
-        if (this.cart.hasDiscount() && !cashier.permissions.includes(POS_PERM.ORDER_DISCOUNT) && !this.cart.discountApprover()) {
+        if (this.cart.needsDiscountApproval()) {
             throw new Error('A discount needs a supervisor\'s PIN.');
         }
         const totals = this.cart.totals();

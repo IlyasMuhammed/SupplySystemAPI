@@ -40,11 +40,11 @@ export class PosSellComponent implements OnDestroy {
     readonly state = inject(PosState);
     readonly cart = inject(PosCart);
     readonly auth = inject(PosAuth);
-    private readonly db = inject(PosDb);
+    protected readonly db = inject(PosDb);
     private readonly api = inject(PosApi);
     readonly conn = inject(PosConnectivity);
-    private readonly router = inject(Router);
-    private readonly messages = inject(MessageService);
+    protected readonly router = inject(Router);
+    protected readonly messages = inject(MessageService);
     readonly shelf = inject(PosShelf);
 
     // ── Pharmacy: alternatives ──
@@ -116,7 +116,7 @@ export class PosSellComponent implements OnDestroy {
         this.addToCart(item, 1, null, true);
     }
 
-    private addToCart(item: CatalogItem, quantity: number, barcode?: string | null, loose = false): void {
+    protected addToCart(item: CatalogItem, quantity: number, barcode?: string | null, loose = false): void {
         const added = this.cart.add(item, quantity, barcode, loose);
         if (!added) {
             const why = this.cart.refusal()!;
@@ -143,7 +143,8 @@ export class PosSellComponent implements OnDestroy {
     /** Everyone with a signed-in till may ask for a discount; without the right it needs a supervisor's PIN. */
     readonly canDiscount = computed(() => !!this.auth.cashier());
     readonly ownsDiscount = computed(() => this.auth.has(POS_PERM.ORDER_DISCOUNT));
-    readonly needsApprovalPin = computed(() => !this.ownsDiscount() && !this.cart.discountApprover());
+    /** The discount just asked for is more than this cashier may give: the dialog shows the PIN box. */
+    readonly needsApprovalPin = signal(false);
     discountPin = '';
     readonly discountError = signal<string | null>(null);
     /** A39: returns / exchanges start from the selling screen too. */
@@ -167,7 +168,7 @@ export class PosSellComponent implements OnDestroy {
     readonly cameraOpen = signal(false);
     readonly cameraError = signal<string | null>(null);
 
-    private readonly wedge = new KeyboardWedgeDetector();
+    protected readonly wedge = new KeyboardWedgeDetector();
     private stream: MediaStream | null = null;
     private scanTimer?: ReturnType<typeof setInterval>;
 
@@ -248,7 +249,7 @@ export class PosSellComponent implements OnDestroy {
         void this.handleCode(code);
     }
 
-    private anyDialogOpen(): boolean {
+    protected anyDialogOpen(): boolean {
         return !!(this.weighItem() || this.qtyLine() || this.discountTarget() || this.alternativesFor() || this.customerOpen() || this.noteOpen() || this.cameraOpen());
     }
 
@@ -298,6 +299,7 @@ export class PosSellComponent implements OnDestroy {
         this.discountType = type;
         this.discountValue = value;
         this.discountPin = '';
+        this.needsApprovalPin.set(false);
         this.discountError.set(null);
         this.discountTarget.set('order');
         // An invalid value, or one that needs a supervisor's PIN, leaves the dialog open with the reason.
@@ -326,6 +328,7 @@ export class PosSellComponent implements OnDestroy {
         this.discountType = d.type;
         this.discountValue = value;
         this.discountPin = '';
+        this.needsApprovalPin.set(false);
         this.discountError.set(null);
         this.lineDiscError.set(null);
         this.discountTarget.set(line);
@@ -335,7 +338,7 @@ export class PosSellComponent implements OnDestroy {
             return;
         }
         // Still open: a supervisor's PIN is needed (the dialog asks for it); any other reason is shown on the line.
-        if (!(value > 0 && this.needsApprovalPin() && !this.discountError())) {
+        if (!this.needsApprovalPin()) {
             this.lineDiscError.set(this.discountError());
             this.discountTarget.set(null);
         }
@@ -367,6 +370,7 @@ export class PosSellComponent implements OnDestroy {
     openDiscount(target: CartLine | 'order'): void {
         if (!this.canDiscount()) return;
         this.discountPin = '';
+        this.needsApprovalPin.set(false);
         this.discountError.set(null);
         this.discountTarget.set(target);
         if (target === 'order') {
@@ -376,6 +380,20 @@ export class PosSellComponent implements OnDestroy {
             this.discountType = target.discountType === 'AMOUNT' ? 'AMOUNT' : 'PERCENT';
             this.discountValue = target.discountValue || null;
         }
+    }
+
+    approvalText(): string {
+        const limit = this.cart.discountLimit();
+        return limit > 0 ? `You can give up to ${limit}%. For more, a supervisor enters their PIN.` : 'A supervisor must enter their PIN for a discount.';
+    }
+
+    /** A supervisor's PIN okays the discount now on the bill, up to that share of it. Null when accepted, else why not. */
+    protected async approveDiscount(pin: string): Promise<string | null> {
+        const res = await this.auth.verifyStaffPinOffline(pin.trim());
+        if (!res.ok) return res.message;
+        if (!res.staff.permissions.includes(POS_PERM.ORDER_DISCOUNT)) return `${res.staff.name} cannot approve discounts.`;
+        this.cart.discountApprover.set({ userId: res.staff.userId, name: res.staff.name, pct: this.cart.discountPct() });
+        return null;
     }
 
     async applyDiscount(remove = false): Promise<void> {
@@ -389,27 +407,32 @@ export class PosSellComponent implements OnDestroy {
             const cap = this.discountCap();
             if (type === 'AMOUNT' && value > cap) { this.discountError.set(`Discount cannot be more than ${cap.toFixed(2)}${t === 'order' ? ' (the subtotal)' : ' (the line amount)'}.`); return; }
         }
-        if (!remove && value > 0 && this.needsApprovalPin()) {
-            const res = await this.auth.verifyStaffPinOffline(this.discountPin.trim());
-            if (!res.ok) { this.discountError.set(res.message); return; }
-            if (!res.staff.permissions.includes(POS_PERM.ORDER_DISCOUNT)) {
-                this.discountError.set(`${res.staff.name} cannot approve discounts.`);
-                return;
-            }
-            this.cart.discountApprover.set({ userId: res.staff.userId, name: res.staff.name });
-        }
         const prev = t === 'order'
             ? { type: this.cart.orderDiscountType(), value: this.cart.orderDiscountValue() }
             : t ? { type: t.discountType, value: t.discountValue } : null;
         if (t === 'order') this.cart.setOrderDiscount(type, value);
         else if (t) this.cart.setLineDiscount(t.localLineId, type, value);
         const totals = this.cart.totals();
-        const why = discountCapBlock(totals.discountAmount, totals.subtotal);
-        if (why && prev) {
+        const undo = () => {
+            if (!prev) return;
             if (t === 'order') this.cart.setOrderDiscount(prev.type, prev.value);
             else if (t) this.cart.setLineDiscount(t.localLineId, prev.type, prev.value);
+        };
+        const why = discountCapBlock(totals.discountAmount, totals.subtotal);
+        if (why && prev) {
+            undo();
             this.discountError.set(why);
             return;
+        }
+        if (!remove && this.cart.needsDiscountApproval()) {
+            const asked = this.needsApprovalPin();
+            this.needsApprovalPin.set(true);
+            const refused = asked ? await this.approveDiscount(this.discountPin) : this.approvalText();
+            if (refused) {
+                undo();
+                this.discountError.set(refused);
+                return;
+            }
         }
         if (!this.cart.hasDiscount() && !this.ownsDiscount()) this.cart.discountApprover.set(null);
         this.discountTarget.set(null);
@@ -485,7 +508,7 @@ export class PosSellComponent implements OnDestroy {
     }
 
     pickCustomer(c: SyncCustomer | null): void {
-        this.cart.customer.set(c);
+        this.cart.setCustomer(c);
         this.customerOpen.set(false);
     }
 
@@ -581,7 +604,7 @@ export class PosSellComponent implements OnDestroy {
         this.stream = null;
     }
 
-    private toast(severity: 'warn' | 'info' | 'error', summary: string, detail: string): void {
+    protected toast(severity: 'warn' | 'info' | 'error', summary: string, detail: string): void {
         this.messages.add({ key: POS_TOAST_KEY, severity, summary, detail, life: 4000 });
     }
 }
