@@ -9,6 +9,7 @@ import { of, throwError, Subject } from 'rxjs';
 import { SalesInvoiceListComponent } from './sales-invoice-list.component';
 import { SalesInvoiceService, SalesInvoiceListItemModel } from '../../../../services/sales-invoice.service';
 import { LogisticsService } from '../../../../services/logistics.service';
+import { toDateOnly } from '../../../../shared/date-only';
 import { AuthService } from '../../../service/auth.service';
 import { INVOICE_STATUS_SEVERITY } from '../../receivables/receivables.shared';
 
@@ -105,6 +106,14 @@ describe('SalesInvoiceListComponent', () => {
     expect(fixture.nativeElement.querySelector('tbody').textContent).not.toContain('DLV-');
   });
 
+  it('says how late an unpaid invoice is, and nothing for a paid one', async () => {
+    const now = new Date(), due = toDateOnly(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    await setup([invoice({ dueDate: due }), invoice({ uuid: 'inv-2', dueDate: due, status: 'PAID', balanceDue: 0 })]);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent.match(/Late by 1 day/g)!.length).toBe(1);
+  });
+
   it('sends only the filters that are set', async () => {
     await setup();
     component.selectedStatus = 'OVERDUE';
@@ -185,7 +194,7 @@ describe('SalesInvoiceListComponent', () => {
 
     component.load();
 
-    expect(lastToast().detail).toBe('Failed to load sales invoices.');
+    expect(lastToast().detail).toBe('Could not load this list. Check the connection and try again.');
   });
 
   it('maps every status the server can return to a severity', () => {
@@ -208,7 +217,7 @@ describe('SalesInvoiceListComponent', () => {
     fixture.detectChanges();
     fixture.detectChanges();
 
-    fixture.nativeElement.querySelector('[data-testid="open-pdf"] button').click();
+    fixture.nativeElement.querySelector('[data-testid="open-pdf"]').click();
     fixture.detectChanges();
 
     expect(component.pdfVisible).toBeTrue();

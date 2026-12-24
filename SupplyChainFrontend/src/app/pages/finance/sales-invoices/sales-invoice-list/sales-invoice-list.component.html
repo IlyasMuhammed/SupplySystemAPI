@@ -1,80 +1,42 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Finance', 'Sales invoices']">
-  <!-- ── Command bar ─────────────────────────────────────────────────────────────────── -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="canCreate" label="New invoice" icon="pi pi-plus" (onClick)="openNewDialog()"
-              data-testid="new-invoice"></p-button>
-    <span class="sf-sep" *ngIf="canCreate"></span>
-    <p-button icon="pi pi-refresh" label="Reset filters" [text]="true" (onClick)="resetFilters()"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <!-- Title + quick status filters -->
-    <div class="sf-lr-head">
-      <div>
-        <h1>Sales invoices <span class="sf-count">{{ totalRecords }}</span></h1>
-        <div class="sf-sub">What customers have been billed for the goods delivered, and how much of it has been paid</div>
-      </div>
-      <div class="sf-filters" data-testid="status-filter">
+<sf-page [crumbs]="[('group.sales' | label), ('invoices.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'invoices.title' | label }} <span class="sf-count">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'invoices.subtitle' | label }}</div></div>
+      <div class="sx-act"><p-button *ngIf="canCreate" [label]="'invoices.new' | label" icon="pi pi-plus" (onClick)="openNewDialog()"
+              data-testid="new-invoice"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters"><p-iconfield class="sf-search">
+        <p-inputicon styleClass="pi pi-search"></p-inputicon>
+        <input pInputText smsSearchKey type="text" [placeholder]="'invoices.search' | label"
+               [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" data-testid="search" />
+      </p-iconfield><p-calendar [(ngModel)]="dateFrom" (ngModelChange)="onFilterChange()" [placeholder]="'invoices.from' | label" dateFormat="dd/mm/yy"
+                  [showIcon]="true" [showClear]="true" appendTo="body"
+                  data-testid="date-from"></p-calendar><p-calendar [(ngModel)]="dateTo" (ngModelChange)="onFilterChange()" [placeholder]="'invoices.to' | label" dateFormat="dd/mm/yy"
+                  [showIcon]="true" [showClear]="true" appendTo="body"
+                  data-testid="date-to"></p-calendar><button type="button" class="sx-link" (click)="resetFilters()" data-testid="reset">{{ 'list.clear' | label }}</button></div><div class="sf-filters sx-chips" data-testid="status-filter">
         <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s.value"
                 (click)="selectedStatus = s.value; onFilterChange()" [attr.data-testid]="'status-chip-' + (s.value || 'ALL')">
-          {{ s.value ? s.label : 'All' }}
+          {{ s.value ? (s.value | status) : ('list.all' | label) }}
         </button>
-      </div>
-    </div>
-
-    <!-- Search + dates -->
-    <div class="sf-filters">
-      <p-iconfield class="sf-search">
-        <p-inputicon styleClass="pi pi-search"></p-inputicon>
-        <input pInputText type="text" placeholder="Invoice, order, delivery or customer..."
-               [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" data-testid="search" />
-      </p-iconfield>
-      <p-calendar [(ngModel)]="dateFrom" (ngModelChange)="onFilterChange()" placeholder="From" dateFormat="dd/mm/yy"
-                  [showIcon]="true" [showClear]="true" appendTo="body"
-                  data-testid="date-from"></p-calendar>
-      <p-calendar [(ngModel)]="dateTo" (ngModelChange)="onFilterChange()" placeholder="To" dateFormat="dd/mm/yy"
-                  [showIcon]="true" [showClear]="true" appendTo="body"
-                  data-testid="date-to"></p-calendar>
-    </div>
-
-    <!-- Table -->
+      </div></div>
     <div class="sf-card p0">
       <p-table [value]="invoices" [loading]="isLoading" [lazy]="true"
                [totalRecords]="totalRecords" [rows]="pageSize"
                (onLazyLoad)="onPageChange($event)"
                [paginator]="true" [rowsPerPageOptions]="[10,20,50,100]"
-               [tableStyle]="{'min-width':'78rem'}">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Invoice</th>
-            <th>Customer</th>
-            <th>Order</th>
-            <th>Delivery</th>
-            <th>Invoice date</th>
-            <th>Due</th>
-            <th class="text-right">Total</th>
-            <th class="text-right">Paid</th>
-            <th class="text-right">Balance</th>
-            <th>Status</th>
-            <th *ngIf="qboAvailable()">QuickBooks</th>
-            <th class="text-center" style="width:6rem"></th>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="body" let-inv>
-          <tr>
-            <td>
-              <a class="sf-mono" [routerLink]="['/portal/pages/finance/sales-invoices', inv.uuid]"><strong>{{ inv.invoiceNumber }}</strong></a>
-              <span *ngIf="inv.status === 'CREDIT_NOTE'" class="sf-pill vi" data-testid="credit-note-pill">Credit note</span>
-            </td>
-            <td data-testid="customer">{{ inv.partnerName }}</td>
-            <td data-testid="source">
+               [tableStyle]="{'min-width':'70rem'}">
+        <ng-template pTemplate="header"><tr><th>{{ 'invoices.invoice' | label }}</th><th>{{ 'list.customer' | label }}</th><th class="text-right">{{ 'list.total' | label }}</th><th class="text-right">{{ 'invoices.paid' | label }}</th><th class="text-right">{{ 'invoices.stillToPay' | label }}</th><th>{{ 'invoices.date' | label }}</th><th>{{ 'invoices.due' | label }}</th><th>{{ 'invoices.source' | label }}</th><th>{{ 'list.status' | label }}</th><th *ngIf="qboAvailable()">QuickBooks</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-inv><tr>
+          <td><a class="sf-mono" [routerLink]="['/portal/pages/finance/sales-invoices', inv.uuid]"><strong>{{ inv.invoiceNumber }}</strong></a> <span *ngIf="inv.status === 'CREDIT_NOTE'" class="sf-pill vi" data-testid="credit-note-pill">{{ 'CREDIT_NOTE' | status }}</span></td>
+          <td data-testid="customer">{{ inv.partnerName }}</td>
+          <td class="text-right">{{ inv.grandTotal | number:'1.2-2' }} <span class="sf-mu sf-sm">{{ inv.currencyCode }}</span></td><td class="text-right">{{ inv.amountPaid | number:'1.2-2' }}</td>
+          <td class="text-right" [class.sf-mu]="!inv.balanceDue"><strong>{{ inv.balanceDue | number:'1.2-2' }}</strong></td><td>{{ inv.invoiceDate | date:'dd MMM yyyy' }}</td>
+          <td>{{ inv.dueDate | date:'dd MMM yyyy' }}<div class="sf-sm sx-red" *ngIf="inv.balanceDue > 0 && inv.status !== 'DRAFT' && inv.status !== 'CANCELLED' && daysLate(inv.dueDate) as n"><bdi>{{ n === 1 ? ('list.lateOne' | label) : ('list.late' | label: { n: n }) }}</bdi></div></td>
+          <td data-testid="source">
               <ng-container *ngIf="inv.status === 'CREDIT_NOTE' && inv.originalInvoiceUuid">
-                <span class="sf-mu sf-sm">credits </span>
+                <span class="sf-mu sf-sm">{{ 'invoices.credits' | label }} </span>
                 <a class="sf-mono" [routerLink]="['/portal/pages/finance/sales-invoices', inv.originalInvoiceUuid]"
-                   data-testid="original-invoice-link">{{ inv.originalInvoiceNumber || 'original invoice' }}</a>
+                   data-testid="original-invoice-link">{{ inv.originalInvoiceNumber || ('invoices.original' | label) }}</a>
                 <br *ngIf="inv.sourceNumber || inv.saleOrderNumber">
               </ng-container>
               <ng-container *ngIf="inv.sourceType === 'POS'; else soCell">
@@ -84,33 +46,15 @@
               </ng-container>
               <ng-template #soCell>
                 <!-- A40 D-5 — opening balance brought in by the data import (no sale order) -->
-                <span *ngIf="inv.sourceType === 'OPENING'" class="sf-pill vi" data-testid="opening-pill">Opening balance</span>
+                <span *ngIf="inv.sourceType === 'OPENING'" class="sf-pill vi" data-testid="opening-pill">{{ 'invoices.opening' | label }}</span>
                 <span class="sf-mono" *ngIf="inv.sourceType !== 'OPENING' || inv.sourceNumber">{{ inv.saleOrderNumber || inv.sourceNumber || '—' }}</span>
               </ng-template>
-            </td>
-            <td class="sf-mono">{{ inv.deliveryNumber || '—' }}</td>
-            <td>{{ inv.invoiceDate | date:'dd MMM yyyy' }}</td>
-            <td>{{ inv.dueDate | date:'dd MMM yyyy' }}</td>
-            <td class="text-right">{{ inv.grandTotal | number:'1.2-2' }} <span class="sf-mu sf-sm">{{ inv.currencyCode }}</span></td>
-            <td class="text-right">{{ inv.amountPaid | number:'1.2-2' }}</td>
-            <td class="text-right">{{ inv.balanceDue | number:'1.2-2' }}</td>
-            <td><p-tag [value]="formatStatus(inv.status)" [severity]="getStatusSeverity(inv.status)"></p-tag></td>
-            <td *ngIf="qboAvailable()"><app-qbo-sync-badge [inlineAction]="false" kind="SalesInvoice" [externalId]="inv.uuid"></app-qbo-sync-badge></td>
-            <td class="text-center">
-              <p-button icon="pi pi-eye" [text]="true" severity="secondary" size="small" pTooltip="Open"
-                        [routerLink]="['/portal/pages/finance/sales-invoices', inv.uuid]"
-                        data-testid="view-invoice"></p-button>
-              <p-button icon="pi pi-file-pdf" [text]="true" severity="secondary" size="small" pTooltip="Open the PDF"
-                        (onClick)="openPdf(inv)" data-testid="open-pdf"></p-button>
-            </td>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td [attr.colspan]="qboAvailable() ? 12 : 11" class="sf-empty">No sales invoices found.</td>
-          </tr>
-        </ng-template>
+            <div class="sf-mono sf-mu sf-sm" *ngIf="inv.deliveryNumber">{{ inv.deliveryNumber }}</div></td>
+          <td><p-tag [value]="inv.status | status" [severity]="getStatusSeverity(inv.status)"></p-tag></td>
+          <td *ngIf="qboAvailable()"><app-qbo-sync-badge [inlineAction]="false" kind="SalesInvoice" [externalId]="inv.uuid"></app-qbo-sync-badge></td>
+          <td class="text-right"><button type="button" class="sx-link" (click)="openPdf(inv)" data-testid="open-pdf">{{ 'invoices.pdf' | label }}</button> <a class="sx-link" [routerLink]="['/portal/pages/finance/sales-invoices', inv.uuid]" data-testid="view-invoice">{{ 'list.open' | label }}</a></td>
+        </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="qboAvailable() ? 11 : 10" class="sf-empty">{{ 'invoices.empty' | label }}</td></tr></ng-template>
       </p-table>
     </div>
   </div>
@@ -120,23 +64,19 @@
                               [invoiceNumber]="pdfInvoice?.invoiceNumber ?? ''"></app-sales-invoice-pdf-dialog>
 
 <!-- ── New invoice ─────────────────────────────────────────────────────────── -->
-<p-dialog header="New invoice from a delivery" [(visible)]="newDialogVisible" [modal]="true"
+<p-dialog [header]="'invoices.newTitle' | label" [(visible)]="newDialogVisible" [modal]="true"
           [style]="{width:'34rem'}" [draggable]="false" data-testid="new-invoice-dialog">
-  <p class="dialog-hint">
-    An invoice bills a delivery that has reached the customer, at the prices on the order. It starts as a draft:
-    nothing is booked on the customer's ledger until you issue it. A delivery that already has an invoice
-    opens that one.
-  </p>
+  <p class="dialog-hint">{{ 'invoices.newText' | label }}</p>
 
-  <label class="dialog-label" for="delivery-search">Delivery</label>
+  <label class="dialog-label" for="delivery-search">{{ 'invoices.delivery' | label }}</label>
   <p-autoComplete inputId="delivery-search" [(ngModel)]="deliverySearch" [suggestions]="deliverySuggestions"
                   field="label" (completeMethod)="searchDeliveries($event)" [minLength]="0" [dropdown]="true"
-                  placeholder="Search delivered deliveries by number…" styleClass="w-full" inputStyleClass="w-full"
+                  [placeholder]="'invoices.deliveryHint' | label" styleClass="w-full" inputStyleClass="w-full"
                   appendTo="body" data-testid="delivery-search"></p-autoComplete>
 
   <ng-template pTemplate="footer">
-    <p-button label="Back" [text]="true" severity="secondary" (onClick)="newDialogVisible = false"></p-button>
-    <p-button label="Create draft invoice" icon="pi pi-check" [disabled]="!chosenDelivery || isCreating"
+    <p-button [label]="'common.cancel' | label" [text]="true" severity="secondary" (onClick)="newDialogVisible = false"></p-button>
+    <p-button [label]="'invoices.create' | label" icon="pi pi-check" [disabled]="!chosenDelivery || isCreating"
               [loading]="isCreating" (onClick)="createInvoice()" data-testid="create-invoice"></p-button>
   </ng-template>
 </p-dialog>

@@ -19,14 +19,16 @@ import { MessageService } from 'primeng/api';
 import { SalesInvoiceService, SalesInvoiceListItemModel, SalesInvoiceFilter } from '../../../../services/sales-invoice.service';
 import { LogisticsService } from '../../../../services/logistics.service';
 import { AuthService } from '../../../service/auth.service';
-import { formatCode } from '../../../../shared/format-code';
 import { creditWarningOf } from '../../ar-ap/ar-ap.shared';
-import { toDateOnly } from '../../../../shared/date-only';
+import { daysUntil, toDateOnly } from '../../../../shared/date-only';
 import { INVOICE_STATUS_OPTIONS, INVOICE_STATUS_SEVERITY, Severity } from '../../receivables/receivables.shared';
 import { SalesInvoicePdfDialogComponent } from '../sales-invoice-pdf-dialog/sales-invoice-pdf-dialog.component';
 import { QboSyncBadgeComponent } from '../../../../shared/components/qbo-sync-badge/qbo-sync-badge.component';
 import { QboSyncStatusStore } from '../../../../shared/components/qbo-sync-badge/qbo-sync-status.store';
 import { FLOW } from '../../../../shared/flow';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { StatusPipe } from '../../../../layout/labels/status.pipe';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 /** A delivery that has reached the customer, as the "new invoice" box offers it. */
 export interface DeliveryChoice {
@@ -42,13 +44,15 @@ export interface DeliveryChoice {
     TableModule, ButtonModule, InputTextModule, InputIconModule, IconFieldModule,
     TagModule, TooltipModule, ToastModule, DropdownModule, CalendarModule, DialogModule, AutoCompleteModule,
     SalesInvoicePdfDialogComponent, QboSyncBadgeComponent,
-    ...FLOW
+    LabelPipe, StatusPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './sales-invoice-list.component.html',
   styleUrls: ['./sales-invoice-list.component.scss'],
   providers: [MessageService]
 })
 export class SalesInvoiceListComponent implements OnDestroy {
+  private readonly labels = inject(Labels);
+
   invoices: SalesInvoiceListItemModel[] = [];
   totalRecords = 0;
   currentPage  = 1;
@@ -123,7 +127,7 @@ export class SalesInvoiceListComponent implements OnDestroy {
         this.invoices = [];
         this.totalRecords = 0;
         this.messageService.add({
-          severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to load sales invoices.'
+          severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('list.failed')
         });
       }
     });
@@ -199,20 +203,20 @@ export class SalesInvoiceListComponent implements OnDestroy {
         this.messageService.add({
           // Asking again for a delivery that has an invoice hands back that invoice: worth saying, not an error.
           severity: created?.alreadyExisted ? 'info' : 'success',
-          summary: created?.alreadyExisted ? 'Already invoiced' : 'Invoice created',
-          detail: res.message || (created ? `Draft invoice ${created.invoiceNumber} raised.` : 'Draft invoice raised.')
+          summary: this.labels.get(created?.alreadyExisted ? 'invoices.already' : 'invoices.created'),
+          detail: res.message || (created ? this.labels.get('invoices.createdText', { number: created.invoiceNumber }) : this.labels.get('invoices.createdPlain'))
         });
         // A48 §2 — credit warning (never blocks an invoice).
         const warning = creditWarningOf(res);
-        if (warning) this.messageService.add({ severity: 'warn', summary: 'Credit warning', detail: warning, life: 10000 });
+        if (warning) this.messageService.add({ severity: 'warn', summary: this.labels.get('invoices.creditWarning'), detail: warning, life: 10000 });
         if (created?.invoiceUuid) this.router.navigate(['/portal/pages/finance/sales-invoices', created.invoiceUuid]);
         else this.load();
       },
       error: (err) => {
         this.isCreating = false;
         this.messageService.add({
-          severity: 'error', summary: 'Not created',
-          detail: err?.error?.message ?? 'The invoice could not be created.'
+          severity: 'error', summary: this.labels.get('invoices.notCreated'),
+          detail: err?.error?.message ?? this.labels.get('invoices.notCreatedText')
         });
       }
     });
@@ -220,9 +224,10 @@ export class SalesInvoiceListComponent implements OnDestroy {
 
   // ── Display ─────────────────────────────────────────────────────────────────
 
+  /** Whole days past a date, or 0. */
+  daysLate(date?: string | null): number { return date ? Math.max(0, -daysUntil(date)) : 0; }
+
   getStatusSeverity(status: string): Severity {
     return INVOICE_STATUS_SEVERITY[status] ?? 'secondary';
   }
-
-  formatStatus(code?: string | null): string { return formatCode(code); }
 }
