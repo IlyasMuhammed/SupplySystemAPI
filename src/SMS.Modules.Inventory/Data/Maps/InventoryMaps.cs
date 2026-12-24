@@ -113,7 +113,14 @@ internal sealed class ProductVariantMap : IEntityTypeConfiguration<ProductVarian
         b.Property(x => x.LastPurchasePrice).HasColumnType("decimal(18,4)");
         b.Property(x => x.WeightKg).HasColumnType("decimal(18,4)");
         b.Property(x => x.Dimensions).HasMaxLength(100);
+        b.Property(x => x.Strength).HasMaxLength(Models.MedicineDetails.StrengthMax);
+        b.Property(x => x.DosageForm).HasMaxLength(Models.MedicineDetails.DosageFormMax);
+        b.Property(x => x.PackSize).HasMaxLength(Models.MedicineDetails.PackSizeMax);
+        b.Property(x => x.DrapRegNo).HasMaxLength(Models.MedicineDetails.DrapRegNoMax);
         b.Property(x => x.ReorderPoint).HasColumnType("decimal(18,4)");
+        b.Property(x => x.ReorderQty).HasColumnType("decimal(18,4)");
+        b.Property(x => x.MinStockLevel).HasColumnType("decimal(18,4)");
+        b.Property(x => x.MaxStockLevel).HasColumnType("decimal(18,4)");
         b.Property(x => x.SaleOrderMinQty).HasColumnType("decimal(18,4)");
         b.Property(x => x.SaleOrderMaxQty).HasColumnType("decimal(18,4)");
         b.Property(x => x.IsDefault).IsRequired();

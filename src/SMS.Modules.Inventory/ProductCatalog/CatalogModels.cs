@@ -210,8 +210,12 @@ public interface ICatalogService
     Task<CatalogStatsDto> GetStatsAsync(CancellationToken ct = default);
 }
 
+/// <summary>A catalog product whose details fill in the new product form. Nothing is copied by finding it.</summary>
+public sealed record CatalogFindResult(int CatalogProductId, string Name, string? Description, string? Brand, string UomCode, decimal? Mrp, MedicineDetails? Medicine);
+
 public interface ITenantCatalogService
 {
+    Task<List<CatalogFindResult>> FindAsync(string? search, CancellationToken ct = default);
     Task<List<TenantCatalogCategoryDto>> GetCategoriesAsync(CancellationToken ct = default);
     Task<CatalogIndustriesDto> GetIndustriesAsync(CancellationToken ct = default);
     Task<CatalogPreviewPage> PreviewAsync(int catalogCategoryId, string? search = null, int page = 1, int pageSize = 100, CancellationToken ct = default);

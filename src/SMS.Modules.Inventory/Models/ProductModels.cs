@@ -237,6 +237,11 @@ public class ProductVariantModel
     public int? SortOrder { get; set; }
     public decimal? SaleOrderMinQty { get; set; }
     public decimal? SaleOrderMaxQty { get; set; }
+    public decimal? ReorderQty { get; set; }
+    public decimal? MinStockLevel { get; set; }
+    public decimal? MaxStockLevel { get; set; }
+    /// <summary>The variant's own strength, form, pack size and DRAP number, null when it has none of its own.</summary>
+    public MedicineDetails? Medicine { get; set; }
     public DateTime CreatedDate { get; set; }
 
     // A33 C2 — the variant's default fulfillment route. Code and name come from Logistics (IFulfillmentRouteLookup)
@@ -350,6 +355,11 @@ public class CreateProductVariantRequest
     // A31-C1 — see ProductVariant.SaleOrderMinQty/MaxQty. NULL or 0 on either side = unconstrained.
     public decimal? SaleOrderMinQty { get; set; }
     public decimal? SaleOrderMaxQty { get; set; }
+    public decimal? ReorderQty { get; set; }
+    public decimal? MinStockLevel { get; set; }
+    public decimal? MaxStockLevel { get; set; }
+    /// <summary>Strength, form, pack size and DRAP number of this variant (Pharmacy module only). Left out = keep what it has; the salt is the product's and is ignored here.</summary>
+    public MedicineDetails? Medicine { get; set; }
 }
 
 // PV-007 — result of adding a variant to an existing product.

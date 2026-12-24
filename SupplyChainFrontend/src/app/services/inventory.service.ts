@@ -179,6 +179,11 @@ export interface ProductVariantModel {
   /** A31-C1 — a sale order line for this variant is refused outside this range. Undefined/0 on either side = unconstrained. */
   saleOrderMinQty?: number;
   saleOrderMaxQty?: number;
+  reorderQty?: number;
+  minStockLevel?: number;
+  maxStockLevel?: number;
+  /** Its own strength, form, pack size and DRAP number (Pharmacy module only); the salt is the product's. */
+  medicine?: MedicineDetails | null;
   createdDate: string;
   // A33 C2 — the variant's default fulfillment route. Set only through setVariantFulfillmentRoute (FULFILLMENT_ROUTE_ASSIGN);
   // updateVariant ignores it.
@@ -228,6 +233,11 @@ export interface CreateProductVariantRequest {
   /** A31-C1 — a sale order line for this variant is refused outside this range. Undefined/0 on either side = unconstrained. */
   saleOrderMinQty?: number;
   saleOrderMaxQty?: number;
+  reorderQty?: number;
+  minStockLevel?: number;
+  maxStockLevel?: number;
+  /** Its own strength, form, pack size and DRAP number (Pharmacy module only); the salt is the product's. */
+  medicine?: MedicineDetails | null;
 }
 
 // PV-007 — variant CRUD on an existing product.

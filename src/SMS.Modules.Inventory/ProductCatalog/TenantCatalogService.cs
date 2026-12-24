@@ -134,6 +134,25 @@ internal sealed class TenantCatalogService : ITenantCatalogService, IIndustryPro
         return new CatalogPreviewPage(items, total, page, pageSize, categoryTotal, importedTotal);
     }
 
+    private const int MostFound = 20;
+
+    /// <summary>In every category the organization can see, the names that begin with the text first.</summary>
+    public async Task<List<CatalogFindResult>> FindAsync(string? search, CancellationToken ct = default)
+    {
+        var term = search?.Trim();
+        if (term is not { Length: >= 2 }) return [];
+        var org = Org;
+        var categories = await (await VisibleCategoriesAsync(org, ct)).Select(c => c.Id).ToListAsync(ct);
+        var products = await _db.CatalogProducts.AsNoTracking().Include(p => p.Pharma)
+            .Where(p => categories.Contains(p.CatalogCategoryId) && p.Status == CatalogProductStatus.Active)
+            .Where(p => p.Name.Contains(term) || (p.Pharma != null && p.Pharma.GenericName != null && p.Pharma.GenericName.Contains(term)))
+            .OrderBy(p => p.Name.StartsWith(term) ? 0 : 1).ThenBy(p => p.Name).Take(MostFound).ToListAsync(ct);
+        if (products.Count == 0) return [];
+        var pharmacy = _modules is null || await _modules.IsEnabledAsync(org, ModuleCodes.Pharmacy, ct);
+        return products.Select(p => new CatalogFindResult(p.Id, p.Name, p.Description, p.Brand ?? p.Manufacturer, p.DefaultUomCode,
+            pharmacy ? p.Mrp : null, pharmacy ? MedicineDetails.Of(p.Pharma) : null)).ToList();
+    }
+
     public async Task<CategoryImportStatus> GetStatusAsync(int catalogCategoryId, CancellationToken ct = default)
     {
         var org = Org;

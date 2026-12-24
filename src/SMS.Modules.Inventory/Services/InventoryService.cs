@@ -141,6 +141,7 @@ internal sealed class InventoryService : IInventoryService
         var manufacturing = await IsEnabledAsync(org, ModuleCodes.Manufacturing);
         var services      = await IsEnabledAsync(org, ModuleCodes.Services);
         detail.Medicine   = await IsEnabledAsync(org, ModuleCodes.Pharmacy) ? detail.Medicine ?? new MedicineDetails() : null;
+        if (detail.Medicine is null) foreach (var variant in detail.Variants) variant.Medicine = null;
 
         // One reader call serves A36's hasActiveServiceBom and both blocks; asked only when an active BOM can matter.
         var serviceBom = detail.ProductType == ProductType.Service && detail.HasServiceBom;
@@ -212,6 +213,13 @@ internal sealed class InventoryService : IInventoryService
         }
     }
 
+    // Without the module an all-blank object is ignored, so it cannot wipe details kept from before.
+    private async Task EnsureVariantMedicineAsync(CreateProductVariantRequest req)
+    {
+        if (req.Medicine is { IsEmpty: true } && !await IsEnabledAsync(_tenantContext?.OrganizationId ?? Guid.Empty, ModuleCodes.Pharmacy)) req.Medicine = null;
+        await EnsureMedicineAllowedAsync(req.Medicine);
+    }
+
     /// <summary>A person may only write medicine details with the Pharmacy module on. A catalog copy carries them either way.</summary>
     private async Task EnsureMedicineAllowedAsync(MedicineDetails? medicine)
     {
@@ -223,7 +231,11 @@ internal sealed class InventoryService : IInventoryService
 
     public async Task<(int id, string sku)> CreateProductAsync(CreateProductRequest req, int userId)
     {
-        if (req.CatalogImport is null) await EnsureMedicineAllowedAsync(req.Medicine);
+        if (req.CatalogImport is null)
+        {
+            await EnsureMedicineAllowedAsync(req.Medicine);
+            foreach (var variant in req.Variants ?? []) await EnsureMedicineAllowedAsync(variant.Medicine);
+        }
         var result = await _repo.CreateProductAsync(req, userId);
         await EnqueueRebuildForProductVariantsAsync(result.id);
         await PublishProductToQuickBooksAsync(result.id);
@@ -326,6 +338,7 @@ internal sealed class InventoryService : IInventoryService
 
     public async Task<CreateVariantResult?> CreateVariantAsync(int productId, CreateProductVariantRequest req, int userId)
     {
+        await EnsureVariantMedicineAsync(req);
         var result = await _repo.CreateVariantAsync(productId, req, userId);
         if (result is null) return null;
 
@@ -339,6 +352,7 @@ internal sealed class InventoryService : IInventoryService
 
     public async Task<bool> UpdateVariantAsync(Guid variantUuid, CreateProductVariantRequest req)
     {
+        await EnsureVariantMedicineAsync(req);
         var variantId = await _repo.UpdateVariantAsync(variantUuid, req);
         if (variantId.HasValue)
         {

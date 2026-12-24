@@ -86,15 +86,17 @@ internal sealed class OrderItemsService : IOrderItemsService
     {
         var rows = await variants.OrderBy(v => v.Product.Name).ThenBy(v => v.SortOrder).Take(take).Select(v => new
         {
-            v.Uuid, ProductUuid = v.Product.Uuid, Product = v.Product.Name, v.VariantName, v.IsDefault, v.Sku, v.Barcode, v.Product.UomCode,
-            Salt = v.Product.Pharma!.GenericName, v.Product.Pharma!.Strength, v.Product.Pharma!.DosageForm, v.Product.Pharma!.PackSize,
-            v.LastPurchasePrice, v.PurchasePrice, v.Product.ReorderQty,
+            v.Uuid, ProductUuid = v.Product.Uuid, Product = v.Product.Name, v.VariantName, v.Sku, v.Barcode, v.Product.UomCode,
+            Alone = v.IsDefault && !v.Product.Variants.Any(o => o.Id != v.Id && o.IsActive),
+            Salt = v.Product.Pharma!.GenericName, Strength = v.Strength ?? v.Product.Pharma!.Strength, DosageForm = v.DosageForm ?? v.Product.Pharma!.DosageForm,
+            PackSize = v.PackSize ?? v.Product.Pharma!.PackSize,
+            v.LastPurchasePrice, v.PurchasePrice, ReorderQty = v.ReorderQty ?? v.Product.ReorderQty,
             Level  = v.ReorderPoint ?? v.InventoryItems.Max(i => i.ReorderPoint) ?? v.Product.ReorderPoint,
             OnHand = v.InventoryItems.Sum(i => (decimal?)i.QtyOnHand) ?? 0m
         }).ToListAsync(ct);
         return rows.Select(r => new OrderItemModel
         {
-            VariantUuid = r.Uuid, ProductUuid = r.ProductUuid, Name = ItemSearch.DisplayName(r.Product, r.VariantName, r.IsDefault), Sku = r.Sku, Barcode = r.Barcode,
+            VariantUuid = r.Uuid, ProductUuid = r.ProductUuid, Name = ItemSearch.DisplayName(r.Product, r.VariantName, r.Alone), Sku = r.Sku, Barcode = r.Barcode,
             Unit = r.UomCode, PackSize = r.PackSize,
             Specification = string.Join(", ", new[] { string.Join(' ', new[] { r.Salt, r.Strength }.Where(x => !string.IsNullOrWhiteSpace(x))), r.DosageForm, r.PackSize }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } s ? s : null,
             OnHand = r.OnHand, ReorderPoint = r.Level, ReorderQty = r.ReorderQty > 0m ? r.ReorderQty : null,

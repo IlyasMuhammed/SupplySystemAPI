@@ -1889,6 +1889,14 @@ namespace SMS.Modules.Inventory.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("DosageForm")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DrapRegNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<Guid?>("FulfillmentRouteUuid")
                         .HasColumnType("uniqueidentifier");
 
@@ -1940,6 +1948,12 @@ namespace SMS.Modules.Inventory.Migrations
                     b.Property<int?>("ManufacturingLeadTimeDays")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("MaxStockLevel")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("MinStockLevel")
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<DateTime>("ModifiedAt")
                         .HasColumnType("datetime2");
 
@@ -1948,6 +1962,10 @@ namespace SMS.Modules.Inventory.Migrations
 
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PackSize")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int?>("PickPackDays")
                         .HasColumnType("int");
@@ -1962,6 +1980,9 @@ namespace SMS.Modules.Inventory.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal?>("ReorderPoint")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("ReorderQty")
                         .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal?>("SaleOrderMaxQty")
@@ -1986,6 +2007,10 @@ namespace SMS.Modules.Inventory.Migrations
 
                     b.Property<int?>("SortOrder")
                         .HasColumnType("int");
+
+                    b.Property<string>("Strength")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<Guid>("Uuid")
                         .HasColumnType("uniqueidentifier");

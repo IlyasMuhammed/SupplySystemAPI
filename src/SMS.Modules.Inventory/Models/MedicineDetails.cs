@@ -38,6 +38,15 @@ public sealed class MedicineDetails
         return row;
     }
 
+    /// <summary>What of these differs per variant. The generic name is the product's and is not kept here.</summary>
+    internal void ApplyTo(ProductVariant variant)
+    {
+        variant.Strength   = Clean(Strength, "Strength", StrengthMax);
+        variant.DosageForm = Clean(DosageForm, "Dosage form", DosageFormMax);
+        variant.PackSize   = Clean(PackSize, "Pack size", PackSizeMax);
+        variant.DrapRegNo  = Clean(DrapRegNo, "DRAP registration number", DrapRegNoMax);
+    }
+
     private static string? Clean(string? value, string label, int max)
     {
         var text = value?.Trim();

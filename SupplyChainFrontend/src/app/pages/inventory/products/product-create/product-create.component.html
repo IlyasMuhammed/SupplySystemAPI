@@ -1,766 +1,158 @@
 <p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
 
-<sf-page class="product-create-page" [crumbs]="['Inventory', 'Products', isEditMode ? (editProductSku || 'Edit') : 'New product']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button
-      label="Products"
-      icon="pi pi-arrow-left"
-      [text]="true"
-      (onClick)="goBack()"
-      pTooltip="Back to Products"
-      tooltipPosition="right">
-    </p-button>
-  </div>
+<ng-template #err let-text><small class="bad" *ngIf="text" role="alert">{{ text }}</small></ng-template>
 
-  <!-- Page Header -->
-  <header class="sf-hdr sf-compact">
-    <div>
-      <h1>
-        <span *ngIf="!isEditMode">Create New Product</span>
-        <span *ngIf="isEditMode">Edit Product<span *ngIf="editProductSku" class="page-title-name"> — {{ editProductSku }}</span></span>
-      </h1>
-      <div class="sf-meta">
-        {{ isEditMode ? 'Update the product details below' : 'Fill in the product details to add it to the catalog' }}
-      </div>
+<sf-page [crumbs]="['group.items' | label, 'product.title' | label]">
+  <header class="sf-hdr sf-compact"><div>
+    <h1>{{ 'product.title' | label }}</h1>
+    <div class="sf-meta">{{ 'product.subtitle' | label }}</div>
+  </div></header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" (keydown.enter)="onEnter($event)" class="sf-form">
+    <div class="sf-body">
+
+      <section class="sf-card">
+        <div class="sf-ch"><h2>{{ 'product.item' | label }}</h2>
+          <button type="button" class="link end" (click)="openCatalog()" data-testid="find-catalog"><i class="pi pi-search"></i> {{ 'product.findCatalog' | label }}</button></div>
+        <div class="catalog" *ngIf="finding()">
+          <label>{{ 'product.findHint' | label }}<app-item-search [source]="fromCatalog" [scan]="false" (chosen)="useCatalog($event)"></app-item-search></label>
+        </div>
+        <div class="four">
+          <label class="two">{{ 'product.name' | label }}
+            <input pInputText formControlName="name" maxlength="200" data-testid="product-name" />
+            <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(form, 'name') }"></ng-container></label>
+          <label>{{ 'product.category' | label }}
+            <p-dropdown [options]="categoryOptions" formControlName="categoryId" [placeholder]="'product.select' | label" [filter]="true" filterBy="label" [showClear]="true" appendTo="body"
+                        styleClass="w-full" (onChange)="onCategoryChange()" data-testid="product-category"></p-dropdown></label>
+          <label>{{ 'product.subCategory' | label }}
+            <p-dropdown [options]="subCategoryOptions" formControlName="subCategoryId" [placeholder]="'product.select' | label" [filter]="true" filterBy="label" [showClear]="true" appendTo="body" styleClass="w-full"
+                        [emptyMessage]="'product.noSubCategory' | label"></p-dropdown></label>
+          <label *ngIf="pharmacy">{{ 'product.salt' | label }}<input pInputText formControlName="salt" maxlength="300" data-testid="product-salt" /></label>
+          <label>{{ 'product.brand' | label }}<input pInputText formControlName="brand" maxlength="100" data-testid="product-brand" /></label>
+          <label>{{ 'product.supplier' | label }}
+            <p-dropdown [options]="supplierOptions" formControlName="preferredSupplierId" [placeholder]="'product.select' | label" [filter]="true" filterBy="label" [showClear]="true" appendTo="body" styleClass="w-full"></p-dropdown></label>
+          <label>{{ 'product.unit' | label }}
+            <select class="p-inputtext" formControlName="uomCode" data-testid="product-unit">
+              <option [ngValue]="null" *ngIf="!pharmacy">{{ 'product.select' | label }}</option>
+              <option *ngFor="let u of units" [ngValue]="u">{{ $any('unit.' + u) | label }}</option>
+            </select>
+            <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(form, 'uomCode') }"></ng-container></label>
+        </div>
+      </section>
+
+      <section class="sf-card p0" formArrayName="variants">
+        <div class="sf-ch vh"><h2>{{ 'product.variants' | label }}</h2><span class="sf-mu sf-sm">{{ 'product.variantsHint' | label }}</span></div>
+
+        <div class="v" *ngFor="let v of variants.controls; let i = index" [formGroupName]="i" [attr.data-variant]="i" [attr.data-testid]="'variant-' + i" role="group" [attr.aria-label]="('product.variant' | label) + ' ' + (i + 1)">
+          <b class="no">{{ i + 1 }}</b>
+          <div class="line" [class.plain]="!pharmacy">
+            <label>{{ 'product.variant' | label }}
+              <input pInputText formControlName="variantName" maxlength="200" data-field="variantName" [placeholder]="variants.length === 1 ? ('product.sameName' | label) : ''" />
+              <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(v, 'variantName') }"></ng-container></label>
+            <ng-container *ngIf="pharmacy">
+              <label>{{ 'product.strength' | label }}<input pInputText formControlName="strength" maxlength="100" data-field="strength" /></label>
+              <label>{{ 'product.form' | label }}
+                <select class="p-inputtext" formControlName="dosageForm" data-field="dosageForm">
+                  <option value=""></option><option *ngFor="let f of dosageForms" [value]="f">{{ f }}</option>
+                </select></label>
+              <label>{{ 'product.packSize' | label }}<input pInputText formControlName="packSize" maxlength="100" data-field="packSize" /></label>
+            </ng-container>
+            <label>{{ 'product.barcode' | label }}<input pInputText formControlName="barcode" maxlength="50" data-field="barcode" /></label>
+            <label class="n">{{ 'product.purchasePrice' | label }}
+              <input pInputText type="number" step="any" min="0" formControlName="purchasePrice" data-field="purchasePrice" />
+              <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(v, 'purchasePrice') }"></ng-container></label>
+            <label class="n">{{ 'product.salePrice' | label }}
+              <input pInputText type="number" step="any" min="0" formControlName="sellingPrice" data-field="sellingPrice" [class.above-mrp]="v.hasError('aboveMrp')" />
+              <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(v, 'sellingPrice') }"></ng-container></label>
+            <label class="n" *ngIf="pharmacy">{{ 'product.mrp' | label }}
+              <input pInputText type="number" step="any" min="0" formControlName="mrp" data-field="mrp" />
+              <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(v, 'mrp') }"></ng-container></label>
+          </div>
+          <button type="button" class="link more" (click)="toggle(v)" [attr.aria-expanded]="isOpen(v)" [attr.data-testid]="'more-' + i">
+            {{ (isOpen(v) ? 'product.less' : 'product.more') | label }} <i class="pi" [class.pi-chevron-down]="!isOpen(v)" [class.pi-chevron-up]="isOpen(v)"></i></button>
+
+          <small class="sum" *ngIf="!isOpen(v)" [attr.data-testid]="'summary-' + i">{{ summary(v) }}</small>
+          <div class="opened" *ngIf="isOpen(v)" [attr.data-testid]="'opened-' + i">
+            <div class="line2">
+              <label class="n" *ngFor="let f of [['reorderPoint', 'product.reorderAt', 'product.optional'], ['reorderQty', 'product.reorderQty', 'product.optional'], ['minStockLevel', 'product.lowest', 'product.optional'],
+                  ['maxStockLevel', 'product.highest', 'product.optional'], ['saleOrderMinQty', 'product.orderLeast', 'product.noLimit'], ['saleOrderMaxQty', 'product.orderMost', 'product.noLimit']]">{{ $any(f[1]) | label }}
+                <input pInputText type="number" step="any" min="0" [formControlName]="f[0]" [attr.data-field]="f[0]" [placeholder]="$any(f[2]) | label" />
+                <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(v, f[0]) }"></ng-container></label>
+              <label>{{ 'product.sku' | label }}<input pInputText formControlName="sku" maxlength="50" data-field="sku" [placeholder]="'product.automatic' | label" /></label>
+              <label *ngIf="pharmacy">{{ 'product.drap' | label }}<input pInputText formControlName="drapRegNo" maxlength="50" data-field="drapRegNo" [placeholder]="'product.optional' | label" /></label>
+            </div>
+            <div class="line3" role="group" [attr.aria-label]="'product.availableIn' | label"><b>{{ 'product.availableIn' | label }}</b>
+              <label class="tick" *ngFor="let c of channels"><input type="checkbox" [formControlName]="c.control" [attr.data-field]="c.control" />{{ c.label | label }}</label></div>
+          </div>
+
+          <button type="button" class="x" *ngIf="variants.length > 1" tabindex="-1" (click)="removeVariant(i)" [attr.aria-label]="'common.remove' | label" [attr.data-testid]="'remove-' + i"><i class="pi pi-times"></i></button>
+        </div>
+
+        <button type="button" class="link add" (click)="addVariant()" data-testid="add-variant">+ {{ 'product.addVariant' | label }}</button>
+      </section>
+
+      <section class="sf-card" *ngIf="form.value.categoryId" [hidden]="!hasAttributes()" data-testid="attributes-card">
+        <div class="sf-ch"><h2>{{ 'product.attributes' | label }}</h2></div>
+        <app-dynamic-attribute-form [categoryId]="form.value.categoryId" (valuesChange)="onAttributeValues($event)" (validityChange)="onAttributeValidity($event)"></app-dynamic-attribute-form>
+      </section>
+
+      <section class="sf-card">
+        <div class="sf-ch"><h2>{{ 'product.other' | label }}</h2></div>
+        <div class="four">
+          <label>{{ 'product.shortName' | label }}<input pInputText formControlName="shortName" maxlength="50" [placeholder]="'product.optional' | label" /></label>
+          <label *ngFor="let f of [['leadTimeDays', 'product.leadTime'], ['shelfLifeDays', 'product.shelfLife'], ['weightKg', 'product.weight']]">{{ $any(f[1]) | label }}
+            <input pInputText type="number" [step]="f[0] === 'weightKg' ? 'any' : 1" min="0" [formControlName]="f[0]" [placeholder]="'product.optional' | label" />
+            <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(form, f[0]) }"></ng-container></label>
+          <label>{{ 'product.dimensions' | label }}<input pInputText formControlName="dimensions" maxlength="50" [placeholder]="'product.optional' | label" /></label>
+          <label>{{ 'product.description' | label }}<textarea class="p-inputtext" rows="1" formControlName="description" maxlength="500" [placeholder]="'product.optional' | label"></textarea></label>
+          <label>{{ 'product.notes' | label }}<textarea class="p-inputtext" rows="1" formControlName="notes" maxlength="300" [placeholder]="'product.optional' | label"></textarea></label>
+          <div class="pic"><span>{{ 'product.picture' | label }}</span>
+            <div>
+              <img *ngIf="form.value.imageUrl" [src]="imageSrc()" alt="" />
+              <input type="file" #image accept="image/*" hidden (change)="onImage($event)" />
+              <button type="button" class="link" [disabled]="uploading()" (click)="image.click()"><i class="pi" [class.pi-upload]="!uploading()" [class.pi-spin]="uploading()" [class.pi-spinner]="uploading()"></i>
+                {{ (form.value.imageUrl ? 'product.changePicture' : 'product.addPicture') | label }}</button>
+              <button type="button" class="link bad" *ngIf="form.value.imageUrl" (click)="form.patchValue({ imageUrl: '' })">{{ 'common.remove' | label }}</button>
+            </div></div>
+        </div>
+      </section>
+
+      <section class="sf-card">
+        <div class="sf-ch"><h2>{{ 'product.usage' | label }}</h2></div>
+        <div class="four">
+          <label *ngIf="asksIndustry" data-testid="industry-field">{{ 'product.industry' | label }}
+            <select class="p-inputtext" formControlName="industryCode"><option [ngValue]="null">{{ 'product.select' | label }}</option><option *ngFor="let o of industryOptions" [ngValue]="o.value">{{ o.label }}</option></select>
+            <ng-container *ngTemplateOutlet="err; context: { $implicit: problem(form, 'industryCode') }"></ng-container></label>
+          <label>{{ 'product.type' | label }}
+            <select class="p-inputtext" formControlName="productType" (change)="onProductTypeChange()" data-testid="product-type"><option *ngFor="let o of productTypes" [value]="o.value" [title]="o.description">{{ o.label }}</option></select></label>
+          <label>{{ 'product.supply' | label }}
+            <select class="p-inputtext" formControlName="supplyMethod"><option *ngFor="let o of supplyMethods" [value]="o.value" [disabled]="!allowed(o.value)" [title]="o.description">{{ o.label }}</option></select></label>
+          <label *ngIf="isManufactured">{{ 'product.madeIn' | label }}
+            <select class="p-inputtext" formControlName="defaultProductionWarehouseId"><option [ngValue]="null">{{ 'product.select' | label }}</option><option *ngFor="let o of warehouseOptions" [ngValue]="o.value">{{ o.label }}</option></select></label>
+          <div class="ticks" role="group" [attr.aria-label]="'product.soldKept' | label"><span>{{ 'product.soldKept' | label }}</span>
+            <div><label class="tick"><input type="checkbox" formControlName="isSaleable" />{{ 'product.canSell' | label }}</label>
+              <label class="tick"><input type="checkbox" formControlName="isPurchasable" />{{ 'product.canBuy' | label }}</label>
+              <label class="tick"><input type="checkbox" formControlName="isStockable" />{{ 'product.inStock' | label }}</label></div></div>
+          <div class="ticks" role="group" [attr.aria-label]="'product.tracking' | label"><span>{{ 'product.tracking' | label }}</span>
+            <div><label class="tick"><input type="checkbox" formControlName="isBatchTracked" />{{ 'product.batch' | label }}</label>
+              <label class="tick"><input type="checkbox" formControlName="isSerialTracked" />{{ 'product.serial' | label }}</label></div></div>
+        </div>
+      </section>
+
+      <section class="sf-card" *ngIf="isService" data-testid="service-settings-card">
+        <div class="sf-ch"><h2>{{ 'product.service' | label }}</h2></div>
+        <app-service-settings-fields [group]="form"></app-service-settings-fields>
+      </section>
     </div>
-  </header>
 
-  <!-- Loading overlay for product fetch in edit mode -->
-  <div *ngIf="isLoadingProduct" class="sf-body">
-    <div class="sf-card sf-empty">
-      <i class="pi pi-spin pi-spinner loading-spinner"></i>
-      <p>Loading product...</p>
-    </div>
-  </div>
-
-  <form [formGroup]="productForm" (ngSubmit)="onSubmit()" *ngIf="!isLoadingProduct" class="product-create-form">
-  <div class="sf-body">
-
-    <!-- SECTION 1: Basic Information -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Basic Information</h2></div>
-
-      <div class="form-grid form-grid--3">
-
-        <div class="field col-span-2">
-          <label class="field-label">Product Name <span class="req">*</span></label>
-          <input
-            pInputText
-            formControlName="name"
-            placeholder="e.g. A4 Copy Paper 80gsm"
-            class="w-full"
-            maxlength="200"
-            [class.ng-invalid]="f['name'].invalid && f['name'].touched" />
-          <small class="text-red-500" *ngIf="f['name'].invalid && f['name'].touched">
-            <span *ngIf="f['name'].errors?.['required']">Product name is required.</span>
-            <span *ngIf="f['name'].errors?.['minlength']">At least 2 characters required.</span>
-          </small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Short Name
-            <span class="field-hint">(max 50 chars)</span>
-          </label>
-          <input
-            pInputText
-            formControlName="shortName"
-            placeholder="e.g. Copy Paper A4"
-            maxlength="50"
-            class="w-full" />
-        </div>
-
-        <div class="field">
-          <label class="field-label">SKU
-            <span class="field-hint">(auto-generated if blank)</span>
-          </label>
-          <input
-            pInputText
-            formControlName="sku"
-            placeholder="e.g. PRD-00123"
-            class="w-full"
-            maxlength="50"
-            [attr.readonly]="isEditMode ? true : null" />
-          <small class="text-gray-400" *ngIf="!isEditMode">Leave blank to auto-generate.</small>
-        </div>
-
-        <div class="field col-span-2">
-          <label class="field-label">Description</label>
-          <textarea
-            pTextarea
-            formControlName="description"
-            rows="3"
-            placeholder="Optional product description..."
-            maxlength="1000"
-            class="w-full">
-          </textarea>
-        </div>
-
-        <div class="field col-span-3">
-          <label class="field-label">Product Image
-            <span class="field-hint">(optional)</span>
-          </label>
-          <div class="product-image-upload">
-            <div class="product-image-preview" *ngIf="f['imageUrl'].value">
-              <img [src]="resolveImageUrl(f['imageUrl'].value)" alt="Product image" />
-              <p-button icon="pi pi-times" severity="danger" [text]="true" [rounded]="true"
-                        pTooltip="Remove image" (onClick)="removeImage()"></p-button>
-            </div>
-            <div class="product-image-placeholder" *ngIf="!f['imageUrl'].value">
-              <i class="pi pi-image"></i>
-            </div>
-            <div class="product-image-actions">
-              <input type="file" #imageInput accept="image/*" hidden (change)="onImageSelected($event)" />
-              <p-button [label]="f['imageUrl'].value ? 'Change Picture' : 'Upload Picture'" icon="pi pi-upload"
-                        severity="secondary" [outlined]="true" [loading]="isUploadingImage"
-                        (onClick)="imageInput.click()"></p-button>
-              <small class="text-gray-400">Upload a picture of the product (JPG, PNG).</small>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- SECTION 2: Classification -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Classification</h2></div>
-
-      <div class="form-grid form-grid--2">
-
-        <div class="field" *ngIf="industryOptions.length" data-testid="industry-field">
-          <label class="field-label">Industry <span class="req">*</span></label>
-          <p-dropdown
-            [options]="industryOptions"
-            formControlName="industryCode"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select industry"
-            styleClass="w-full">
-          </p-dropdown>
-          <small class="text-red-500" *ngIf="f['industryCode'].invalid && f['industryCode'].touched">Industry is required.</small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Category</label>
-          <p-dropdown
-            [options]="categoryOptions"
-            formControlName="categoryId"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select category"
-            [filter]="true"
-            filterBy="label"
-            [showClear]="true"
-            styleClass="w-full"
-            (onChange)="onCategoryChange()"
-            [disabled]="isLoadingLookups">
-          </p-dropdown>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Sub-Category</label>
-          <p-dropdown
-            [options]="subCategoryOptions"
-            formControlName="subCategoryId"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select sub-category"
-            [filter]="true"
-            filterBy="label"
-            [showClear]="true"
-            styleClass="w-full"
-            [disabled]="subCategoryOptions.length === 0 || isLoadingLookups">
-          </p-dropdown>
-          <small class="text-gray-400" *ngIf="!f['categoryId'].value">Select a category first.</small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Brand</label>
-          <input
-            pInputText
-            formControlName="brand"
-            placeholder="e.g. 3M, Bosch, Generic"
-            class="w-full"
-            maxlength="100" />
-        </div>
-
-        <div class="field">
-          <label class="field-label">Unit of Measure (UOM) <span class="req">*</span></label>
-          <p-dropdown
-            [options]="uomOptions"
-            formControlName="uomCode"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select UOM"
-            [showClear]="true"
-            [filter]="true"
-            filterBy="label"
-            styleClass="w-full"
-            [disabled]="isLoadingLookups"
-            [class.ng-invalid]="f['uomCode'].invalid && f['uomCode'].touched">
-          </p-dropdown>
-          <small class="text-red-500" *ngIf="f['uomCode'].invalid && f['uomCode'].touched">
-            Unit of measure is required.
-          </small>
-        </div>
-
-      </div>
-
-      <!-- A31-C2 — Manufacturing & Supply, merged into Classification (was its own tab/card). -->
-      <p-divider align="left" type="solid" styleClass="section-divider">
-        <span class="section-divider-label"><i class="pi pi-cog"></i> Manufacturing &amp; Supply</span>
-      </p-divider>
-
-      <p class="section-hint">What kind of thing this is and how it is obtained when it runs short. The type sets sensible defaults; adjust them if this product is an exception.</p>
-
-      <div class="form-grid form-grid--2">
-
-        <div class="field">
-          <label class="field-label">Product Type</label>
-          <p-dropdown
-            [options]="productTypeOptions"
-            formControlName="productType"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="w-full"
-            appendTo="body"
-            inputId="productType"
-            (onChange)="onProductTypeChange()">
-          </p-dropdown>
-          <small class="text-gray-400 field-hint-block">{{ productTypeHint }}</small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Supply Method</label>
-          <p-dropdown
-            [options]="supplyMethodOptions"
-            formControlName="supplyMethod"
-            optionLabel="label"
-            optionValue="value"
-            optionDisabled="disabled"
-            styleClass="w-full"
-            appendTo="body"
-            inputId="supplyMethod">
-            <ng-template let-opt pTemplate="item">
-              <div [class.opacity-50]="supplyMethodDisabled(opt.value)">
-                <div>{{ opt.label }}</div>
-                <small class="text-gray-400">{{ opt.description }}</small>
-              </div>
-            </ng-template>
-          </p-dropdown>
-          <small class="text-gray-400 field-hint-block" *ngIf="supplyMethodDisabled(productForm.get('supplyMethod')?.value)">
-            This supply method is not valid for the chosen product type.
-          </small>
-        </div>
-
-        <div class="field field--checkbox">
-          <p-checkbox formControlName="isSaleable" [binary]="true" inputId="isSaleable"></p-checkbox>
-          <label for="isSaleable" class="field-label field-label--inline">Can be sold</label>
-        </div>
-
-        <div class="field field--checkbox">
-          <p-checkbox formControlName="isPurchasable" [binary]="true" inputId="isPurchasable"></p-checkbox>
-          <label for="isPurchasable" class="field-label field-label--inline">Can be purchased</label>
-        </div>
-
-        <div class="field field--checkbox">
-          <p-checkbox formControlName="isStockable" [binary]="true" inputId="isStockable"></p-checkbox>
-          <label for="isStockable" class="field-label field-label--inline">Held in stock</label>
-          <small class="text-gray-400 field-hint-block">A service cannot be held in stock.</small>
-        </div>
-
-        <div class="field" *ngIf="isManufactured">
-          <label class="field-label">Default Production Warehouse</label>
-          <p-dropdown
-            [options]="warehouseOptions"
-            formControlName="defaultProductionWarehouseId"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select warehouse"
-            [showClear]="true"
-            styleClass="w-full"
-            appendTo="body"
-            inputId="defaultProductionWarehouseId">
-          </p-dropdown>
-          <small class="text-gray-400 field-hint-block">Where production orders for this product are made unless told otherwise.</small>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- Pharmacy — medicine details (MODULE_PHARMACY only) -->
-    <section class="sf-card" *ngIf="pharmacy" data-testid="medicine-card">
-      <div class="sf-ch"><h2>Medicine details</h2></div>
-      <app-medicine-fields [group]="medicineForm"></app-medicine-fields>
-    </section>
-
-    <!-- A36-P1-05 — Service settings (SERVICE products only) -->
-    <section class="sf-card" *ngIf="isService" data-testid="service-settings-card">
-      <div class="sf-ch"><h2>Service settings</h2></div>
-      <app-service-settings-fields [group]="productForm"></app-service-settings-fields>
-    </section>
-
-    <!-- SECTION 3: Pricing (default variant) -->
-    <section class="sf-card" *ngIf="!isEditMode">
-      <div class="sf-ch"><h2>Pricing</h2></div>
-
-      <p class="section-hint">
-        Seeds this product's single default variant (FSD Addendum 26 — every product transacts through a
-        variant, even simple ones). Multi-SKU variant management is a separate future screen.
-      </p>
-
-      <div class="form-grid form-grid--3">
-
-        <div class="field">
-          <label class="field-label">Purchase Price <span class="req">*</span></label>
-          <p-inputnumber
-            formControlName="purchasePrice"
-            placeholder="0.00"
-            mode="decimal"
-            [minFractionDigits]="2"
-            [maxFractionDigits]="4"
-            [min]="0"
-            [max]="100000000"
-            styleClass="w-full"
-            [class.ng-invalid]="f['purchasePrice'].invalid && f['purchasePrice'].touched">
-          </p-inputnumber>
-          <small class="text-red-500" *ngIf="f['purchasePrice'].invalid && f['purchasePrice'].touched">
-            Purchase price is required.
-          </small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Selling Price</label>
-          <p-inputnumber
-            formControlName="sellingPrice"
-            placeholder="0.00"
-            mode="decimal"
-            [minFractionDigits]="2"
-            [maxFractionDigits]="4"
-            [min]="0"
-            [max]="100000000"
-            styleClass="w-full">
-          </p-inputnumber>
-        </div>
-
-        <div class="field" *ngIf="pharmacy">
-          <label class="field-label">MRP <span class="field-hint">(printed on the pack, tax-inclusive)</span></label>
-          <p-inputnumber formControlName="mrp" placeholder="0.00" mode="decimal" data-testid="mrp-input"
-                         [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [max]="100000000" styleClass="w-full"></p-inputnumber>
-          <small class="text-red-500" *ngIf="productForm.hasError('aboveMrp')" data-testid="mrp-error">{{ mrpMessage }}</small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Barcode</label>
-          <input
-            pInputText
-            formControlName="barcode"
-            placeholder="e.g. 8901234567890"
-            maxlength="50"
-            class="w-full" />
-        </div>
-
-        <div class="field">
-          <label class="field-label">Sale Order Min Qty</label>
-          <p-inputnumber formControlName="saleOrderMinQty" placeholder="Leave empty for no limit" [min]="0" [showButtons]="false" styleClass="w-full"></p-inputnumber>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Sale Order Max Qty</label>
-          <p-inputnumber formControlName="saleOrderMaxQty" placeholder="Leave empty for no limit" [min]="0" [showButtons]="false" styleClass="w-full"></p-inputnumber>
-        </div>
-
-      </div>
-
-      <div class="field">
-        <label class="field-label">Available For</label>
-        <div style="display:flex; flex-wrap:wrap; gap:1rem; padding-top:0.375rem">
-          <div style="display:flex; align-items:center; gap:0.5rem">
-            <p-checkbox formControlName="isAvailableForRetail" [binary]="true" inputId="defaultVariantRetail"></p-checkbox>
-            <label for="defaultVariantRetail" class="field-label field-label--inline">Retailer</label>
-          </div>
-          <div style="display:flex; align-items:center; gap:0.5rem">
-            <p-checkbox formControlName="isAvailableForPos" [binary]="true" inputId="defaultVariantPos"></p-checkbox>
-            <label for="defaultVariantPos" class="field-label field-label--inline">POS (Point of Sale)</label>
-          </div>
-          <div style="display:flex; align-items:center; gap:0.5rem">
-            <p-checkbox formControlName="isAvailableForMirMiv" [binary]="true" inputId="defaultVariantMirMiv"></p-checkbox>
-            <label for="defaultVariantMirMiv" class="field-label field-label--inline">MIR/MIV</label>
-          </div>
-          <div style="display:flex; align-items:center; gap:0.5rem">
-            <p-checkbox formControlName="isAvailableForProduction" [binary]="true" inputId="defaultVariantProduction"></p-checkbox>
-            <label for="defaultVariantProduction" class="field-label field-label--inline">Production</label>
-          </div>
-          <div style="display:flex; align-items:center; gap:0.5rem">
-            <p-checkbox formControlName="isAvailableForServices" [binary]="true" inputId="defaultVariantServices"></p-checkbox>
-            <label for="defaultVariantServices" class="field-label field-label--inline">Services</label>
-          </div>
-        </div>
-        <small class="text-gray-400 field-hint-block">Which channels this product can be used from — e.g. check "Production" so it can be picked as a Bill of Materials ingredient, or "Retailer" so it can be sold on a sale order.</small>
-      </div>
-    </section>
-
-    <!-- SECTION 3b: Additional Variants — the Pricing card above becomes the default variant;
-         anything added here creates alongside it in the same request. -->
-    <section class="sf-card" *ngIf="!isEditMode">
-      <div class="sf-ch"><h2>Additional Variants</h2></div>
-
-      <p class="section-hint">
-        Optional. Add extra SKUs (sizes, colors, configurations…) for this product now, or skip this
-        and add them later from the product's own page.
-      </p>
-
-      <div formArrayName="variants">
-        <div class="variant-card" *ngFor="let variant of variants.controls; let i = index" [formGroupName]="i">
-          <div class="variant-card-header">
-            <span class="variant-card-title">Variant {{ i + 2 }}</span>
-            <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true"
-                      pTooltip="Remove variant" (onClick)="removeVariant(i)"></p-button>
-          </div>
-
-          <div class="form-grid form-grid--3">
-            <div class="field col-span-2">
-              <label class="field-label">Variant Name <span class="req">*</span></label>
-              <input pInputText formControlName="variantName"
-                     placeholder="e.g. Red / Large" class="w-full" maxlength="200"
-                     [class.ng-invalid]="variant.get('variantName')?.invalid && variant.get('variantName')?.touched" />
-            </div>
-            <div class="field">
-              <label class="field-label">SKU
-                <span class="field-hint">(auto-generated if blank)</span>
-              </label>
-              <input pInputText formControlName="sku" placeholder="e.g. PRD-00123-2" class="w-full" maxlength="50" />
-            </div>
-            <div class="field">
-              <label class="field-label">Purchase Price <span class="req">*</span></label>
-              <p-inputnumber formControlName="purchasePrice" placeholder="0.00" mode="decimal"
-                             [minFractionDigits]="2" [maxFractionDigits]="4" [min]="0" [max]="100000000"
-                             styleClass="w-full"></p-inputnumber>
-            </div>
-            <div class="field">
-              <label class="field-label">Selling Price</label>
-              <p-inputnumber formControlName="sellingPrice" placeholder="0.00" mode="decimal"
-                             [minFractionDigits]="2" [maxFractionDigits]="4" [min]="0" [max]="100000000"
-                             styleClass="w-full"></p-inputnumber>
-            </div>
-            <div class="field" *ngIf="pharmacy">
-              <label class="field-label">MRP</label>
-              <p-inputnumber formControlName="mrp" placeholder="0.00" mode="decimal"
-                             [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [max]="100000000" styleClass="w-full"></p-inputnumber>
-              <small class="text-red-500" *ngIf="variant.hasError('aboveMrp')">{{ mrpMessage }}</small>
-            </div>
-            <div class="field">
-              <label class="field-label">Barcode</label>
-              <input pInputText formControlName="barcode" placeholder="e.g. 8901234567890" class="w-full" maxlength="50" />
-            </div>
-            <div class="field">
-              <label class="field-label">Reorder Point</label>
-              <p-inputnumber formControlName="reorderPoint" placeholder="0" [min]="0" [showButtons]="false" styleClass="w-full"></p-inputnumber>
-            </div>
-            <div class="field">
-              <label class="field-label">Sale Order Min Qty</label>
-              <p-inputnumber formControlName="saleOrderMinQty" placeholder="Leave empty for no limit" [min]="0" [showButtons]="false" styleClass="w-full"></p-inputnumber>
-            </div>
-            <div class="field">
-              <label class="field-label">Sale Order Max Qty</label>
-              <p-inputnumber formControlName="saleOrderMaxQty" placeholder="Leave empty for no limit" [min]="0" [showButtons]="false" styleClass="w-full"></p-inputnumber>
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="field-label">Available For</label>
-            <div style="display:flex; flex-wrap:wrap; gap:1rem; padding-top:0.375rem">
-              <div style="display:flex; align-items:center; gap:0.5rem">
-                <p-checkbox formControlName="isAvailableForRetail" [binary]="true" [inputId]="'variantRetail' + i"></p-checkbox>
-                <label [for]="'variantRetail' + i" class="field-label field-label--inline">Retailer</label>
-              </div>
-              <div style="display:flex; align-items:center; gap:0.5rem">
-                <p-checkbox formControlName="isAvailableForPos" [binary]="true" [inputId]="'variantPos' + i"></p-checkbox>
-                <label [for]="'variantPos' + i" class="field-label field-label--inline">POS (Point of Sale)</label>
-              </div>
-              <div style="display:flex; align-items:center; gap:0.5rem">
-                <p-checkbox formControlName="isAvailableForMirMiv" [binary]="true" [inputId]="'variantMirMiv' + i"></p-checkbox>
-                <label [for]="'variantMirMiv' + i" class="field-label field-label--inline">MIR/MIV</label>
-              </div>
-              <div style="display:flex; align-items:center; gap:0.5rem">
-                <p-checkbox formControlName="isAvailableForProduction" [binary]="true" [inputId]="'variantProduction' + i"></p-checkbox>
-                <label [for]="'variantProduction' + i" class="field-label field-label--inline">Production</label>
-              </div>
-              <div style="display:flex; align-items:center; gap:0.5rem">
-                <p-checkbox formControlName="isAvailableForServices" [binary]="true" [inputId]="'variantServices' + i"></p-checkbox>
-                <label [for]="'variantServices' + i" class="field-label field-label--inline">Services</label>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <p-button label="Add Variant" icon="pi pi-plus" severity="secondary" [outlined]="true"
-                type="button" (onClick)="addVariant()"></p-button>
-    </section>
-
-    <!-- Read-only pricing summary in edit mode — no endpoint yet to patch an existing variant -->
-    <section class="sf-card" *ngIf="isEditMode && editDefaultVariant">
-      <div class="sf-ch"><h2>Pricing (default variant — read only)</h2></div>
-      <div class="form-grid form-grid--3">
-        <div class="field">
-          <label class="field-label">SKU</label>
-          <div class="readonly-value">{{ editDefaultVariant.sku }}</div>
-        </div>
-        <div class="field">
-          <label class="field-label">Purchase Price</label>
-          <div class="readonly-value">{{ editDefaultVariant.purchasePrice | number:'1.2-2' }}</div>
-        </div>
-        <div class="field">
-          <label class="field-label">Selling Price</label>
-          <div class="readonly-value">{{ editDefaultVariant.sellingPrice != null ? (editDefaultVariant.sellingPrice | number:'1.2-2') : '—' }}</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 4: Physical Attributes -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Physical Attributes</h2></div>
-
-      <div class="form-grid form-grid--3">
-
-        <div class="field">
-          <label class="field-label">Weight (kg)</label>
-          <p-inputnumber
-            formControlName="weightKg"
-            placeholder="0.000"
-            mode="decimal"
-            [minFractionDigits]="3"
-            [maxFractionDigits]="3"
-            [min]="0"
-            [max]="9999"
-            styleClass="w-full">
-          </p-inputnumber>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Dimensions
-            <span class="field-hint">(e.g. 30x20x10 cm)</span>
-          </label>
-          <input
-            pInputText
-            formControlName="dimensions"
-            placeholder="e.g. 30x20x10 cm"
-            maxlength="50"
-            class="w-full" />
-        </div>
-
-        <div class="field">
-          <label class="field-label">Shelf Life (days)</label>
-          <p-inputnumber
-            formControlName="shelfLifeDays"
-            placeholder="0"
-            [min]="0"
-            [max]="3650"
-            [showButtons]="false"
-            styleClass="w-full">
-          </p-inputnumber>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- SECTION: Dynamic Attributes (FSD Addendum 26 §5) — driven entirely by the selected
-         category's configured attributes; clears and reloads whenever category changes. -->
-    <section class="sf-card" *ngIf="f['categoryId'].value">
-      <div class="sf-ch"><h2>Category Attributes</h2></div>
-      <app-dynamic-attribute-form
-        [categoryId]="f['categoryId'].value"
-        [variantUuid]="editDefaultVariant?.uuid ?? null"
-        (valuesChange)="onAttributeValuesChange($event)"
-        (validityChange)="onAttributeValidityChange($event)">
-      </app-dynamic-attribute-form>
-    </section>
-
-    <!-- SECTION 5: Tracking -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Tracking</h2></div>
-
-      <p class="section-hint">Enable tracking options to manage lots, batches, or individual serial numbers for this product.</p>
-
-      <div class="form-grid form-grid--2">
-
-        <div class="field field--checkbox">
-          <p-checkbox
-            formControlName="isBatchTracked"
-            [binary]="true"
-            inputId="isBatchTracked">
-          </p-checkbox>
-          <label for="isBatchTracked" class="field-label field-label--inline">
-            Enable Batch / Lot Tracking
-          </label>
-          <small class="text-gray-400 field-hint-block">Track inventory by batch or lot number (e.g. for expiry-sensitive goods).</small>
-        </div>
-
-        <div class="field field--checkbox">
-          <p-checkbox
-            formControlName="isSerialTracked"
-            [binary]="true"
-            inputId="isSerialTracked">
-          </p-checkbox>
-          <label for="isSerialTracked" class="field-label field-label--inline">
-            Enable Serial Number Tracking
-          </label>
-          <small class="text-gray-400 field-hint-block">Track each unit by a unique serial number.</small>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- SECTION 6: Stock Parameters -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Stock Parameters</h2></div>
-
-      <p class="section-hint">Define stock thresholds and automatic reorder triggers.</p>
-
-      <div class="form-grid form-grid--3">
-
-        <div class="field">
-          <label class="field-label">Reorder Point <span class="req">*</span></label>
-          <p-inputnumber
-            formControlName="reorderPoint"
-            placeholder="0"
-            [min]="0"
-            [max]="999999"
-            [showButtons]="false"
-            styleClass="w-full"
-            [class.ng-invalid]="f['reorderPoint'].invalid && f['reorderPoint'].touched">
-          </p-inputnumber>
-          <small class="text-red-500" *ngIf="f['reorderPoint'].invalid && f['reorderPoint'].touched">
-            Reorder point is required.
-          </small>
-          <small class="text-gray-400" *ngIf="f['reorderPoint'].valid || !f['reorderPoint'].touched">
-            Trigger reorder when stock falls below this qty.
-          </small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Reorder Qty <span class="req">*</span></label>
-          <p-inputnumber
-            formControlName="reorderQty"
-            placeholder="0"
-            [min]="1"
-            [max]="999999"
-            [showButtons]="false"
-            styleClass="w-full"
-            [class.ng-invalid]="f['reorderQty'].invalid && f['reorderQty'].touched">
-          </p-inputnumber>
-          <small class="text-red-500" *ngIf="f['reorderQty'].invalid && f['reorderQty'].touched">
-            Reorder quantity is required (min 1).
-          </small>
-          <small class="text-gray-400" *ngIf="f['reorderQty'].valid || !f['reorderQty'].touched">
-            Quantity to order when reorder is triggered.
-          </small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Lead Time (days)</label>
-          <p-inputnumber
-            formControlName="leadTimeDays"
-            placeholder="0"
-            [min]="0"
-            [max]="3650"
-            [showButtons]="false"
-            styleClass="w-full">
-          </p-inputnumber>
-          <small class="text-gray-400">Expected days from order to delivery.</small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Min Stock Level</label>
-          <p-inputnumber
-            formControlName="minStockLevel"
-            placeholder="0"
-            [min]="0"
-            [max]="999999"
-            [showButtons]="false"
-            styleClass="w-full">
-          </p-inputnumber>
-          <small class="text-gray-400">Minimum acceptable stock quantity.</small>
-        </div>
-
-        <div class="field">
-          <label class="field-label">Max Stock Level</label>
-          <p-inputnumber
-            formControlName="maxStockLevel"
-            placeholder="0"
-            [min]="0"
-            [max]="999999"
-            [showButtons]="false"
-            styleClass="w-full">
-          </p-inputnumber>
-          <small class="text-gray-400">Maximum stock quantity to hold.</small>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- SECTION 7: Supplier & Notes -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Supplier &amp; Notes</h2></div>
-
-      <div class="form-grid form-grid--2">
-
-        <div class="field">
-          <label class="field-label">Preferred Supplier</label>
-          <p-dropdown
-            [options]="supplierOptions"
-            formControlName="preferredSupplierId"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select supplier"
-            [filter]="true"
-            filterBy="label"
-            [showClear]="true"
-            styleClass="w-full">
-          </p-dropdown>
-          <small class="text-gray-400">Optional. Select the default supplier for this product.</small>
-        </div>
-
-        <div class="field col-span-2">
-          <label class="field-label">Notes
-            <span class="field-hint">(max 300 chars)</span>
-          </label>
-          <textarea
-            pTextarea
-            formControlName="notes"
-            rows="3"
-            maxlength="300"
-            placeholder="Additional notes or remarks about this product..."
-            class="w-full">
-          </textarea>
-        </div>
-
-      </div>
-    </section>
-
-  </div>
-
-    <!-- Action Buttons -->
     <div class="sf-fbar">
-      <span class="sf-mu sf-sm">Fields marked <span class="req">*</span> are required.</span>
+      <span class="sf-mu">{{ 'product.required' | label }}</span>
       <span class="sf-end">
-        <p-button
-          label="Cancel"
-          icon="pi pi-times"
-          [text]="true"
-          type="button"
-          (onClick)="goBack()">
-        </p-button>
-        <p-button
-          [label]="isEditMode ? 'Save Changes' : 'Create Product'"
-          [icon]="isEditMode ? 'pi pi-check' : 'pi pi-plus'"
-          type="submit"
-          [loading]="isSubmitting"
-          [disabled]="isLoadingLookups">
-        </p-button>
+        <p-button [label]="'common.cancel' | label" [text]="true" severity="secondary" type="button" (onClick)="cancel()"></p-button>
+        <p-button [label]="'product.saveAnother' | label" [outlined]="true" severity="secondary" type="button" [disabled]="saving()" (onClick)="save(true)" data-testid="save-another"></p-button>
+        <p-button [label]="'product.save' | label" type="submit" [loading]="saving()" data-testid="save-product"></p-button>
       </span>
     </div>
-
   </form>
 </sf-page>

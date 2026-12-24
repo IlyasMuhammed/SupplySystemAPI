@@ -481,6 +481,11 @@ internal sealed class InventoryRepository : IInventoryRepository
                         SortOrder         = v.SortOrder,
                         SaleOrderMinQty   = v.SaleOrderMinQty,
                         SaleOrderMaxQty   = v.SaleOrderMaxQty,
+                        ReorderQty        = v.ReorderQty,
+                        MinStockLevel     = v.MinStockLevel,
+                        MaxStockLevel     = v.MaxStockLevel,
+                        Medicine          = v.Strength == null && v.DosageForm == null && v.PackSize == null && v.DrapRegNo == null ? null
+                            : new MedicineDetails { Strength = v.Strength, DosageForm = v.DosageForm, PackSize = v.PackSize, DrapRegNo = v.DrapRegNo },
                         CreatedDate       = v.CreatedDate,
                         // A33 — code and name are filled in by InventoryService from Logistics.
                         FulfillmentRouteUuid = v.FulfillmentRouteUuid,
@@ -723,7 +728,9 @@ internal sealed class InventoryRepository : IInventoryRepository
         ImageUrl            = req.ImageUrl,
         IndustryCode        = IndustryCodeOf(req.IndustryCode),
         NeedsReview         = req.NeedsReview,
-        Pharma              = req.Medicine?.ApplyTo<ProductPharmaDetail>(null),
+        // A medicine is a product with this row: batch and expiry are asked because of it. So it is there even when only a variant has details.
+        Pharma              = req.Medicine?.ApplyTo<ProductPharmaDetail>(null)
+                              ?? (req.Variants?.Any(v => v.Medicine is { IsEmpty: false }) == true ? new ProductPharmaDetail() : null),
         Status              = "ACTIVE",
         IsActive            = true,
         CreatedDate         = DateTime.UtcNow,
@@ -897,6 +904,9 @@ internal sealed class InventoryRepository : IInventoryRepository
             if (defaultCount != 1)
                 throw new BadRequestException("Exactly one variant must be marked as the default (is_default=true).");
 
+            if (req.Variants.Where(v => !string.IsNullOrWhiteSpace(v.Barcode)).GroupBy(v => v.Barcode!.Trim()).FirstOrDefault(g => g.Count() > 1) is { } twice)
+                throw new ConflictException($"Two variants have the same barcode '{twice.Key}'.");
+
             var variants = new List<ProductVariant>();
             for (var i = 0; i < req.Variants.Count; i++)
             {
@@ -915,7 +925,8 @@ internal sealed class InventoryRepository : IInventoryRepository
                 if (!string.IsNullOrWhiteSpace(v.Barcode) && await _db.ProductVariants.AnyAsync(x => x.Barcode == v.Barcode))
                     throw new ConflictException($"A variant with barcode '{v.Barcode}' already exists.");
 
-                variants.Add(new ProductVariant
+                ValidateStockLevels(v);
+                var variant = new ProductVariant
                 {
                     Sku           = variantSku,
                     VariantName   = v.VariantName.Trim(),
@@ -936,9 +947,14 @@ internal sealed class InventoryRepository : IInventoryRepository
                     SortOrder     = v.SortOrder ?? i,
                     SaleOrderMinQty = v.SaleOrderMinQty,
                     SaleOrderMaxQty = v.SaleOrderMaxQty,
+                    ReorderQty      = v.ReorderQty,
+                    MinStockLevel   = v.MinStockLevel,
+                    MaxStockLevel   = v.MaxStockLevel,
                     CreatedDate   = now,
                     CreatedBy     = userId
-                });
+                };
+                v.Medicine?.ApplyTo(variant);
+                variants.Add(variant);
             }
             return variants;
         }
@@ -974,6 +990,10 @@ internal sealed class InventoryRepository : IInventoryRepository
             var trimmed = req.Name.Trim();
             if (await _db.Products.AnyAsync(p => p.Id != id && p.IsActive && p.Name.ToLower() == trimmed.ToLower()))
                 throw new ConflictException($"A product named '{trimmed}' already exists. Use a unique name.");
+            // The variant that carries the product's own name follows it.
+            var oldName = entity.Name;
+            foreach (var same in await _db.ProductVariants.Where(v => v.ProductId == id && v.IsDefault && v.VariantName == oldName).ToListAsync())
+                same.VariantName = trimmed;
             entity.Name = trimmed;
         }
         if (req.ShortName         is not null) entity.ShortName         = req.ShortName;
@@ -1001,6 +1021,13 @@ internal sealed class InventoryRepository : IInventoryRepository
         {
             var details = await _db.ProductPharmaDetails.FirstOrDefaultAsync(d => d.ProductId == entity.Id);
             var kept = req.Medicine.ApplyTo(details);
+            if (kept is null && details is not null && await _db.ProductVariants.AnyAsync(v => v.ProductId == id
+                    && (v.Strength != null || v.DosageForm != null || v.PackSize != null || v.DrapRegNo != null)))
+            {
+                // Its variants still have details of their own: it stays a medicine, with nothing said for all of them.
+                details.GenericName = details.Strength = details.DosageForm = details.PackSize = details.DrapRegNo = null;
+                kept = details;
+            }
             if (kept is null) { if (details is not null) _db.ProductPharmaDetails.Remove(details); }
             else if (details is null)
             {
@@ -1073,6 +1100,7 @@ internal sealed class InventoryRepository : IInventoryRepository
         if (string.IsNullOrWhiteSpace(req.VariantName))
             throw new BadRequestException("Variant name is required.");
         ValidateSaleOrderQtyLimits(req.SaleOrderMinQty, req.SaleOrderMaxQty);
+        ValidateStockLevels(req);
         if (req.IsAvailableForProduction &&
             ProductClassificationRules.ProductionInputProblem(product.ProductType, product.Name) is { } problem)
             throw new BadRequestException(problem);
@@ -1112,9 +1140,13 @@ internal sealed class InventoryRepository : IInventoryRepository
             SortOrder     = req.SortOrder ?? existingCount,
             SaleOrderMinQty = req.SaleOrderMinQty,
             SaleOrderMaxQty = req.SaleOrderMaxQty,
+            ReorderQty      = req.ReorderQty,
+            MinStockLevel   = req.MinStockLevel,
+            MaxStockLevel   = req.MaxStockLevel,
             CreatedDate   = DateTime.UtcNow,
             CreatedBy     = userId
         };
+        await KeepMedicineAsync(product, req, variant);
         _db.ProductVariants.Add(variant);
         await _db.SaveChangesAsync();
         return (variant.Uuid, variant.Id, variant.Sku);
@@ -1128,6 +1160,7 @@ internal sealed class InventoryRepository : IInventoryRepository
         if (string.IsNullOrWhiteSpace(req.VariantName))
             throw new BadRequestException("Variant name is required.");
         ValidateSaleOrderQtyLimits(req.SaleOrderMinQty, req.SaleOrderMaxQty);
+        ValidateStockLevels(req);
         if (req.IsAvailableForProduction &&
             ProductClassificationRules.ProductionInputProblem(variant.Product.ProductType, variant.Product.Name) is { } problem)
             throw new BadRequestException(problem);
@@ -1162,6 +1195,10 @@ internal sealed class InventoryRepository : IInventoryRepository
         variant.SortOrder     = req.SortOrder ?? variant.SortOrder;
         variant.SaleOrderMinQty = req.SaleOrderMinQty;
         variant.SaleOrderMaxQty = req.SaleOrderMaxQty;
+        variant.ReorderQty      = req.ReorderQty;
+        variant.MinStockLevel   = req.MinStockLevel;
+        variant.MaxStockLevel   = req.MaxStockLevel;
+        await KeepMedicineAsync(variant.Product, req, variant);
 
         await _db.SaveChangesAsync();
         return variant.Id;
@@ -1175,6 +1212,22 @@ internal sealed class InventoryRepository : IInventoryRepository
             throw new BadRequestException("Sale order min/max quantity cannot be negative.");
         if (min is > 0 && max is > 0 && min > max)
             throw new BadRequestException("Sale order minimum quantity must be less than or equal to the maximum.");
+    }
+
+    private async Task KeepMedicineAsync(Product product, CreateProductVariantRequest req, ProductVariant variant)
+    {
+        if (req.Medicine is null) return;
+        req.Medicine.ApplyTo(variant);
+        if (!req.Medicine.IsEmpty && !await _db.ProductPharmaDetails.AnyAsync(d => d.ProductId == product.Id))
+            product.Pharma = new ProductPharmaDetail { OrganizationId = product.OrganizationId };
+    }
+
+    private static void ValidateStockLevels(CreateProductVariantRequest v)
+    {
+        if (v.ReorderPoint is < 0 || v.ReorderQty is < 0 || v.MinStockLevel is < 0 || v.MaxStockLevel is < 0)
+            throw new BadRequestException("Reorder and stock levels cannot be negative.");
+        if (v.MinStockLevel is > 0 && v.MaxStockLevel is > 0 && v.MinStockLevel > v.MaxStockLevel)
+            throw new BadRequestException("The lowest stock must be less than or equal to the highest stock.");
     }
 
     private async Task UnsetExistingDefaultAsync(int productId, int? exceptVariantId = null)
@@ -1884,7 +1937,7 @@ internal sealed class InventoryRepository : IInventoryRepository
                 item.QtyReserved,
                 ItemReorderPoint    = item.ReorderPoint,
                 VariantReorderPoint = variant.ReorderPoint,
-                ProductReorderQty   = product.ReorderQty
+                ProductReorderQty   = variant.ReorderQty ?? product.ReorderQty
             }
         ).ToListAsync();
 

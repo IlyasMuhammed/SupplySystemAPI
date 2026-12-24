@@ -78,14 +78,15 @@ internal sealed class ReceiveStockService : IReceiveStockService
     {
         var rows = await variants.OrderBy(v => v.Product.Name).ThenBy(v => v.SortOrder).Take(take).Select(v => new
         {
-            v.Uuid, ProductUuid = v.Product.Uuid, Product = v.Product.Name, v.VariantName, v.IsDefault, v.Sku, v.Barcode, v.Product.UomCode,
-            PackSize = v.Product.Pharma == null ? null : v.Product.Pharma.PackSize, v.Product.IsBatchTracked, v.Product.NeedsReview,
+            v.Uuid, ProductUuid = v.Product.Uuid, Product = v.Product.Name, v.VariantName, v.Sku, v.Barcode, v.Product.UomCode,
+            Alone = v.IsDefault && !v.Product.Variants.Any(o => o.Id != v.Id && o.IsActive),
+            PackSize = v.PackSize ?? (v.Product.Pharma == null ? null : v.Product.Pharma.PackSize), v.Product.IsBatchTracked, v.Product.NeedsReview,
             v.LastPurchasePrice, v.PurchasePrice, v.SellingPrice, v.Mrp
         }).ToListAsync(ct);
         var medicines = await PharmacyReceipt.MedicineVariantsAsync(_inv, _modules, Org, rows.Select(r => (Guid?)r.Uuid));
         return rows.Select(r => new ReceiveItemModel
         {
-            VariantUuid = r.Uuid, ProductUuid = r.ProductUuid, Name = ItemSearch.DisplayName(r.Product, r.VariantName, r.IsDefault),
+            VariantUuid = r.Uuid, ProductUuid = r.ProductUuid, Name = ItemSearch.DisplayName(r.Product, r.VariantName, r.Alone),
             Sku = r.Sku, Barcode = r.Barcode, Unit = r.UomCode, PackSize = r.PackSize, BatchRequired = medicines.Contains(r.Uuid), ToReview = r.NeedsReview,
             LastPrice = r.LastPurchasePrice ?? (r.PurchasePrice > 0m ? r.PurchasePrice : null), SalePrice = r.SellingPrice, Mrp = r.Mrp
         }).ToList();

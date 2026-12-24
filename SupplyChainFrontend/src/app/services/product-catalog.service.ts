@@ -231,6 +231,17 @@ export interface CatalogPreviewProduct {
   medicine?: MedicineDetails | null;
 }
 
+/** A catalogue product whose details fill in a new product. */
+export interface CatalogFound {
+  catalogProductId: number;
+  name: string;
+  description: string | null;
+  brand: string | null;
+  uomCode: string;
+  mrp: number | null;
+  medicine: MedicineDetails | null;
+}
+
 /** One page of a category's preview, with the whole category's counts beside it. */
 export interface CatalogPreviewPage {
   items: CatalogPreviewProduct[];
@@ -436,6 +447,11 @@ export class ProductCatalogService {
   private readonly base = `${environment.apiUrl}/product-catalog`;
 
   constructor(private http: HttpClient) {}
+
+  /** By name or salt, in every category the organization can see. Nothing is copied by finding it. */
+  find(search: string): Observable<ApiResponse<CatalogFound[]>> {
+    return this.http.get<ApiResponse<CatalogFound[]>>(`${this.base}/find`, { params: { search } });
+  }
 
   industries(): Observable<ApiResponse<CatalogIndustries>> {
     return this.http.get<ApiResponse<CatalogIndustries>>(`${this.base}/industries`);

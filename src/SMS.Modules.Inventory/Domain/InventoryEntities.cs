@@ -133,6 +133,12 @@ internal class ProductVariant : ITenantScopedEntity, IHasModifiedAt
     public decimal? LastPurchasePrice { get; set; }
     public decimal? WeightKg       { get; set; }
     public string?  Dimensions     { get; set; }
+    // Medicine details that differ between the variants of one medicine (tablet and syrup, 250 and 500 mg). The salt is the product's:
+    // every variant shares it. Null = as on the product (ProductPharmaDetails), where a medicine with one variant keeps them.
+    public string?  Strength       { get; set; }
+    public string?  DosageForm     { get; set; }
+    public string?  PackSize       { get; set; }
+    public string?  DrapRegNo      { get; set; }
     public bool     IsDefault      { get; set; }
     public bool     IsActive       { get; set; } = true;
 
@@ -147,6 +153,10 @@ internal class ProductVariant : ITenantScopedEntity, IHasModifiedAt
     public bool     IsAvailableForServices   { get; set; }
 
     public decimal? ReorderPoint   { get; set; }
+    // Null = as on the product.
+    public decimal? ReorderQty     { get; set; }
+    public decimal? MinStockLevel  { get; set; }
+    public decimal? MaxStockLevel  { get; set; }
     public int?     SortOrder      { get; set; }
     public DateTime CreatedDate    { get; set; } = DateTime.UtcNow;
     /// <summary>A37 D-16 — UTC, set by InventoryDbContext on every insert/update (sync delta).</summary>

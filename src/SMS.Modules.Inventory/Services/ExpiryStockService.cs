@@ -84,7 +84,7 @@ internal sealed class ExpiryStockService : IExpiryStockService
                 i.Id, i.VariantId, i.BatchNumber, i.ExpiryDate, i.QtyOnHand, i.UnitCost, i.Variant.Sku,
                 ProductName = i.Variant.Product.Name, ProductUuid = i.Variant.Product.Uuid,
                 GenericName = i.Variant.Product.Pharma != null ? i.Variant.Product.Pharma.GenericName : null,
-                Strength = i.Variant.Product.Pharma != null ? i.Variant.Product.Pharma.Strength : null,
+                Strength = i.Variant.Strength ?? (i.Variant.Product.Pharma != null ? i.Variant.Product.Pharma.Strength : null),
                 Warehouse = i.Warehouse.Name
             })
             .ToListAsync(ct);

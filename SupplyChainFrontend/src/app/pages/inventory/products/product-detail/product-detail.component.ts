@@ -54,7 +54,7 @@ import { QboSyncStatusStore } from '../../../../shared/components/qbo-sync-badge
 import { AuthService } from '../../../service/auth.service';
 import { TenantService } from '../../../service/tenant.service';
 import { MedicineFieldsComponent, medicineFormValue, medicineGroup } from '../medicine-fields/medicine-fields.component';
-import { MEDICINE_FIELDS, PHARMACY_MODULE, medicinePayload } from '../../../../shared/medicine';
+import { MEDICINE_FIELDS, PHARMACY_MODULE, medicinePayload, medicineSummary } from '../../../../shared/medicine';
 import { MRP_MESSAGE, mrpValidator } from '../../../../shared/mrp';
 import { VariantRouteFieldComponent } from './variant-route-field/variant-route-field.component';
 import { LeadTimesTabComponent } from './lead-times-tab/lead-times-tab.component';
@@ -239,6 +239,9 @@ export class ProductDetailComponent implements OnInit {
   private readonly tenantService = inject(TenantService);
   get routesEnabled(): boolean { return this.tenantService.hasFeature('MODULE_LOGISTICS'); }
   /** Medicine details are shown and sent only with the Pharmacy module. */
+  /** What differs per variant; the salt is the product's. */
+  readonly variantMedicineFields = MEDICINE_FIELDS.filter(f => f.key !== 'genericName');
+  readonly medicineSummary = medicineSummary;
   get pharmacy(): boolean { return this.tenantService.hasFeature(PHARMACY_MODULE); }
   readonly mrpMessage = MRP_MESSAGE;
   get medicineForm(): FormGroup { return this.editForm.get('medicine') as FormGroup; }
@@ -416,7 +419,11 @@ export class ProductDetailComponent implements OnInit {
       isAvailableForProduction: [false],
       isAvailableForServices:   [false],
       saleOrderMinQty: [null, [Validators.min(0)]],
-      saleOrderMaxQty: [null, [Validators.min(0)]]
+      saleOrderMaxQty: [null, [Validators.min(0)]],
+      reorderQty:    [null, [Validators.min(0)]],
+      minStockLevel: [null, [Validators.min(0)]],
+      maxStockLevel: [null, [Validators.min(0)]],
+      medicine:      medicineGroup()
     }, { validators: mrpValidator });
 
     this.priceRuleForm = this.fb.group({
@@ -724,7 +731,7 @@ export class ProductDetailComponent implements OnInit {
       barcode: '', weight: null, dimensions: '', reorderPoint: null, sortOrder: null, isDefault: false,
       isAvailableForRetail: false, isAvailableForPos: false, isAvailableForMirMiv: false,
       isAvailableForProduction: false, isAvailableForServices: false,
-      saleOrderMinQty: null, saleOrderMaxQty: null
+      saleOrderMinQty: null, saleOrderMaxQty: null, reorderQty: null, minStockLevel: null, maxStockLevel: null, medicine: medicineFormValue(null)
     });
     this.variantRouteUuid = null;
     this.showVariantDialog = true;
@@ -752,7 +759,11 @@ export class ProductDetailComponent implements OnInit {
       isAvailableForProduction: variant.isAvailableForProduction,
       isAvailableForServices: variant.isAvailableForServices,
       saleOrderMinQty: variant.saleOrderMinQty ?? null,
-      saleOrderMaxQty: variant.saleOrderMaxQty ?? null
+      saleOrderMaxQty: variant.saleOrderMaxQty ?? null,
+      reorderQty: variant.reorderQty ?? null,
+      minStockLevel: variant.minStockLevel ?? null,
+      maxStockLevel: variant.maxStockLevel ?? null,
+      medicine: medicineFormValue(variant.medicine)
     });
     this.variantRouteUuid = variant.fulfillmentRouteUuid ?? null;
     this.showVariantDialog = true;
@@ -800,7 +811,11 @@ export class ProductDetailComponent implements OnInit {
       reorderPoint:  raw.reorderPoint ?? undefined,
       sortOrder:     raw.sortOrder ?? undefined,
       saleOrderMinQty: raw.saleOrderMinQty ?? undefined,
-      saleOrderMaxQty: raw.saleOrderMaxQty ?? undefined
+      saleOrderMaxQty: raw.saleOrderMaxQty ?? undefined,
+      reorderQty:    raw.reorderQty ?? undefined,
+      minStockLevel: raw.minStockLevel ?? undefined,
+      maxStockLevel: raw.maxStockLevel ?? undefined,
+      medicine:      this.pharmacy ? medicinePayload(raw.medicine) : undefined
     };
 
     this.isSavingVariant = true;

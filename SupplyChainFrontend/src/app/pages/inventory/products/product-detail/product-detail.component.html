@@ -366,6 +366,7 @@
               <td><span class="sku-chip">{{ variant.sku }}</span></td>
               <td>
                 {{ variant.variantName }}
+                <div class="sf-mu sf-sm" *ngIf="medicineSummary(variant.medicine) as own">{{ own }}</div>
                 <!-- A34 D-4 — a MANUFACTURE route: confirming a sale order raises a production order for the line -->
                 <p-tag *ngIf="variant.isMakeToOrder" value="Make to order" severity="warn" styleClass="ml-1"
                        [pTooltip]="'Route ' + (variant.fulfillmentRouteName ?? '') + ': each sale order line is produced, then delivered'"
@@ -1156,6 +1157,28 @@
       <div class="adj-field">
         <label class="adj-label">Reorder Point</label>
         <p-inputnumber formControlName="reorderPoint" [min]="0" styleClass="w-full"></p-inputnumber>
+      </div>
+    </div>
+
+    <div class="adj-row-2" *ngIf="pharmacy" formGroupName="medicine" data-testid="variant-medicine">
+      <div class="adj-field" *ngFor="let m of variantMedicineFields">
+        <label class="adj-label" [for]="'variant-' + m.key">{{ m.label }}</label>
+        <input pInputText [id]="'variant-' + m.key" [formControlName]="m.key" [attr.maxlength]="m.max" [placeholder]="product?.medicine?.[m.key] || m.placeholder" style="width:100%" />
+      </div>
+    </div>
+
+    <div class="adj-row-2">
+      <div class="adj-field">
+        <label class="adj-label">Order this many</label>
+        <p-inputnumber formControlName="reorderQty" [min]="0" styleClass="w-full"></p-inputnumber>
+      </div>
+      <div class="adj-field">
+        <label class="adj-label">Lowest stock</label>
+        <p-inputnumber formControlName="minStockLevel" [min]="0" styleClass="w-full"></p-inputnumber>
+      </div>
+      <div class="adj-field">
+        <label class="adj-label">Highest stock</label>
+        <p-inputnumber formControlName="maxStockLevel" [min]="0" styleClass="w-full"></p-inputnumber>
       </div>
     </div>
 

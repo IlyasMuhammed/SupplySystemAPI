@@ -244,6 +244,11 @@ public sealed class ProductCatalogController : ControllerBase
         CancellationToken ct = default) =>
         Ok(ApiResponse<CatalogPreviewPage>.Ok(await _catalog.PreviewAsync(id, search, page, pageSize, ct)));
 
+    [HttpGet("find")]
+    [RequirePermission(PermissionCodes.INVENTORY_VIEW)]
+    public async Task<IActionResult> Find([FromQuery] string? search, CancellationToken ct) =>
+        Ok(ApiResponse<List<CatalogFindResult>>.Ok(await _catalog.FindAsync(search, ct)));
+
     [HttpGet("categories/{id:int}/status")]
     [RequirePermission(PermissionCodes.INVENTORY_VIEW)]
     public async Task<IActionResult> Status(int id, CancellationToken ct) =>

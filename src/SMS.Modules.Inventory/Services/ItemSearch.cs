@@ -21,8 +21,20 @@ internal static class ItemSearch
             || (v.Product.Pharma != null && v.Product.Pharma.GenericName != null && v.Product.Pharma.GenericName.ToLower().Contains(term)));
     }
 
+    /// <summary>What to show after the product's name: "500mg" for "Panadol 500mg" of Panadol, null when the name adds nothing.</summary>
+    public static string? OwnName(string product, string? variant)
+    {
+        var name = variant?.Trim();
+        var of = product.Trim();
+        if (string.IsNullOrEmpty(name) || name.Equals("Default", StringComparison.OrdinalIgnoreCase) || name.Equals(of, StringComparison.OrdinalIgnoreCase)) return null;
+        return name.StartsWith(of + " ", StringComparison.OrdinalIgnoreCase) ? name[of.Length..].Trim(' ', '-') : name;
+    }
+
     /// <summary>"Panadol", or "Panadol - Syrup" for one of its variants; a variant already named after the product is not named twice.</summary>
-    public static string DisplayName(string product, string variant, bool isDefault) =>
+    /// <param name="product">The product's name.</param>
+    /// <param name="variant">The variant's.</param>
+    /// <param name="alone">It is the product's only variant, so the product's name says enough.</param>
+    public static string DisplayName(string product, string variant, bool alone) =>
         variant.StartsWith(product, StringComparison.OrdinalIgnoreCase) ? variant
-        : isDefault || string.IsNullOrWhiteSpace(variant) ? product : $"{product} - {variant}";
+        : alone || OwnName(product, variant) is null ? product : $"{product} - {variant}";
 }

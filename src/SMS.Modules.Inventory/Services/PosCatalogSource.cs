@@ -32,6 +32,8 @@ internal sealed class PosCatalogSource : IPosCatalogSource
         public string   Sku               { get; init; } = string.Empty;
         public string   ProductName       { get; init; } = string.Empty;
         public string?  VariantName       { get; init; }
+        public string?  Strength          { get; init; }
+        public string?  DosageForm        { get; init; }
         public string?  Barcode           { get; init; }
         public int?     CategoryId        { get; init; }
         public string?  UomCode           { get; init; }
@@ -53,7 +55,8 @@ internal sealed class PosCatalogSource : IPosCatalogSource
         select new Row
         {
             VariantId = v.Id, ProductId = p.Id, VariantUuid = v.Uuid, ProductUuid = p.Uuid, Sku = v.Sku, ProductName = p.Name,
-            VariantName = v.IsDefault ? null : v.VariantName, Barcode = v.Barcode, CategoryId = p.CategoryId,
+            VariantName = v.IsDefault && !p.Variants.Any(o => o.Id != v.Id && o.IsActive) ? null : v.VariantName,
+            Strength = v.Strength, DosageForm = v.DosageForm, Barcode = v.Barcode, CategoryId = p.CategoryId,
             UomCode = p.UomCode, SellingPrice = v.SellingPrice, Mrp = v.Mrp, ImageUrl = p.ImageUrl,
             VariantActive = v.IsActive, ProductActive = p.IsActive, IsSaleable = p.IsSaleable,
             IsAvailableForPos = v.IsAvailableForPos, IsStockable = p.IsStockable,
@@ -138,12 +141,17 @@ internal sealed class PosCatalogSource : IPosCatalogSource
         }
 
         return rows.Select(r => new PosCatalogVariant(
-            r.VariantUuid, r.ProductUuid, r.Sku, r.ProductName, r.VariantName, r.Barcode,
+            r.VariantUuid, r.ProductUuid, r.Sku, r.ProductName, ItemSearch.OwnName(r.ProductName, r.VariantName), r.Barcode,
             r.CategoryId, r.CategoryId is { } id ? categories.GetValueOrDefault(id) : null,
             r.UomCode, r.SellingPrice ?? 0m, r.ImageUrl,
             r.VariantActive && r.ProductActive, r.IsSaleable, r.IsAvailableForPos,
             DateTime.SpecifyKind(r.ModifiedAt, DateTimeKind.Utc), r.IsStockable,
-            medicines.GetValueOrDefault(r.ProductId)?.GenericName, medicines.GetValueOrDefault(r.ProductId)?.Strength,
-            medicines.GetValueOrDefault(r.ProductId)?.DosageForm, medicines.GetValueOrDefault(r.ProductId)?.MatchKey, r.Mrp)).ToList();
+            Of(r)?.GenericName, Strength(r), Form(r), MatchKey(r), r.Mrp)).ToList();
+
+        // The variant's own strength and form go before the product's; a match key made of them is not the stored one.
+        ProductPharmaDetail? Of(Row r) => medicines.GetValueOrDefault(r.ProductId);
+        string? Strength(Row r) => Of(r) is { } m ? r.Strength ?? m.Strength : null;
+        string? Form(Row r) => Of(r) is { } m ? r.DosageForm ?? m.DosageForm : null;
+        string? MatchKey(Row r) => r.Strength is null && r.DosageForm is null ? Of(r)?.MatchKey : MedicineMatchKey.Of(Of(r)?.GenericName, Strength(r), Form(r));
     }
 }

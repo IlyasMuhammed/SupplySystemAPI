@@ -81,7 +81,7 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
         if (!string.IsNullOrWhiteSpace(f.Form))
         {
             var form = f.Form.Trim();
-            q = q.Where(v => v.Product.Pharma != null && v.Product.Pharma.DosageForm == form);
+            q = q.Where(v => v.Product.Pharma != null && (v.DosageForm ?? v.Product.Pharma.DosageForm) == form);
         }
         if (!string.IsNullOrWhiteSpace(f.Manufacturer))
         {
@@ -120,12 +120,13 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
             .Skip((page - 1) * size).Take(size)
             .Select(v => new
             {
-                v.Id, v.Uuid, ProductUuid = v.Product.Uuid, v.Sku, ProductName = v.Product.Name, v.VariantName, v.IsDefault,
+                v.Id, v.Uuid, ProductUuid = v.Product.Uuid, v.Sku, ProductName = v.Product.Name, v.VariantName,
+                Alone = v.IsDefault && !v.Product.Variants.Any(o => o.Id != v.Id && o.IsActive),
                 Category = v.Product.Category != null ? v.Product.Category.Name : null,
                 Pharma = v.Product.Pharma != null,
                 Generic = v.Product.Pharma != null ? v.Product.Pharma.GenericName : null,
-                Strength = v.Product.Pharma != null ? v.Product.Pharma.Strength : null,
-                Form = v.Product.Pharma != null ? v.Product.Pharma.DosageForm : null,
+                Strength = v.Strength ?? (v.Product.Pharma != null ? v.Product.Pharma.Strength : null),
+                Form = v.DosageForm ?? (v.Product.Pharma != null ? v.Product.Pharma.DosageForm : null),
                 Maker = v.Product.Pharma != null ? v.Product.Brand : null, Brand = v.Product.Brand,
                 v.Product.IsBatchTracked, v.PurchasePrice, v.SellingPrice, v.Mrp, v.ReorderPoint,
                 OnHand = _db.InventoryItems.IgnoreQueryFilters()
@@ -144,7 +145,7 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
                 return new BulkGridRow
                 {
                     VariantUuid = r.Uuid, ProductUuid = r.ProductUuid, Sku = r.Sku,
-                    Name = r.IsDefault || string.IsNullOrWhiteSpace(r.VariantName) ? r.ProductName : $"{r.ProductName} — {r.VariantName}",
+                    Name = ItemSearch.DisplayName(r.ProductName, r.VariantName, r.Alone),
                     CategoryName = r.Category, GenericName = r.Generic, Strength = r.Strength, DosageForm = r.Form, Manufacturer = r.Maker, Brand = r.Brand,
                     IsMedicine = medicine, BatchRequired = medicine || r.IsBatchTracked, ExpiryRequired = medicine,
                     OnHand = r.OnHand, PurchasePrice = r.PurchasePrice, SellingPrice = r.SellingPrice, Mrp = r.Mrp, ReorderLevel = r.ReorderPoint
@@ -167,8 +168,8 @@ internal sealed partial class BulkStockEntryService : IBulkStockEntryService
 
         facets.Salts = await all.Where(v => v.Product.Pharma != null && v.Product.Pharma.GenericName != null)
             .Select(v => v.Product.Pharma!.GenericName!).Distinct().OrderBy(x => x).Take(500).ToListAsync(ct);
-        facets.Forms = await all.Where(v => v.Product.Pharma != null && v.Product.Pharma.DosageForm != null)
-            .Select(v => v.Product.Pharma!.DosageForm!).Distinct().OrderBy(x => x).Take(200).ToListAsync(ct);
+        facets.Forms = await all.Where(v => v.Product.Pharma != null && (v.DosageForm != null || v.Product.Pharma.DosageForm != null))
+            .Select(v => v.DosageForm ?? v.Product.Pharma!.DosageForm!).Distinct().OrderBy(x => x).Take(200).ToListAsync(ct);
         facets.Manufacturers = await all.Where(v => v.Product.Pharma != null && v.Product.Brand != null)
             .Select(v => v.Product.Brand!).Distinct().OrderBy(x => x).Take(500).ToListAsync(ct);
         facets.Brands = await all.Where(v => v.Product.Brand != null && v.Product.Brand != "")

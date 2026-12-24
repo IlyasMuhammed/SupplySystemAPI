@@ -824,7 +824,7 @@ internal sealed class ReportsRepository : IReportsRepository
                 WarehouseName = i.Warehouse?.Name,
                 QtyOnHand     = i.QtyOnHand,
                 ReorderPoint  = i.Variant.ReorderPoint ?? 0m,
-                ReorderQty    = i.Variant.Product.ReorderQty ?? 0m,
+                ReorderQty    = i.Variant.ReorderQty ?? i.Variant.Product.ReorderQty ?? 0m,
                 Shortfall     = (i.Variant.ReorderPoint ?? 0m) - i.QtyOnHand
             })
             .OrderByDescending(x => x.Shortfall)
