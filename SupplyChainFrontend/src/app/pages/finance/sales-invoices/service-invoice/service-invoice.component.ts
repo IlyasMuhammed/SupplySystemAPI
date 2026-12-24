@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,8 +9,10 @@ import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap 
 
 import { FLOW } from '../../../../shared/flow';
 import { HrmApi, rowsOf } from '../../../hrm/core/hrm.api';
-import { Field, HrmFormComponent, cleanBody, formDefaults, formProblem } from '../../../hrm/core/hrm-form.component';
+import { Field, cleanBody, formDefaults, formProblem } from '../../../hrm/core/hrm-form.component';
 import { Opt, hrmError, money, today } from '../../../hrm/core/hrm.shared';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import type { LabelKey } from '../../../../layout/labels/labels.en';
 
 const FIELDS: Field[] = [
   { key: 'invoiceDate', label: 'Invoice date', type: 'date', required: true, def: today() },
@@ -29,34 +31,43 @@ const FIELDS: Field[] = [
 @Component({
   selector: 'app-service-invoice',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ButtonModule, SelectModule, HrmFormComponent, ...FLOW],
+  imports: [CommonModule, FormsModule, RouterModule, ButtonModule, SelectModule, LabelPipe, ...FLOW],
   styleUrls: ['../../gl/gl.scss', '../../../hrm/core/hrm.scss'],
   template: `
-<sf-page [crumbs]="['Finance', 'Sales invoices', 'New service invoice']">
-  <header class="sf-hdr sf-compact"><h1>New service invoice</h1></header>
-  <div class="sf-body">
+<sf-page [crumbs]="[('group.sales' | label), ('service.title' | label)]">
+  <header class="sf-hdr sf-compact"><div><h1>{{ 'service.title' | label }}</h1><div class="sf-meta">{{ 'service.subtitle' | label }}</div></div></header>
+  <div class="sf-body sx">
     <div class="gl-note er" *ngIf="error" role="alert" data-testid="error"><i class="pi pi-exclamation-triangle"></i><div>{{ error }}</div></div>
-    <section class="sf-card">
-      <div class="sf-fld" style="max-width:28rem;margin-bottom:0.85rem"><label for="si-customer" class="sf-req">Customer</label>
-        <p-select inputId="si-customer" [options]="customers" optionLabel="label" optionValue="value" [(ngModel)]="customerUuid" [filter]="true" filterBy="label" (onFilter)="onCustomerFilter($event.filter)" placeholder="Select" appendTo="body" data-testid="customer" [style]="{ width: '100%' }"></p-select></div>
-      <hrm-form [fields]="fields" [values]="values" idPrefix="si"></hrm-form>
+<section class="sf-card sx-form">
+      <label class="w2">{{ 'list.customer' | label }} *<p-select inputId="si-customer" [options]="customers" optionLabel="label" optionValue="value" [(ngModel)]="customerUuid" [filter]="true" filterBy="label" (onFilter)="onCustomerFilter($event.filter)" [placeholder]="'service.choose' | label" appendTo="body" data-testid="customer" [style]="{ width: '100%' }"></p-select></label>
+      <label>{{ 'service.date' | label }} *<input class="p-inputtext" type="date" [(ngModel)]="values['invoiceDate']" /></label>
+      <label>{{ 'service.due' | label }}<input class="p-inputtext" type="date" [(ngModel)]="values['dueDate']" /></label>
+      <label>{{ 'service.currency' | label }}<input class="p-inputtext" maxlength="3" [placeholder]="'service.currencyHint' | label" [(ngModel)]="values['currencyCode']" /></label>
+    </section>
+    <section class="sf-card p0">
+      <table class="sx-lines"><thead><tr><th>{{ 'service.service' | label }} *</th><th class="n">{{ 'service.quantity' | label }} *</th><th class="n">{{ 'service.price' | label }} *</th><th>{{ 'service.taxCode' | label }}</th><th class="n">{{ 'service.amount' | label }}</th><th></th></tr></thead>
+        <tbody><tr *ngFor="let l of values['lines']; let i = index">
+          <td><input class="p-inputtext" maxlength="300" [placeholder]="'service.serviceHint' | label" [attr.data-line]="i" [attr.aria-label]="'service.service' | label" [(ngModel)]="l.description" /></td><td class="n"><input class="p-inputtext" type="number" min="0" step="any" [attr.aria-label]="'service.quantity' | label" [(ngModel)]="l.quantity" /></td>
+          <td class="n"><input class="p-inputtext" type="number" min="0" step="any" [attr.aria-label]="'service.price' | label" [(ngModel)]="l.unitPrice" /></td><td><input class="p-inputtext" maxlength="20" [attr.aria-label]="'service.taxCode' | label" [(ngModel)]="l.taxCode" /></td>
+          <td class="n"><strong>{{ (l.quantity || 0) * (l.unitPrice || 0) | number:'1.2-2' }}</strong></td>
+          <td class="n"><button type="button" class="sf-ib" tabindex="-1" [attr.aria-label]="'common.remove' | label" (click)="values['lines'].splice(i, 1)"><i class="pi pi-times"></i></button></td>
+        </tr></tbody></table>
+      <button type="button" class="sx-link sx-add" (click)="addLine()" data-testid="add-line"><i class="pi pi-plus"></i> {{ 'service.add' | label }}</button>
     </section>
   </div>
-  <div class="sf-fbar">Total before tax <b data-testid="total">{{ total }}</b>
-    <span class="sf-end">
-      <a class="p-button p-button-text" [routerLink]="listRoute">Cancel</a>
-      <p-button label="Create invoice" icon="pi pi-check" [loading]="busy" [disabled]="busy" (onClick)="save()" data-testid="save"></p-button>
-    </span>
+  <div class="sf-fbar"><span>{{ 'service.totalBeforeTax' | label }} <b class="sx-total" data-testid="total">{{ total }}</b></span>
+    <span class="sf-end"><a class="p-button p-button-text" [routerLink]="listRoute">{{ 'common.cancel' | label }}</a><p-button [label]="'service.create' | label" icon="pi pi-check" [loading]="busy" [disabled]="busy" (onClick)="save()" data-testid="save"></p-button></span>
   </div>
 </sf-page>`
 })
 export class ServiceInvoiceComponent implements OnInit {
   private readonly api = inject(HrmApi);
   private readonly router = inject(Router);
+  private readonly labels = inject(Labels);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly search$ = new Subject<string>();
 
-  readonly fields = FIELDS;
   readonly listRoute = '/portal/pages/finance/sales-invoices';
   customers: Opt[] = [];
   customerUuid: string | null = null;
@@ -76,7 +87,7 @@ export class ServiceInvoiceComponent implements OnInit {
   ngOnInit(): void {
     this.api.get<any>('customers', { pageSize: 100 }).subscribe({
       next: r => { this.customers = this.toOpts(rowsOf<any>(r)); },
-      error: err => { this.error = hrmError(err, 'The customers could not be loaded.'); }
+      error: err => { this.error = hrmError(err, this.labels.get('service.customersFailed')); }
     });
     this.search$.pipe(debounceTime(300), distinctUntilChanged(), switchMap(q => this.api.get<any>('customers/search', { q, limit: 50 }).pipe(catchError(() => of(null)))), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
@@ -97,13 +108,37 @@ export class ServiceInvoiceComponent implements OnInit {
     return rows.filter(c => c.isActive !== false).map(c => ({ label: c.code ? `${c.name} (${c.code})` : c.name, value: c.uuid }));
   }
 
+  @HostListener('document:keydown.f2', ['$event'])
+  addLine(event?: Event): void {
+    event?.preventDefault();
+    const lines = this.values['lines'] as unknown[];
+    lines.push({ description: null, quantity: 1, unitPrice: null, taxCode: null });
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>(`[data-line="${lines.length - 1}"]`)?.focus());
+  }
+
+  /** The first thing missing, in the person's language. The lengths are left to formProblem. */
+  private problem(): string {
+    const say = (key: LabelKey, n = 0) => this.labels.get(key, { n });
+    const { invoiceDate, dueDate, lines } = this.values;
+    if (!this.customerUuid) return say('service.needCustomer');
+    if (!invoiceDate) return say('service.needDate');
+    if (dueDate && dueDate < invoiceDate) return say('service.dueEarly');
+    if (!lines.length) return say('service.needLine');
+    for (const [i, l] of (lines as { description?: string | null; quantity?: number | null; unitPrice?: number | null }[]).entries()) {
+      if (!l.description?.trim()) return say('service.needService', i + 1);
+      if (!(Number(l.quantity) > 0)) return say('service.needQuantity', i + 1);
+      if (l.unitPrice === null || l.unitPrice === undefined || Number(l.unitPrice) < 0) return say('service.needPrice', i + 1);
+    }
+    return '';
+  }
+
   save(): void {
-    this.error = !this.customerUuid ? 'Customer is required.' : (formProblem(FIELDS, this.values) ?? '');
+    this.error = this.problem() || (formProblem(FIELDS, this.values) ?? '');
     if (this.error) return;
     this.busy = true;
     this.api.post<any>('sales-invoices/service', { customerUuid: this.customerUuid, ...cleanBody(FIELDS, this.values) }).subscribe({
       next: inv => { this.busy = false; this.router.navigate([this.listRoute, inv.uuid]); },
-      error: err => { this.busy = false; this.error = hrmError(err, 'The invoice could not be created.'); }
+      error: err => { this.busy = false; this.error = hrmError(err, this.labels.get('service.failed')); }
     });
   }
 }

@@ -15,10 +15,10 @@ describe('ServiceInvoiceComponent (A49 E-13)', () => {
     list.flush({ success: true, result: { data: [{ uuid: 'c1', code: 'C-1', name: 'Acme', isActive: true }, { uuid: 'c9', code: 'C-9', name: 'Old', isActive: false }] } });
     expect(m.c.customers).toEqual([{ label: 'Acme (C-1)', value: 'c1' }]);
     m.c.save();
-    expect(m.c.error).toBe('Customer is required.');
+    expect(m.c.error).toBe('Choose the customer.');
     m.c.customerUuid = 'c1';
     m.c.save();
-    expect(m.c.error).toBe('Lines row 1: Description is required.');
+    expect(m.c.error).toBe('Line 1: write what was done.');
     Object.assign(m.c.values['lines'][0], { description: 'Consulting', quantity: 2, unitPrice: 500 });
     expect(m.c.total).toBe('1,000.00');
     m.c.save();
@@ -27,6 +27,23 @@ describe('ServiceInvoiceComponent (A49 E-13)', () => {
     expect(req.request.body.lines[0]).toEqual(jasmine.objectContaining({ description: 'Consulting', quantity: 2, unitPrice: 500 }));
     req.flush({ success: true, result: { uuid: 'i1' } });
     expect(nav).toHaveBeenCalledWith(['/portal/pages/finance/sales-invoices', 'i1']);
+  });
+
+  it('F2 adds a line; a due date before the invoice date, no quantity or no price is refused', async () => {
+    const m = await mountHrm(ServiceInvoiceComponent, { perms: ['SALES_INVOICE_MANAGE', 'CUSTOMER_VIEW'] });
+    m.http.expectOne(r => r.url === `${API}customers`).flush({ success: true, result: { data: [] } });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', cancelable: true }));
+    expect(m.c.values['lines'].length).toBe(2);
+    const refused = (over: Record<string, unknown>, line: Record<string, unknown> = {}) => {
+      Object.assign(m.c.values, { invoiceDate: '2026-12-25', dueDate: null, lines: [{ description: 'Check', quantity: 1, unitPrice: 300, taxCode: null, ...line }], ...over });
+      m.c.customerUuid = 'c1';
+      m.c.save();
+      return m.c.error;
+    };
+    expect(refused({ dueDate: '2026-12-24' })).toContain('before the invoice date');
+    expect(refused({}, { quantity: 0 })).toBe('Line 1: enter a quantity above zero.');
+    expect(refused({}, { unitPrice: null })).toBe('Line 1: enter the price.');
+    expect(refused({ lines: [] })).toBe('Add at least one service.');
   });
 
   it('beyond the first page, typing searches the server and keeps the chosen customer', fakeAsync(() => {
