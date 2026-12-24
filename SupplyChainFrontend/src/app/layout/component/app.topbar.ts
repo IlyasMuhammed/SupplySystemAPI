@@ -16,11 +16,12 @@ import { DemandService } from '../../services/demand.service';
 import { WarehouseService } from '../../services/warehouse.service';
 import { NotificationService, NotificationDto } from '../../services/notification.service';
 import { TenantService } from '../../pages/service/tenant.service';
+import { LANGUAGES, LabelPipe, Labels } from '../labels/labels';
 
 @Component({
     selector: 'app-topbar',
     standalone: true,
-    imports: [RouterModule, CommonModule, FormsModule, StyleClassModule],
+    imports: [RouterModule, CommonModule, FormsModule, StyleClassModule, LabelPipe],
     template: `
     <div class="layout-topbar">
 
@@ -229,6 +230,19 @@ import { TenantService } from '../../pages/service/tenant.service';
                             <button class="user-dropdown-item" (click)="goToChangePassword()">
                                 <i class="pi pi-lock"></i>
                                 <span>Change Password</span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="user-dropdown-divider"></div>
+
+                    <ul class="user-dropdown-menu" role="group" [attr.aria-label]="'common.language' | label">
+                        <li *ngFor="let l of languages">
+                            <button class="user-dropdown-item" role="menuitemradio" [attr.aria-checked]="labels.language() === l.code"
+                                    (click)="labels.use(l.code)" [attr.data-testid]="'language-' + l.code">
+                                <i class="pi pi-language"></i>
+                                <span [lang]="l.code">{{ l.name }}</span>
+                                <i *ngIf="labels.language() === l.code" class="pi pi-check theme-check"></i>
                             </button>
                         </li>
                     </ul>
@@ -925,6 +939,9 @@ export class AppTopbar implements OnInit, OnDestroy {
 
     // ── Notification panel state ─────────────────────────────────────────────
     showNotifPanel = false;
+
+    readonly labels = inject(Labels);
+    readonly languages = Object.entries(LANGUAGES).map(([code, l]) => ({ code, name: l.name }));
 
     constructor(
         public layoutService: LayoutService,

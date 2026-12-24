@@ -1,5 +1,7 @@
 import { EN, EN_BY_INDUSTRY } from './labels.en';
+import { MENU_FEATURES } from '../industry/menu-features';
 import { LANGUAGES, Language, findLabel, labelText } from './labels';
+import { UR, UR_BY_INDUSTRY } from './labels.ur';
 
 describe('Labels', () => {
   it('uses the business\'s own words in one shared sentence', () => {
@@ -18,6 +20,16 @@ describe('Labels', () => {
     expect(labelText('receive.item', 'pharmacy', {}, 'ur', languages)).toBe('دوا');
     // Not translated yet: English, the pharmacy's way.
     expect(labelText('receive.quantity', 'pharmacy', {}, 'ur', languages)).toBe('Packs');
+  });
+
+  it('has every label and menu name in Urdu, with the same blanks to fill', () => {
+    const blanks = (s: string) => (s.match(/\{\w+\}/g) ?? []).filter((b) => !/^\{(an)?item|^\{units?\}|^\{items?\}/i.test(b)).sort();
+    const en = EN as Record<string, string>, ur = UR as Record<string, string>;
+    expect([...Object.keys(en), ...Object.keys(MENU_FEATURES).map((k) => `menu.${k}`)].filter((k) => !ur[k])).toEqual([]);
+    expect(Object.keys(en).filter((k) => blanks(en[k]).join() !== blanks(ur[k]).join())).toEqual([]);
+    for (const [k, text] of Object.entries(UR_BY_INDUSTRY['pharmacy'])) if (en[k]) expect(blanks(text!)).withContext(k).toEqual(blanks(en[k]));
+    expect(labelText('receive.orderWaiting', 'pharmacy', { n: 40 }, 'ur')).toBe('40 پیک آنا باقی');
+    expect(labelText('menu.newItem', 'pharmacy', {}, 'ur')).toBe('نئی دوا');
   });
 
   it('has no industry label for a key that does not exist, and leaves no blank to fill that nobody fills', () => {

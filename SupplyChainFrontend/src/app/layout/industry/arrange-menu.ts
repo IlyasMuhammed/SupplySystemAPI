@@ -1,6 +1,6 @@
 import type { NavItem } from '../component/app.menu';
 import { MENU_FEATURES, MenuFeature, MenuFeatureDef, linkKey } from './menu-features';
-import { findLabel } from '../labels/labels';
+import { findLabel, labelText } from '../labels/labels';
 import { IndustryLayout, SHOP_GROUPS, ShopGroupId, TOP_LINKS } from './industry-layouts';
 
 const PAGES = '/portal/pages/';
@@ -69,7 +69,7 @@ export function arrangeMenu(menu: NavItem[], layout: IndustryLayout, language = 
         // Someone whose job is only the "More" part sees it straight away.
         const items: NavItem[] = !daily.length ? more
             : !more.length ? daily
-            : [...daily, { label: `More (${more.flatMap(leavesOf).length})`, icon: 'pi pi-fw pi-ellipsis-h', moreToggle: true, badgeClass: 'menu-more', items: more }];
+            : [...daily, { label: labelText('common.more', layout.id, { n: more.flatMap(leavesOf).length }, language), icon: 'pi pi-fw pi-ellipsis-h', moreToggle: true, badgeClass: 'menu-more', items: more }];
         result.push({ id: group.id, label: findLabel(`group.${group.id}`, layout.id, language) ?? group.name, items });
     }
 

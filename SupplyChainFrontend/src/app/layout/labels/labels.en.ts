@@ -17,6 +17,8 @@ export const EN = {
     'common.leaveText': 'What you typed here will be lost.',
     'common.leave': 'Leave',
     'common.stay': 'Stay here',
+    'common.more': 'More ({n})',
+    'common.language': 'Language',
 
     'receive.back': 'Back to stock received',
     'receive.title': 'Receive stock',

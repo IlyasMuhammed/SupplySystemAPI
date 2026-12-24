@@ -1,19 +1,22 @@
-import { Injectable, Pipe, PipeTransform, computed, inject, signal } from '@angular/core';
+import { Injectable, Pipe, PipeTransform, computed, effect, inject, signal } from '@angular/core';
 import { TenantService } from '../../pages/service/tenant.service';
 import { industryLayout } from '../industry/industry-layouts';
 import { MENU_FEATURES, MenuFeature } from '../industry/menu-features';
 import { EN, EN_BY_INDUSTRY, LabelKey, LabelSet } from './labels.en';
+import { UR, UR_BY_INDUSTRY } from './labels.ur';
 
 /**
  * What the screens say. One list per language, and in it one short list per industry with only the words it says differently.
  *
- * Another industry (retail): add its words to EN_BY_INDUSTRY. Another language (Urdu): add labels.ur.ts and name it here. A label
+ * Another industry (retail): add its words to EN_BY_INDUSTRY. Another language: add its list beside labels.ur.ts and name it here. A label
  * missing from either is shown in the next best one: the language's industry word, the language's own, then English the same way.
  */
+/** `name` is the language's own name for itself. `dir` is the way its text runs; the pages keep their left to right layout. */
 export interface Language { name: string; dir: 'ltr' | 'rtl'; all: LabelSet; byIndustry: Record<string, LabelSet>; }
 
 export const LANGUAGES: Record<string, Language> = {
-    en: { name: 'English', dir: 'ltr', all: EN, byIndustry: EN_BY_INDUSTRY }
+    en: { name: 'English', dir: 'ltr', all: EN, byIndustry: EN_BY_INDUSTRY },
+    ur: { name: 'اردو', dir: 'rtl', all: UR, byIndustry: UR_BY_INDUSTRY }
 };
 
 export type LabelValues = Record<string, string | number>;
@@ -41,14 +44,30 @@ export function labelText(key: LabelKey, industry: string | null, values: LabelV
     });
 }
 
+const SAVED = 'scm.language';
+function savedLanguage(): string {
+    try { const saved = localStorage.getItem(SAVED); return saved && saved in LANGUAGES ? saved : 'en'; } catch { return 'en'; }
+}
+
 @Injectable({ providedIn: 'root' })
 export class Labels {
     private readonly tenants = inject(TenantService);
-    readonly language = signal('en');
+    /** Chosen by each person on their own computer. */
+    readonly language = signal(savedLanguage());
     readonly industry = computed(() => {
         const tenant = this.tenants.tenant();
         return !tenant || tenant.isSuperAdmin ? null : (industryLayout(tenant.enabledFeatureCodes)?.id ?? null);
     });
+
+    constructor() {
+        effect(() => { document.documentElement.lang = this.language(); });
+    }
+
+    use(language: string): void {
+        if (!(language in LANGUAGES)) return;
+        this.language.set(language);
+        try { localStorage.setItem(SAVED, language); } catch { /* It lasts until the page is closed. */ }
+    }
 
     get(key: LabelKey, values?: LabelValues): string { return labelText(key, this.industry(), values, this.language()); }
 }
