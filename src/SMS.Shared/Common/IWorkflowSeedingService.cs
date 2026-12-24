@@ -15,6 +15,12 @@ public interface IWorkflowSeedingService
     // pre-existing organization).
     Task SeedDefaultWorkflowsAsync(Guid organizationId, DbTransaction? sharedTransaction);
 
+    /// <summary>
+    /// A small shop's owner receives the goods himself: a new organization of such an industry starts without the check and approval
+    /// between receiving and stock. It can be switched on later (Receive Stock).
+    /// </summary>
+    Task SwitchReceiptAuditOffAsync(Guid organizationId, DbTransaction? sharedTransaction) => Task.CompletedTask;
+
     /// <summary>A49 — the LEAVE_REQUEST, EXPENSE_CLAIM and SALARY_CHANGE definitions, when missing. Idempotent.</summary>
     Task SeedHrmWorkflowsAsync(Guid organizationId) => Task.CompletedTask;
 }

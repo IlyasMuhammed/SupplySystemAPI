@@ -281,6 +281,9 @@ internal sealed class InventoryRepository : IInventoryRepository
         if (filter.Uuid.HasValue)
             query = query.Where(p => p.Uuid == filter.Uuid.Value);
 
+        if (filter.NeedsReview is { } review)
+            query = query.Where(p => p.NeedsReview == review);
+
         if (filter.CategoryId.HasValue)
             query = query.Where(p => p.CategoryId == filter.CategoryId.Value);
 
@@ -369,6 +372,7 @@ internal sealed class InventoryRepository : IInventoryRepository
                 IndustryCode    = p.IndustryCode,
                 IsCatalogImport = p.IsCatalogImport,
                 SuggestedToCatalog = p.SuggestedToCatalog,
+                NeedsReview     = p.NeedsReview,
                 DefaultVariantPurchasePrice = p.Variants
                     .Where(v => v.IsDefault)
                     .Select(v => (decimal?)v.PurchasePrice)
@@ -718,6 +722,7 @@ internal sealed class InventoryRepository : IInventoryRepository
         Notes               = req.Notes,
         ImageUrl            = req.ImageUrl,
         IndustryCode        = IndustryCodeOf(req.IndustryCode),
+        NeedsReview         = req.NeedsReview,
         Pharma              = req.Medicine?.ApplyTo<ProductPharmaDetail>(null),
         Status              = "ACTIVE",
         IsActive            = true,
@@ -1031,6 +1036,7 @@ internal sealed class InventoryRepository : IInventoryRepository
             service.ApplyTo(entity);
         }
 
+        entity.NeedsReview = false;
         entity.UpdatedDate = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return true;

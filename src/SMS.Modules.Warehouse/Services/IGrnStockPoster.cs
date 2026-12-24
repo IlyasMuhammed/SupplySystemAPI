@@ -98,7 +98,7 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
         if (warehouse is null) return;
 
         // Validate: any line with effective qty > 0 must be linked to a catalogue product variant
-        var unlinked = grn.Lines.Where(l => !l.VariantUuid.HasValue && l.PostedQty > 0).ToList();
+        var unlinked = grn.Lines.Where(l => !l.VariantUuid.HasValue && l.StockQty > 0).ToList();
 
         if (unlinked.Count > 0)
         {
@@ -112,7 +112,7 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
         var medicines = await PharmacyReceipt.MedicineVariantsAsync(_inv, _modules, grn.OrganizationId, grn.Lines.Select(l => l.VariantUuid));
         if (medicines.Count > 0)
             PharmacyReceipt.Require(grn.Lines, medicines,
-                await ExpiryCalendar.ForOrganizationAsync(_zones, grn.OrganizationId), l => l.PostedQty);
+                await ExpiryCalendar.ForOrganizationAsync(_zones, grn.OrganizationId), l => l.StockQty);
 
         // Read before the transaction opens, on Demand's own connection, so it cannot wait on a lock the
         // transaction holds.
@@ -125,7 +125,8 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
 
             foreach (var line in grn.Lines.Where(l => l.VariantUuid.HasValue))
             {
-                var effectiveQty = line.PostedQty;
+                var effectiveQty = line.StockQty;
+                var unitCost     = line.LandedCost;
 
                 if (effectiveQty <= 0) continue;
 
@@ -179,7 +180,7 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
                         SerialNumber = product.IsSerialTracked ? line.SerialNumber : null,
                         ExpiryDate   = line.ExpiryDate,
                         QtyOnHand    = effectiveQty,
-                        UnitCost     = line.UnitCost,
+                        UnitCost     = unitCost,
                         LastUpdated  = DateTime.UtcNow
                     };
                     _inv.InventoryItems.Add(item);
@@ -191,7 +192,7 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
                     if (line.ExpiryDate.HasValue
                         && !(medicine && item.QtyOnHand - effectiveQty > 0m && item.ExpiryDate < line.ExpiryDate))
                         item.ExpiryDate = line.ExpiryDate;
-                    if (line.UnitCost.HasValue)   item.UnitCost   = line.UnitCost;
+                    if (unitCost.HasValue)        item.UnitCost   = unitCost;
                     item.LastUpdated = DateTime.UtcNow;
                 }
 
@@ -204,7 +205,7 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
                     ReferenceId     = grn.UUID,
                     ReferenceNumber = grn.GrnNumber,
                     QuantityIn      = effectiveQty,
-                    UnitCost        = line.UnitCost ?? 0m,
+                    UnitCost        = unitCost ?? 0m,
                     Notes           = $"GRN receipt: {line.ItemDescription}",
                     BatchNumber     = item.BatchNumber,
                     ExpiryDate      = item.ExpiryDate,
@@ -224,6 +225,8 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
                         throw new SMS.Shared.Exceptions.UnprocessableEntityException(
                             $"Cannot post stock: the purchase order line for '{line.ItemDescription}' could not be found, " +
                             "so what the goods cost is unknown.");
+                    // Priced from the supplier's own bill: that is what they cost, whatever the order said.
+                    if (line.BillPrice.HasValue) price = unitCost ?? price;
 
                     await _productLedger.AppendEntryAsync(new ProductLedgerPosting(
                         variant.Uuid, ProductLedgerEntryTypes.Purchase, ProductLedgerDirections.In, effectiveQty, price,
@@ -247,7 +250,7 @@ internal sealed class EfGrnInventoryPoster : IGrnStockPoster
             "Posting to the product ledger needs the purchase order lines' prices, and no DemandDbContext was given.");
 
         var wanted = grn.Lines
-            .Where(l => l.VariantUuid.HasValue && l.PostedQty > 0m)
+            .Where(l => l.VariantUuid.HasValue && l.StockQty > 0m)
             .Select(l => l.PoLineUuid)
             .Distinct()
             .ToList();

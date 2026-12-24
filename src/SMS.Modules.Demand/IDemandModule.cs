@@ -36,6 +36,7 @@ public static class DemandModuleExtensions
         services.AddScoped<PoWhatsAppDispatchJob>();
         services.AddScoped<IQuotationService, QuotationService>();
         services.AddScoped<IPurchaseOrderRepository, PurchaseOrderRepository>();
+        services.AddScoped<IReceiptPurchaseOrders, ReceiptPurchaseOrders>();
         services.AddScoped<IPurchaseOrderPriceLookupService, PurchaseOrderPriceLookupService>();
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
         // A45 — supplier pricelists and the PO line price resolver.

@@ -69,6 +69,7 @@ public static class WorkflowEngineModuleExtensions
         // cross-module IWorkflowSeedingService so SMS.Modules.Tenancy can seed a new org's default
         // workflows at creation time (MT-006) without a project reference to WorkflowEngine.
         services.AddScoped<WorkflowDefinitionSeeder>();
+        services.AddScoped<IWorkflowSwitch, WorkflowSwitch>();
         services.AddScoped<IWorkflowSeedingService>(sp => sp.GetRequiredService<WorkflowDefinitionSeeder>());
         // A50 D-18 — the setup wizard's APPROVAL_RULES category (Onboarding enumerates every ISetupCategorySeeder).
         services.AddScoped<SMS.Shared.Onboarding.ISetupCategorySeeder, Onboarding.ApprovalSetupSeeder>();

@@ -76,6 +76,8 @@ internal static class PurchaseOrderSources
     // shortage. Lets consolidation (BR-C3-07) find "an existing draft this mechanism already raised
     // for this supplier" without guessing from Title/Notes text.
     public const string Production = "PRODUCTION";
+    /// <summary>Made by Receive Stock for goods that came with only the supplier's bill. Never offered as an open order.</summary>
+    public const string Direct = "DIRECT";
 }
 
 internal class PurchaseOrderLine : ITenantScopedEntity

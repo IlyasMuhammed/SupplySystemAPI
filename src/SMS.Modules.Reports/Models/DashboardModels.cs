@@ -116,4 +116,6 @@ public class DashboardInventoryModel
 {
     public int ActiveProducts       { get; set; }
     public int ManufacturedProducts { get; set; }
+    /// <summary>Added while receiving stock, details still to be filled in.</summary>
+    public int ProductsToReview     { get; set; }
 }

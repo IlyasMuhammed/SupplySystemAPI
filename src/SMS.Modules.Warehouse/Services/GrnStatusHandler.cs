@@ -64,6 +64,7 @@ internal sealed class GrnStatusHandler : IDocumentStatusHandler
 
             case "REJECTED":
                 grn.Status = "REJECTED";
+                await CloseDirectOrderAsync(_demand, grn);
                 break;
 
             case "CANCELLED":
@@ -77,6 +78,17 @@ internal sealed class GrnStatusHandler : IDocumentStatusHandler
 
         grn.ModifiedDate = DateTime.UtcNow;
         await _wh.SaveChangesAsync();
+    }
+
+    /// <summary>The order Receive Stock made for a bill without one is of no use once the goods are refused.</summary>
+    internal static async Task CloseDirectOrderAsync(DemandDbContext demand, Domain.Grn grn)
+    {
+        var po = await demand.PurchaseOrders.FirstOrDefaultAsync(p =>
+            p.UUID == grn.PoUuid && !p.IsDelete && p.Source == Demand.Domain.PurchaseOrderSources.Direct && p.Status == "SENT");
+        if (po is null) return;
+        po.Status       = "CANCELLED";
+        po.ModifiedDate = DateTime.UtcNow;
+        await demand.SaveChangesAsync();
     }
 
     // ── Full approval: stock post + PO update + status change ─────────────────
@@ -110,8 +122,11 @@ internal sealed class GrnStatusHandler : IDocumentStatusHandler
             foreach (var grnLine in grn.Lines.Where(l => l.VariantUuid.HasValue && l.UnitCost.HasValue))
             {
                 var variant = variants.FirstOrDefault(v => v.Uuid == grnLine.VariantUuid!.Value);
-                if (variant is not null)
-                    variant.LastPurchasePrice = grnLine.UnitCost!.Value;
+                // A Receive Stock line that brought nothing says nothing about the price.
+                if (variant is null || (grnLine.BillPrice.HasValue && grnLine.StockQty <= 0m)) continue;
+                if (!(grnLine.BillPrice is 0m)) variant.LastPurchasePrice = grnLine.UnitCost!.Value;
+                // The price asked for when the goods came in, unless the printed price has since been set below it.
+                if (grnLine.SalePrice is { } sale && (variant.Mrp is null || sale <= variant.Mrp)) variant.SellingPrice = sale;
             }
             await _inv.SaveChangesAsync();
         }

@@ -47,6 +47,8 @@ internal class Grn : ITenantScopedEntity
     public string? RejectionReason { get; set; }
 
     public string? InvoiceNo { get; set; }
+    /// <summary>Receive Stock: the total printed on the supplier's bill, which the lines must add up to.</summary>
+    public decimal? BillTotal { get; set; }
     public string? Notes { get; set; }
     public bool RequiresInspection { get; set; } = true;
     public DateTime? InspectionCompletedAt { get; set; }
@@ -219,6 +221,14 @@ internal class GrnLine : ITenantScopedEntity
     public string? SerialNumber { get; set; }
     public DateTime? ExpiryDate { get; set; }
     public decimal? UnitCost { get; set; }
+    /// <summary>Came free with the delivery: goes into stock, never on the supplier's invoice.</summary>
+    public decimal QtyFree { get; set; }
+    /// <summary>Receive Stock: the unit price on the supplier's bill (UnitCost holds the same). Null on a receipt priced by its order.</summary>
+    public decimal? BillPrice { get; set; }
+    /// <summary>The selling price to put on the item when the stock arrives; null leaves it.</summary>
+    public decimal? SalePrice { get; set; }
+    /// <summary>Not on the order: Receive Stock makes the purchase order line when the receipt is finished.</summary>
+    public bool AddedOnReceipt { get; set; }
     public bool HasVariance { get; set; }
     public string? QcResult { get; set; }  // PASS | FAIL | PARTIAL
 
@@ -228,6 +238,15 @@ internal class GrnLine : ITenantScopedEntity
     // the two can never disagree about how much stock a receipt created.
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public decimal PostedQty => RequiresInspection ? QtyAccepted : Math.Max(0m, QtyReceived - QtyRejected);
+
+    /// <summary>What reaches the shelf: the accepted goods and what came free with them.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public decimal StockQty => PostedQty + QtyFree;
+
+    /// <summary>What one unit on the shelf cost: the goods paid for, spread over the free ones too.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public decimal? LandedCost => UnitCost is { } cost && QtyFree > 0m && StockQty > 0m
+        ? Math.Round(cost * PostedQty / StockQty, 4, MidpointRounding.AwayFromZero) : UnitCost;
 
     // Formal inspection fields (set during PENDING_QC by QC officer)
     public string? InspectionResult { get; set; }  // Pass | Fail | PartialPass

@@ -180,6 +180,7 @@ public class GrnDetailModel
     public string? RejectionReason { get; set; }
 
     public string? InvoiceNo { get; set; }
+    public decimal? BillTotal { get; set; }
     public string? Notes { get; set; }
     public bool RequiresInspection { get; set; }
     public DateTime? InspectionCompletedAt { get; set; }
@@ -220,6 +221,9 @@ public class GrnLineModel
     /// <summary>A medicine of a pharmacy: batch number and expiry date are required.</summary>
     public bool RequiresBatch { get; set; }
     public decimal? UnitCost { get; set; }
+    /// <summary>Came free with the delivery.</summary>
+    public decimal QtyFree { get; set; }
+    public decimal? SalePrice { get; set; }
     public bool HasVariance { get; set; }
     public string? QcResult { get; set; }
     public string? InspectionResult { get; set; }

@@ -67,16 +67,26 @@ internal sealed class GrnService : IGrnService
         // GrnQcStatusHandler will set status → PENDING_QC and, on full QC approval,
         // will automatically submit to the GRN approval workflow.
         // If no inspection is needed, go straight to the GRN approval workflow.
-        var interfaceCode = grn.RequiresInspection ? "GRN_QC" : "GRN";
-
-        await _workflow.SubmitAsync(new SubmitDocumentCommand
+        // A phase the organization has no workflow for is passed over; with neither, the goods go straight into stock.
+        foreach (var interfaceCode in grn.RequiresInspection ? new[] { "GRN_QC", "GRN" } : ["GRN"])
         {
-            InterfaceCode  = interfaceCode,
-            DocumentId     = grnUuid,
-            DocumentNumber = grn.GrnNumber,
-            ConditionValue = totalValue,
-            SubmittedBy    = modifiedBy
-        });
+            try
+            {
+                await _workflow.SubmitAsync(new SubmitDocumentCommand
+                {
+                    InterfaceCode  = interfaceCode,
+                    DocumentId     = grnUuid,
+                    DocumentNumber = grn.GrnNumber,
+                    ConditionValue = totalValue,
+                    SubmittedBy    = modifiedBy
+                });
+                return;
+            }
+            catch (WorkflowNotFoundException) { }
+        }
+
+        await _docStatus.UpdateStatusAsync("GRN", grnUuid, "APPROVED");
+        await LogApprovedAsync(grnUuid, modifiedBy);
     }
 
     public Task MarkAllocationRunAsync(Guid grnUuid, int runBy) =>
@@ -129,6 +139,11 @@ internal sealed class GrnService : IGrnService
             await _docStatus.UpdateStatusAsync("GRN", grnUuid, "APPROVED");
         }
 
+        await LogApprovedAsync(grnUuid, approvedBy);
+    }
+
+    private async Task LogApprovedAsync(Guid grnUuid, int approvedBy)
+    {
         var grn = await _repo.GetByIdAsync(grnUuid);
 
         // Only log a GRN_APPROVED timeline event once the workflow is genuinely fully

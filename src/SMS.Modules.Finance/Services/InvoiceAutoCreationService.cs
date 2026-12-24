@@ -95,8 +95,16 @@ internal sealed class InvoiceAutoCreationService : IInvoiceAutoCreationService
             && (!defaultTaxCode.IsActive || !TaxCodeUsage.Allows(defaultTaxCode.Usage, TaxCodeUsage.Purchase)))
             defaultTaxCode = null;
 
+        // The bill number typed when the goods came in, unless another invoice of this supplier already has it
+        // (a bill delivered in two parts): the repository would refuse a second one.
+        var billNo = grn.InvoiceNo?.Trim();
+        if (string.IsNullOrEmpty(billNo) || await _db.Invoices.AnyAsync(i => i.SupplierId == grn.SupplierId && !i.IsDelete
+                && i.SupplierInvoiceNo != null && i.SupplierInvoiceNo.Trim().ToUpper() == billNo.ToUpper()))
+            billNo = null;
+
         var req = new CreateInvoiceRequest
         {
+            SupplierInvoiceNo = billNo,
             SupplierId   = grn.SupplierId,
             PoUuid       = grn.PoUuid,
             GrnUuid      = grn.UUID,

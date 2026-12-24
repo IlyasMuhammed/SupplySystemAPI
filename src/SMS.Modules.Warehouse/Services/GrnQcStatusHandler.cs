@@ -80,21 +80,31 @@ internal sealed class GrnQcStatusHandler : IDocumentStatusHandler
                 // GrnStatusHandler.UpdateStatusAsync("PENDING") will set status to PENDING_APPROVAL.
                 var workflow   = _sp.GetRequiredService<IWorkflowActionService>();
                 var totalValue = grn.Lines.Sum(l => l.QtyReceived * (l.UnitCost ?? 0m));
-                await workflow.SubmitAsync(new SubmitDocumentCommand
+                try
                 {
-                    InterfaceCode   = "GRN",
-                    DocumentId      = grn.UUID,
-                    DocumentNumber  = grn.GrnNumber,
-                    ConditionValue  = totalValue,
-                    SubmittedBy     = 1,   // system-initiated; QC actor is in the workflow audit log
-                    SkipStatusCheck = true
-                });
+                    await workflow.SubmitAsync(new SubmitDocumentCommand
+                    {
+                        InterfaceCode   = "GRN",
+                        DocumentId      = grn.UUID,
+                        DocumentNumber  = grn.GrnNumber,
+                        ConditionValue  = totalValue,
+                        SubmittedBy     = 1,   // system-initiated; QC actor is in the workflow audit log
+                        SkipStatusCheck = true
+                    });
+                }
+                catch (WorkflowNotFoundException)
+                {
+                    // The organization has no approval after the quality check: the goods are in.
+                    await _sp.GetRequiredService<IDocumentStatusService>().UpdateStatusAsync("GRN", grn.UUID, "APPROVED");
+                }
                 // Status is now PENDING_APPROVAL (set by GrnStatusHandler)
                 break;
 
             case "REJECTED":
                 grn.Status       = "REJECTED";
                 grn.ModifiedDate = DateTime.UtcNow;
+                if (_sp.GetService<SMS.Modules.Demand.Data.DemandDbContext>() is { } demand)
+                    await GrnStatusHandler.CloseDirectOrderAsync(demand, grn);
                 await _wh.SaveChangesAsync();
                 break;
 

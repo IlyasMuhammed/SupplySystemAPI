@@ -94,6 +94,8 @@ internal class Product : ITenantScopedEntity, IHasModifiedAt
     public DateTime? SuggestedAt        { get; set; }
     /// <summary>The industry the product belongs to (Industries master code); asked on the product form.</summary>
     public string?   IndustryCode       { get; set; }
+    /// <summary>Added in a hurry while goods were received: someone still has to fill in the rest. Saving the product clears it.</summary>
+    public bool      NeedsReview        { get; set; }
     // Meta
     public string Status { get; set; } = "ACTIVE";
     public bool IsActive { get; set; } = true;

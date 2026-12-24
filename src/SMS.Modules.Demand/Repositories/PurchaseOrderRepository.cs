@@ -1163,7 +1163,7 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
         // never goes into a warehouse and is never something to receive against.
         if (receivableOnly)
             query = query.Where(p => (p.Status == "SENT" || p.Status == "PARTIALLY_RECEIVED")
-                                  && p.Source != PurchaseOrderSources.DropShip);
+                                  && p.Source != PurchaseOrderSources.DropShip && p.Source != PurchaseOrderSources.Direct);
 
         if (!string.IsNullOrWhiteSpace(q))
         {

@@ -65,6 +65,23 @@ internal sealed class WorkflowDefinitionSeeder : IWorkflowSeedingService
         await SeedIfMissingAsync(organizationId, "MIR_GENERAL", BuildMirGeneralDefinition);
     }
 
+    /// <inheritdoc />
+    public async Task SwitchReceiptAuditOffAsync(Guid organizationId, DbTransaction? sharedTransaction)
+    {
+        if (sharedTransaction is not null)
+        {
+            _db.Database.SetDbConnection(sharedTransaction.Connection!, contextOwnsConnection: false);
+            await _db.Database.UseTransactionAsync(sharedTransaction);
+        }
+        var active = await _db.WorkflowDefinitions
+            .Where(d => d.OrganizationId == organizationId && WorkflowSwitch.ReceiptAudit.Contains(d.InterfaceCode) && d.IsActive).ToListAsync();
+        foreach (var definition in active) WorkflowSwitch.TurnOff(definition);
+        await _db.SaveChangesAsync();
+    }
+
+    internal static WorkflowDefinition ReceiptDefinition(string interfaceCode, Guid organizationId) =>
+        interfaceCode == "GRN_QC" ? BuildGrnQcDefinition(organizationId, DateTime.UtcNow) : BuildGrnImDefinition(organizationId, DateTime.UtcNow);
+
     // A49 — HRM's approval chains, one NAMED step: the HRM module names the approver (line manager, department head, or a
     // holder of the approving permission). Seeded when an organization first uses HRM, not with every new organization.
     public async Task SeedHrmWorkflowsAsync(Guid organizationId)
@@ -104,7 +121,8 @@ internal sealed class WorkflowDefinitionSeeder : IWorkflowSeedingService
         // another org (ambient tenant = the Super Admin's own org) — in both cases the filter
         // bypasses rather than narrowing to `organizationId`, so this check must scope itself.
         bool exists = await _db.WorkflowDefinitions
-            .Where(d => d.OrganizationId == organizationId && d.InterfaceCode == interfaceCode && d.IsActive)
+            .Where(d => d.OrganizationId == organizationId && d.InterfaceCode == interfaceCode
+                     && (d.IsActive || (d.Description != null && d.Description.EndsWith(WorkflowSwitch.OffMark))))
             .AnyAsync();
         if (exists) return;
 
@@ -139,7 +157,8 @@ internal sealed class WorkflowDefinitionSeeder : IWorkflowSeedingService
             }
         }
 
-        if (!hasSingleStepActive)
+        // Switched off by the organization is a choice, not a missing definition.
+        if (!hasSingleStepActive && !definitions.Any(d => d.Description?.EndsWith(WorkflowSwitch.OffMark) == true))
         {
             _db.WorkflowDefinitions.Add(BuildGrnImDefinition(organizationId, now));
         }

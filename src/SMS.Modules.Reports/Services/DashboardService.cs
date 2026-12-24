@@ -203,7 +203,8 @@ internal sealed class DashboardService : IDashboardService
             summary.Inventory = new DashboardInventoryModel
             {
                 ActiveProducts       = await _inventory.Products.CountAsync(p => p.IsActive, ct),
-                ManufacturedProducts = await _inventory.Products.CountAsync(p => p.IsActive && p.IsManufacturable, ct)
+                ManufacturedProducts = await _inventory.Products.CountAsync(p => p.IsActive && p.IsManufacturable, ct),
+                ProductsToReview     = await _inventory.Products.CountAsync(p => p.IsActive && p.NeedsReview, ct)
             };
 
         summary.Attention = Attention(summary);

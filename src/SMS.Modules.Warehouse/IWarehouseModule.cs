@@ -45,6 +45,7 @@ public static class WarehouseModuleExtensions
         services.AddScoped<IGrnEventPublisher, SaleOrderReservationGrnEventPublisher>();
         services.AddScoped<IGrnRepository, GrnRepository>();
         services.AddScoped<IGrnService, GrnService>();
+        services.AddScoped<IReceiveStockService, ReceiveStockService>();
         services.AddScoped<ISroRepository, SroRepository>();
         services.AddScoped<ISroService, SroService>();
         services.AddScoped<ISroEscalationJob, SroEscalationJob>();

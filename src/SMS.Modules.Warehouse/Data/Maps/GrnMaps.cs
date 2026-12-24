@@ -25,6 +25,7 @@ internal sealed class GrnMap : IEntityTypeConfiguration<Grn>
         b.Property(x => x.VehicleNo).HasMaxLength(30);
         b.Property(x => x.DriverName).HasMaxLength(100);
         b.Property(x => x.InvoiceNo).HasMaxLength(50);
+        b.Property(x => x.BillTotal).HasColumnType("decimal(18,2)");
         b.Property(x => x.Status).HasMaxLength(25).HasDefaultValue("DRAFT");
         b.Property(x => x.QcNotes).HasMaxLength(300);
         b.Property(x => x.Notes).HasMaxLength(300);
@@ -59,6 +60,10 @@ internal sealed class GrnLineMap : IEntityTypeConfiguration<GrnLine>
         b.Property(x => x.QtyAccepted).HasColumnType("decimal(18,4)");
         b.Property(x => x.QtyRejected).HasColumnType("decimal(18,4)");
         b.Property(x => x.UnitCost).HasColumnType("decimal(18,2)");
+        b.Property(x => x.QtyFree).HasColumnType("decimal(18,4)").HasDefaultValue(0m);
+        b.Property(x => x.BillPrice).HasColumnType("decimal(18,2)");
+        b.Property(x => x.SalePrice).HasColumnType("decimal(18,2)");
+        b.Property(x => x.AddedOnReceipt).HasDefaultValue(false);
         b.Property(x => x.RejectionReason).HasMaxLength(500);
         b.Property(x => x.BatchNumber).HasMaxLength(100);
         b.Property(x => x.SerialNumber).HasMaxLength(50);

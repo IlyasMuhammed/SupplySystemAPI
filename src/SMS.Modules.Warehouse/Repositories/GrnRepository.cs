@@ -384,6 +384,8 @@ internal sealed class GrnRepository : IGrnRepository
         if (grn.Status != "DRAFT")
             throw new UnprocessableEntityException(
                 $"Only DRAFT GRNs can be submitted. Current status: {grn.Status}.");
+        if (grn.Lines.Any(l => l.PoLineUuid == Guid.Empty))
+            throw new UnprocessableEntityException($"{grn.GrnNumber} was saved for later. Open it in Receive Stock and finish it there.");
 
         // The formal Inspection Results grid only exists once the GRN reaches PENDING_QC, so it
         // can't gate this transition — but nothing else did either, letting a GRN go to QC with
@@ -403,10 +405,11 @@ internal sealed class GrnRepository : IGrnRepository
             var medicines = await PharmacyReceipt.MedicineVariantsAsync(_inv, _modules, grn.OrganizationId, grn.Lines.Select(l => l.VariantUuid));
             if (medicines.Count > 0)
                 PharmacyReceipt.Require(grn.Lines, medicines,
-                    await ExpiryCalendar.ForOrganizationAsync(_zones, grn.OrganizationId), l => l.QtyReceived);
+                    await ExpiryCalendar.ForOrganizationAsync(_zones, grn.OrganizationId), l => l.QtyReceived + l.QtyFree);
         }
 
-        grn.IsPartialReceipt = grn.Lines.Any(l => l.QtyReceived < l.QtyOrdered);
+        // An order line may arrive as several batches, one receipt line each.
+        grn.IsPartialReceipt = grn.Lines.GroupBy(l => l.PoLineUuid).Any(g => g.Sum(l => l.QtyReceived) < g.Sum(l => l.QtyOrdered));
         grn.ModifiedBy       = modifiedBy;
         grn.ModifiedDate     = DateTime.UtcNow;
 
@@ -559,6 +562,7 @@ internal sealed class GrnRepository : IGrnRepository
             ApprovalDeadline      = grn.ApprovalDeadline,
             RejectionReason        = grn.RejectionReason,
             InvoiceNo              = grn.InvoiceNo,
+            BillTotal              = grn.BillTotal,
             Notes                  = grn.Notes,
             RequiresInspection     = grn.RequiresInspection,
             InspectionCompletedAt  = grn.InspectionCompletedAt,
@@ -597,6 +601,8 @@ internal sealed class GrnRepository : IGrnRepository
                 ExpiryDate       = l.ExpiryDate,
                 RequiresBatch    = l.VariantUuid is { } v && medicines.Contains(v),
                 UnitCost         = l.UnitCost,
+                QtyFree          = l.QtyFree,
+                SalePrice        = l.SalePrice,
                 HasVariance      = l.HasVariance,
                 QcResult         = l.QcResult,
                 InspectionResult = l.InspectionResult,
@@ -610,11 +616,13 @@ internal sealed class GrnRepository : IGrnRepository
 
     // ── Number generators ─────────────────────────────────────────────────────
 
-    private async Task<string> GenerateGrnNumberAsync(int year)
+    private Task<string> GenerateGrnNumberAsync(int year) => NextNumberAsync(_wh, year);
+
+    internal static async Task<string> NextNumberAsync(WarehouseDbContext wh, int year)
     {
         var yearStart = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var yearEnd   = yearStart.AddYears(1);
-        var count     = await _wh.Grns
+        var count     = await wh.Grns
             .CountAsync(g => g.CreatedDate >= yearStart && g.CreatedDate < yearEnd);
         return $"GRN-{year}-{(count + 1):D5}";
     }

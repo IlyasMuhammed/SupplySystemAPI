@@ -116,6 +116,8 @@ public class ProductListItemModel
     // A51 Product Catalog — badges on the product list.
     public bool IsCatalogImport { get; set; }
     public bool SuggestedToCatalog { get; set; }
+    /// <summary>Added while receiving stock, details still to be filled in.</summary>
+    public bool NeedsReview { get; set; }
     // Convenience rollup for pickers elsewhere in the app (PO/PR/MIR/SRO line entry, stock
     // adjustments) that need a price to pre-fill as soon as a product is selected — sourced from
     // the product's default variant, since Product itself no longer carries its own price (PV-001).
@@ -388,6 +390,8 @@ public class ProductListFilter
     // A SMS.Shared.Common.VariantAvailabilityChannel value — only products with at least one
     // active variant checked for that channel are returned. Null/omitted means no such filtering.
     public string? AvailableFor { get; set; }
+    /// <summary>True: only products added while receiving that still need their details.</summary>
+    public bool? NeedsReview { get; set; }
     // A30 §6 — SMS.Shared.Common.ProductType / SupplyMethod codes. Null/omitted means no filtering.
     public string? ProductType { get; set; }
     public string? SupplyMethod { get; set; }
@@ -468,6 +472,7 @@ public class CreateProductRequest
     /// <summary>Maximum retail price (DRAP), tax-inclusive; null = none. The selling price may not exceed it.</summary>
     public decimal? Mrp { get; set; }
     public string? Barcode { get; set; }
+    public bool NeedsReview { get; set; }
     /// <summary>Medicine details (Pharmacy module).</summary>
     public MedicineDetails? Medicine { get; set; }
 }

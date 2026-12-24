@@ -217,6 +217,8 @@ internal sealed class TenancyRepository : ITenancyRepository
             // MT-006 — clone the standard PR/PO/GRN/MIR workflow templates into the new org so it
             // has a working approval chain immediately, atomically with the org + admin user rows.
             await _workflowSeeding.SeedDefaultWorkflowsAsync(org.Id, sqlTx);
+            if (licensedCodes.Contains(ModuleCodes.Pharmacy))
+                await _workflowSeeding.SwitchReceiptAuditOffAsync(org.Id, sqlTx);
 
             await sqlTx.CommitAsync();
 

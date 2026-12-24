@@ -53,6 +53,7 @@ internal sealed class ProductMap : IEntityTypeConfiguration<Product>
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Property(x => x.ShortName).HasMaxLength(50);
         b.Property(x => x.IndustryCode).HasMaxLength(30);
+        b.Property(x => x.NeedsReview).HasDefaultValue(false);
         b.Property(x => x.Description).HasMaxLength(2000);
         b.Property(x => x.Brand).HasMaxLength(100);
         b.Property(x => x.UomCode).HasMaxLength(20);
