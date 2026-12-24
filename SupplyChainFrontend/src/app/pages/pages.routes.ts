@@ -526,11 +526,10 @@ export default [
       loadComponent: () => import('./system/countries/countries-list.component').then(m => m.CountriesListComponent) },
     { path: 'system/industries', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
       loadComponent: () => import('./system/industries/industries-list.component').then(m => m.IndustriesListComponent) },
-    // A51 P2 - System Administration > Features (status / visibility) and Plans (included features), super admin.
+    // A51 P2 - System Administration > Features (status / visibility), super admin. (The Plans page was removed:
+    // tenants are created without a plan.)
     { path: 'system/features', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
       loadComponent: () => import('./system/features/features-list.component').then(m => m.FeaturesListComponent) },
-    { path: 'system/plans', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
-      loadComponent: () => import('./system/plans/plans-list.component').then(m => m.PlansListComponent) },
     // A51 — System Administration › Product Catalog (super admin; the API also demands a real super admin).
     { path: 'system/product-catalog', canActivate: [permissionGuard(P.PLATFORM_SUPER_ADMIN)],
       loadComponent: () => import('./system/product-catalog/catalog-dashboard.component').then(m => m.CatalogDashboardComponent) },

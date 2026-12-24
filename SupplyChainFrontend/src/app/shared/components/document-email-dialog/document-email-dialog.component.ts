@@ -22,12 +22,17 @@ export function describeFailures(failed: { email: string; error?: string | null 
 }
 
 /** The toast after a send: who got it, and who did not. */
-export function emailSentToast(r: DocumentEmailResult | null): { severity: 'success' | 'warn'; summary: string; detail: string } {
-  const to = [...(r?.sentTo ?? []), ...(r?.cc ?? [])];
+export function emailSentToast(r: DocumentEmailResult | null): { severity: 'success' | 'warn' | 'error'; summary: string; detail: string } {
   const failed = r?.failed ?? [];
+  const failedAddresses = new Set(failed.map(f => (f.email ?? '').trim().toLowerCase()));
+  // The server lists everyone it tried; only the ones that did not fail were actually delivered.
+  const to = [...(r?.sentTo ?? []), ...(r?.cc ?? [])].filter(a => !failedAddresses.has((a ?? '').trim().toLowerCase()));
+  if (failed.length && !to.length) {
+    return { severity: 'error', summary: 'Email not sent', detail: `Not sent to ${describeFailures(failed)}.` };
+  }
   if (failed.length) {
     return { severity: 'warn', summary: 'Partly sent',
-      detail: `Sent to ${to.join(', ') || 'some recipients'}. Not sent to ${describeFailures(failed)}.` };
+      detail: `Sent to ${to.join(', ')}. Not sent to ${describeFailures(failed)}.` };
   }
   return { severity: 'success', summary: 'Email sent', detail: to.length ? `Sent to ${to.join(', ')}.` : 'The email has been sent.' };
 }

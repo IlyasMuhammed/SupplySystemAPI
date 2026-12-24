@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -17,6 +18,7 @@ import { TimelineService } from '../../../../services/timeline.service';
 import { AddressModel, DeliveryListItemModel } from '../../../../services/logistics.service';
 import { ProductionOrderService, ProductionOrderListItem } from '../../../../services/production-order.service';
 import { AuthService } from '../../../service/auth.service';
+import { TenantService } from '../../../service/tenant.service';
 
 const UUID = '11111111-1111-1111-1111-111111111111';
 
@@ -150,6 +152,7 @@ describe('SaleOrderDetailComponent', () => {
         { provide: TimelineService, useValue: timeline },
         { provide: ProductionOrderService, useValue: productionOrders },
         { provide: AuthService, useValue: auth },
+        { provide: TenantService, useValue: { tenant: signal({ id: 'org-1', enabledFeatureCodes: ['MODULE_LOGISTICS'] }) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['uuid', UUID]]) } } }
       ]
     }).compileComponents();

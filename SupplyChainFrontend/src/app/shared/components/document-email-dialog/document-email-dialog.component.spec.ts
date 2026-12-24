@@ -83,6 +83,10 @@ describe('DocumentEmailDialogComponent (A50 D-26)', () => {
     const partial = emailSentToast({ sent: false, sentTo: ['a@b.com'], failed: [{ email: 'x@y.com', error: 'full' }] });
     expect(partial.severity).toBe('warn');
     expect(partial.detail).toContain('Not sent to x@y.com: full');
+    const none = emailSentToast({ sent: false, sentTo: ['a@b.com'], failed: [{ email: 'a@b.com', error: 'SMTP send failed' }] });
+    expect(none.severity).toBe('error');
+    expect(none.detail).toBe('Not sent to a@b.com: SMTP send failed.');
+    expect(none.detail).not.toContain('Sent to');
     expect(describeFailures(null)).toBe('');
   });
 });

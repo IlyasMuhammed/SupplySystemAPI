@@ -140,7 +140,7 @@ describe('SaleOrderFormComponent — A32 source selection and customer PO', () =
     setupSvc.quoteExchangeRate.and.returnValue(ok(null));
     const tenant = signal<CurrentTenant | null>({
       id: 'org-1', orgCode: 'SCM', orgName: 'SCM', plan: 'BASIC', baseCurrency: 'cur-pkr',
-      enabledFeatureCodes: [], isSuperAdmin: false, roleName: 'Sales', permissions: []
+      enabledFeatureCodes: ['MODULE_LOGISTICS'], isSuperAdmin: false, roleName: 'Sales', permissions: []
     });
 
     await TestBed.resetTestingModule().configureTestingModule({

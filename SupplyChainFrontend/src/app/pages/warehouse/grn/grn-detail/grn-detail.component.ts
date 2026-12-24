@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { toDateOnly, fromDateOnly } from '../../../../shared/date-only';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -318,7 +319,7 @@ export class GrnDetailComponent implements OnInit {
       qtyRejected:     line.qtyRejected,
       rejectionReason: line.rejectionReason ?? null,
       batchNumber:     line.batchNumber     || '',
-      expiryDate:      line.expiryDate ? new Date(line.expiryDate) : null,
+      expiryDate:      line.expiryDate ? fromDateOnly(line.expiryDate) : null,
       unitCost:        line.unitCost        ?? null,
       qcResult:        line.qcResult        || null
     });
@@ -335,7 +336,7 @@ export class GrnDetailComponent implements OnInit {
       qtyRejected:     v.qtyRejected,
       rejectionReason: v.rejectionReason || undefined,
       batchNumber:     v.batchNumber     || undefined,
-      expiryDate:      v.expiryDate instanceof Date ? v.expiryDate.toISOString() : v.expiryDate || undefined,
+      expiryDate:      v.expiryDate instanceof Date ? toDateOnly(v.expiryDate) : v.expiryDate || undefined,
       unitCost:        v.unitCost        ?? undefined,
       qcResult:        v.qcResult        || undefined
     };

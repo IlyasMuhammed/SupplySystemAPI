@@ -171,7 +171,11 @@ public class PurchaseOrdersController : ControllerBase
     {
         await _service.ApproveAsync(uuid, User.GetUserId());
         await _audit.LogAsync(User.GetUserId(), null, "Demand", "APPROVE", "PurchaseOrder", uuid, Ip);
-        await EmailApprovedDocumentAsync(uuid);
+        // The courtesy email must not hold the approval response hostage: with SMTP unreachable or
+        // unconfigured it used to stall the request for ~20 s. Wait a few seconds at most.
+        var emailTask = EmailApprovedDocumentAsync(uuid);
+        await Task.WhenAny(emailTask, Task.Delay(TimeSpan.FromSeconds(4)));
+        _ = emailTask.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
         return Ok(ApiResponse.Ok("Purchase order approved."));
     }
 

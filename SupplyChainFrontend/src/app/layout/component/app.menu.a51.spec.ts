@@ -42,21 +42,20 @@ describe('AppMenu - A51 Countries and Industries', () => {
 
   it('super admin: System Administration lists Countries and Industries with their routes', () => {
     tenants.tenant.set(tenant([], true));
-    expect(menu.model().map((g: any) => g.label)).toEqual(['Organization', 'Master data', 'Features/Plans']);
+    expect(menu.model().map((g: any) => g.label)).toEqual(['Organization', 'Master data', 'Features']);
     const sys = { items: menu.model().flatMap((g: any) => g.items) };
-    expect(sys.items.map((i: any) => i.label)).toEqual(['Organizations', 'Setup Defaults', 'Countries', 'Industries', 'Product Catalog', 'Features', 'Plans']);
+    expect(sys.items.map((i: any) => i.label)).toEqual(['Organizations', 'Setup Defaults', 'Countries', 'Industries', 'Product Catalog', 'Features']);
     expect(find(sys.items, 'Countries').routerLink).toEqual(['/portal/pages/system/countries']);
     expect(find(sys.items, 'Industries').routerLink).toEqual(['/portal/pages/system/industries']);
   });
 
-  it('A51 P2: Features and Plans sit right after Industries with their routes', () => {
+  it('A51 P2: Features sits right after Industries with its route', () => {
     tenants.tenant.set(tenant([], true));
     const sys = { items: menu.model().flatMap((g: any) => g.items) };
     expect(find(sys.items, 'Features').routerLink).toEqual(['/portal/pages/system/features']);
-    expect(find(sys.items, 'Plans').routerLink).toEqual(['/portal/pages/system/plans']);
   });
 
-  it('A51 P2: org users never see Features or Plans, whatever their permissions', () => {
+  it('A51 P2: org users never see Features, whatever their permissions', () => {
     auth.permissions = ['SYSTEM_CONFIGURE', 'PLATFORM_SUPER_ADMIN'];
     tenants.tenant.set(tenant(['MODULE_MASTER_DATA']));
     const links: string[] = [];
@@ -64,6 +63,7 @@ describe('AppMenu - A51 Countries and Industries', () => {
     walk(menu.model());
     expect(links).not.toContain('/portal/pages/system/features');
     expect(links).not.toContain('/portal/pages/system/plans');
+    expect((pagesRoutes as any[]).some(x => x.path === 'system/plans')).toBeFalse();
   });
 
   it('org users never see Countries or Industries, whatever their permissions', () => {
@@ -79,7 +79,7 @@ describe('AppMenu - A51 Countries and Industries', () => {
   });
 
   it('routes: both pages are guarded lazy routes', () => {
-    for (const p of ['system/countries', 'system/industries', 'system/features', 'system/plans']) {
+    for (const p of ['system/countries', 'system/industries', 'system/features']) {
       const r = (pagesRoutes as any[]).find(x => x.path === p);
       expect(r).toBeDefined();
       expect(r.canActivate?.length).toBe(1);

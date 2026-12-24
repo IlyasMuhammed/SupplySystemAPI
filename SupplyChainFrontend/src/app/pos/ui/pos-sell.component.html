@@ -1,7 +1,7 @@
 <div class="sell" [attr.data-tab]="mobileTab()" data-testid="pos-sell">
     <!-- ── products ── -->
     <section class="products" aria-label="Products">
-        <pos-product-grid [showCamera]="cameraSupported" (picked)="tap($event.item, $event.barcode)" (loosePicked)="tapLoose($event)" (code)="searchCode($event)" (camera)="openCamera()"></pos-product-grid>
+        <pos-product-grid [showCamera]="cameraSupported" (picked)="tap($event.item, $event.barcode)" (loosePicked)="tapLoose($event)" [showAlternatives]="true" (alternativesPicked)="showAlternatives($event)" (code)="searchCode($event)" (camera)="openCamera()"></pos-product-grid>
     </section>
 
     <!-- ── cart ── -->
@@ -36,17 +36,27 @@
                     </div>
                     <div class="ctl">
                         <button class="pos-btn" type="button" (click)="cart.increment(l.localLineId, -1)" [disabled]="l.isWeighable" aria-label="Less" data-testid="pos-minus"><i class="pi pi-minus"></i></button>
-                        <button class="pos-btn ghost q" type="button" (click)="editQty(l)" aria-label="Quantity">{{ l.quantity | posQty }}</button>
+                        <input class="pos-input q" type="number" inputmode="decimal" [step]="l.isWeighable ? 0.001 : 1" min="1" aria-label="Quantity" data-testid="pos-qty"
+                            [value]="l.quantity" (change)="commitQty(l, $event)" (keyup.enter)="commitQty(l, $event)" (focus)="$any($event.target).select()" />
                         <button class="pos-btn" type="button" (click)="more(l)" [disabled]="l.isWeighable" aria-label="More" data-testid="pos-plus"><i class="pi pi-plus"></i></button>
                         <span class="grow"></span>
-                        @if (swappable().has(l.variantUuid)) {
-                            <button class="pos-btn ghost" type="button" (click)="lineAlternatives(l)" aria-label="Alternatives" title="Alternatives" data-testid="pos-alternatives"><i class="pi pi-arrow-right-arrow-left"></i></button>
-                        }
                         @if (canDiscount()) {
-                            <button class="pos-btn ghost" type="button" (click)="openDiscount(l)" aria-label="Line discount" data-testid="pos-line-discount"><i class="pi pi-percentage"></i></button>
+                            <button class="pos-btn ghost" type="button" [class.on]="lineDiscIs(l, 'PERCENT')" (click)="toggleLineDisc(l, 'PERCENT')" title="Discount in %" aria-label="Discount percent" data-testid="pos-line-discount">% off</button>
+                            <button class="pos-btn ghost" type="button" [class.on]="lineDiscIs(l, 'AMOUNT')" (click)="toggleLineDisc(l, 'AMOUNT')" title="Discount as an amount" aria-label="Discount amount" data-testid="pos-line-discount-amount">Amt off</button>
                         }
                         <button class="pos-btn ghost" type="button" (click)="cart.remove(l.localLineId)" aria-label="Remove"><i class="pi pi-trash"></i></button>
                     </div>
+                    @if (lineDisc()?.id === l.localLineId) {
+                        <div class="ldisc" data-testid="pos-line-disc-row">
+                            <input #ld class="pos-input" type="number" inputmode="decimal" min="0" [step]="lineDisc()!.type === 'PERCENT' ? 1 : 0.01"
+                                [max]="lineDisc()!.type === 'PERCENT' ? 99 : l.unitPrice * l.quantity" [placeholder]="lineDisc()!.type === 'PERCENT' ? '% (0 – 99)' : 'Amount (up to ' + (l.unitPrice * l.quantity | posMoney) + ')'"
+                                [value]="l.discountType === lineDisc()!.type && l.discountValue ? l.discountValue : ''" (keyup.enter)="commitLineDisc(l, ld.value)" (keyup.escape)="lineDisc.set(null)" data-testid="pos-line-disc-input" />
+                            <button class="pos-btn primary" type="button" (click)="commitLineDisc(l, ld.value)" data-testid="pos-line-disc-apply">Apply</button>
+                            @if (l.discountValue > 0) { <button class="pos-btn danger" type="button" (click)="commitLineDisc(l, '')">Remove</button> }
+                            <button class="pos-btn ghost" type="button" (click)="lineDisc.set(null)" aria-label="Close"><i class="pi pi-times"></i></button>
+                        </div>
+                        @if (lineDiscError(); as e) { <div class="err-text" data-testid="pos-line-disc-error">{{ e }}</div> }
+                    }
                 </div>
             } @empty {
                 <div class="empty"><i class="pi pi-shopping-cart" style="font-size: 2rem"></i><br />Tap a product or scan a barcode.</div>
@@ -58,8 +68,17 @@
                 <span class="muted">Items</span><span data-testid="pos-item-count">{{ itemCount() | posQty }}</span>
             }
             <span class="muted">Subtotal</span><span>{{ cart.totals().subtotal | posMoney }}</span>
+            @if (canDiscount() && !cart.isEmpty()) {
+                <!-- Overall discount: type it right here; % is a whole number 0–99, an amount cannot be more than the subtotal. -->
+                <span class="muted">Discount</span>
+                <span class="disc">
+                    <button class="pos-btn ghost" type="button" (click)="toggleOrderMode()" [attr.title]="orderModeShown() === 'PERCENT' ? 'Switch to an amount' : 'Switch to a percentage'" data-testid="pos-order-disc-mode">{{ orderModeShown() === 'PERCENT' ? '%' : 'Amt' }}</button>
+                    <input class="pos-input" type="number" inputmode="decimal" min="0" [step]="orderModeShown() === 'PERCENT' ? 1 : 0.01" [max]="orderModeShown() === 'PERCENT' ? 99 : cart.totals().subtotal"
+                        placeholder="0" aria-label="Order discount" data-testid="pos-order-disc-input" [value]="cart.orderDiscountValue() || ''" (change)="commitOrderDiscount($any($event.target).value)" (keyup.enter)="commitOrderDiscount($any($event.target).value)" />
+                </span>
+            }
             @if (cart.totals().discountAmount > 0) {
-                <span class="muted">Order discount</span><span>−{{ cart.totals().discountAmount | posMoney }}</span>
+                <span class="muted">Discount applied</span><span>−{{ cart.totals().discountAmount | posMoney }}</span>
             }
             <span class="muted">Tax {{ state.taxPercent() }}%{{ state.taxInclusive() ? ' (included)' : '' }}</span><span>{{ cart.totals().taxTotal | posMoney }}</span>
             <span class="big">Total</span><span class="big" data-testid="pos-grand-total">{{ cart.totals().grandTotal | posMoney: currency() }}</span>
@@ -148,7 +167,7 @@
             <button class="pos-btn grow" type="button" [class.on]="discountType === 'PERCENT'" (click)="discountType = 'PERCENT'">%</button>
             <button class="pos-btn grow" type="button" [class.on]="discountType === 'AMOUNT'" (click)="discountType = 'AMOUNT'">Amount</button>
         </div>
-        <input class="pos-input" type="number" inputmode="decimal" step="0.01" min="0" [max]="discountType === 'PERCENT' ? 100 : null" [(ngModel)]="discountValue" (keyup.enter)="applyDiscount()" autofocus data-testid="pos-discount-value" />
+        <input class="pos-input" type="number" inputmode="decimal" min="0" [max]="discountType === 'PERCENT' ? 99 : discountCap()" [step]="discountType === 'PERCENT' ? 1 : 0.01" [placeholder]="discountType === 'PERCENT' ? '0 – 99' : 'Up to ' + (discountCap() | posMoney)" [(ngModel)]="discountValue" (keyup.enter)="applyDiscount()" autofocus data-testid="pos-discount-value" />
         @if (needsApprovalPin()) {
             <input class="pos-input" type="password" inputmode="numeric" maxlength="6" placeholder="Supervisor PIN" [(ngModel)]="discountPin" (keyup.enter)="applyDiscount()" data-testid="pos-discount-pin" />
         } @else if (!ownsDiscount() && cart.discountApprover()) {

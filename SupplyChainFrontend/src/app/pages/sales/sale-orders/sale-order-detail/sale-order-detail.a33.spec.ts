@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
@@ -23,6 +24,7 @@ import { ProductionOrderService } from '../../../../services/production-order.se
 import { AttachmentService } from '../../../../services/attachment.service';
 import { AttachmentPolicyService } from '../../../../services/attachment-policy.service';
 import { AuthService } from '../../../service/auth.service';
+import { TenantService } from '../../../service/tenant.service';
 
 // A33 — sale order detail: Route column with its source (PC-07), the GET delivery preview on a draft (PC-08), the
 // Confirm gate (PC-09) and the Deliveries tab as the fulfillment view (PD-06): route per delivery, expandable lines,
@@ -206,6 +208,7 @@ describe('SaleOrderDetailComponent — A33 routes, confirm gate and fulfillment'
         { provide: AttachmentService, useValue: attachments },
         { provide: AttachmentPolicyService, useValue: policy },
         { provide: AuthService, useValue: auth },
+        { provide: TenantService, useValue: { tenant: signal({ id: 'org-1', enabledFeatureCodes: ['MODULE_LOGISTICS'] }) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['uuid', UUID]]) } } }
       ]
     }).compileComponents();

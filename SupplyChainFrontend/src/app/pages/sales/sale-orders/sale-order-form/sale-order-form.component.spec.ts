@@ -64,7 +64,7 @@ const PKR = { id: 'cur-pkr', name: 'Pakistani Rupee', code: 'PKR', symbol: 'Rs' 
 function tenantWith(baseCurrency: string | null): CurrentTenant {
   return {
     id: 'org-1', orgCode: 'SCM-DEMO', orgName: 'Supply Chain Demo', plan: 'BASIC', baseCurrency,
-    enabledFeatureCodes: [], isSuperAdmin: false, roleName: 'Sales', permissions: []
+    enabledFeatureCodes: ['MODULE_LOGISTICS'], isSuperAdmin: false, roleName: 'Sales', permissions: []
   };
 }
 

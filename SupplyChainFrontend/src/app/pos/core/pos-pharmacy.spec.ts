@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { PosCart } from './pos-cart.service';
 import { PosDb } from './pos-db';
-import { alternativesOf, expiredBlock, inStockOnly, outOfStockBlock, saltLine, saltTerms, shelfOf } from './pos-pharmacy';
+import { alternativesOf, expiredBlock, inStockOnly, outOfStockBlock, receiptName, saltLine, saltTerms, shelfOf } from './pos-pharmacy';
 import { PosShelf } from './pos-shelf.service';
 import { catalogItem, clearPosStorage, dropDb, posTestProviders, syncConfig } from './pos-testing';
 import { PosState } from './pos-state.service';
@@ -60,6 +60,17 @@ describe('Pharmacy till rules', () => {
         expect(inStockOnly(found, v => (v === out.variantUuid ? 0 : 4)).map(i => i.sku)).toEqual(['CHEAP', 'DEAR']);
         expect(alternativesOf(catalogItem({ matchKey: null }), [chosen], () => 1)).toEqual([]);
         expect(saltLine({ genericName: 'Paracetamol', strength: '500 mg', dosageForm: 'Tablet' })).toBe('Paracetamol 500 mg · Tablet');
+    });
+});
+
+describe('Receipt name', () => {
+    it('drops the company but keeps the pack size', () => {
+        expect(receiptName("Metrogyl 400 Tabs. (UNEXOLABS (PVT) LTD.) [10x10's]")).toBe("Metrogyl 400 Tabs. [10x10's]");
+        expect(receiptName('Medisol Peri-Iso Isotonic Solution (Medipak Limited) [1000ml]')).toBe('Medisol Peri-Iso Isotonic Solution [1000ml]');
+    });
+    it('handles a company with no pack size and leaves plain names alone', () => {
+        expect(receiptName('Panadol (GSK)')).toBe('Panadol');
+        expect(receiptName('Demo Paracetamol')).toBe('Demo Paracetamol');
     });
 });
 

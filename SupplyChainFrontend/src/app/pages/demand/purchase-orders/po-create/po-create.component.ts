@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TenantService } from '../../../service/tenant.service';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -134,7 +135,8 @@ export class PoCreateComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private route: ActivatedRoute,
     private rateCardService: RateCardService,
-    private pricingSvc: PurchasePricingService
+    private pricingSvc: PurchasePricingService,
+    private tenantService: TenantService
   ) {
     this.buildForm();
     this.currency = new DocCurrencyPicker(this.money, this.form.get('currencyId')!, 'PURCHASE');
@@ -281,6 +283,8 @@ export class PoCreateComponent implements OnInit, OnDestroy {
     this.supplierGradeWarning = null;
     this.supplierGradeWarningDismissed = false;
     if (!supplierId) return;
+    // The grade comes from the Supplier scorecard feature; when it is switched off there is no grade (and the call is refused).
+    if (!this.tenantService.tenant()?.enabledFeatureCodes?.includes('SCREEN_SUPPLIER_SCORECARD')) return;
 
     this.supplierService.getScoreSummary(supplierId).subscribe({
       next: (res) => {

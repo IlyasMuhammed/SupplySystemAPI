@@ -85,6 +85,15 @@ export function saltLine(i: Pick<CatalogItem, 'genericName' | 'strength' | 'dosa
     return [[i.genericName, i.strength].filter(Boolean).join(' '), i.dosageForm].filter(Boolean).join(' · ');
 }
 
+/**
+ * The name as printed on the customer's receipt: the supplier / company in brackets is dropped
+ * ("Metrogyl 400 Tabs. (UNEXOLABS (PVT) LTD.) [10x10's]" → "Metrogyl 400 Tabs. [10x10's]"). The pack size stays.
+ */
+export function receiptName(name: string): string {
+    const cleaned = name.replace(/\s*\((?:[^()]|\([^()]*\))*\)(?=\s*(?:\[[^\]]*\])?\s*$)/, '').replace(/\s{2,}/g, ' ').trim();
+    return cleaned || name;
+}
+
 // The medicine data names salts as RxNorm does (US); pharmacists here use the British / international name.
 const SALT_ALIASES: [string, string][] = [
     ['paracetamol', 'acetaminophen'],

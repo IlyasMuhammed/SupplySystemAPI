@@ -884,6 +884,8 @@ export class SaleOrderFormComponent implements OnInit {
   get showAddress(): boolean { return this.isShip || this.routesNeedShipping; }
 
   private loadAddresses(customerUuid: string, select?: string | null) {
+    // The address book is part of Logistics; without that module there is no book to read (and the call would be refused).
+    if (!this.logisticsOn) { this.addresses = []; return; }
     this.isLoadingAddresses = true;
     this.addressService.getAddresses(customerUuid).subscribe({
       next: (res) => {

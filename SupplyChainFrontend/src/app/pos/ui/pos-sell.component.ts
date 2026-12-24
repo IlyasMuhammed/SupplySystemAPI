@@ -253,6 +253,92 @@ export class PosSellComponent implements OnDestroy {
         return this.cart.totals().lines[index]?.discountAmount ?? 0;
     }
 
+    /** The quantity box on a cart line: a typed number replaces the quantity; zero or less is refused and the old value comes back. */
+    commitQty(line: CartLine, event: Event): void {
+        const input = event.target as HTMLInputElement;
+        const typed = Number(input.value);
+        if (input.value.trim() === '' || !Number.isFinite(typed) || typed <= 0) {
+            input.value = String(line.quantity);
+            if (input.value.trim() !== '' && typed < 0) this.toast('warn', 'Quantity', 'Quantity cannot be negative. Use the bin to remove the line.');
+            return;
+        }
+        if (typed === line.quantity) return;
+        this.cart.refusal.set(null);
+        this.cart.setQuantity(line.localLineId, typed);
+        const why = this.cart.refusal();
+        if (why) {
+            this.toast('error', 'Cannot sell', why);
+            input.value = String(line.quantity);
+        }
+    }
+
+    /** Order discount typed in the totals: % or amount. */
+    readonly orderMode = signal<DiscountType>('PERCENT');
+    readonly orderModeShown = computed<DiscountType>(() => (this.cart.orderDiscountType() === 'AMOUNT' ? 'AMOUNT' : this.cart.orderDiscountType() === 'PERCENT' ? 'PERCENT' : this.orderMode()));
+
+    toggleOrderMode(): void {
+        const next: DiscountType = this.orderModeShown() === 'PERCENT' ? 'AMOUNT' : 'PERCENT';
+        this.orderMode.set(next);
+        const current = this.cart.orderDiscountValue();
+        if (current > 0) this.commitOrderDiscount(String(current), next);
+        else this.cart.setOrderDiscount('NONE', 0);
+    }
+
+    commitOrderDiscount(raw: string, type: DiscountType = this.orderModeShown()): void {
+        const value = raw.trim() === '' ? 0 : Number(raw);
+        this.discountType = type;
+        this.discountValue = value;
+        this.discountPin = '';
+        this.discountError.set(null);
+        this.discountTarget.set('order');
+        // An invalid value, or one that needs a supervisor's PIN, leaves the dialog open with the reason.
+        void this.applyDiscount(value === 0);
+    }
+
+    /** Line discount typed on the cart line itself: which line and whether it is a % or an amount. */
+    readonly lineDisc = signal<{ id: string; type: DiscountType } | null>(null);
+    readonly lineDiscError = signal<string | null>(null);
+
+    lineDiscIs(line: CartLine, type: DiscountType): boolean {
+        const d = this.lineDisc();
+        return d ? d.id === line.localLineId && d.type === type : line.discountType === type && line.discountValue > 0;
+    }
+
+    toggleLineDisc(line: CartLine, type: DiscountType): void {
+        const d = this.lineDisc();
+        this.lineDiscError.set(null);
+        this.lineDisc.set(d && d.id === line.localLineId && d.type === type ? null : { id: line.localLineId, type });
+    }
+
+    async commitLineDisc(line: CartLine, raw: string): Promise<void> {
+        const d = this.lineDisc();
+        if (!d) return;
+        const value = raw.trim() === '' ? 0 : Number(raw);
+        this.discountType = d.type;
+        this.discountValue = value;
+        this.discountPin = '';
+        this.discountError.set(null);
+        this.lineDiscError.set(null);
+        this.discountTarget.set(line);
+        await this.applyDiscount(value === 0);
+        if (!this.discountTarget()) {
+            this.lineDisc.set(null);
+            return;
+        }
+        // Still open: a supervisor's PIN is needed (the dialog asks for it); any other reason is shown on the line.
+        if (!(value > 0 && this.needsApprovalPin() && !this.discountError())) {
+            this.lineDiscError.set(this.discountError());
+            this.discountTarget.set(null);
+        }
+    }
+
+    /** The most a discount may be: the line's amount, or the order subtotal. */
+    discountCap(): number {
+        const t = this.discountTarget();
+        const cap = t && t !== 'order' ? t.unitPrice * t.quantity : this.cart.totals().subtotal;
+        return Math.round(cap * 100) / 100;
+    }
+
     editQty(line: CartLine): void {
         this.qtyLine.set(line);
         this.qtyValue = line.quantity;
@@ -288,6 +374,12 @@ export class PosSellComponent implements OnDestroy {
         const type: DiscountType = remove ? 'NONE' : this.discountType;
         const value = remove ? 0 : (this.discountValue ?? 0);
         this.discountError.set(null);
+        if (!remove) {
+            if (!Number.isFinite(value) || value < 0) { this.discountError.set('A discount cannot be negative.'); return; }
+            if (type === 'PERCENT' && (value > 99 || !Number.isInteger(value))) { this.discountError.set('Percentage must be a whole number from 0 to 99.'); return; }
+            const cap = this.discountCap();
+            if (type === 'AMOUNT' && value > cap) { this.discountError.set(`Discount cannot be more than ${cap.toFixed(2)}${t === 'order' ? ' (the subtotal)' : ' (the line amount)'}.`); return; }
+        }
         if (!remove && value > 0 && this.needsApprovalPin()) {
             const res = await this.auth.verifyStaffPinOffline(this.discountPin.trim());
             if (!res.ok) { this.discountError.set(res.message); return; }

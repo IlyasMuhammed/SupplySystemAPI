@@ -157,11 +157,15 @@
         <label class="dlg-label">Country</label>
         <p-dropdown formControlName="country" [options]="countryOptions" optionLabel="label" optionValue="value"
                     [filter]="true" filterBy="label" placeholder="Select a country"
-                    styleClass="w-full" appendTo="body" [showClear]="true"></p-dropdown>
+                    styleClass="w-full" appendTo="body" [showClear]="true"
+                    (onChange)="onEditCountryChanged($event.value)" data-testid="edit-country"></p-dropdown>
       </div>
       <div class="dlg-field">
         <label class="dlg-label">Time Zone</label>
-        <input pInputText formControlName="timeZone" class="w-full" placeholder="e.g. Asia/Karachi" maxlength="50" />
+        <p-dropdown formControlName="timeZone" [options]="timezoneChoices" optionLabel="label" optionValue="value"
+                    [filter]="true" filterBy="label" placeholder="Select a time zone"
+                    styleClass="w-full" appendTo="body" data-testid="edit-timezone"></p-dropdown>
+        <small class="dlg-hint" *ngIf="timezoneAutoSet" data-testid="edit-timezone-note">Set from the country — change it if needed.</small>
       </div>
     </div>
 

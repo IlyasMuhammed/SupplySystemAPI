@@ -464,7 +464,7 @@ export class SaleOrderDetailComponent implements OnInit {
   private loadShipTo(order: SaleOrderModel) {
     this.shipTo = null;
     // A33 D-4 — a collected order with a line routed to Ship has an address too.
-    if (!order.shippingAddressId) return;
+    if (!order.shippingAddressId || !this.logisticsOn) return;
     this.addressService.getAddress(order.shippingAddressId).subscribe({
       next: (res) => { this.shipTo = res.result ?? null; },
       error: () => { this.shipTo = null; }
@@ -472,7 +472,8 @@ export class SaleOrderDetailComponent implements OnInit {
   }
 
   loadDeliveries() {
-    if (!this.canViewDeliveries) { this.deliveries = []; return; }
+    // Deliveries belong to the Logistics module: with it switched off there are none to load (and the call would be refused).
+    if (!this.canViewDeliveries || !this.logisticsOn) { this.deliveries = []; return; }
 
     this.isLoadingDeliveries = true;
     this.saleOrderService.getDeliveries(this.uuid).subscribe({
@@ -579,6 +580,11 @@ export class SaleOrderDetailComponent implements OnInit {
   }
 
   // ── What this user may do, and what the order allows ────────────────────────
+
+  /** The organization has the Logistics module (deliveries and the address book live there). */
+  private get logisticsOn(): boolean {
+    return !!this.tenantService.tenant()?.enabledFeatureCodes?.includes('MODULE_LOGISTICS');
+  }
 
   get canViewDeliveries(): boolean { return this.authService.hasPermission('DELIVERY_VIEW'); }
   /** The production order pages (and the older list) need PROD_VIEW. */

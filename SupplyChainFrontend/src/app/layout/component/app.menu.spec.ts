@@ -6,7 +6,7 @@ import pageRoutes from '../../pages/pages.routes';
 import hrmRoutes from '../../pages/hrm/hrm.routes';
 import onboardingRoutes from '../../pages/onboarding/onboarding.routes';
 
-// Duck-typed test doubles — AppMenu only ever calls these specific members, and its `model` is a
+// Duck-typed test doubles â€” AppMenu only ever calls these specific members, and its `model` is a
 // plain computed() signal, so constructing it directly (bypassing TestBed/HttpClient/Router) is
 // both simpler and a more direct test of the actual filtering logic (MT-005 acceptance criteria).
 class FakeTenantService {
@@ -102,7 +102,7 @@ describe('AppMenu filtering (MT-005)', () => {
         expect(allLabels(menu.model())).not.toContain('Master data');
     });
 
-    /** An organization user who holds every feature and permission — the way to read the whole menu tree. */
+    /** An organization user who holds every feature and permission â€” the way to read the whole menu tree. */
     function showWholeTree(): void {
         tenantService.everyFeature = true;
         authService.everyPermission = true;
@@ -115,7 +115,7 @@ describe('AppMenu filtering (MT-005)', () => {
         tenantService.tenant.set(baseTenant({ isSuperAdmin: true, enabledFeatureCodes: [] }));
 
         const labels = allLabels(menu.model());
-        expect(labels).toEqual(['Organization', 'Organizations', 'Setup Defaults', 'Master data', 'Countries', 'Industries', 'Product Catalog', 'Dashboard', 'Categories', 'Products', 'Suggestions', 'Features/Plans', 'Features', 'Plans']);
+        expect(labels).toEqual(['Organization', 'Organizations', 'Setup Defaults', 'Master data', 'Countries', 'Industries', 'Product Catalog', 'Dashboard', 'Categories', 'Products', 'Suggestions', 'Features', 'Features']);
     });
 
     it('a Requester with no procurement permissions sees no Procurement menu, even with the feature enabled', () => {
@@ -142,7 +142,7 @@ describe('AppMenu filtering (MT-005)', () => {
         expect(labels).toContain('Purchase Orders');
     });
 
-    // â”€â”€ T-21: the delivery cockpit's menu entry â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ T-21: the delivery cockpit's menu entry Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
     it('shows Deliveries to a user with DELIVERY_VIEW in a logistics-enabled org', () => {
         authService.permissions = ['DELIVERY_VIEW'];
@@ -181,7 +181,7 @@ describe('AppMenu filtering (MT-005)', () => {
         expect(allLabels(menu.model())).not.toContain('Deliveries');
     });
 
-    // â”€â”€ Menu hygiene: no dead links, no unreachable screens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ Menu hygiene: no dead links, no unreachable screens Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
     /** Every routerLink in the menu tree (Super Admin sees all of it unfiltered). */
     function allLinks(items: any[]): string[] {
@@ -195,9 +195,9 @@ describe('AppMenu filtering (MT-005)', () => {
 
     it('every menu link points at a route that exists', () => {
         showWholeTree();
-        // A49 — the HRM routes are lazy children of `hrm`.
+        // A49 â€” the HRM routes are lazy children of `hrm`.
         const paths = new Set([...(pageRoutes as Routes).map(r => r.path), ...hrmRoutes.map(r => `hrm/${r.path}`),
-            // A50 — the onboarding routes are lazy children of `onboarding`.
+            // A50 â€” the onboarding routes are lazy children of `onboarding`.
             ...(onboardingRoutes as Routes).map(r => `onboarding/${r.path}`)]);
 
         const dead = allLinks(menu.model())
@@ -210,7 +210,7 @@ describe('AppMenu filtering (MT-005)', () => {
 
     it('reaches the logistics tracking and freight settlement screens from the menu', () => {
         authService.permissions = ['DELIVERY_VIEW', 'FREIGHT_INVOICE_VIEW', 'SHIPMENT_RATE_VIEW', 'SHIPPING_RULE_MANAGE', 'DELIVERY_TRACK'];
-        // A37 — the Tracking screens need only Logistics (FEATURE_SHIPMENT_TRACKING guards consignments, not these).
+        // A37 â€” the Tracking screens need only Logistics (FEATURE_SHIPMENT_TRACKING guards consignments, not these).
         tenantService.tenant.set(baseTenant({ enabledFeatureCodes: ['MODULE_LOGISTICS'], permissions: authService.permissions }));
 
         const labels = allLabels(menu.model());
@@ -243,13 +243,13 @@ describe('AppMenu filtering (MT-005)', () => {
         expect(labels).toContain('Consumption (Summary)');
     });
 
-    // â”€â”€ Layout: follows the flow of the work â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ Layout: follows the flow of the work Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
     /** The children's labels of the top-level group with this label. */
     const childrenOf = (label: string) =>
         menu.model().find((g: any) => g.label === label)?.items?.map((i: any) => i.label) ?? [];
 
-    it('orders the groups sales â†’ production â†’ procurement â†’ warehouse â†’ fulfilment â†’ finance, then reports and administration', () => {
+    it('orders the groups sales Ã¢â€ â€™ production Ã¢â€ â€™ procurement Ã¢â€ â€™ warehouse Ã¢â€ â€™ fulfilment Ã¢â€ â€™ finance, then reports and administration', () => {
         showWholeTree();
 
         expect(menu.model().map((g: any) => g.label)).toEqual([
@@ -277,7 +277,7 @@ describe('AppMenu filtering (MT-005)', () => {
                               'Department Cost Ledger', 'Batch / Serial Trace', 'Consumption (Detail)', 'Stock Movement / Ledger']) {
             expect(reports).withContext(ledger).toContain(ledger);
         }
-        // …and nowhere else.
+        // â€¦and nowhere else.
         for (const group of ['Manufacturing', 'Warehouse & Inventory', 'Material Management', 'Finance']) {
             const labels = allLabels(menu.model().filter((g: any) => g.label === group));
             expect(labels).not.toContain('Manufacturing Reports');
@@ -296,7 +296,7 @@ describe('AppMenu filtering (MT-005)', () => {
         expect(settings.items!.map((i: any) => i.label)).toEqual(['Organization', 'Sales & Fulfilment', 'Finance Setup', 'Documents', 'System', 'Integrations']);
     });
 
-    // â”€â”€ Moving an item kept its access â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ Moving an item kept its access Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
     it('still shows the Customer Ledger to a finance user with no report permission', () => {
         // The Reports group used to require REPORT_VIEW of everything in it; the ledger never needed that.
@@ -336,7 +336,7 @@ describe('AppMenu filtering (MT-005)', () => {
         expect(allLabels(menu.model())).toContain('Stock Movement / Ledger');
     });
 
-    // â”€â”€ A37: module sub-features, Settings › Modules, refresh â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Ã¢â€â‚¬Ã¢â€â‚¬ A37: module sub-features, Settings â€º Modules, refresh Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
     it('hides RFQs, picking, tracking and supplier returns when their sub-feature is switched off', () => {
         authService.permissions = ['RFQ_VIEW', 'PO_VIEW', 'PICKING', 'DELIVERY_VIEW', 'GOODS_RECEIVE'];
@@ -374,7 +374,7 @@ describe('AppMenu filtering (MT-005)', () => {
         }
     });
 
-    it('offers Settings › System › Modules to MODULES_VIEW holders only', () => {
+    it('offers Settings â€º System â€º Modules to MODULES_VIEW holders only', () => {
         authService.permissions = ['MODULES_VIEW'];
         tenantService.tenant.set(baseTenant({ enabledFeatureCodes: [], permissions: authService.permissions }));
         expect(allLabels(menu.model())).toContain('Modules');
@@ -397,7 +397,7 @@ describe('AppMenu filtering (MT-005)', () => {
         expect(calls).toBeGreaterThan(before);
     });
 
-    it('Organization Admin is a real permission holder, not a blanket bypass — sees only what its default grants (USER_MANAGE, PO_TEMPLATE_MANAGE) justify', () => {
+    it('Organization Admin is a real permission holder, not a blanket bypass â€” sees only what its default grants (USER_MANAGE, PO_TEMPLATE_MANAGE) justify', () => {
         authService.permissions = ['USER_MANAGE', 'PO_TEMPLATE_MANAGE']; // Org Admin's actual defaults
         tenantService.tenant.set(baseTenant({
             roleName: 'Organization Admin',

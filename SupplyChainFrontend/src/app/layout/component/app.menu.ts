@@ -1090,14 +1090,13 @@ export class AppMenu {
             ]
         },
         {
-            label: 'Features/Plans',
+            label: 'Features',
             superAdminOnly: true,
             items: [
-                // A51 P2 - the platform feature catalog (status / visibility) and the plans with their included features.
+                // A51 P2 - the platform feature catalog (status / visibility). Plans are no longer managed here: tenants are
+                // created without a plan and pick their features directly.
                 { label: 'Features', icon: 'pi pi-fw pi-th-large',
-                  routerLink: ['/portal/pages/system/features'] },
-                { label: 'Plans', icon: 'pi pi-fw pi-tags',
-                  routerLink: ['/portal/pages/system/plans'] }
+                  routerLink: ['/portal/pages/system/features'] }
             ]
         }    ];
 

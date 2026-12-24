@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { toDateOnly } from '../../../../shared/date-only';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -312,7 +313,7 @@ export class GrnCreateComponent implements OnInit {
       qtyRejected:     l.qtyRejected  || 0,
       rejectionReason: l.rejectionReason || undefined,
       batchNumber:     l.batchNumber     || undefined,
-      expiryDate:      l.expiryDate instanceof Date ? l.expiryDate.toISOString() : l.expiryDate || undefined
+      expiryDate:      l.expiryDate instanceof Date ? toDateOnly(l.expiryDate) : l.expiryDate || undefined
     }));
 
     this.warehouseService.createGrn({

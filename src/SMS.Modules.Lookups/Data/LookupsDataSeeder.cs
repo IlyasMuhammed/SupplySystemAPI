@@ -118,6 +118,22 @@ internal sealed class LookupsDataSeeder
 
         await SeedCurrenciesAsync();
         await SeedCountryMasterAsync();
+        await FillCountryTimezonesAsync();
+    }
+
+    /// <summary>
+    /// Gives every country that has no default time zone one (matched by code, then by name). A zone that is already set —
+    /// by the seed or by a super admin — is never changed, so this is safe to run on every start.
+    /// </summary>
+    internal async Task FillCountryTimezonesAsync()
+    {
+        var missing = await _db.Countries.Where(c => c.DefaultTimezone == null || c.DefaultTimezone == "").ToListAsync();
+        foreach (var c in missing)
+        {
+            var tz = CountryTimezones.For(c.Code, c.Name);
+            if (tz is not null) c.DefaultTimezone = tz;
+        }
+        if (_db.ChangeTracker.HasChanges()) await _db.SaveChangesAsync();
     }
 
     /// <summary>A51 P1 — the country-master columns, guarded and idempotent (same SQL as migration A51_CountryMaster).</summary>

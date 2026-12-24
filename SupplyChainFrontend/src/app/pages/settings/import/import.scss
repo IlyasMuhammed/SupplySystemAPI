@@ -10,6 +10,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  min-width: 0;
   padding: 0.85rem 1rem;
   border: 1px solid var(--sms-border);
   border-radius: var(--sms-radius);
@@ -26,10 +27,19 @@
 
   .imp-card-foot {
     display: flex;
+    flex-wrap: wrap;          // a long "Last import …" pill drops the button to its own line instead of overflowing
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
     margin-top: 0.25rem;
+    .sf-pill {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;    // the pill text may wrap inside the card
+      line-height: 1.3;
+    }
+    p-button { flex: 0 0 auto; margin-left: auto; }
   }
 }
 

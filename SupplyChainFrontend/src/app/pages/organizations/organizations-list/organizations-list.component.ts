@@ -241,6 +241,20 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** True once the edit dialog filled the time zone from a newly chosen country. */
+  timezoneAutoSet = false;
+
+  /** Edit dialog: choosing a different country moves the time zone to that country's default (it can still be changed). */
+  onEditCountryChanged(countryName: string | null) {
+    const name = (countryName ?? '').trim().toLowerCase();
+    const country = name ? this.newCountryOptions.find(c => c.label.trim().toLowerCase() === name) : undefined;
+    this.countryTimezone = country?.timezone ?? null;
+    if (this.countryTimezone) {
+      this.form.patchValue({ timeZone: this.countryTimezone });
+      this.timezoneAutoSet = true;
+    }
+  }
+
   /** Timezone dropdown: the country's default first, then common zones, plus whatever is already chosen. */
   get timezoneChoices(): TimezoneOption[] {
     return timezoneOptions(this.countryTimezone, this.form?.get('timeZone')?.value as string | null);
@@ -409,6 +423,8 @@ export class OrganizationsListComponent implements OnInit, OnDestroy {
     this.originalBaseCurrency = null;
     this.form.reset({ plan: 'BASIC', baseCurrency: null, countryCode: null, industryType: null }, { emitEvent: false });
     this.editIndustry = this.editSetupStatus = this.editCountryCode = null;
+    this.timezoneAutoSet = false;
+    this.countryTimezone = null;
     this.industryOptions = [];
     this.industriesError = '';
     this.countryTimezone = null;

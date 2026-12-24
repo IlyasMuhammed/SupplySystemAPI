@@ -9,7 +9,7 @@ import { PosDb } from './pos-db';
 import { PosHttpError } from './pos-http.service';
 import { POS_PERM, LocalOrder, SyncOrder } from './pos.models';
 import { MSG } from './pos-return-rules';
-import { discountCapBlock } from './pos-pharmacy';
+import { discountCapBlock, receiptName } from './pos-pharmacy';
 import { PosShifts } from './pos-shift.service';
 import { PosState } from './pos-state.service';
 import { PosSync } from './pos-sync.service';
@@ -135,7 +135,7 @@ export class PosOrders {
                 header: store.receiptHeader ?? null,
                 footer: store.receiptFooter ?? null,
                 lines: lines.map((l, i) => ({
-                    name: l.detail && !l.name.toLowerCase().includes(l.detail.split(' ')[0].toLowerCase()) ? `${l.name} ${l.detail}` : l.name,
+                    name: receiptName(l.name),
                     sku: l.sku,
                     quantity: l.quantity,
                     unit: l.unitsPerPack ? l.unitLabel ?? 'unit' : null,

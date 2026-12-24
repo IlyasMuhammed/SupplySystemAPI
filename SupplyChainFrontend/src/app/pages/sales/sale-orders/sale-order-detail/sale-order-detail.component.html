@@ -837,7 +837,7 @@
   <p-dialog header="Confirm this order" [(visible)]="confirmDialogVisible" [modal]="true"
             [style]="{width:'46rem'}" [draggable]="false" data-testid="confirm-dialog">
     <p class="dialog-hint">
-      Confirming reserves the stock there is, and raises purchase orders for whatever is short. The customer is told.
+      Confirming reserves the stock there is, and tries to raise purchase orders for whatever is short. The customer is told.
     </p>
 
     <div *ngIf="isLoadingAvailability" class="dialog-loading" data-testid="availability-loading">
@@ -872,8 +872,9 @@
 
     <p class="dialog-warning" *ngIf="shortfalls.length" data-testid="shortfall-note">
       <i class="pi pi-exclamation-triangle"></i>
-      {{ shortfalls.length }} line{{ shortfalls.length === 1 ? ' is' : 's are' }} short. A purchase order will be raised
-      for what is missing.
+      {{ shortfalls.length }} line{{ shortfalls.length === 1 ? ' is' : 's are' }} short. A purchase order is raised for what is
+      missing only when the item has a supplier price on file; otherwise the shortfall is left for your team to buy,
+      so check Purchase orders after confirming.
     </p>
 
     <!-- A34 D-1: make-to-order lines reserve nothing; a production order makes all of each. -->

@@ -70,7 +70,10 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
                 .st.out { background: var(--sms-danger); color: #fff; font-size: .8rem; font-weight: 700; }
             }
             .loose { align-self: flex-start; font-size: .78rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; border: 1px solid var(--sms-primary); color: var(--sms-primary); background: var(--sms-surface); cursor: pointer; }
-            .salt { font-size: .76rem; line-height: 1.2; color: var(--sms-text-muted); }
+            // One short line by default; tap the salt to read all of it.
+            .salt { font-size: .76rem; line-height: 1.2; color: var(--sms-text-muted); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .salt.open { white-space: normal; overflow: visible; word-break: break-word; }
+            .alt { align-self: flex-start; font-size: .78rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; border: 1px solid var(--sms-primary); color: var(--sms-primary); background: var(--sms-surface); cursor: pointer; }
             .mrp { font-size: .7rem; line-height: 1.2; color: var(--sms-text-muted); font-variant-numeric: tabular-nums; }
             .empty { padding: 2rem 1rem; text-align: center; color: var(--sms-text-faint); }
             @media (max-width: 767.98px) { .grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } }
@@ -107,7 +110,15 @@ const CATEGORY_PALETTE = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777',
                     @if (i.looseUnitsPerPack && i.loosePrice != null && !isOut(i)) {
                         <span class="loose" role="button" tabindex="0" (click)="$event.stopPropagation(); loosePicked.emit(i)" (keydown.enter)="$event.stopPropagation(); loosePicked.emit(i)" [attr.data-testid]="testIdPrefix() + 'loose-' + i.sku" [attr.title]="'Sell one ' + (i.looseUnitLabel || 'unit') + ' (1 of ' + i.looseUnitsPerPack + ')'">+1 {{ i.looseUnitLabel || 'unit' }} · {{ i.loosePrice | posMoney }}</span>
                     }
-                    @if (i.genericName) { <span class="salt" data-testid="pos-salt">{{ salt(i) }}</span> }
+                    @if (i.genericName) {
+                        <span class="salt" [class.open]="saltOpen().has(i.variantUuid)" role="button" tabindex="0" data-testid="pos-salt"
+                            (click)="$event.stopPropagation(); toggleSalt(i)" (keydown.enter)="$event.stopPropagation(); toggleSalt(i)"
+                            [attr.title]="saltOpen().has(i.variantUuid) ? 'Tap to hide the salt' : 'Tap to see the full salt'">{{ salt(i) }}</span>
+                    }
+                    @if (canSwap(i)) {
+                        <span class="alt" role="button" tabindex="0" (click)="$event.stopPropagation(); alternativesPicked.emit(i)" (keydown.enter)="$event.stopPropagation(); alternativesPicked.emit(i)"
+                            [attr.data-testid]="testIdPrefix() + 'alt-' + i.sku" title="Other makes with the same salt, strength and form"><i class="pi pi-sync"></i> Alternatives</span>
+                    }
                     @if (i.mrp != null) { <span class="mrp" data-testid="pos-mrp">MRP {{ i.mrp | posMoney }}</span> }
                     @if (shelfOf(i); as sh) {
                         @if (expiredOnly(i)) { <span class="st out" data-testid="pos-expired"><i class="pi pi-ban"></i> Expired</span> }
@@ -139,6 +150,13 @@ export class PosProductGridComponent {
     private readonly shelf = inject(PosShelf);
 
     readonly salt = saltLine;
+    /** Tiles whose salt line is expanded. */
+    readonly saltOpen = signal<ReadonlySet<string>>(new Set());
+    toggleSalt(i: CatalogItem): void {
+        const next = new Set(this.saltOpen());
+        if (!next.delete(i.variantUuid)) next.add(i.variantUuid);
+        this.saltOpen.set(next);
+    }
     readonly expiry = expiryLabel;
     shelfOf = (i: CatalogItem) => this.shelf.of(i.variantUuid);
     /** All that is on the shelf is expired. */
@@ -153,6 +171,18 @@ export class PosProductGridComponent {
     /** Enter in the search box without a single match: the host looks the text up as a barcode / SKU. */
     readonly code = output<string>();
     readonly camera = output<void>();
+    /** The "Alternatives" button on a medicine tile. */
+    readonly alternativesPicked = output<CatalogItem>();
+
+    /** Medicines that have another make with the same salt, strength and form. */
+    private readonly hasAlternatives = computed(() => {
+        const counts = new Map<string, number>();
+        for (const i of this.items()) if (i.matchKey) counts.set(i.matchKey, (counts.get(i.matchKey) ?? 0) + 1);
+        return new Set([...counts].filter(([, n]) => n > 1).map(([k]) => k));
+    });
+    /** Only the selling screen has the alternatives dialog. */
+    readonly showAlternatives = input(false);
+    canSwap = (i: CatalogItem) => this.showAlternatives() && !!i.matchKey &&this.hasAlternatives().has(i.matchKey);
 
     @ViewChild('searchBox') searchBox?: ElementRef<HTMLInputElement>;
 

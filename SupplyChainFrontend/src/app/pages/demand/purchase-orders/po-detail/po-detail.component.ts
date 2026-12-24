@@ -327,6 +327,27 @@ export class PoDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Moves an approved PO to SENT without any WhatsApp message (shared another way). */
+  markSent() {
+    this.showSendDialog = false;
+    this.isSending = true;
+    this.demandService.sendPo(this.uuid, undefined).subscribe({
+      next: (res: any) => {
+        this.isSending = false;
+        if (res?.success === false) {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to mark PO as sent.' });
+          return;
+        }
+        this.messageService.add({ severity: 'success', summary: 'Marked as sent', detail: 'Purchase order is now Sent. No message was sent.' });
+        setTimeout(() => this.load(), 500);
+      },
+      error: (err: any) => {
+        this.isSending = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'Failed to mark PO as sent.' });
+      }
+    });
+  }
+
   getStepSeverity(s: string): 'success' | 'danger' | 'warn' | 'secondary' | 'info' {
     switch (s) {
       case 'APPROVED':  return 'success';

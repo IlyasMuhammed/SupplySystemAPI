@@ -340,6 +340,10 @@
     <div class="sdlg-footer">
       <div class="sdlg-footer-btns">
         <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showSendDialog=false"></p-button>
+        <p-button label="Mark as sent (no message)" icon="pi pi-check" severity="secondary" [outlined]="true"
+                  pTooltip="Use when the order was shared another way (email, phone, in person). No WhatsApp is sent."
+                  [disabled]="isLoadingSendContacts" [loading]="isSending"
+                  data-testid="po-mark-sent" (onClick)="markSent()"></p-button>
         <p-button label="Send to Supplier" icon="pi pi-send"
                   [disabled]="isLoadingSendContacts || !selectedSendContact?.isMobileValid"
                   [loading]="isSending" (onClick)="sendPo()"></p-button>

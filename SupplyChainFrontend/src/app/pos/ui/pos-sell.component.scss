@@ -10,8 +10,10 @@
     .nm { flex: 1 1 auto; font-weight: 600; min-width: 0; }
     .tot { font-weight: 700; font-variant-numeric: tabular-nums; }
     .sub { font-size: .8rem; color: var(--sms-text-muted); }
-    .ctl { display: flex; gap: .35rem; align-items: center; margin-top: .35rem; .q { min-width: 3.5rem; text-align: center; font-weight: 650; } }
+    .ctl { display: flex; gap: .35rem; align-items: center; margin-top: .35rem; .q { width: 4.5rem; min-width: 3.5rem; text-align: center; font-weight: 650; padding-inline: .25rem; } }
+.ldisc { display: flex; gap: .35rem; align-items: center; margin-top: .4rem; .pos-input { flex: 1 1 auto; min-width: 0; min-height: 2.2rem; } }
 }
+.disc { display: inline-flex; gap: .3rem; justify-content: flex-end; align-items: center; .pos-input { width: 6rem; text-align: right; min-height: 2rem; } .pos-btn { min-height: 2rem; padding-inline: .6rem; } }
 .empty { padding: 2rem 1rem; text-align: center; color: var(--sms-text-faint); }
 .totals { border-top: 1px solid var(--sms-border); padding: .6rem .75rem; display: grid; grid-template-columns: 1fr auto; gap: .2rem .75rem; font-variant-numeric: tabular-nums;
     .big { font-size: 1.35rem; font-weight: 750; }

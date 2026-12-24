@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { CommonModule } from '@angular/common';
+import { TenantService } from '../../service/tenant.service';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
@@ -63,6 +64,7 @@ import { PartnerFinancialProfileComponent, profileReadCodes } from '../../financ
   providers: [MessageService, ConfirmationService]
 })
 export class SupplierDetailComponent implements OnInit {
+  private readonly tenantService = inject(TenantService);
   uuid = '';
   supplier: SupplierDetailModel = this.createEmptySupplier();
   isLoading = true;
@@ -436,6 +438,8 @@ export class SupplierDetailComponent implements OnInit {
   }
 
   private loadScoreSummary() {
+    // The grade comes from the Supplier scorecard feature; switched off, there is no grade to show (and the call is refused).
+    if (!this.tenantService.tenant()?.enabledFeatureCodes?.includes('SCREEN_SUPPLIER_SCORECARD')) { this.scoreGrade = null; return; }
     this.supplierService.getScoreSummary(this.uuid).subscribe({
       next: (res) => { this.scoreGrade = res.success ? res.result.grade : null; },
       error: () => { this.scoreGrade = null; }
