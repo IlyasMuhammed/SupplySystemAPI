@@ -68,7 +68,9 @@ describe('SaleInquiryListComponent (A32-PB-08)', () => {
     expect(first).toContain('INQ-2026-00042');
     expect(first).toContain('GlobalTech Co');
     expect(first).toContain('01 Oct 2026');
-    expect(first).toContain('Under Review');
+    expect(first).toContain('Under review');
+    expect(rows[0].querySelector('.sx-warn')!.textContent).toBe('2');
+    expect(rows[1].querySelector('.sx-warn')).toBeNull();
     expect(rows[0].querySelector('[data-testid="line-count"]')!.textContent!.trim()).toContain('5');
   });
 

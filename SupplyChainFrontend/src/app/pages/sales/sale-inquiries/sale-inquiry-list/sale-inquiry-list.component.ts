@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -21,6 +21,9 @@ import { BusinessPartnerService, BusinessPartnerModel } from '../../../../servic
 import { AuthService } from '../../../service/auth.service';
 import { INQUIRY_STATUS_COLOR, StatusColor, displayDate, statusLabel, writeDate } from '../sale-inquiry.shared';
 import { FLOW } from '../../../../shared/flow';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { StatusPipe } from '../../../../layout/labels/status.pipe';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 /**
  * A32-PB-08 — Sales → Inquiries (spec §10.1). Number, customer, received date, status badge in the spec's colours,
@@ -32,7 +35,7 @@ import { FLOW } from '../../../../shared/flow';
   imports: [
     CommonModule, RouterModule, FormsModule,
     TableModule, ButtonModule, InputTextModule, InputIconModule, IconFieldModule,
-    TooltipModule, ToastModule, SelectModule, DatePickerModule, AutoCompleteModule, ...FLOW
+    TooltipModule, ToastModule, SelectModule, DatePickerModule, AutoCompleteModule, LabelPipe, StatusPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './sale-inquiry-list.component.html',
   styleUrls: ['../sale-inquiry.shared.scss', './sale-inquiry-list.component.scss'],
@@ -58,7 +61,7 @@ export class SaleInquiryListComponent implements OnDestroy {
   ];
 
   readonly displayDate = displayDate;
-  readonly statusLabel = statusLabel;
+  private readonly labels = inject(Labels);
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -99,7 +102,7 @@ export class SaleInquiryListComponent implements OnDestroy {
         this.isLoading = false;
         this.inquiries = [];
         this.totalRecords = 0;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load sale inquiries.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
