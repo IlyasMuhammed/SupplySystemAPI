@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 
 import { PosShiftListComponent } from './shift-list.component';
 import { PosAdminService } from '../../../services/pos-admin.service';
+import { TenantService } from '../../service/tenant.service';
 import { ok, shiftFixture, storeFixture } from '../pos-fixtures.testing';
 
 /** A38 FSD §17.7.3 — the shifts list: store / status / date filters, variance highlight. */
@@ -25,7 +26,8 @@ describe('PosShiftListComponent (A38)', () => {
       providers: [
         provideNoopAnimations(), provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
-        { provide: PosAdminService, useValue: pos }
+        { provide: PosAdminService, useValue: pos },
+        { provide: TenantService, useValue: { tenant: () => null } }
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(PosShiftListComponent);
@@ -44,6 +46,8 @@ describe('PosShiftListComponent (A38)', () => {
     expect(rows[1].getAttribute('data-variance-high')).toBe('true');
     expect(rows[1].querySelector('[data-testid="variance"]')!.classList).toContain('sl-var');
     expect(rows[1].querySelector('[data-testid="status"]')!.textContent).toContain('Disputed');
+    expect(rows[1].querySelector('[data-testid="variance"]')!.textContent).toContain('Extra');
+    expect(rows[1].textContent).toContain(component.shifts[1].openedByName);
     expect(component.storeOptions[0].value).toBe('s-1');
   });
 
@@ -54,7 +58,7 @@ describe('PosShiftListComponent (A38)', () => {
     expect(pos.getShifts).toHaveBeenCalledWith(jasmine.objectContaining({ status: 'OPEN', page: 1 }));
     component.dateRange = [new Date(2026, 9, 1), new Date(2026, 9, 5)];
     component.onDateChange();
-    expect(pos.getShifts).toHaveBeenCalledWith(jasmine.objectContaining({ from: '2026-10-01', to: '2026-10-05' }));
+    expect(pos.getShifts).toHaveBeenCalledWith(jasmine.objectContaining({ from: new Date(2026, 9, 1).toISOString(), to: new Date(2026, 9, 5, 23, 59, 59, 999).toISOString() }));
     component.resetFilters();
     expect(pos.getShifts.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ storeUuid: null, status: '', from: null, to: null }));
   });
