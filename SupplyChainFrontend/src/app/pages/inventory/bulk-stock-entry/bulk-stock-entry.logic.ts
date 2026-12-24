@@ -59,20 +59,20 @@ export function checkLine(row: BulkGridRow, l: BulkLineVm, day: string = today()
   const errors: string[] = [];
   const quantity = l.quantity ?? 0;
   if (quantity < 0) errors.push('Quantity cannot be negative.');
-  if (l.sellingPrice !== null && l.sellingPrice < 0) errors.push('Selling price cannot be negative.');
-  else if (l.sellingPrice !== null && row.mrp != null && l.sellingPrice > row.mrp) errors.push(`Selling price is above the printed retail price (MRP ${row.mrp}).`);
+  if (l.sellingPrice !== null && l.sellingPrice < 0) errors.push('Sale price cannot be negative.');
+  else if (l.sellingPrice !== null && row.mrp != null && l.sellingPrice > row.mrp) errors.push(`Sale price is above the printed retail price (MRP ${row.mrp}).`);
   if (l.reorderLevel !== null && l.reorderLevel < 0) errors.push('Reorder level cannot be negative.');
 
   if (quantity > 0) {
-    if (l.unitCost === null) errors.push('Cost is required when stock comes in.');
-    else if (l.unitCost < 0) errors.push('Cost cannot be negative.');
+    if (l.unitCost === null) errors.push('Enter the purchase price of the stock coming in.');
+    else if (l.unitCost < 0) errors.push('Purchase price cannot be negative.');
     if (row.batchRequired && l.batchNumber.trim() === '') errors.push(row.isMedicine ? 'A medicine needs a batch number.' : 'This product needs a batch number.');
     if (!row.batchRequired && l.batchNumber.trim() !== '') errors.push('This product is not batch-tracked; leave the batch empty.');
     if (row.expiryRequired && l.expiryDate === '') errors.push('A medicine needs an expiry date.');
     if (l.expiryDate !== '' && l.expiryDate < day) errors.push('That expiry date has passed; expired stock cannot be brought in.');
   } else if (l.quantity === null || l.quantity === 0) {
-    if (l.batchNumber.trim() !== '' || l.expiryDate !== '' || l.unitCost !== null) errors.push('A batch, expiry or cost needs a quantity.');
-    else if (l.sellingPrice === null && l.reorderLevel === null) errors.push('Give a quantity, a selling price or a reorder level.');
+    if (l.batchNumber.trim() !== '' || l.expiryDate !== '' || l.unitCost !== null) errors.push('A batch, expiry or purchase price needs a quantity.');
+    else if (l.sellingPrice === null && l.reorderLevel === null) errors.push('Give a quantity, a sale price or a reorder level.');
   }
   return errors;
 }
@@ -94,7 +94,7 @@ export function checkLines(row: BulkGridRow, lines: BulkLineVm[], day: string = 
     }
     if ((price !== null && l.sellingPrice !== null && l.sellingPrice !== price)
       || (reorder !== null && l.reorderLevel !== null && l.reorderLevel !== reorder))
-      errors.push('The selling price and reorder level apply to the product: use the same value on every batch, or leave it empty.');
+      errors.push('The sale price and reorder level apply to the product: use the same value on every batch, or leave it empty.');
     price ??= l.sellingPrice;
     reorder ??= l.reorderLevel;
     return errors;

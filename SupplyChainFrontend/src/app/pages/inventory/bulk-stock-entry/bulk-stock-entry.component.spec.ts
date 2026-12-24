@@ -118,6 +118,27 @@ describe('Stock & price entry: several batches of one product', () => {
     expect(fixture.componentInstance.day).toBe(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);
   });
 
+  it('shows what the stock will be, and marks stock at its reorder level', async () => {
+    await open([], [], { rows: [{ ...row, onHand: 42, reorderLevel: 20 }] });
+    expect(fixture.nativeElement.querySelector('.bs-onhand.zero')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.bs-after')).toBeNull();
+    type('bs-qty-PAN500', '20');
+    expect(fixture.nativeElement.querySelector('.bs-after').textContent).toContain('will be 62');
+    const c = fixture.componentInstance;
+    expect([20, 21, 6].map(onHand => c.isLow({ ...row, onHand, reorderLevel: 20 }))).toEqual([true, false, true]);
+    expect([0, 1].map(onHand => c.isLow({ ...row, onHand, reorderLevel: null }))).toEqual([true, false]);
+  });
+
+  it('keeps every filter: brand, salt and form open with More filters, and F2 goes to the search', async () => {
+    await open();
+    const labels = () => [...fixture.nativeElement.querySelectorAll('.bs-filters label')].map((l: any) => l.textContent.replace('*', '').trim());
+    expect(labels()).toEqual(['Add stock into', 'Search', 'Supplier', 'Category', 'No stock only']);
+    el('bs-more')!.click(); fixture.detectChanges();
+    expect(labels()).toEqual(['Add stock into', 'Search', 'Supplier', 'Category', 'No stock only', 'Brand', 'Salt', 'Form']);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(el('bs-search'));
+  });
+
   it('refuses the same batch twice and two prices for one product', () => {
     const l = (batchNumber: string, sellingPrice: number | null) =>
       ({ ...emptyLine(), quantity: 1, batchNumber, expiryDate: '2099-01-31', unitCost: 1, sellingPrice });

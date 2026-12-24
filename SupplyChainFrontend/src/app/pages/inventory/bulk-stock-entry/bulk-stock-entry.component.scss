@@ -7,7 +7,7 @@
 
   .bs-filters {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    grid-template-columns: 1.35fr .95fr .95fr 1fr 1fr 1.45fr;
     gap: 0.6rem 0.9rem;
     padding: 0.8rem 1rem;
     overflow: visible;
@@ -21,7 +21,7 @@
       label { font-size: 0.75rem; font-weight: 600; color: var(--text-color-secondary); }
     }
     .bs-search { grid-column: span 2; }
-    .bs-check { justify-content: flex-end; flex-direction: row; align-items: center; gap: 0.75rem; }
+    .bs-check { justify-content: flex-start; padding-top: 1.1rem; label { font-size: .84rem; white-space: nowrap; } flex-direction: row; align-items: center; gap: 0.75rem; }
   }
 
   .bs-problems {
@@ -62,6 +62,7 @@
     &:focus-visible { outline: 2px solid var(--sms-primary); outline-offset: 2px; }
   }
   .bs-onhand { padding-top: 0.55rem !important; font-variant-numeric: tabular-nums; &.zero { color: var(--sms-danger); } }
+  .bs-after { display: block; font-size: .75rem; color: var(--sms-ok); white-space: nowrap; }
   .bs-mrp { padding-top: 0.55rem !important; color: var(--text-color-secondary); font-variant-numeric: tabular-nums; }
 
   .bs-in {
@@ -81,3 +82,5 @@
     &:disabled { background: var(--sms-surface-2); opacity: 0.55; }
   }
 }
+
+.bs-foot { gap: 12px 26px; small { display: block; font-size: .8rem; color: var(--sms-text-muted); } strong { font-size: 1.15rem; } .grow { flex: 1; } .wn strong { color: var(--sms-danger); } }

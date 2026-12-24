@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -92,6 +92,24 @@ export class BulkStockEntryComponent implements OnInit {
   isSaving = false;
   /** The reader's own calendar day: in UTC it is still yesterday until 5 am in Pakistan. */
   readonly day = today();
+
+  /** Brand, salt and form, open or closed. */
+  more = false;
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+
+  /** At or below the reorder level; without one, only an empty shelf. */
+  isLow(r: BulkGridRow): boolean { return r.onHand <= (r.reorderLevel ?? 0); }
+
+  /** What the lines typed for this product add to its stock. */
+  added(r: BulkGridRow): number { return this.lines(r).reduce((sum, l) => sum + (l.quantity ?? 0), 0); }
+
+  @HostListener('document:keydown.f2', ['$event'])
+  toSearch(event: Event): void {
+    event.preventDefault();
+    const box = this.host.nativeElement.querySelector<HTMLInputElement>('[data-testid="bs-search"]');
+    box?.focus();
+    box?.select();
+  }
 
   get isPharmacy(): boolean { return this.tenant.hasFeature(PHARMACY_MODULE); }
   /** Outside the Pharmacy module a batch-tracked product still needs somewhere to type its batch. */
