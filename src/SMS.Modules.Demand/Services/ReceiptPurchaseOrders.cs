@@ -32,14 +32,16 @@ internal sealed class ReceiptPurchaseOrders : IReceiptPurchaseOrders
 {
     private readonly DemandDbContext _db;
     private readonly IDocumentNumberGenerator _numbers;
+    private readonly IPurchaseOrderLineFactory _lines;
     private readonly ICurrencyService? _currency;
     private readonly IOrganizationCurrencyService? _orgCurrency;
 
-    public ReceiptPurchaseOrders(DemandDbContext db, IDocumentNumberGenerator numbers, ICurrencyService? currency = null,
+    public ReceiptPurchaseOrders(DemandDbContext db, IDocumentNumberGenerator numbers, IPurchaseOrderLineFactory lines, ICurrencyService? currency = null,
         IOrganizationCurrencyService? orgCurrency = null)
     {
         _db          = db;
         _numbers     = numbers;
+        _lines       = lines;
         _currency    = currency;
         _orgCurrency = orgCurrency;
     }
@@ -70,7 +72,7 @@ internal sealed class ReceiptPurchaseOrders : IReceiptPurchaseOrders
             CreatedBy           = userId,
             CreatedDate         = now
         };
-        AddTo(po, lines, billNumber);
+        await AddToAsync(po, lines, billNumber);
 
         if (po.CurrencyId is { } currencyId
             && await DemandCurrency.LockAsync(_currency, _orgCurrency, Org, currencyId, DemandCurrency.Today(now), TransactionDomain.Purchase) is { } rate)
@@ -85,7 +87,7 @@ internal sealed class ReceiptPurchaseOrders : IReceiptPurchaseOrders
     {
         var po = await _db.PurchaseOrders.Include(p => p.Lines).FirstOrDefaultAsync(p => p.UUID == poUuid && !p.IsDelete)
                  ?? throw new NotFoundException("PurchaseOrder", poUuid);
-        foreach (var line in AddTo(po, lines, billNumber))
+        foreach (var line in await AddToAsync(po, lines, billNumber))
         {
             _db.PurchaseOrderLines.Add(line);
             if (po.ExchangeRate is not { } rate) continue;
@@ -124,23 +126,29 @@ internal sealed class ReceiptPurchaseOrders : IReceiptPurchaseOrders
         await _db.SaveChangesAsync();
     }
 
-    private static List<PurchaseOrderLine> AddTo(PurchaseOrder po, IReadOnlyList<ReceiptPoLine> lines, string billNumber)
+    private async Task<List<PurchaseOrderLine>> AddToAsync(PurchaseOrder po, IReadOnlyList<ReceiptPoLine> lines, string billNumber)
     {
         var no = po.Lines.Count == 0 ? 0 : po.Lines.Max(l => l.LineNo);
-        var added = lines.Select(l => new PurchaseOrderLine
+        var added = new List<PurchaseOrderLine>();
+        foreach (var l in lines)
         {
-            UUID               = l.LineUuid,
-            OrganizationId     = po.OrganizationId,
-            LineNo             = ++no,
-            VariantUuid        = l.VariantUuid,
-            ItemDescription    = Clip(l.Description, 300),
-            UnitOfMeasure      = l.Unit,
-            Quantity           = l.Quantity,
-            UnitPrice          = l.UnitPrice,
-            LineTotal          = l.Quantity * l.UnitPrice,
-            RequiresInspection = false,
-            LineNotes          = Clip($"Added when received, supplier bill {billNumber}", 300)
-        }).ToList();
+            var line = (await _lines.CreateLineAsync(po, new CreateLineInput
+            {
+                Origin              = LineOrigin.SupplierBill,
+                LineNo              = ++no,
+                VariantUuid         = l.VariantUuid,
+                ItemDescription     = Clip(l.Description, 300),
+                UnitOfMeasure       = l.Unit,
+                Quantity            = l.Quantity,
+                SuppliedPrice       = l.UnitPrice,
+                SuppliedPriceSource = PriceSource.Manual,
+                RequiresInspection  = false,
+                LineNotes           = Clip($"Added when received, supplier bill {billNumber}", 300)
+            })).Line;
+            line.UUID           = l.LineUuid;
+            line.OrganizationId = po.OrganizationId;
+            added.Add(line);
+        }
         foreach (var line in added) po.Lines.Add(line);
         po.TotalAmount = po.Lines.Sum(l => l.LineTotal);
         return added;

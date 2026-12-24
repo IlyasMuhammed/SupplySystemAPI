@@ -85,6 +85,8 @@ export interface ProductListItemModel {
   /** A51 — copied from the standard catalog / offered to it. */
   isCatalogImport?: boolean;
   suggestedToCatalog?: boolean;
+  /** Added while receiving stock: its details are still to be filled in. Saving it clears this. */
+  needsReview?: boolean;
   /** The industry the product belongs to (Industries master code). */
   industryCode?: string;
   id: number;
@@ -267,11 +269,15 @@ export interface ProductListFilter {
   /** A34 — products with at least one active variant whose route has this category (unrouted variants never match). */
   routeCategory?: 'STOCK' | 'MANUFACTURE';
   activeOnly?: boolean;
+  /** Only products added while receiving stock whose details are still to be filled in. */
+  needsReview?: boolean;
   page?: number;
   pageSize?: number;
 }
 
 export interface CreateProductRequest {
+  /** Added while receiving stock, details to follow. */
+  needsReview?: boolean;
   /** Pharmacy module only. */
   medicine?: MedicineDetails;
   industryCode?: string;
@@ -790,6 +796,7 @@ export class InventoryService {
     if (filter.supplyMethod)      params = params.set('supplyMethod', filter.supplyMethod);
     if (filter.routeCategory)     params = params.set('routeCategory', filter.routeCategory);
     if (filter.activeOnly != null) params = params.set('activeOnly', String(filter.activeOnly));
+    if (filter.needsReview)       params = params.set('needsReview', 'true');
     params = params.set('page',     String(filter.page     ?? 1));
     params = params.set('pageSize', String(filter.pageSize ?? 20));
     return this.http.get<ApiResponse<PaginatedResponse<ProductListItemModel>>>(`${this.base}/products`, { params });

@@ -9,13 +9,14 @@ import { CurrencyAmount, DashboardSummary, DashboardSummaryService, countOf } fr
 import { InventoryService, ReorderAlertModel } from '../../services/inventory.service';
 import { PosDashboard, PosDashboardService } from '../../services/pos-dashboard.service';
 import type { ExpiryStockReport, ExpiryStockRow } from '../inventory/expiry-stock/expiry-stock.component';
+import { LabelPipe, Labels } from '../../layout/labels/labels';
 import { IndustryLayout } from '../../layout/industry/industry-layouts';
 import { SetupIncompleteBannerComponent } from '../onboarding/setup-banner/setup-incomplete-banner.component';
 import { OnboardingChecklistWidgetComponent } from '../onboarding/checklist/onboarding-checklist-widget.component';
 import { environment } from '../../../environments/environment';
 
 interface Card { id: string; name: string; value: string; sub: string; tone?: 'warn' | 'danger'; route: string; }
-interface Todo { id: string; name: string; sub?: string; action: string; route: string; danger?: boolean; }
+interface Todo { id: string; name: string; sub?: string; action: string; route: string; danger?: boolean; query?: Record<string, string | number>; }
 interface Bar { label: string; value: string; height: number; today: boolean; title: string; }
 
 const P = '/portal/pages';
@@ -26,7 +27,7 @@ const SOON_DAYS = 30;
 @Component({
     selector: 'app-shop-dashboard',
     standalone: true,
-    imports: [CommonModule, RouterModule, SetupIncompleteBannerComponent, OnboardingChecklistWidgetComponent],
+    imports: [CommonModule, RouterModule, LabelPipe, SetupIncompleteBannerComponent, OnboardingChecklistWidgetComponent],
     template: `
 <div class="shop">
     <app-setup-incomplete-banner></app-setup-incomplete-banner>
@@ -37,7 +38,7 @@ const SOON_DAYS = 30;
             <h1 data-testid="shop-name">{{ tenants.tenant()?.orgName }}</h1>
             <p>{{ now | date:'EEEE, d MMMM yyyy' }}</p>
         </div>
-        <a *ngIf="canReceive" class="btn" [routerLink]="receiveRoute" data-testid="receive-stock"><i class="pi pi-download" aria-hidden="true"></i>Receive stock</a>
+        <a *ngIf="canReceive" class="btn" [routerLink]="receiveRoute" data-testid="receive-stock"><i class="pi pi-download" aria-hidden="true"></i>{{ 'menu.newGoodsReceipt' | label }}</a>
         <a *ngIf="canSell" class="btn primary" href="/pos" target="_blank" rel="noopener" data-testid="open-pos"><i class="pi pi-shopping-cart" aria-hidden="true"></i>Open POS</a>
     </header>
 
@@ -61,7 +62,7 @@ const SOON_DAYS = 30;
             <ul *ngIf="todo().length; else nothing">
                 <li *ngFor="let t of todo()" [attr.data-testid]="'todo-' + t.id">
                     <span class="what"><strong [class.danger]="t.danger">{{ t.name }}</strong><span *ngIf="t.sub">{{ t.sub }}</span></span>
-                    <a class="btn small" [routerLink]="t.route" [attr.aria-label]="t.action + ': ' + t.name">{{ t.action }}</a>
+                    <a class="btn small" [routerLink]="t.route" [queryParams]="t.query" [attr.aria-label]="t.action + ': ' + t.name">{{ t.action }}</a>
                 </li>
             </ul>
             <ng-template #nothing><p class="none" data-testid="nothing">{{ failed().length ? 'Nothing found in what could be loaded.' : 'Nothing needs you right now.' }}</p></ng-template>
@@ -132,6 +133,7 @@ export class ShopDashboardComponent implements OnInit {
     @Input({ required: true }) layout!: IndustryLayout;
 
     readonly tenants = inject(TenantService);
+    private readonly labels = inject(Labels);
     private readonly auth = inject(AuthService);
     private readonly summaries = inject(DashboardSummaryService);
     private readonly pos = inject(PosDashboardService);
@@ -218,7 +220,8 @@ export class ShopDashboardComponent implements OnInit {
         const add = (count: number, id: string, one: string, many: string, action: string, route: string, extra: Partial<Todo> = {}) => {
             if (count > 0) list.push({ id, name: `${this.n(count)} ${count === 1 ? one : many}`, action, route: `${P}/${route}`, ...extra });
         };
-        const { item, items } = this.layout.words;
+        const item = this.labels.get('word.item');
+        const items = this.labels.get('word.items');
 
         if (expiry) {
             const expired = expiry.rows.filter((r) => r.daysLeft < 0);
@@ -231,6 +234,7 @@ export class ShopDashboardComponent implements OnInit {
             add(names.length, 'low', `${item} is below its reorder level`, `${items} are below their reorder level`, 'View', 'inventory/reorder-alerts', { sub: this.names(names) });
         }
         if (!s) return list;
+        add(this.auth.hasPermission('STOCK_MANAGE') ? (s.inventory?.productsToReview ?? 0) : 0, 'review', this.labels.get('dashboard.toReviewOne'), this.labels.get('dashboard.toReview'), 'View', 'inventory/products', { query: { review: 1 } });
 
         const waiting = new Map(s.attention.map((a) => [a.key, a.count]));
         const of = (...keys: string[]) => keys.reduce((sum, k) => sum + (waiting.get(k) ?? 0), 0);
@@ -275,7 +279,7 @@ export class ShopDashboardComponent implements OnInit {
     }
 
     private amounts(list: CurrencyAmount[] | undefined): string { return (list ?? []).map((a) => this.money(a.amount, a.currency)).join(' + '); }
-    private word(n: number): string { return n === 1 ? this.layout.words.item : this.layout.words.items; }
+    private word(n: number): string { return this.labels.get(n === 1 ? 'word.item' : 'word.items'); }
     private count(n: number, one: string): string { return `${this.n(n)} ${one}${n === 1 ? '' : 's'}`; }
     private n(value: number): string { return value.toLocaleString('en-US'); }
     private money(value: number, currency?: string | null): string {

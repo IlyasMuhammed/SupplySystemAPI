@@ -84,7 +84,7 @@ import { CategoryListComponent } from './inventory/categories/category-list.comp
 import { CategoryAttributesConfigComponent } from './inventory/category-attributes-config/category-attributes-config.component';
 import { ProfileComponent } from './profile/profile.component';
 import { GrnListComponent } from './warehouse/grn/grn-list/grn-list.component';
-import { GrnCreateComponent } from './warehouse/grn/grn-create/grn-create.component';
+import { ReceiveStockComponent } from './warehouse/receive-stock/receive-stock.component';
 import { GrnDetailComponent } from './warehouse/grn/grn-detail/grn-detail.component';
 import { GrnEditComponent } from './warehouse/grn/grn-edit/grn-edit.component';
 import { SroListComponent } from './warehouse/sro/sro-list/sro-list.component';
@@ -702,7 +702,7 @@ export default [
     // ── Warehouse — GRN ───────────────────────────────────────────────────────
     { path: 'warehouse/grn', component: GrnListComponent,
       canActivate: [permissionGuard(P.GOODS_RECEIVE, P.GRN_APPROVE, P.GRN_FINANCE_APPROVE, P.GRN_QC_CONFIRM)] },
-    { path: 'warehouse/grn/create', component: GrnCreateComponent,
+    { path: 'warehouse/grn/create', component: ReceiveStockComponent,
       canActivate: [permissionGuard(P.GOODS_RECEIVE)] },
     { path: 'warehouse/grn/:uuid/edit', component: GrnEditComponent,
       canActivate: [permissionGuard(P.GOODS_RECEIVE, P.GRN_APPROVE)] },

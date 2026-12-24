@@ -2,9 +2,9 @@ import type { MenuFeature } from './menu-features';
 
 /**
  * The menu and home page of a kind of business. All industries share one code base: the groups below are the same for every
- * shop, and an industry only says what things are called there.
+ * shop; what an industry calls things is in layout/labels.
  *
- * To add one (retail, say), add a value to INDUSTRY_LAYOUTS with the module that marks it and its display names. A business
+ * To add one (retail, say), add a value to INDUSTRY_LAYOUTS with the module that marks it, and its words to layout/labels. A business
  * no layout matches keeps the full menu and the general dashboard.
  */
 export type ShopGroupId = 'sales' | 'items' | 'buying' | 'money' | 'reports' | 'staff' | 'settings';
@@ -21,14 +21,10 @@ export interface ShopGroup {
 }
 
 export interface IndustryLayout {
+    /** Names its words in layout/labels. */
     id: string;
     /** The module that marks an organization of this industry. */
     module: string;
-    groupNames?: Partial<Record<ShopGroupId, string>>;
-    /** Display names; a feature left out shows its generic name. */
-    names?: Partial<Record<MenuFeature, string>>;
-    /** What the business calls the things it sells. */
-    words: { item: string; items: string };
     /** Days ahead the home page's expiry card looks; leave out where nothing expires. */
     expiryDays?: number;
 }
@@ -90,13 +86,6 @@ export const SHOP_GROUPS: ShopGroup[] = [
 export const PHARMACY_LAYOUT: IndustryLayout = {
     id: 'pharmacy',
     module: 'MODULE_PHARMACY',
-    groupNames: { items: 'Medicines' },
-    names: {
-        counterBills: 'Bills', counterReturns: 'Returns',
-        items: 'All Medicines', newItem: 'New Medicine',
-        newGoodsReceipt: 'Receive Stock', goodsReceipts: 'Stock Received'
-    },
-    words: { item: 'medicine', items: 'medicines' },
     expiryDays: 90
 };
 

@@ -51,6 +51,7 @@ public class ReceiveStockTests
         public required InventoryDbContext Inv;
         public required ReceiveStockService Service;
         public required Ledger Ledger;
+        public required List<(Guid Trace, string Type)> History;
         public Guid Supplier = Guid.NewGuid();
         public Guid Shop = Guid.NewGuid();
         public ProductVariant Panadol = null!, Risek = null!;
@@ -110,9 +111,13 @@ public class ReceiveStockTests
             return Guid.NewGuid();
         });
         var grns = new GrnService(new GrnRepository(wh, demand, inv), workflow.Object, status.Object, new Mock<IBackgroundJobClient>().Object);
-        var service = new ReceiveStockService(wh, demand, inv, new ReceiptPurchaseOrders(demand, new Numbers()), grns, Mock.Of<IAuditService>());
+        var history = new List<(Guid Trace, string Type)>();
+        var jobs = new Mock<IBackgroundJobClient>();
+        jobs.Setup(j => j.Create(It.IsAny<Hangfire.Common.Job>(), It.IsAny<Hangfire.States.IState>())).Returns("1")
+            .Callback((Hangfire.Common.Job j, Hangfire.States.IState _) => history.Add(((Guid)j.Args[0], ((TimelineEvent)j.Args[1]).EventType)));
+        var service = new ReceiveStockService(wh, demand, inv, new ReceiptPurchaseOrders(demand, new Numbers(), new PurchaseOrderLineFactory(null!)), grns, Mock.Of<IAuditService>(), jobs.Object);
 
-        var w = new World { Wh = wh, Demand = demand, Inv = inv, Service = service, Ledger = ledger };
+        var w = new World { Wh = wh, Demand = demand, Inv = inv, Service = service, Ledger = ledger, History = history };
         ProductVariant Item(string n, decimal price, decimal sale, decimal? mrp)
         {
             var p = new Product { Name = n, Sku = n[..3], UomCode = "PACK", IsBatchTracked = true, IsActive = true };
@@ -177,6 +182,33 @@ public class ReceiveStockTests
         var saved = w.Demand.PurchaseOrders.Include(p => p.Lines).Single();
         (saved.Status, saved.Lines.Count, saved.TotalAmount).Should().Be(("RECEIVED", 2, 26_800m));
         w.Wh.Grns.Single().IsPartialReceipt.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_receipt_joins_its_orders_history_and_a_bill_alone_starts_one()
+    {
+        var w = New();
+        var po = w.Order((w.Panadol, 10m, 620m));
+        po.TraceId = Guid.NewGuid();
+        await w.Demand.SaveChangesAsync();
+        var line = World.Line(w.Panadol, 10m, 620m); line.PoLineUuid = po.Lines.Single().UUID;
+        var req = w.Bill(6_200m, line);
+        // Saved before the order was chosen, then finished with it.
+        (req.Finish, line.PoLineUuid) = (false, null);
+        await w.Service.SaveAsync(req, 1);
+        w.History.Should().BeEmpty();
+        (req.Finish, req.PoUuid, line.PoLineUuid) = (true, po.UUID, po.Lines.Single().UUID);
+        await w.Service.SaveAsync(req, 1);
+        w.History.Should().Equal((po.TraceId, "GRN_CREATED"));
+        w.Wh.Grns.Single().TraceId.Should().Be(po.TraceId);
+
+        w.History.Clear();
+        var alone = w.Bill(620m, World.Line(w.Panadol, 1m, 620m));
+        alone.BillNumber = "INV-2";
+        await w.Service.SaveAsync(alone, 1);
+        var direct = w.Demand.PurchaseOrders.Single(p => p.Source == PurchaseOrderSources.Direct);
+        w.History.Should().Equal((direct.TraceId, "PO_CREATED"), (direct.TraceId, "GRN_CREATED"));
+        w.Wh.Grns.Single(g => g.UUID == alone.Uuid).TraceId.Should().Be(direct.TraceId);
     }
 
     [Fact]

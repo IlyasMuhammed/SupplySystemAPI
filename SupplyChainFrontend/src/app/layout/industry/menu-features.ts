@@ -2,7 +2,7 @@ import { Params } from '@angular/router';
 
 /**
  * The fixed name of every feature the industry menus place. The key and `name` are generic and the same for every business;
- * what a user reads is the industry's display name (industry-layouts.ts), or `name` when the industry gives none.
+ * what a user reads is the label `menu.<key>` (layout/labels), or `name` when there is none.
  *
  * Nothing here decides who may see a link: AppMenu.FULL_MENU keeps the permissions and features, and a feature named here
  * only points at the FULL_MENU link it stands for.

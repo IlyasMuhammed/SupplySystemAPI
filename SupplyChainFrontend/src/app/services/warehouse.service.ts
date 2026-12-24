@@ -278,6 +278,9 @@ export interface GrnLineModel {
   /** A medicine of a pharmacy: batch number and expiry date are required. */
   requiresBatch?: boolean;
   unitCost?: number;
+  /** Came free with the delivery. */
+  qtyFree?: number;
+  salePrice?: number | null;
   hasVariance: boolean;
   qcResult?: string;
   // Formal inspection (set during PENDING_QC)
@@ -323,6 +326,9 @@ export interface GrnDetailModel {
   rejectionReason?: string;
 
   invoiceNo?: string;
+  billTotal?: number | null;
+  /** Entered in Receive Stock: while a draft it is finished there. */
+  fromReceiveStock?: boolean;
   notes?: string;
   requiresInspection: boolean;
   inspectionCompletedAt?: string;

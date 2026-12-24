@@ -11,6 +11,7 @@ import { hrmMenuGroup, HRM_ROUTE } from '../../pages/hrm/core/hrm.nav';
 import { organizationSettingsGroup } from '../../pages/onboarding/onboarding.nav';
 import { arrangeMenu } from '../industry/arrange-menu';
 import { industryLayout } from '../industry/industry-layouts';
+import { Labels } from '../labels/labels';
 import {
     AP_READ, ARAP_SETTINGS_READ, AR_READ, CREDIT_MEMO_READ, CREDIT_READ, DEBIT_MEMO_READ, DUNNING_PROCEDURE_READ, DUNNING_RUN_READ, MATCH_READ, PAYMENT_RUN_READ, SCHEDULE_READ,
     STATEMENT_READ, VENDOR_STATEMENT_READ
@@ -88,7 +89,8 @@ export class AppMenu {
         // GET /api/tenant/current, whose enabledFeatureCodes drive the gates below.
         @Optional() private moduleService?: ModuleService,
         // A42 — the GL setup status (the General Ledger group's first entry); optional for the same reason.
-        @Optional() private accounting?: AccountingService
+        @Optional() private accounting?: AccountingService,
+        @Optional() private labels?: Labels
     ) {}
 
     // Static structure — the underlying nav tree never changes mid-session, only its filtered
@@ -1126,7 +1128,7 @@ export class AppMenu {
         }));
         // What may be seen is settled above; an industry's layout only orders and names it.
         const layout = tenant.isSuperAdmin ? null : industryLayout(tenant.enabledFeatureCodes);
-        return layout ? arrangeMenu(visible, layout) : visible;
+        return layout ? arrangeMenu(visible, layout, this.labels?.language()) : visible;
     });
 
     /**

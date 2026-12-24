@@ -42,7 +42,7 @@ describe('ShopDashboardComponent', () => {
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: AuthService, useValue: { hasPermission: (c: string) => permissions.includes(c), hasAnyPermission: (...c: string[]) => c.some((x) => permissions.includes(x)) } },
-        { provide: TenantService, useValue: { tenant: signal({ orgName: 'Al-Shifa Pharmacy' }), hasFeature: () => true } }
+        { provide: TenantService, useValue: { tenant: signal({ orgName: 'Al-Shifa Pharmacy', enabledFeatureCodes: ['MODULE_PHARMACY'] }), hasFeature: () => true } }
       ]
     }).overrideComponent(ShopDashboardComponent, {
       remove: { imports: [SetupIncompleteBannerComponent, OnboardingChecklistWidgetComponent] }, add: { imports: [BannerStub, ChecklistStub] }
@@ -70,7 +70,7 @@ describe('ShopDashboardComponent', () => {
     expect(text('card-cash')).toContain('1 shift open, Bilal');
     expect(text('card-expiry')).toMatch(/Expiring soon\s*2\s*medicines in the next 90 days/);
     expect(text('card-low')).toMatch(/Low stock\s*2\s*medicines to order/);
-    expect(text('receive-stock')).toBe('Receive stock');
+    expect(text('receive-stock')).toBe('Receive Stock');
     expect(text('open-pos')).toBe('Open POS');
   });
 

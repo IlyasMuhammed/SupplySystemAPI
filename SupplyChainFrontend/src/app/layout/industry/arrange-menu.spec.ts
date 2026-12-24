@@ -42,10 +42,10 @@ describe('Industry menu', () => {
     });
 
     it('lets another industry use the same menu with other names', () => {
-        const retail: IndustryLayout = { id: 'retail', module: 'MODULE_X', groupNames: { items: 'Items' }, names: { counterBills: 'Bills' }, words: { item: 'item', items: 'items' } };
+        const retail: IndustryLayout = { id: 'retail', module: 'MODULE_X' };
         const menu = arrangeMenu(orgMenu, retail);
         expect(daily(group(menu, 'Items'))).toEqual(['All Items', 'New Item', 'Stock & Price Entry', 'Expiry', 'Low Stock']);
-        expect(displayName(retail, 'newGoodsReceipt')).toBe('New Goods Receipt');
+        expect(displayName('retail', 'newGoodsReceipt')).toBe('New Goods Receipt');
         expect(industryLayout(['MODULE_X'], [retail])).toBe(retail);
         expect(keys(menu)).toEqual(keys(arrangeMenu(orgMenu, PHARMACY_LAYOUT)));
     });

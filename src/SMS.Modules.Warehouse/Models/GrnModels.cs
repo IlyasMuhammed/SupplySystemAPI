@@ -181,6 +181,8 @@ public class GrnDetailModel
 
     public string? InvoiceNo { get; set; }
     public decimal? BillTotal { get; set; }
+    /// <summary>Entered in Receive Stock: while a draft it is finished there, not edited here.</summary>
+    public bool FromReceiveStock { get; set; }
     public string? Notes { get; set; }
     public bool RequiresInspection { get; set; }
     public DateTime? InspectionCompletedAt { get; set; }

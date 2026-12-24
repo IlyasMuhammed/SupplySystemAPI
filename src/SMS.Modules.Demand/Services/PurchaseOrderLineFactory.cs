@@ -21,7 +21,9 @@ internal enum LineOrigin
     /// <summary>The quantity moved off another line onto a new PO (for another supplier).</summary>
     Split,
     /// <summary>A reissued PO's copy of a line: everything about its price is carried over unchanged.</summary>
-    Clone
+    Clone,
+    /// <summary>Goods received with the supplier's bill: the billed price stands, a zero too, and no pricelist is asked.</summary>
+    SupplierBill
 }
 
 /// <summary>What the factory builds a line from. Only <see cref="ItemDescription"/>, <see cref="Quantity"/> are mandatory.</summary>
@@ -155,7 +157,7 @@ internal sealed class PurchaseOrderLineFactory : IPurchaseOrderLineFactory
         }
         else if (input.SuppliedPriceSource is { } suppliedSource
                  && (suppliedSource is PriceSource.RFQ or PriceSource.BlanketOrder
-                     || (suppliedSource == PriceSource.Manual && input.SuppliedPrice is > 0m)))
+                     || (suppliedSource == PriceSource.Manual && (input.SuppliedPrice is > 0m || input.Origin == LineOrigin.SupplierBill))))
         {
             // A price the caller already holds (E-7: only a trusted internal caller can say RFQ / BlanketOrder here).
             line.UnitPrice           = PurchaseOrderLinePricingMiddleware.RoundPrice(input.SuppliedPrice ?? input.UnitPrice);

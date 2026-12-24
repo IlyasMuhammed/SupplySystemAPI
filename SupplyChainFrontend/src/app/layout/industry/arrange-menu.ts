@@ -1,5 +1,6 @@
 import type { NavItem } from '../component/app.menu';
 import { MENU_FEATURES, MenuFeature, MenuFeatureDef, linkKey } from './menu-features';
+import { findLabel } from '../labels/labels';
 import { IndustryLayout, SHOP_GROUPS, ShopGroupId, TOP_LINKS } from './industry-layouts';
 
 const PAGES = '/portal/pages/';
@@ -19,8 +20,8 @@ function copy(item: NavItem): NavItem {
 }
 
 /** What a feature is called in this business. */
-export function displayName(layout: IndustryLayout | null, feature: MenuFeature): string {
-    return layout?.names?.[feature] ?? MENU_FEATURES[feature].name;
+export function displayName(industry: string | null, feature: MenuFeature, language = 'en'): string {
+    return findLabel(`menu.${feature}`, industry, language) ?? MENU_FEATURES[feature].name;
 }
 
 /**
@@ -28,7 +29,7 @@ export function displayName(layout: IndustryLayout | null, feature: MenuFeature)
  * group the everyday links and the rest under "More (n)". Every link given comes back exactly once: one no layout names stays
  * with the entries it was grouped with, under the More of the group that owns its path.
  */
-export function arrangeMenu(menu: NavItem[], layout: IndustryLayout): NavItem[] {
+export function arrangeMenu(menu: NavItem[], layout: IndustryLayout, language = 'en'): NavItem[] {
     const defs = MENU_FEATURES as Record<string, MenuFeatureDef>;
     const byKey = new Map<string, MenuFeature>();
     for (const [id, def] of Object.entries(defs)) if (!def.shortcutOf) byKey.set(linkKey(def.link, def.query), id as MenuFeature);
@@ -57,7 +58,7 @@ export function arrangeMenu(menu: NavItem[], layout: IndustryLayout): NavItem[] 
         const def = defs[feature];
         const item = placed.get((def.shortcutOf as MenuFeature) ?? feature);
         if (!item) return [];
-        return [{ ...item, id: feature, label: displayName(layout, feature), ...(def.shortcutOf ? { queryParams: def.query, icon: def.icon ?? item.icon } : {}) }];
+        return [{ ...item, id: feature, label: displayName(layout.id, feature, language), ...(def.shortcutOf ? { queryParams: def.query, icon: def.icon ?? item.icon } : {}) }];
     };
 
     const result: NavItem[] = TOP_LINKS.flatMap(link).map((item) => ({ ...item, topLink: true, styleClass: item.id === 'openPos' ? 'menu-open-pos' : 'menu-top-link' }));
@@ -69,7 +70,7 @@ export function arrangeMenu(menu: NavItem[], layout: IndustryLayout): NavItem[] 
         const items: NavItem[] = !daily.length ? more
             : !more.length ? daily
             : [...daily, { label: `More (${more.flatMap(leavesOf).length})`, icon: 'pi pi-fw pi-ellipsis-h', moreToggle: true, badgeClass: 'menu-more', items: more }];
-        result.push({ id: group.id, label: layout.groupNames?.[group.id] ?? group.name, items });
+        result.push({ id: group.id, label: findLabel(`group.${group.id}`, layout.id, language) ?? group.name, items });
     }
 
     // "New Purchase Order" and "Purchase Orders" may sit in different lists: every link knows the others, so only the closest one lights up.

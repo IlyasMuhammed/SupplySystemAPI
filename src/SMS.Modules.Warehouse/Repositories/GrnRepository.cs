@@ -563,6 +563,7 @@ internal sealed class GrnRepository : IGrnRepository
             RejectionReason        = grn.RejectionReason,
             InvoiceNo              = grn.InvoiceNo,
             BillTotal              = grn.BillTotal,
+            FromReceiveStock       = grn.PoUuid == Guid.Empty || grn.Lines.Any(l => l.BillPrice.HasValue),
             Notes                  = grn.Notes,
             RequiresInspection     = grn.RequiresInspection,
             InspectionCompletedAt  = grn.InspectionCompletedAt,

@@ -739,8 +739,10 @@ export class GrnDetailComponent implements OnInit {
     return map[s] ?? s;
   }
 
-  get canEdit():          boolean { return this.grn?.status === 'DRAFT'; }
-  get canSubmit():        boolean { return this.grn?.status === 'DRAFT'; }
+  get canEdit():          boolean { return this.grn?.status === 'DRAFT' && !this.canContinue; }
+  /** Saved for later in Receive Stock: only that page knows the bill and the lines without an order. */
+  get canContinue():      boolean { return this.grn?.status === 'DRAFT' && !!this.grn.fromReceiveStock; }
+  get canSubmit():        boolean { return this.grn?.status === 'DRAFT' && !this.canContinue; }
   // A receiving-time Pass/Fail/Partial per line, distinct from the formal Inspection Results grid
   // below (which only exists once the GRN reaches PENDING_QC) — this is the one check that's
   // actually possible before submission, and nothing used to require it, so a GRN could go to QC

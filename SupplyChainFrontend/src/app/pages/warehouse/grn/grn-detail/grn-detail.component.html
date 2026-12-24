@@ -9,6 +9,8 @@
 
     <!-- ── Command bar: the next step first, then the rest ──────────────── -->
     <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
+        <p-button *ngIf="canContinue" label="Continue receiving" icon="pi pi-pencil" routerLink="/portal/pages/warehouse/grn/create"
+                  [queryParams]="{ draft: grn.uuid }" data-testid="continue-receiving"></p-button>
         <!-- DRAFT: Submit for QC -->
         <p-button *ngIf="canSubmit" label="Submit for QC" icon="pi pi-send"
                   [loading]="isSubmitting" [disabled]="hasUncheckedLines"
@@ -53,7 +55,7 @@
                   pTooltip="Reject and create supplier return order"
                   (onClick)="openRejectDialog()"></p-button>
         <!-- DRAFT: Delete -->
-        <p-button *ngIf="canEdit" label="Delete" icon="pi pi-trash" severity="danger" [text]="true"
+        <p-button *ngIf="canEdit || canContinue" label="Delete" icon="pi pi-trash" severity="danger" [text]="true"
                   pTooltip="Delete GRN" [loading]="isDeleting"
                   (onClick)="confirmDelete()"></p-button>
     </div>
@@ -63,8 +65,8 @@
       <div class="sf-t">
         <div>
           <div class="sf-kicker">
-            Goods receipt · for PO
-            <a class="sf-mono" [routerLink]="['/portal/pages/demand/purchase-orders', grn.poUuid]">{{ grn.poNumber }}</a>
+            Goods receipt<span *ngIf="grn.poNumber"> · for PO</span>
+            <a *ngIf="grn.poNumber" class="sf-mono" [routerLink]="['/portal/pages/demand/purchase-orders', grn.poUuid]">{{ grn.poNumber }}</a>
           </div>
           <h1>
             <span class="sf-mono">{{ grn.grnNumber }}</span>
@@ -214,7 +216,7 @@
             <td class="text-right" [class.text-warn]="line.qtyReceived < line.qtyOrdered">
               {{ line.qtyReceived | number:'1.0-4' }}
             </td>
-            <td class="text-right text-success">{{ line.qtyAccepted | number:'1.0-4' }}</td>
+            <td class="text-right text-success">{{ line.qtyAccepted | number:'1.0-4' }}<small *ngIf="line.qtyFree" class="d-block text-secondary">+ {{ line.qtyFree | number:'1.0-4' }} free</small></td>
             <td class="rejection-cell">
               <span class="rejection-stack" *ngIf="line.qtyRejected > 0; else noRejection">
                 <span class="text-danger font-semibold">{{ line.qtyRejected | number:'1.0-4' }}</span>
@@ -467,6 +469,7 @@
           </span>
           <span>Delivery note</span><span>{{ grn.deliveryNoteNo || '—' }}</span>
           <span>Invoice no.</span><span>{{ grn.invoiceNo || '—' }}</span>
+          <ng-container *ngIf="grn.billTotal != null"><span>Bill total</span><span>{{ grn.billTotal | number:'1.2-2' }}</span></ng-container>
           <span>Vehicle</span><span>{{ grn.vehicleNo || '—' }}</span>
           <span>Driver</span><span>{{ grn.driverName || '—' }}</span>
         </div>
@@ -478,8 +481,8 @@
           <span>Supplier</span><span>{{ grn.supplierName }}</span>
           <span>Purchase order</span>
           <span>
-            <span class="sf-mono">{{ grn.poNumber }}</span>
-            <p-button icon="pi pi-eye" size="small" [text]="true" pTooltip="View PO"
+            <span class="sf-mono">{{ grn.poNumber || '—' }}</span>
+            <p-button *ngIf="grn.poNumber" icon="pi pi-eye" size="small" [text]="true" pTooltip="View PO"
                       [routerLink]="['/portal/pages/demand/purchase-orders', grn.poUuid]"></p-button>
           </span>
           <span>Created</span><span>{{ grn.createdDate | date:'dd MMM yyyy' }}</span>

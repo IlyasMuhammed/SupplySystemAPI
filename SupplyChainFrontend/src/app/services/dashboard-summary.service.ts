@@ -58,7 +58,7 @@ export interface DashboardSummary {
   receivables?: DashboardMoney | null;
   payables?: DashboardMoney | null;
   material?: { mirs: StatusCount[] } | null;
-  inventory?: { activeProducts: number; manufacturedProducts: number } | null;
+  inventory?: { activeProducts: number; manufacturedProducts: number; productsToReview?: number } | null;
   attention: DashboardAttentionItem[];
 }
 

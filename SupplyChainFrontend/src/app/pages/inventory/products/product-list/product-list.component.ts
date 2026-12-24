@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -129,6 +129,9 @@ export class ProductListComponent implements OnInit {
     return this.attachmentService.resolveUrl(url);
   }
 
+  /** Only what was added while receiving stock and still needs its details. */
+  toReviewOnly = inject(ActivatedRoute, { optional: true })?.snapshot?.queryParamMap?.get('review') === '1';
+
   ngOnInit(): void {
     this.loadCategories();
     this.loadProducts();
@@ -157,6 +160,7 @@ export class ProductListComponent implements OnInit {
       pageSize: this.pageSize,
       search: this.searchText || undefined,
       status: this.selectedStatus || undefined,
+      needsReview: this.toReviewOnly || undefined,
       categoryId: this.selectedCategory ?? undefined,
       routeCategory: (this.routesEnabled && this.selectedRouteCategory) || undefined
     };
@@ -202,6 +206,7 @@ export class ProductListComponent implements OnInit {
     this.searchText = '';
     this.selectedCategory = null;
     this.selectedStatus = '';
+    this.toReviewOnly = false;
     this.selectedRouteCategory = null;
     this.currentPage = 1;
     this.loadProducts();

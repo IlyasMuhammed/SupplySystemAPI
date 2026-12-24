@@ -54,6 +54,8 @@
               (click)="selectedStatus = s.value; onFilterChange()" [attr.data-testid]="'status-chip-' + (s.value || 'ALL')">
         {{ s.value ? s.label : 'All' }}
       </button>
+      <button type="button" class="sf-chip" [class.on]="toReviewOnly" [attr.aria-pressed]="toReviewOnly"
+              (click)="toReviewOnly = !toReviewOnly; onFilterChange()" data-testid="to-review-chip">To review</button>
     </div>
   </div>
 
@@ -156,6 +158,7 @@
           <td>
             <a class="product-name" href="javascript:void(0)" (click)="viewProduct(product.id)">{{ product.name }}</a> <app-demo-badge entityType="Product" [entityRef]="product.uuid"></app-demo-badge>
             <span *ngIf="product.isCatalogImport" class="sf-pill vi" data-testid="catalog-badge">Catalog</span>
+            <span *ngIf="product.needsReview" class="sf-pill wn" data-testid="review-badge">To review</span>
             <span *ngIf="product.suggestedToCatalog" class="sf-pill" data-testid="suggested-badge">Suggested</span>
             <span *ngIf="product.brand" class="product-brand">{{ product.brand }}</span>
           </td>

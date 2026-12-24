@@ -1,0 +1,152 @@
+<p-toast></p-toast>
+<p-confirmDialog [style]="{ width: '430px' }"></p-confirmDialog>
+
+<sf-page [crumbs]="['menu.newGoodsReceipt' | label]">
+  <div sfCmd class="sf-cmd">
+    <p-button [label]="'receive.back' | label" icon="pi pi-arrow-left" [text]="true" (onClick)="leave()"></p-button>
+    @if (canSetAudit) {
+      <span class="sf-end audit" data-testid="audit"><span>{{ (auditOn() ? 'audit.on' : 'audit.off') | label }}</span>
+        <button type="button" class="link" (click)="toggleAudit()" data-testid="audit-toggle">{{ (auditOn() ? 'audit.turnOff' : 'audit.turnOn') | label }}</button></span>
+    }
+  </div>
+
+  <header class="sf-hdr sf-compact"><div>
+    <h1>{{ 'receive.title' | label }}</h1>
+    <div class="sf-meta">{{ number() ? ('receive.saved' | label: { number: number() }) : ('receive.subtitle' | label) }}</div>
+  </div></header>
+
+  @if (loading()) { <div class="sf-empty" role="status"><i class="pi pi-spin pi-spinner"></i></div> }
+  <div class="sf-body" [hidden]="loading()">
+
+    <!-- The bill -->
+    <section class="sf-card">
+      <div class="four">
+        <label id="rs-supplier" [class.bad]="checked() && !supplier?.uuid">{{ 'receive.supplier' | label }}
+          <p-autoComplete [(ngModel)]="supplier" (ngModelChange)="supplierChanged($event)" [suggestions]="supplierList" (completeMethod)="findSuppliers($event.query)" [minLength]="0" optionLabel="name"
+                          [forceSelection]="true" [smsOpenOnFocus]="!supplier" [placeholder]="'receive.supplierHint' | label" appendTo="body" data-testid="supplier"></p-autoComplete></label>
+        <label [class.bad]="checked() && !billNumber.trim()">{{ 'receive.billNumber' | label }}
+          <input id="rs-bill" pInputText [(ngModel)]="billNumber" maxlength="50" autocomplete="off" data-testid="bill-number" /></label>
+        <label [class.bad]="checked() && (billTotal === null || (sums.quantity > 0 && !matches))">{{ 'receive.billTotal' | label: { currency: currency() || 'PKR' } }}
+          <input id="rs-total" pInputText type="number" min="0" step="any" [(ngModel)]="billTotal" (wheel)="$any($event.target).blur()" data-testid="bill-total" /></label>
+        <label [class.bad]="checked() && !!supplier?.uuid && !choice()">{{ 'receive.order' | label }}
+          <select id="rs-order" class="p-inputtext" [ngModel]="choice()" (ngModelChange)="choose($event)" [disabled]="!orders()?.length" data-testid="order">
+            <option [ngValue]="null" disabled>{{ (!supplier?.uuid ? 'receive.orderPickSupplier' : 'receive.orderChoose') | label }}</option>
+            @for (o of orders(); track o.uuid) { <option [ngValue]="o.uuid">{{ o.poNumber }}</option> }
+            <option [ngValue]="noOrder">{{ (orders()?.length ? 'receive.orderNone' : 'receive.orderNoneOpen') | label }}</option>
+          </select></label>
+      </div>
+
+      @if (orders()?.length && !choice()) {
+        <div class="ask" data-testid="ask">
+          <strong>{{ (orders()!.length === 1 ? 'receive.askOne' : 'receive.ask') | label }}</strong>
+          @for (o of orders(); track o.uuid) {
+            <div class="po"><strong>{{ o.poNumber }}</strong><span>{{ o.orderDate | date: 'd MMM yyyy' }}</span>
+              <span class="grow">{{ 'receive.orderWaiting' | label: { n: (o.qtyWaiting | number: '1.0-2') ?? '' } }}</span>
+              <p-button [label]="'receive.useOrder' | label" size="small" [outlined]="true" (onClick)="choose(o.uuid)" [attr.data-testid]="'use-' + o.poNumber"></p-button></div>
+          }
+          <div class="po"><span class="grow"></span><p-button [label]="'receive.noOrder' | label" size="small" [text]="true" (onClick)="choose(noOrder)" data-testid="no-order"></p-button></div>
+        </div>
+      }
+      @if (order(); as o) {
+        <div class="poi" data-testid="order-strip">
+          <span><small>{{ 'receive.orderNumber' | label }}</small>{{ o.poNumber }}</span>
+          <span><small>{{ 'receive.supplier' | label }}</small>{{ supplier?.name }}</span>
+          <span><small>{{ 'receive.orderStatus' | label }}</small>{{ (o.status === 'SENT' ? 'receive.statusSent' : 'receive.statusPart') | label }}</span>
+          <span><small>{{ 'receive.orderValue' | label }}</small>{{ currency() }} {{ o.total | number: '1.0-2' }}</span>
+          <span><small>{{ 'receive.orderStill' | label }}</small>{{ 'receive.orderWaiting' | label: { n: (o.qtyWaiting | number: '1.0-2') ?? '' } }}</span>
+        </div>
+      }
+    </section>
+
+    <!-- What came -->
+    <section class="sf-card p0 lines">
+      <div class="find"><label>{{ 'receive.add' | label }}<app-item-search (chosen)="add($event)" (scanned)="scanned($event)" (createNew)="quick.set({ barcode: '', name: $event })"></app-item-search></label></div>
+      @if (quick(); as q) { <app-quick-item [barcode]="q.barcode" [name]="q.name" [canCreate]="canCreate" (added)="quickAdded($event)" (closed)="closeQuick()"></app-quick-item> }
+      <div class="scroll">
+        <table (keydown)="tableKey($event)">
+          <thead><tr>
+            <th class="item">{{ 'receive.item' | label }}</th><th>{{ 'receive.unit' | label }}</th><th class="batch">{{ 'receive.batch' | label }}</th><th class="exp">{{ 'receive.expiry' | label }}</th>
+            <th class="n">{{ 'receive.quantity' | label }}</th><th class="n">{{ 'receive.free' | label }}</th><th class="n">{{ 'receive.rejected' | label }}</th>
+            <th class="n money">{{ 'receive.price' | label }}</th><th class="n money">{{ 'receive.salePrice' | label }}</th><th class="n money">{{ 'receive.amount' | label }}</th><th class="dots"></th>
+          </tr></thead>
+          <tbody>
+            @for (r of rows; track r.id) {
+              <tr data-testid="line">
+                <td class="item"><strong>{{ r.name }}</strong>
+                  @if (r.item?.toReview) { <span class="sf-pill wn">{{ 'receive.toReview' | label }}</span> }
+                  @if (r.item?.packSize) { <small>{{ r.item?.packSize }}</small> }
+                  @if (isFirstOfItem(r)) {
+                    @if (r.waiting !== null) { <small>{{ 'receive.ordered' | label: { n: (r.waiting | number: '1.0-4') ?? '' } }}, {{ (r.requiresInspection ? 'receive.inspection' : 'receive.noInspection') | label }}</small> }
+                    @else if (isExtra(r)) { <small>{{ 'receive.notOrdered' | label }}</small> }
+                  }
+                  <button type="button" class="link" tabindex="-1" (click)="splitBatch(r)" data-testid="another-batch"><i class="pi pi-plus" aria-hidden="true"></i> {{ 'receive.anotherBatch' | label }}</button></td>
+                <td class="unit">{{ r.unit }}</td>
+                <td><input pInputText [(ngModel)]="r.batch" maxlength="100" autocomplete="off" [attr.data-f]="r.id + '-batch'" [attr.aria-label]="('receive.batch' | label) + ', ' + r.name" [class.wrong]="problem(r, 'batch')" />
+                  @if (problem(r, 'batch'); as p) { <small class="bad">{{ p }}</small> }</td>
+                <td><input pInputText [(ngModel)]="r.expiry" (blur)="tidyExpiry(r)" [placeholder]="'receive.expiryHint' | label" maxlength="10" inputmode="numeric" autocomplete="off" [attr.data-f]="r.id + '-expiry'" [attr.aria-label]="('receive.expiry' | label) + ', ' + r.name" [class.wrong]="problem(r, 'expiry')" />
+                  @if (problem(r, 'expiry'); as p) { <small class="bad">{{ p }}</small> } @else if (shortExpiry(r)) { <small class="warn">{{ 'receive.shortExpiry' | label }}</small> }</td>
+                <td class="n"><input pInputText type="number" min="0" step="any" [(ngModel)]="r.quantity" (wheel)="$any($event.target).blur()" [attr.data-f]="r.id + '-quantity'" [attr.aria-label]="('receive.quantity' | label) + ', ' + r.name" [class.wrong]="problem(r, 'quantity')" />
+                  @if (problem(r, 'quantity'); as p) { <small class="bad">{{ p }}</small> } @else if (r.quantity) { <small>{{ 'receive.acceptedN' | label: { n: (accepted(r) | number: '1.0-4') ?? '' } }}</small> }</td>
+                <td class="n"><input pInputText type="number" min="0" step="any" [(ngModel)]="r.free" (wheel)="$any($event.target).blur()" [attr.data-f]="r.id + '-free'" [attr.aria-label]="('receive.free' | label) + ', ' + r.name" /></td>
+                <td class="n"><input pInputText type="number" min="0" step="any" [(ngModel)]="r.rejected" (wheel)="$any($event.target).blur()" [attr.data-f]="r.id + '-rejected'" [attr.aria-label]="('receive.rejected' | label) + ', ' + r.name" [class.wrong]="problem(r, 'rejected')" />
+                  @if (problem(r, 'rejected'); as p) { <small class="bad">{{ p }}</small> }
+                  @if (r.rejected) {
+                    <select class="p-inputtext" [(ngModel)]="r.reason" [attr.data-f]="r.id + '-reason'" [attr.aria-label]="('receive.reason' | label) + ' ' + r.name" [class.wrong]="problem(r, 'reason')">
+                      <option [ngValue]="null">{{ 'receive.reason' | label }}</option>
+                      @for (x of reasons; track x.value) { <option [ngValue]="x.value">{{ x.key | label }}</option> }
+                    </select>
+                  }</td>
+                <td class="n"><input pInputText type="number" min="0" step="any" [(ngModel)]="r.price" (wheel)="$any($event.target).blur()" [attr.data-f]="r.id + '-price'" [attr.aria-label]="('receive.price' | label) + ', ' + r.name" [class.wrong]="problem(r, 'price')" />
+                  @if (problem(r, 'price'); as p) { <small class="bad">{{ p }}</small> } @else if (priceRaised(r)) { <small class="bad">{{ 'receive.lastPrice' | label: { price: (r.item!.lastPrice | number: '1.0-2') ?? '' } }}</small> }</td>
+                <td class="n"><input pInputText type="number" min="0" step="any" [(ngModel)]="r.salePrice" (wheel)="$any($event.target).blur()" [attr.data-f]="r.id + '-salePrice'" [attr.aria-label]="('receive.salePrice' | label) + ', ' + r.name" [class.wrong]="problem(r, 'salePrice')" />
+                  @if (problem(r, 'salePrice'); as p) { <small class="bad">{{ p }}</small> } @else if (belowCost(r)) { <small class="warn">{{ 'receive.belowCost' | label }}</small> }</td>
+                <td class="n amount">{{ amount(r) | number: '1.0-2' }}
+                  @if (each(r); as e) { <small>{{ 'receive.each' | label: { price: (e | number: '1.2-2') ?? '' } }}</small> }</td>
+                <td class="dots"><button type="button" class="sf-ib" tabindex="-1" (click)="$event.stopPropagation(); menuFor.set(menuFor() === r.id ? null : r.id)" [attr.aria-label]="('common.remove' | label) + ', ' + r.name" [attr.aria-expanded]="menuFor() === r.id" data-testid="line-menu"><i class="pi pi-ellipsis-h"></i></button>
+                  @if (menuFor() === r.id) { <button type="button" class="menu" (click)="remove(r)" data-testid="line-remove"><i class="pi pi-trash" aria-hidden="true"></i> {{ 'common.remove' | label }}</button> }</td>
+              </tr>
+            } @empty { <tr><td colspan="11" class="none">{{ 'receive.empty' | label }}</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- The delivery -->
+    <section class="sf-card">
+      <div class="sf-ch"><h2>{{ 'receive.delivery' | label }}</h2></div>
+      <div class="four">
+        <label [class.bad]="checked() && !warehouseUuid">{{ 'receive.into' | label }}
+          <select id="rs-into" class="p-inputtext" [(ngModel)]="warehouseUuid" data-after-lines data-testid="into">@for (w of warehouses; track w.uuid) { <option [ngValue]="w.uuid">{{ w.name }}</option> }</select></label>
+        <label>{{ 'receive.on' | label }}<p-calendar [(ngModel)]="receivedAt" [showTime]="true" hourFormat="24" dateFormat="d M yy" [showIcon]="true" appendTo="body"></p-calendar></label>
+        <label>{{ 'receive.deliveryNote' | label }}<input pInputText [(ngModel)]="deliveryNoteNo" maxlength="50" data-testid="delivery-note" /></label>
+        <label>{{ 'receive.vehicle' | label }}<input pInputText [(ngModel)]="vehicleNo" maxlength="30" data-testid="vehicle" /></label>
+        <label>{{ 'receive.driver' | label }}<input pInputText [(ngModel)]="driverName" maxlength="100" data-testid="driver" /></label>
+        <label class="two">{{ 'receive.notes' | label }}<input pInputText [(ngModel)]="notes" maxlength="300" data-testid="notes" /></label>
+        <div class="docs"><span class="cap">{{ 'receive.documents' | label }}</span><app-attachment-list interfaceCode="GRN" [documentId]="uuid" [inline]="true" label=""></app-attachment-list></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sf-fbar foot" [hidden]="loading()">
+    @if (sums; as s) {
+      <span><small>{{ 'receive.quantity' | label }}</small><strong data-testid="sum-quantity">{{ s.free ? ('receive.plusFree' | label: { n: (s.quantity | number: '1.0-4') ?? '', free: (s.free | number: '1.0-4') ?? '' }) : (s.quantity | number: '1.0-4') }}</strong></span>
+      <span><small>{{ 'receive.accepted' | label }}</small><strong data-testid="sum-accepted">{{ s.accepted | number: '1.0-4' }}</strong></span>
+      <span><small>{{ 'receive.rejected' | label }}</small><strong data-testid="sum-rejected">{{ s.rejected | number: '1.0-4' }}</strong></span>
+      <span><small>{{ 'receive.total' | label }}</small><strong data-testid="sum-amount">{{ currency() }} {{ s.amount | number: '1.0-2' }}</strong></span>
+      <span class="grow" role="status" data-testid="match">
+        @if (billTotal !== null && s.amount) {
+          @if (matches) { <span class="ok"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ 'receive.matches' | label }}</span> }
+          @else { <span class="bad">{{ (difference < 0 ? 'receive.under' : 'receive.over') | label: { amount: currency() + ' ' + ((difference < 0 ? -difference : difference) | number: '1.0-2') } }}</span> }
+        }
+      </span>
+    }
+    <span class="buttons">
+      <span>
+        <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true" (onClick)="leave()"></p-button>
+        <p-button [label]="'receive.saveLater' | label" severity="secondary" [outlined]="true" [loading]="saving() === 'later'" [disabled]="!!saving()" (onClick)="save(false)" data-testid="save-later"></p-button>
+        <p-button [label]="(auditOn() ? 'receive.finishAudit' : 'receive.finish') | label" icon="pi pi-check" [loading]="saving() === 'finish'" [disabled]="!!saving()" (onClick)="save(true)" data-testid="finish"></p-button>
+      </span>
+      @if (auditOn()) { <small>{{ 'receive.auditNote' | label }}</small> }
+    </span>
+  </div>
+</sf-page>

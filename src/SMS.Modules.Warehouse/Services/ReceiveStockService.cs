@@ -1,3 +1,4 @@
+using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using SMS.Modules.Demand.Data;
 using SMS.Modules.Demand.Domain;
@@ -9,6 +10,8 @@ using SMS.Modules.Warehouse.Models;
 using SMS.Modules.Warehouse.Repositories;
 using SMS.Shared.Common;
 using SMS.Shared.Exceptions;
+using SMS.WorkflowEngine.Jobs;
+using SMS.WorkflowEngine.Models;
 
 namespace SMS.Modules.Warehouse.Services;
 
@@ -41,11 +44,12 @@ internal sealed class ReceiveStockService : IReceiveStockService
     private readonly IReceiptPurchaseOrders _orders;
     private readonly IGrnService _grns;
     private readonly IAuditService _audit;
+    private readonly IBackgroundJobClient _jobs;
     private readonly IModuleGate? _modules;
     private readonly IOrganizationTimeZoneLookup? _zones;
 
     public ReceiveStockService(WarehouseDbContext wh, DemandDbContext demand, InventoryDbContext inv, IReceiptPurchaseOrders orders,
-        IGrnService grns, IAuditService audit, IModuleGate? modules = null, IOrganizationTimeZoneLookup? zones = null)
+        IGrnService grns, IAuditService audit, IBackgroundJobClient jobs, IModuleGate? modules = null, IOrganizationTimeZoneLookup? zones = null)
     {
         _wh      = wh;
         _demand  = demand;
@@ -53,6 +57,7 @@ internal sealed class ReceiveStockService : IReceiveStockService
         _orders  = orders;
         _grns    = grns;
         _audit   = audit;
+        _jobs    = jobs;
         _modules = modules;
         _zones   = zones;
     }
@@ -184,6 +189,8 @@ internal sealed class ReceiveStockService : IReceiveStockService
         var lines = Lines(req, po);
         if (req.Finish) await CheckAsync(req, lines, ct);
 
+        // The documents of one purchase share a trace id (requisition, order, receipt, invoice); a receipt joins its order's.
+        var tracedBefore = grn is not null && grn.PoUuid != Guid.Empty ? grn.TraceId : (Guid?)null;
         if (grn is null)
         {
             grn = new Grn
@@ -205,6 +212,7 @@ internal sealed class ReceiveStockService : IReceiveStockService
         grn.PoUuid             = po?.UUID ?? Guid.Empty;
         grn.PoNumber           = po?.PoNumber ?? string.Empty;
         if (po is not null) grn.TraceId = po.TraceId;
+        else if (tracedBefore is not null) grn.TraceId = Guid.NewGuid();   // no longer for that order
         grn.SupplierId         = req.SupplierId;
         grn.SupplierName       = Clip(req.SupplierName.Trim(), 200)!;
         grn.WarehouseUuid      = req.WarehouseUuid ?? po?.DeliveryWarehouseId;
@@ -220,8 +228,10 @@ internal sealed class ReceiveStockService : IReceiveStockService
         await _wh.SaveChangesAsync(ct);
         await _audit.LogAsync(userId, null, "WAREHOUSE", "SAVE", "GRN", grn.UUID,
             notes: $"{grn.GrnNumber} {(req.Finish ? "received" : "saved for later")}, supplier bill {grn.InvoiceNo ?? "not entered"}");
+        if (po is not null && tracedBefore != po.TraceId) Trace(grn.TraceId, "GRN_CREATED", "GRN", grn.UUID, grn.GrnNumber, DateTime.UtcNow, userId);
         if (!req.Finish) return Result(grn);
 
+        var startedAt = DateTime.UtcNow;
         await OrderForExtrasAsync(grn, userId, ct);
         try
         {
@@ -234,8 +244,17 @@ internal sealed class ReceiveStockService : IReceiveStockService
             if (status == "DRAFT") await UndoOrderAsync(grn, userId, CancellationToken.None);
             throw;
         }
+        if (po is null)
+        {
+            // Without an order the history starts here, with the order made for the bill; and only once the receipt went through.
+            Trace(grn.TraceId, "PO_CREATED", "PO", grn.PoUuid, grn.PoNumber, startedAt, userId);
+            Trace(grn.TraceId, "GRN_CREATED", "GRN", grn.UUID, grn.GrnNumber, startedAt, userId);
+        }
         return Result(await _wh.Grns.AsNoTracking().FirstAsync(g => g.UUID == grn.UUID, ct));
     }
+
+    private void Trace(Guid traceId, string type, string document, Guid uuid, string number, DateTime at, int userId) =>
+        _jobs.Enqueue<ITimelineAppendJob>(j => j.AppendAsync(traceId, new TimelineEvent(type, document, uuid, number, at, userId, null), document, number));
 
     private async Task<PurchaseOrder?> OrderAsync(ReceiveStockRequest req, CancellationToken ct)
     {
