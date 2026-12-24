@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -21,11 +21,14 @@ import {
 import { BusinessPartnerService, BusinessPartnerModel } from '../../../../services/business-partner.service';
 import { AuthService } from '../../../service/auth.service';
 import { formatCode } from '../../../../shared/format-code';
-import { fromDateOnly, toDateOnly } from '../../../../shared/date-only';
+import { daysUntil, fromDateOnly, toDateOnly } from '../../../../shared/date-only';
 import {
   SALE_QUOTATION_STATUS_SEVERITY, Severity, QUOTATIONS_ROUTE, INQUIRIES_ROUTE
 } from '../sale-quotation.shared';
 import { FLOW } from '../../../../shared/flow';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { StatusPipe } from '../../../../layout/labels/status.pipe';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 /** A32-PC-10 — sale quotations (seller-side; not the buyer-side RFQ quotations). */
 @Component({
@@ -34,7 +37,7 @@ import { FLOW } from '../../../../shared/flow';
   imports: [
     CommonModule, RouterModule, FormsModule,
     TableModule, ButtonModule, InputTextModule, InputIconModule, IconFieldModule,
-    TagModule, TooltipModule, ToastModule, DropdownModule, CalendarModule, AutoCompleteModule, ...FLOW
+    TagModule, TooltipModule, ToastModule, DropdownModule, CalendarModule, AutoCompleteModule, LabelPipe, StatusPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './sale-quotation-list.component.html',
   styleUrls: ['./sale-quotation-list.component.scss'],
@@ -43,6 +46,7 @@ import { FLOW } from '../../../../shared/flow';
 export class SaleQuotationListComponent implements OnDestroy {
   readonly quotationsRoute = QUOTATIONS_ROUTE;
   readonly inquiriesRoute = INQUIRIES_ROUTE;
+  private readonly labels = inject(Labels);
 
   quotations: SaleQuotationListItem[] = [];
   totalRecords = 0;
@@ -112,7 +116,7 @@ export class SaleQuotationListComponent implements OnDestroy {
         this.isLoading = false;
         this.quotations = [];
         this.totalRecords = 0;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load sale quotations.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -152,9 +156,15 @@ export class SaleQuotationListComponent implements OnDestroy {
     return value ? fromDateOnly(value) : null;
   }
 
+  /** A sent quotation that ends within three days. */
+  ends(q: SaleQuotationListItem): string {
+    if (q.status !== 'SENT' || !q.validTo) return '';
+    const n = daysUntil(q.validTo);
+    if (n > 3) return '';
+    return n > 1 ? this.labels.get('quotes.endsIn', { n }) : this.labels.get(n < 0 ? 'quotes.ended' : n === 0 ? 'quotes.endsToday' : 'quotes.endsTomorrow');
+  }
+
   getStatusSeverity(status: string): Severity {
     return SALE_QUOTATION_STATUS_SEVERITY[status as SaleQuotationStatus] ?? 'secondary';
   }
-
-  formatStatus(code?: string | null): string { return formatCode(code); }
 }

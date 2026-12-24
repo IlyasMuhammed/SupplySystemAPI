@@ -1,95 +1,42 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Sales', 'Quotations']">
-  <!-- ── Command bar ─────────────────────────────────────────────────────────────────── -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="canCreate" label="New Quotation" icon="pi pi-plus"
-              [routerLink]="[quotationsRoute, 'new']" data-testid="new-quotation"></p-button>
-    <span class="sf-sep" *ngIf="canCreate"></span>
-    <p-button icon="pi pi-refresh" label="Reset filters" [text]="true" (onClick)="resetFilters()"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <!-- Title + quick status filters -->
-    <div class="sf-lr-head">
-      <div>
-        <h1>Customer quotations <span class="sf-count">{{ totalRecords }}</span></h1>
-        <div class="sf-sub">Price proposals sent to customers, and how they answered</div>
-      </div>
-      <div class="sf-filters">
-        <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s.value"
-                (click)="selectedStatus = s.value; onFilterChange()" [attr.data-testid]="'status-chip-' + (s.value || 'ALL')">
-          {{ s.value ? s.label : 'All' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- Search and filters -->
-    <div class="sf-filters">
-      <p-iconfield class="sf-search">
+<sf-page [crumbs]="[('group.sales' | label), ('quotes.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'quotes.title' | label }} <span class="sf-count">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'quotes.subtitle' | label }}</div></div>
+      <div class="sx-act"><p-button *ngIf="canCreate" [label]="'quotes.new' | label" icon="pi pi-plus"
+              [routerLink]="[quotationsRoute, 'new']" data-testid="new-quotation"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters"><p-iconfield class="sf-search">
         <p-inputicon styleClass="pi pi-search"></p-inputicon>
-        <input pInputText type="text" placeholder="Search SQ# or customer ref…"
+        <input pInputText smsSearchKey type="text" [placeholder]="'quotes.search' | label"
                [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" />
-      </p-iconfield>
-      <p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="customerSuggestions"
+      </p-iconfield><p-autoComplete [(ngModel)]="selectedCustomer" [suggestions]="customerSuggestions"
                       (completeMethod)="searchCustomers($event)" optionLabel="companyName"
                       (onSelect)="onFilterChange()" (onClear)="onFilterChange()"
-                      placeholder="Customer" [forceSelection]="true" [showClear]="true"
-                      styleClass="filter-customer" appendTo="body" data-testid="customer-filter"></p-autoComplete>
-      <p-calendar [(ngModel)]="validToFrom" (ngModelChange)="onFilterChange()" dateFormat="dd/mm/yy"
-                  placeholder="Valid until from" [showClear]="true" styleClass="filter-date" appendTo="body"></p-calendar>
-      <p-calendar [(ngModel)]="validToTo" (ngModelChange)="onFilterChange()" dateFormat="dd/mm/yy"
-                  placeholder="Valid until to" [showClear]="true" styleClass="filter-date" appendTo="body"></p-calendar>
-    </div>
-
-    <!-- Table -->
+                      [placeholder]="'list.customer' | label" [forceSelection]="true" [showClear]="true"
+                      styleClass="filter-customer" appendTo="body" data-testid="customer-filter"></p-autoComplete><p-calendar [(ngModel)]="validToFrom" (ngModelChange)="onFilterChange()" dateFormat="dd/mm/yy"
+                  [placeholder]="'quotes.endsFrom' | label" [showClear]="true" [showIcon]="true" styleClass="filter-date" appendTo="body"></p-calendar><p-calendar [(ngModel)]="validToTo" (ngModelChange)="onFilterChange()" dateFormat="dd/mm/yy"
+                  [placeholder]="'quotes.endsTo' | label" [showClear]="true" [showIcon]="true" styleClass="filter-date" appendTo="body"></p-calendar><button type="button" class="sx-link" (click)="resetFilters()" data-testid="reset">{{ 'list.clear' | label }}</button></div><div class="sf-filters sx-chips">
+        <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s.value"
+                (click)="selectedStatus = s.value; onFilterChange()" [attr.data-testid]="'status-chip-' + (s.value || 'ALL')">
+          {{ s.value ? (s.value | status) : ('list.all' | label) }}
+        </button>
+      </div></div>
     <div class="sf-card p0">
       <p-table [value]="quotations" [loading]="isLoading" [lazy]="true"
                [totalRecords]="totalRecords" [rows]="pageSize"
                (onLazyLoad)="onPageChange($event)"
                [paginator]="true" [rowsPerPageOptions]="[10,20,50]"
                [tableStyle]="{'min-width':'64rem'}">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Quotation</th>
-            <th>Customer</th>
-            <th>Valid from</th>
-            <th>Valid to</th>
-            <th>Status</th>
-            <th class="text-right">Grand total</th>
-            <th>Source inquiry</th>
-            <th class="text-center" style="width:6rem"></th>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="body" let-q>
-          <tr>
-            <td data-testid="number">
-              <a [routerLink]="[quotationsRoute, q.uuid]" class="sf-mono"><strong>{{ q.quotationNumber }}</strong></a>
-            </td>
-            <td data-testid="customer">{{ q.partnerName || '—' }}</td>
-            <td data-testid="valid-from">{{ day(q.validFrom) | date:'dd MMM yyyy' }}</td>
-            <td data-testid="valid-to">{{ day(q.validTo) | date:'dd MMM yyyy' }}</td>
-            <td data-testid="status">
-              <p-tag [value]="formatStatus(q.status)" [severity]="getStatusSeverity(q.status)"></p-tag>
-            </td>
-            <td class="text-right" data-testid="grand-total">
-              {{ q.grandTotal | number:'1.2-2' }} <span class="sf-mu" *ngIf="q.currencyCode">{{ q.currencyCode }}</span>
-            </td>
-            <td data-testid="source-inquiry"><a *ngIf="q.sourceInquiryUuid; else noInquiry" class="sf-mono"
-                 [routerLink]="[inquiriesRoute, q.sourceInquiryUuid]">{{ q.sourceInquiryNumber || 'Inquiry' }}</a><ng-template #noInquiry>—</ng-template></td>
-            <td class="text-center">
-              <p-button icon="pi pi-eye" [text]="true" severity="secondary" size="small" pTooltip="Open"
-                        [routerLink]="[quotationsRoute, q.uuid]" data-testid="view-quotation"></p-button>
-              <p-button *ngIf="canEdit(q)" icon="pi pi-pencil" [text]="true" severity="secondary" size="small" pTooltip="Edit draft"
-                        [routerLink]="[quotationsRoute, q.uuid, 'edit']" data-testid="edit-quotation"></p-button>
-            </td>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="sf-empty">No sale quotations found.</td></tr>
-        </ng-template>
+        <ng-template pTemplate="header"><tr><th>{{ 'quotes.quotation' | label }}</th><th>{{ 'list.customer' | label }}</th><th class="text-right">{{ 'list.total' | label }}</th><th>{{ 'quotes.validFrom' | label }}</th><th>{{ 'quotes.validUntil' | label }}</th><th>{{ 'quotes.inquiry' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-q><tr>
+          <td data-testid="number"><a [routerLink]="[quotationsRoute, q.uuid]" class="sf-mono"><strong>{{ q.quotationNumber }}</strong></a></td><td data-testid="customer">{{ q.partnerName || '—' }}</td>
+          <td class="text-right" data-testid="grand-total"><strong>{{ q.grandTotal | number:'1.2-2' }}</strong><span class="sf-mu" *ngIf="q.currencyCode"> {{ q.currencyCode }}</span></td>
+          <td data-testid="valid-from">{{ day(q.validFrom) | date:'dd MMM yyyy' }}</td><td data-testid="valid-to">{{ day(q.validTo) | date:'dd MMM yyyy' }}<div class="sf-sm sx-warn" *ngIf="ends(q) as e"><bdi>{{ e }}</bdi></div></td>
+          <td data-testid="source-inquiry"><a *ngIf="q.sourceInquiryUuid; else noInquiry" class="sf-mono" [routerLink]="[inquiriesRoute, q.sourceInquiryUuid]">{{ q.sourceInquiryNumber || ('inquiries.inquiry' | label) }}</a><ng-template #noInquiry>—</ng-template></td>
+          <td data-testid="status"><p-tag [value]="q.status | status" [severity]="getStatusSeverity(q.status)"></p-tag></td>
+          <td class="text-right"><a *ngIf="canEdit(q)" class="sx-link" [routerLink]="[quotationsRoute, q.uuid, 'edit']" data-testid="edit-quotation">{{ 'list.edit' | label }}</a> <a class="sx-link" [routerLink]="[quotationsRoute, q.uuid]" data-testid="view-quotation">{{ 'list.open' | label }}</a></td>
+        </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="8" class="sf-empty">{{ 'quotes.empty' | label }}</td></tr></ng-template>
       </p-table>
     </div>
   </div>

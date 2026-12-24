@@ -12,6 +12,7 @@ import {
   SalesPreorderService, SaleQuotationListItem, SALE_QUOTATION_STATUSES
 } from '../../../../services/sales-preorder.service';
 import { BusinessPartnerService } from '../../../../services/business-partner.service';
+import { toDateOnly } from '../../../../shared/date-only';
 import { AuthService } from '../../../service/auth.service';
 
 function item(overrides: Partial<SaleQuotationListItem> = {}): SaleQuotationListItem {
@@ -104,6 +105,14 @@ describe('SaleQuotationListComponent (A32-PC-10)', () => {
     expect(links[0].textContent.trim()).toBe('INQ-2026-00042');
     expect(links[0].getAttribute('href')).toBe('/portal/pages/sales/inquiries/inq-42');
     expect(cells('source-inquiry')[1]).toBe('—');
+  });
+
+  it('says when a sent quotation is about to end, and nothing for a draft or a later date', async () => {
+    await setup();
+    const now = new Date(), at = (n: number) => toDateOnly(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n));
+    expect([-1, 0, 1, 3, 4].map(n => component.ends(item({ status: 'SENT', validTo: at(n) }))))
+      .toEqual(['Ended', 'Ends today', 'Ends tomorrow', 'Ends in 3 days', '']);
+    expect(component.ends(item({ status: 'DRAFT', validTo: at(0) }))).toBe('');
   });
 
   it('opens a quotation from its row', async () => {
@@ -223,7 +232,7 @@ describe('SaleQuotationListComponent (A32-PC-10)', () => {
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector('[data-testid="new-quotation"]');
     expect(button).not.toBeNull();
-    expect(button.textContent).toContain('New Quotation');
+    expect(button.textContent).toContain('New quotation');
   });
 
   it('lets a draft be edited by someone who may edit, and no other quotation', async () => {
