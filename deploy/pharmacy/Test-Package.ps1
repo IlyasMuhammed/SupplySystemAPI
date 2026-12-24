@@ -50,7 +50,7 @@ Check 'a changed end date is refused' ((Activate $changed) -match 'not a valid')
 Check 'still closed after wrong files' ((Status '/api/bulk-stock-entries' $h) -eq 403)
 $goodFile = Join-Path $LicenceFolder 'good.lic'; [IO.File]::WriteAllText($goodFile, $good)
 # SMS is stopped completely, so SMS-Licence.exe has to start it again before it can load the licence.
-Stop-ScheduledTask 'SMS Pharmacy'; Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -like '*Run-SMS.cmd*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+Stop-ScheduledTask 'SMS Pharmacy'; Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -like '*Run-SMS.cmd*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Get-Process SMS.API -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
 $said = & C:\SMS\SMS-Licence.exe --load $goodFile | Out-String
 Write-Host "SMS-Licence.exe: $said"
