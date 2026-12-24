@@ -1,74 +1,74 @@
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
 
-<sf-page [crumbs]="['Inventory', 'Stock & price entry']">
-  <header class="sf-hdr sf-compact"><div><h1>Stock &amp; price entry</h1>
-    <div class="sf-meta">Add stock and set sale prices for many {{ isPharmacy ? 'medicines' : 'products' }} at once.</div></div></header>
+<sf-page [crumbs]="[('group.items' | label), ('stock.title' | label)]">
+  <header class="sf-hdr sf-compact"><div><h1>{{ 'stock.title' | label }}</h1>
+    <div class="sf-meta">{{ 'stock.subtitle' | label }}</div></div></header>
 
   <div class="sf-body bs-page">
 
     <!-- Filters -->
     <div class="sf-card bs-filters">
       <div class="bs-f">
-        <label>Add stock into <span class="req">*</span></label>
+        <label>{{ 'stock.into' | label }} <span class="req">*</span></label>
         <p-dropdown [options]="warehouses" [(ngModel)]="warehouseUuid" (onChange)="onWarehouse()" appendTo="body"
-                    styleClass="w-full" placeholder="Choose" data-testid="bs-warehouse"></p-dropdown>
+                    styleClass="w-full" [placeholder]="'stock.choose' | label" data-testid="bs-warehouse"></p-dropdown>
       </div>
       <div class="bs-f" *ngIf="drafts.length">
-        <label>Saved drafts</label>
-        <p-dropdown [options]="drafts" [ngModel]="draftUuid" (onChange)="chooseDraft($event.value)" placeholder="Open a draft"
+        <label>{{ 'stock.drafts' | label }}</label>
+        <p-dropdown [options]="drafts" [ngModel]="draftUuid" (onChange)="chooseDraft($event.value)" [placeholder]="'stock.openDraft' | label"
                     appendTo="body" styleClass="w-full" data-testid="bs-drafts"></p-dropdown>
       </div>
       <div class="bs-f bs-search">
-        <label>Search</label>
-        <input pInputText class="w-full" [(ngModel)]="search" (ngModelChange)="search$.next()"
-               placeholder="Name, SKU, barcode or salt (F2)" data-testid="bs-search" />
+        <label>{{ 'stock.search' | label }}</label>
+        <input pInputText smsSearchKey class="w-full" [(ngModel)]="search" (ngModelChange)="search$.next()"
+               [placeholder]="'stock.searchHint' | label" data-testid="bs-search" />
       </div>
       <div class="bs-f">
-        <label>Supplier</label>
+        <label>{{ 'stock.supplier' | label }}</label>
         <p-dropdown [options]="suppliers" [(ngModel)]="supplierUuid" (onChange)="reload(true)" [showClear]="true"
-                    [filter]="true" filterBy="label" placeholder="All suppliers" appendTo="body" styleClass="w-full"
+                    [filter]="true" filterBy="label" [placeholder]="'stock.allSuppliers' | label" appendTo="body" styleClass="w-full"
                     data-testid="bs-supplier"></p-dropdown>
       </div>
       <div class="bs-f">
-        <label>Category</label>
+        <label>{{ 'stock.category' | label }}</label>
         <p-dropdown [options]="categories" [(ngModel)]="categoryId" (onChange)="reload(true)" [showClear]="true"
-                    [filter]="true" filterBy="label" placeholder="All categories" appendTo="body" styleClass="w-full"
+                    [filter]="true" filterBy="label" [placeholder]="'stock.allCategories' | label" appendTo="body" styleClass="w-full"
                     data-testid="bs-category"></p-dropdown>
       </div>
       <div class="bs-f bs-check">
         <p-checkbox [binary]="true" [(ngModel)]="zeroStockOnly" (onChange)="reload(true)" inputId="bs-zero" data-testid="bs-zero"></p-checkbox>
-        <label for="bs-zero">No stock only</label>
-        <button type="button" class="bs-link bs-morebtn" (click)="more = !more" data-testid="bs-more">{{ more ? 'Fewer filters' : 'More filters' }}</button>
+        <label for="bs-zero">{{ 'stock.noStockOnly' | label }}</label>
+        <button type="button" class="bs-link bs-morebtn" (click)="more = !more" data-testid="bs-more">{{ (more ? 'list.less' : 'list.more') | label }}</button>
       </div>
       <ng-container *ngIf="more">
       <div class="bs-f">
-        <label>Brand</label>
+        <label>{{ 'stock.brand' | label }}</label>
         <p-dropdown [options]="brands" [(ngModel)]="brand" (onChange)="reload(true)" [showClear]="true"
-                    [filter]="true" filterBy="label" placeholder="All brands" appendTo="body" styleClass="w-full"
+                    [filter]="true" filterBy="label" [placeholder]="'stock.allBrands' | label" appendTo="body" styleClass="w-full"
                     data-testid="bs-brand"></p-dropdown>
       </div>
       <div class="bs-f" *ngIf="isPharmacy">
-        <label>Salt</label>
+        <label>{{ 'stock.salt' | label }}</label>
         <p-dropdown [options]="salts" [(ngModel)]="salt" (onChange)="reload(true)" [showClear]="true"
-                    [filter]="true" filterBy="label" placeholder="All salts" appendTo="body" styleClass="w-full"></p-dropdown>
+                    [filter]="true" filterBy="label" [placeholder]="'stock.allSalts' | label" appendTo="body" styleClass="w-full"></p-dropdown>
       </div>
       <div class="bs-f" *ngIf="isPharmacy">
-        <label>Form</label>
+        <label>{{ 'stock.form' | label }}</label>
         <p-dropdown [options]="forms" [(ngModel)]="form" (onChange)="reload(true)" [showClear]="true"
-                    placeholder="All forms" appendTo="body" styleClass="w-full"></p-dropdown>
+                    [placeholder]="'stock.allForms' | label" appendTo="body" styleClass="w-full"></p-dropdown>
       </div>
       </ng-container>
-      <div class="bs-f bs-check" *ngIf="hasFilters"><p-button label="Reset filters" [text]="true" size="small" (onClick)="clearFilters()"></p-button></div>
+      <div class="bs-f bs-check" *ngIf="hasFilters"><p-button [label]="'list.clear' | label" [text]="true" size="small" (onClick)="clearFilters()"></p-button></div>
     </div>
 
     <!-- Rows that need fixing, whichever page they are on -->
     <div class="sf-card bs-problems" *ngIf="problems.length" data-testid="bs-problem-list">
-      <div class="sf-ch"><h2><i class="pi pi-exclamation-triangle"></i> {{ problems.length }} line(s) need fixing before saving</h2></div>
+      <div class="sf-ch"><h2><i class="pi pi-exclamation-triangle"></i> {{ 'stock.needFixing' | label: { n: problems.length } }}</h2></div>
       <ul>
         <li *ngFor="let p of problems | slice:0:6"><b>{{ p.row.name }}</b> — {{ p.messages[0] }}
-          <button type="button" class="bs-link" (click)="show(p.row)" [attr.data-testid]="'bs-show-' + p.row.sku">Show</button></li>
-        <li *ngIf="problems.length > 6" class="sf-mu">…and {{ problems.length - 6 }} more</li>
+          <button type="button" class="bs-link" (click)="show(p.row)" [attr.data-testid]="'bs-show-' + p.row.sku">{{ 'stock.show' | label }}</button></li>
+        <li *ngIf="problems.length > 6" class="sf-mu">{{ 'stock.andMore' | label: { n: problems.length - 6 } }}</li>
       </ul>
     </div>
 
@@ -78,15 +78,15 @@
                [tableStyle]="{ 'min-width': showBatch ? '72rem' : '60rem' }" [scrollable]="true" scrollHeight="flex">
         <ng-template pTemplate="header">
           <tr>
-            <th class="c-name">{{ isPharmacy ? 'Medicine' : 'Product' }}</th>
-            <th class="c-num">In stock</th>
-            <th class="c-num">Add stock <i class="pi pi-info-circle" pTooltip="Quantity received now. It is added to what is on hand."></i></th>
-            <th class="c-batch" *ngIf="showBatch">Batch</th>
-            <th class="c-date" *ngIf="showBatch">Expiry</th>
-            <th class="c-num">{{ isPharmacy ? 'Pack price' : 'Purchase price' }}</th>
-            <th class="c-num">Sale price</th>
-            <th class="c-num" *ngIf="isPharmacy">MRP</th>
-            <th class="c-num">Reorder level</th>
+            <th class="c-name">{{ 'stock.item' | label }}</th>
+            <th class="c-num">{{ 'stock.inStock' | label }}</th>
+            <th class="c-num">{{ 'stock.add' | label }} <i class="pi pi-info-circle" [pTooltip]="'stock.addHint' | label"></i></th>
+            <th class="c-batch" *ngIf="showBatch">{{ 'stock.batch' | label }}</th>
+            <th class="c-date" *ngIf="showBatch">{{ 'stock.expiry' | label }}</th>
+            <th class="c-num">{{ 'stock.price' | label }}</th>
+            <th class="c-num">{{ 'stock.salePrice' | label }}</th>
+            <th class="c-num" *ngIf="isPharmacy">{{ 'stock.mrp' | label }}</th>
+            <th class="c-num">{{ 'stock.reorder' | label }}</th>
           </tr>
         </ng-template>
 
@@ -96,7 +96,7 @@
               [class.bs-more]="n > 0" [attr.data-testid]="n ? 'bs-batch-row-' + r.sku + '-' + n : 'bs-row-' + r.sku">
             <td class="c-name">
               <div class="bs-pname" *ngIf="n === 0">{{ r.name }}</div>
-              <div class="bs-psub" *ngIf="n > 0">Batch {{ n + 1 }} of {{ r.name }}</div>
+              <div class="bs-psub" *ngIf="n > 0">{{ 'stock.batchOf' | label: { n: n + 1, name: r.name } }}</div>
               <div class="bs-psub" *ngIf="n === 0">
                 <span class="sf-mono">{{ r.sku }}</span>
                 <span *ngIf="r.genericName"> · {{ r.genericName }}<span *ngIf="r.strength"> {{ r.strength }}</span></span>
@@ -105,19 +105,19 @@
               <div class="bs-err" *ngIf="errs[n].length">{{ errs[n][0] }}</div>
               <div class="bs-acts" *ngIf="r.batchRequired">
                 <button type="button" class="bs-link" *ngIf="last && (n > 0 || hasInput(l))" (click)="addBatch(r)"
-                        [attr.data-testid]="'bs-add-batch-' + r.sku"><i class="pi pi-plus"></i> Add batch</button>
+                        [attr.data-testid]="'bs-add-batch-' + r.sku"><i class="pi pi-plus"></i> {{ 'stock.addBatch' | label }}</button>
                 <button type="button" class="bs-link" *ngIf="lines(r).length > 1" (click)="removeBatch(r, l)"
-                        [attr.data-testid]="'bs-del-batch-' + r.sku + sfx(n)"><i class="pi pi-times"></i> Remove</button>
+                        [attr.data-testid]="'bs-del-batch-' + r.sku + sfx(n)"><i class="pi pi-times"></i> {{ 'common.remove' | label }}</button>
               </div>
             </td>
-            <td class="c-num bs-onhand" [class.zero]="isLow(r)"><ng-container *ngIf="n === 0">{{ r.onHand | number:'1.0-4' }}<small *ngIf="added(r)" class="bs-after">will be {{ r.onHand + added(r) | number:'1.0-4' }}</small></ng-container></td>
+            <td class="c-num bs-onhand" [class.zero]="isLow(r)"><ng-container *ngIf="n === 0">{{ r.onHand | number:'1.0-4' }}<small *ngIf="added(r)" class="bs-after"><bdi>{{ 'stock.willBe' | label: { n: (r.onHand + added(r) | number:'1.0-4') ?? '' } }}</bdi></small></ng-container></td>
             <td class="c-num">
               <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [attr.data-testid]="'bs-qty-' + r.sku + sfx(n)"
                      [ngModel]="l.quantity" (ngModelChange)="num(r, l, 'quantity', '' + ($event ?? ''))" />
             </td>
             <td class="c-batch" *ngIf="showBatch">
               <input class="bs-in bs-txt" type="text" maxlength="42" [disabled]="!r.batchRequired"
-                     [placeholder]="r.batchRequired ? 'Batch' : '—'" [(ngModel)]="l.batchNumber" (ngModelChange)="touched(r)"
+                     [placeholder]="r.batchRequired ? ('stock.batch' | label) : '—'" [(ngModel)]="l.batchNumber" (ngModelChange)="touched(r)"
                      [attr.data-testid]="'bs-batch-' + r.sku + sfx(n)" />
             </td>
             <td class="c-date" *ngIf="showBatch">
@@ -129,12 +129,12 @@
                      [ngModel]="l.unitCost" (ngModelChange)="num(r, l, 'unitCost', '' + ($event ?? ''))" [attr.data-testid]="'bs-cost-' + r.sku + sfx(n)" />
             </td>
             <td class="c-num">
-              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="n > 0 ? 'same' : r.sellingPrice != null ? '' + r.sellingPrice : 'not set'"
+              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="n > 0 ? ('stock.same' | label) : r.sellingPrice != null ? '' + r.sellingPrice : ('stock.notSet' | label)"
                      [ngModel]="l.sellingPrice" (ngModelChange)="num(r, l, 'sellingPrice', '' + ($event ?? ''))" [attr.data-testid]="'bs-price-' + r.sku + sfx(n)" />
             </td>
             <td class="c-num bs-mrp" *ngIf="isPharmacy"><ng-container *ngIf="n === 0">{{ r.mrp != null ? (r.mrp | number:'1.2-2') : '—' }}</ng-container></td>
             <td class="c-num">
-              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="n > 0 ? 'same' : r.reorderLevel != null ? '' + r.reorderLevel : ''"
+              <input class="bs-in" type="number" min="0" step="any" inputmode="decimal" [placeholder]="n > 0 ? ('stock.same' | label) : r.reorderLevel != null ? '' + r.reorderLevel : ''"
                      [ngModel]="l.reorderLevel" (ngModelChange)="num(r, l, 'reorderLevel', '' + ($event ?? ''))" />
             </td>
           </tr>
@@ -143,7 +143,7 @@
 
         <ng-template pTemplate="emptymessage">
           <tr><td [attr.colspan]="isPharmacy ? 9 : showBatch ? 8 : 6" class="sf-empty">
-            {{ isLoading ? 'Loading…' : 'No products match these filters.' }}
+            {{ (isLoading ? 'stock.loading' : 'stock.empty') | label }}
           </td></tr>
         </ng-template>
       </p-table>
@@ -153,18 +153,18 @@
     </div>
 
     <div class="sf-card bs-notes">
-      <label>Note <span class="sf-mu">(optional, kept on the stock entry)</span></label>
-      <input pInputText class="w-full" [(ngModel)]="notes" maxlength="500" placeholder="e.g. Opening stock count, 21 Dec" />
+      <label>{{ 'stock.note' | label }} <span class="sf-mu">{{ 'stock.noteHint' | label }}</span></label>
+      <input pInputText class="w-full" [(ngModel)]="notes" maxlength="500" [placeholder]="'stock.noteExample' | label" />
     </div>
   </div>
   <div class="sf-fbar bs-foot">
-    <span><small>Changed</small><strong data-testid="bs-changed">{{ changed }}</strong></span>
-    <span><small>Stock added</small><strong>{{ summary.stockLines }}</strong></span>
-    <span><small>Price or reorder only</small><strong>{{ summary.priceOnlyLines }}</strong></span>
-    <span *ngIf="problems.length" class="wn"><small>Need fixing</small><strong data-testid="bs-problems">{{ problems.length }}</strong></span>
+    <span><small>{{ 'stock.changed' | label }}</small><strong data-testid="bs-changed">{{ changed }}</strong></span>
+    <span><small>{{ 'stock.stockAdded' | label }}</small><strong>{{ summary.stockLines }}</strong></span>
+    <span><small>{{ 'stock.priceOnly' | label }}</small><strong>{{ summary.priceOnlyLines }}</strong></span>
+    <span *ngIf="problems.length" class="wn"><small>{{ 'stock.fix' | label }}</small><strong data-testid="bs-problems">{{ problems.length }}</strong></span>
     <span class="grow"></span>
-    <p-button label="Clear" [text]="true" severity="secondary" [disabled]="changed === 0 && !draftUuid" (onClick)="discardAll()" data-testid="bs-clear"></p-button>
-    <p-button label="Save for later" [outlined]="true" severity="secondary" [disabled]="!canSave" (onClick)="saveDraft()" data-testid="bs-save-draft"></p-button>
-    <p-button *ngIf="canPost" label="Save &amp; update stock" icon="pi pi-check" [disabled]="!canSave" [loading]="isSaving" (onClick)="saveAndPost()" data-testid="bs-save"></p-button>
+    <p-button [label]="'stock.clear' | label" [text]="true" severity="secondary" [disabled]="changed === 0 && !draftUuid" (onClick)="discardAll()" data-testid="bs-clear"></p-button>
+    <p-button [label]="'stock.saveLater' | label" [outlined]="true" severity="secondary" [disabled]="!canSave" (onClick)="saveDraft()" data-testid="bs-save-draft"></p-button>
+    <p-button *ngIf="canPost" [label]="'stock.save' | label" icon="pi pi-check" [disabled]="!canSave" [loading]="isSaving" (onClick)="saveAndPost()" data-testid="bs-save"></p-button>
   </div>
 </sf-page>

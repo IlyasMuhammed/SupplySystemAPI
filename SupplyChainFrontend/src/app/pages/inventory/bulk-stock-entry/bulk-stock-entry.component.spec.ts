@@ -37,7 +37,7 @@ describe('Stock & price entry: several batches of one product', () => {
         provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([]),
         { provide: InventoryService, useValue: { getWarehouses: () => of(ok([{ uuid: 'w1', name: 'Main', code: 'WH1' }])) } },
         { provide: AuthService, useValue: { hasPermission: () => true } },
-        { provide: TenantService, useValue: { hasFeature: () => o.pharmacy ?? true } }
+        { provide: TenantService, useValue: { hasFeature: () => o.pharmacy ?? true, tenant: () => null } }
       ]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);

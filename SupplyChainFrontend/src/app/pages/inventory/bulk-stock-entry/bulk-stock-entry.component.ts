@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, HostListener, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -24,6 +24,8 @@ import { TenantService } from '../../service/tenant.service';
 import {
   BulkLineVm, checkLines, emptyLine, fromServerLine, hasInput, summarize, toServerLine, today
 } from './bulk-stock-entry.logic';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../shared/directives/search-key.directive';
 
 type Opt<T> = { label: string; value: T | null };
 
@@ -37,7 +39,7 @@ type Opt<T> = { label: string; value: T | null };
   standalone: true,
   imports: [
     CommonModule, FormsModule, ButtonModule, CheckboxModule, ConfirmDialogModule, DropdownModule, InputTextModule,
-    PaginatorModule, TableModule, TagModule, ToastModule, TooltipModule, ...FLOW
+    PaginatorModule, TableModule, TagModule, ToastModule, TooltipModule, LabelPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './bulk-stock-entry.component.html',
   styleUrls: ['./bulk-stock-entry.component.scss'],
@@ -50,6 +52,7 @@ export class BulkStockEntryComponent implements OnInit {
   private readonly tenant = inject(TenantService);
   private readonly toast = inject(MessageService);
   private readonly confirm = inject(ConfirmationService);
+  private readonly labels = inject(Labels);
 
   // ── Lookups ─────────────────────────────────────────────────────────────────
   warehouses: Opt<string>[] = [];
@@ -95,21 +98,12 @@ export class BulkStockEntryComponent implements OnInit {
 
   /** Brand, salt and form, open or closed. */
   more = false;
-  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   /** At or below the reorder level; without one, only an empty shelf. */
   isLow(r: BulkGridRow): boolean { return r.onHand <= (r.reorderLevel ?? 0); }
 
   /** What the lines typed for this product add to its stock. */
   added(r: BulkGridRow): number { return this.lines(r).reduce((sum, l) => sum + (l.quantity ?? 0), 0); }
-
-  @HostListener('document:keydown.f2', ['$event'])
-  toSearch(event: Event): void {
-    event.preventDefault();
-    const box = this.host.nativeElement.querySelector<HTMLInputElement>('[data-testid="bs-search"]');
-    box?.focus();
-    box?.select();
-  }
 
   get isPharmacy(): boolean { return this.tenant.hasFeature(PHARMACY_MODULE); }
   /** Outside the Pharmacy module a batch-tracked product still needs somewhere to type its batch. */
@@ -149,7 +143,7 @@ export class BulkStockEntryComponent implements OnInit {
 
   private listDrafts(list: BulkEntryListItem[]): void {
     this.drafts = list.map(d => ({
-      label: `${d.entryNumber} · ${d.warehouseName} · ${d.lineCount} line(s) · ${d.isMine ? 'yours' : 'another user'}`, value: d.uuid
+      label: `${d.entryNumber} · ${d.warehouseName} · ${this.labels.get('stock.lines', { n: d.lineCount })} · ${this.labels.get(d.isMine ? 'stock.yours' : 'stock.another')}`, value: d.uuid
     }));
   }
 
@@ -165,8 +159,8 @@ export class BulkStockEntryComponent implements OnInit {
     if (!uuid || uuid === this.draftUuid) return;
     if (this.changed === 0) { this.openDraft(uuid); return; }
     this.confirm.confirm({
-      header: 'Open another draft?', message: 'Rows typed here and not saved are lost. Save them as a draft first if you need them.',
-      icon: 'pi pi-exclamation-triangle', acceptLabel: 'Open it', rejectLabel: 'Stay here', accept: () => this.openDraft(uuid)
+      header: this.labels.get('stock.replaceTitle'), message: this.labels.get('stock.replaceText'),
+      icon: 'pi pi-exclamation-triangle', acceptLabel: this.labels.get('stock.replaceYes'), rejectLabel: this.labels.get('common.stay'), accept: () => this.openDraft(uuid)
     });
   }
 
@@ -189,7 +183,7 @@ export class BulkStockEntryComponent implements OnInit {
   /** Enough of a product to name and check its line before its page has been shown. The page's own row replaces it. */
   private rowOf(s: BulkLine): BulkGridRow {
     return {
-      variantUuid: s.variantUuid, productUuid: '', sku: s.sku ?? '', name: s.productName ?? s.sku ?? 'Product', isMedicine: !!s.isMedicine,
+      variantUuid: s.variantUuid, productUuid: '', sku: s.sku ?? '', name: s.productName ?? s.sku ?? this.labels.get('stock.item'), isMedicine: !!s.isMedicine,
       batchRequired: !!s.isMedicine || !!s.batchNumber, expiryRequired: !!s.isMedicine, onHand: 0, purchasePrice: 0
     };
   }
@@ -222,7 +216,7 @@ export class BulkStockEntryComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.toast.add({ severity: 'error', summary: 'Error', detail: 'Could not load the products.' });
+        this.toast.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('stock.loadFailed') });
       }
     });
   }
@@ -281,7 +275,7 @@ export class BulkStockEntryComponent implements OnInit {
   /** The problems of each of the product's lines, in the order of lines(). */
   errors(row: BulkGridRow): string[][] {
     const list = this.lines(row);
-    return checkLines(row, list, this.day).map((own, i) => [...own, ...(this.serverIssues.get(list[i]) ?? [])]);
+    return checkLines(row, list, this.day, (key, values) => this.labels.get(key, values)).map((own, i) => [...own, ...(this.serverIssues.get(list[i]) ?? [])]);
   }
 
   hasInput = hasInput;
@@ -308,9 +302,9 @@ export class BulkStockEntryComponent implements OnInit {
 
   discardAll(): void {
     this.confirm.confirm({
-      header: 'Clear everything typed?',
-      message: `This removes the ${this.changed} row(s) you have entered${this.draftUuid ? ' and discards the saved draft' : ''}.`,
-      icon: 'pi pi-exclamation-triangle', acceptLabel: 'Clear', rejectLabel: 'Keep',
+      header: this.labels.get('stock.clearTitle'),
+      message: this.labels.get(this.draftUuid ? 'stock.clearDraftText' : 'stock.clearText', { n: this.changed }),
+      icon: 'pi pi-exclamation-triangle', acceptLabel: this.labels.get('stock.clear'), rejectLabel: this.labels.get('stock.keep'),
       accept: () => {
         const uuid = this.draftUuid;
         this.edits.clear(); this.serverIssues.clear(); this.draftUuid = null; this.draftVersion = null;
@@ -327,7 +321,7 @@ export class BulkStockEntryComponent implements OnInit {
   private save(post: boolean): void {
     if (!this.canSave || !this.warehouseUuid) return;
     if (this.problems.length) {
-      this.toast.add({ severity: 'warn', summary: 'Fix the highlighted rows', detail: `${this.problems.length} row(s) have a problem.` });
+      this.toast.add({ severity: 'warn', summary: this.labels.get('stock.fixTitle'), detail: this.labels.get('stock.fixText', { n: this.problems.length }) });
       return;
     }
     const sent = this.entered;
@@ -342,12 +336,12 @@ export class BulkStockEntryComponent implements OnInit {
         this.applyIssues(entry, sent.map(e => e.line));
         if (entry.issues.length) {
           this.isSaving = false;
-          this.toast.add({ severity: 'warn', summary: 'Not saved cleanly', detail: `${entry.issues.length} problem(s); see the highlighted rows.` });
+          this.toast.add({ severity: 'warn', summary: this.labels.get('stock.notClean'), detail: this.labels.get('stock.notCleanText', { n: entry.issues.length }) });
           return;
         }
         if (!post) {
           this.isSaving = false;
-          this.toast.add({ severity: 'success', summary: 'Draft saved', detail: `${entry.entryNumber}: ${lines.length} row(s). Nothing has moved yet.` });
+          this.toast.add({ severity: 'success', summary: this.labels.get('stock.draftSaved'), detail: this.labels.get('stock.draftSavedText', { number: entry.entryNumber, n: lines.length }) });
           return;
         }
         this.api.post(entry.uuid).subscribe({
@@ -355,8 +349,8 @@ export class BulkStockEntryComponent implements OnInit {
             this.isSaving = false;
             const p = r.result;
             this.toast.add({
-              severity: 'success', summary: 'Saved', life: 7000,
-              detail: `${p?.entryNumber}: stock added on ${p?.stockLines ?? 0} row(s), price or reorder level changed on ${p?.productsUpdated ?? 0}. The till and warehouse are updated.`
+              severity: 'success', summary: this.labels.get('stock.saved'), life: 7000,
+              detail: this.labels.get('stock.savedText', { number: p?.entryNumber ?? '', n: p?.stockLines ?? 0, products: p?.productsUpdated ?? 0 })
             });
             this.edits.clear(); this.serverIssues.clear(); this.draftUuid = null; this.draftVersion = null; this.notes = '';
             this.drafts = this.drafts.filter(d => d.value !== entry.uuid);
@@ -370,7 +364,7 @@ export class BulkStockEntryComponent implements OnInit {
   }
 
   private failed(err: { error?: { message?: string } }): void {
-    this.toast.add({ severity: 'error', summary: 'Not saved', detail: err.error?.message || 'The sheet could not be saved.' });
+    this.toast.add({ severity: 'error', summary: this.labels.get('stock.notSaved'), detail: err.error?.message || this.labels.get('stock.notSavedText') });
   }
 
   /** The server names a problem's line by its place in the draft; lines are the screen's, in that same order. */

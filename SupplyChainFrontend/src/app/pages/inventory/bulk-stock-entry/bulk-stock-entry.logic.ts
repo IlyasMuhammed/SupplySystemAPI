@@ -1,4 +1,10 @@
+import { LabelValues, labelText } from '../../../layout/labels/labels';
+import type { LabelKey } from '../../../layout/labels/labels.en';
 import { BulkGridRow, BulkLine } from '../../../services/bulk-stock-entry.service';
+
+/** Turns a label into the words the reader sees. */
+export type Say = (key: LabelKey, values?: LabelValues) => string;
+const english: Say = (key, values) => labelText(key, null, values);
 
 /** A line as typed on the screen: text from the inputs, numbers where they parse. */
 export interface BulkLineVm {
@@ -54,25 +60,25 @@ export function today(now: Date = new Date()): string {
  * medicines and batch-tracked products, no expired date, a cost with every quantity, a price within the printed MRP.
  * The server stays the judge; this only saves a round trip.
  */
-export function checkLine(row: BulkGridRow, l: BulkLineVm, day: string = today()): string[] {
+export function checkLine(row: BulkGridRow, l: BulkLineVm, day: string = today(), say: Say = english): string[] {
   if (!hasInput(l)) return [];
   const errors: string[] = [];
   const quantity = l.quantity ?? 0;
-  if (quantity < 0) errors.push('Quantity cannot be negative.');
-  if (l.sellingPrice !== null && l.sellingPrice < 0) errors.push('Sale price cannot be negative.');
-  else if (l.sellingPrice !== null && row.mrp != null && l.sellingPrice > row.mrp) errors.push(`Sale price is above the printed retail price (MRP ${row.mrp}).`);
-  if (l.reorderLevel !== null && l.reorderLevel < 0) errors.push('Reorder level cannot be negative.');
+  if (quantity < 0) errors.push(say('stock.badQuantity'));
+  if (l.sellingPrice !== null && l.sellingPrice < 0) errors.push(say('stock.badSalePrice'));
+  else if (l.sellingPrice !== null && row.mrp != null && l.sellingPrice > row.mrp) errors.push(say('stock.aboveMrp', { price: row.mrp }));
+  if (l.reorderLevel !== null && l.reorderLevel < 0) errors.push(say('stock.badReorder'));
 
   if (quantity > 0) {
-    if (l.unitCost === null) errors.push('Enter the purchase price of the stock coming in.');
-    else if (l.unitCost < 0) errors.push('Purchase price cannot be negative.');
-    if (row.batchRequired && l.batchNumber.trim() === '') errors.push(row.isMedicine ? 'A medicine needs a batch number.' : 'This product needs a batch number.');
-    if (!row.batchRequired && l.batchNumber.trim() !== '') errors.push('This product is not batch-tracked; leave the batch empty.');
-    if (row.expiryRequired && l.expiryDate === '') errors.push('A medicine needs an expiry date.');
-    if (l.expiryDate !== '' && l.expiryDate < day) errors.push('That expiry date has passed; expired stock cannot be brought in.');
+    if (l.unitCost === null) errors.push(say('stock.needPrice'));
+    else if (l.unitCost < 0) errors.push(say('stock.badPrice'));
+    if (row.batchRequired && l.batchNumber.trim() === '') errors.push(say('stock.needBatch'));
+    if (!row.batchRequired && l.batchNumber.trim() !== '') errors.push(say('stock.noBatch'));
+    if (row.expiryRequired && l.expiryDate === '') errors.push(say('stock.needExpiry'));
+    if (l.expiryDate !== '' && l.expiryDate < day) errors.push(say('stock.expired'));
   } else if (l.quantity === null || l.quantity === 0) {
-    if (l.batchNumber.trim() !== '' || l.expiryDate !== '' || l.unitCost !== null) errors.push('A batch, expiry or purchase price needs a quantity.');
-    else if (l.sellingPrice === null && l.reorderLevel === null) errors.push('Give a quantity, a sale price or a reorder level.');
+    if (l.batchNumber.trim() !== '' || l.expiryDate !== '' || l.unitCost !== null) errors.push(say('stock.needQuantity'));
+    else if (l.sellingPrice === null && l.reorderLevel === null) errors.push(say('stock.needSomething'));
   }
   return errors;
 }
@@ -81,20 +87,20 @@ export function checkLine(row: BulkGridRow, l: BulkLineVm, day: string = today()
  * Every line of one product: each line's own problems, plus those between its lines. The server posts one line per
  * batch and holds the price and reorder level on the product, so a repeated batch or two different prices are refused.
  */
-export function checkLines(row: BulkGridRow, lines: BulkLineVm[], day: string = today()): string[][] {
+export function checkLines(row: BulkGridRow, lines: BulkLineVm[], day: string = today(), say: Say = english): string[][] {
   const batches = new Set<string>();
   let price: number | null = null;
   let reorder: number | null = null;
   return lines.map(l => {
-    const errors = checkLine(row, l, day);
+    const errors = checkLine(row, l, day, say);
     const batch = l.batchNumber.trim().toLowerCase();
     if ((l.quantity ?? 0) > 0 && batch !== '') {
-      if (batches.has(batch)) errors.push(`Batch ${l.batchNumber.trim()} is already entered for this product; add the quantities together.`);
+      if (batches.has(batch)) errors.push(say('stock.sameBatch', { batch: l.batchNumber.trim() }));
       batches.add(batch);
     }
     if ((price !== null && l.sellingPrice !== null && l.sellingPrice !== price)
       || (reorder !== null && l.reorderLevel !== null && l.reorderLevel !== reorder))
-      errors.push('The sale price and reorder level apply to the product: use the same value on every batch, or leave it empty.');
+      errors.push(say('stock.onePrice'));
     price ??= l.sellingPrice;
     reorder ??= l.reorderLevel;
     return errors;
