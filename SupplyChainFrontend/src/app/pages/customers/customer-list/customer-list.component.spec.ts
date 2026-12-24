@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { CustomerListComponent } from './customer-list.component';
 import { CustomerListItem, CustomerService } from '../../../services/customer.service';
 import { CurrenciesService } from '../../../services/currencies.service';
+import { TenantService } from '../../service/tenant.service';
 import { AuthService } from '../../service/auth.service';
 import { ModuleService } from '../../../services/module.service';
 
@@ -32,6 +33,7 @@ describe('CustomerListComponent (A37)', () => {
       providers: [
         provideNoopAnimations(), provideRouter([]),
         { provide: CustomerService, useValue: service },
+        { provide: TenantService, useValue: { tenant: () => null } },
         { provide: CurrenciesService, useValue: { getAll: () => ok([]) } },
         { provide: AuthService, useValue: { hasPermission: (c: string) => perms.includes(c) } },
         { provide: ModuleService, useValue: { isFeatureEnabled: () => true } }
@@ -51,7 +53,7 @@ describe('CustomerListComponent (A37)', () => {
     await setup();
     expect(service.getCustomers).toHaveBeenCalledWith(jasmine.objectContaining({ status: 'ACTIVE', page: 1, pageSize: 25 }));
     const headers = Array.from(el.querySelectorAll('th')).map(h => h.textContent!.trim());
-    expect(headers).toEqual(['Code', 'Name', 'Type', 'Phone', 'Email', 'Credit limit', 'Balance', 'Status']);
+    expect(headers).toEqual(['Code', 'Name', 'Phone', 'Owes us', 'Credit limit', 'Type', 'Email', 'Status']);
     const body = Array.from(el.querySelectorAll('[data-testid="customer-row"]'));
     expect(body.length).toBe(2);
     expect(body[0].textContent).toContain('Walk-in');
@@ -60,6 +62,15 @@ describe('CustomerListComponent (A37)', () => {
     expect(body[1].textContent).toContain('50,000.00');
     expect(body[1].textContent).toContain('1,234.50');
     expect(q('customer-count')!.textContent).toContain('2');
+  });
+
+  it('marks a customer who owes more than the limit, and nobody without a limit', async () => {
+    await setup();
+    component.customers = [{ ...rows[1], balance: 50410 }, { ...rows[1], uuid: 'c-2', creditLimit: 0, balance: 900 }];
+    fixture.detectChanges();
+    const body = Array.from(el.querySelectorAll('[data-testid="customer-row"]'));
+    expect(body[0].textContent).toContain('Over limit by 410');
+    expect(body[1].textContent).not.toContain('Over limit');
   });
 
   it('filters by status chip and type, and sends the table sort', async () => {

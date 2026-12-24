@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject } from '@angular/core';
+import { Component, OnDestroy, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -26,13 +26,17 @@ const SORT_FIELDS: readonly CustomerSortField[] = ['code', 'name', 'customerType
 
 /** A37 §15.3 — the Customer Master list (API-CONTRACT §5). */
 import { DemoBadgeComponent } from '../../../shared/components/demo-badge/demo-badge.component';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import { StatusPipe } from '../../../layout/labels/status.pipe';
+import { SearchKeyDirective } from '../../../shared/directives/search-key.directive';
+import type { LabelKey } from '../../../layout/labels/labels.en';
 
 @Component({
   selector: 'app-customer-list',
   standalone: true,
   imports: [
     CommonModule, RouterModule, FormsModule, TableModule, ButtonModule, InputTextModule, InputIconModule, IconFieldModule,
-    TagModule, TooltipModule, ToastModule, DropdownModule, CustomerFormDialogComponent, DemoBadgeComponent, ...FLOW
+    TagModule, TooltipModule, ToastModule, DropdownModule, CustomerFormDialogComponent, DemoBadgeComponent, LabelPipe, StatusPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './customer-list.component.html',
   providers: [MessageService]
@@ -59,8 +63,12 @@ export class CustomerListComponent implements OnDestroy {
 
   showCreate = false;
 
-  readonly typeLabel = customerTypeLabel;
-  readonly typeOptions = [{ label: 'All types', value: '' }, ...CUSTOMER_TYPE_OPTIONS];
+  private readonly labels = inject(Labels);
+  private readonly types = computed(() => [{ label: this.labels.get('customers.allTypes'), value: '' }, ...CUSTOMER_TYPE_OPTIONS.map(o => ({ label: this.typeName(o.value), value: o.value }))]);
+  get typeOptions(): { label: string; value: string }[] { return this.types(); }
+  typeName(type: string | null | undefined): string {
+    return CUSTOMER_TYPE_OPTIONS.some(o => o.value === type) ? this.labels.get(`customers.type${type}` as LabelKey) : customerTypeLabel(type);
+  }
   readonly statusOptions: { label: string; value: 'ACTIVE' | 'INACTIVE' | '' }[] = [
     { label: 'Active', value: 'ACTIVE' }, { label: 'Inactive', value: 'INACTIVE' }, { label: 'All', value: '' }
   ];
@@ -91,7 +99,7 @@ export class CustomerListComponent implements OnDestroy {
         this.isLoading = false;
         this.customers = [];
         this.totalRecords = 0;
-        this.messages.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'Failed to load customers.' });
+        this.messages.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message || this.labels.get('list.failed') });
       }
     });
   }
@@ -122,7 +130,7 @@ export class CustomerListComponent implements OnDestroy {
   open(c: CustomerListItem): void { this.router.navigate(['/portal/pages/customers', c.uuid]); }
 
   onCreated(uuid: string): void {
-    this.messages.add({ severity: 'success', summary: 'Created', detail: 'Customer created.' });
+    this.messages.add({ severity: 'success', summary: this.labels.get('customers.createdTitle'), detail: this.labels.get('customers.created') });
     if (uuid) this.router.navigate(['/portal/pages/customers', uuid]);
     else this.load();
   }
@@ -138,7 +146,7 @@ export class CustomerListComponent implements OnDestroy {
       },
       error: err => {
         this.isExporting = false;
-        this.messages.add({ severity: 'error', summary: 'Export failed', detail: err?.error?.message || 'The customers could not be exported.' });
+        this.messages.add({ severity: 'error', summary: this.labels.get('customers.exportFailed'), detail: err?.error?.message || this.labels.get('customers.exportFailedText') });
       }
     });
   }
