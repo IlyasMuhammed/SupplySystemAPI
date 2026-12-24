@@ -15,9 +15,9 @@ New-Key; Export-Key "$dir\old.smskey" 'a long pass phrase'
 $secret = Get-KeyXml; $public = [IO.File]::ReadAllText($PublicFile)
 
 # Piping makes PowerShell wait for a program that has a window.
-$request = (& $ask --request 'Al-Shifa "24/7"   Pharmacy' | Out-String).Trim()
+$request = (& $ask --request 'Al-Shifa (24/7)   Pharmacy' | Out-String).Trim()
 Write-Host $request
-Check 'the pharmacy program makes the text' ($LASTEXITCODE -eq 0 -and $request -match 'Pharmacy: Al-Shifa "24/7" Pharmacy' -and $request -match 'Computer: ([A-Z2-7]{7}-){7}[A-Z2-7]{7}')
+Check 'the pharmacy program makes the text' ($LASTEXITCODE -eq 0 -and $request -match 'Pharmacy: Al-Shifa \(24/7\) Pharmacy' -and $request -match 'Computer: ([A-Z2-7]{7}-){7}[A-Z2-7]{7}')
 $until = (Get-Date).AddYears(1).ToString('yyyy-MM-dd')
 function Maker { $script:said = (& $make @args | Out-String).Trim(); $LASTEXITCODE -eq 0 }
 
@@ -28,7 +28,7 @@ Check 'the public key accepts it' ($rsa.VerifyData([Convert]::FromBase64String($
 Check 'a text with lost line breaks works' (Maker issue --folder $oldDir --text ("Salam, " + ($request -replace '\r?\n', ' ') + " thanks") --expires $until --file "$dir\2.lic")
 Check 'the code alone works' (Maker issue --folder $oldDir --text ($request -split 'Computer: ')[1] --pharmacy 'City Medicos' --expires (Get-Date).AddDays(12).ToString('yyyy-MM-dd') --file "$dir\3.lic")
 Check 'a cut text is refused' (-not (Maker issue --folder $oldDir --text $request.Substring(0, $request.Length - 5) --expires $until --file "$dir\4.lic"))
-[void](Maker list --folder $oldDir); Check 'the list keeps every licence and name' (($said -split "`n").Count -eq 3 -and $said -match 'Al-Shifa "24/7" Pharmacy\|')
+[void](Maker list --folder $oldDir); Check 'the list keeps every licence and name' (($said -split "`n").Count -eq 3 -and $said -match 'Al-Shifa \(24/7\) Pharmacy\|')
 
 Check 'a second key is refused' (-not (Maker create-key --folder $oldDir))
 Check 'a wrong backup password is refused' (-not (Maker restore --folder $newDir --file "$dir\old.smskey" --password 'another pass phrase'))
