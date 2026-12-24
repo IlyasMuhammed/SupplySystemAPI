@@ -211,7 +211,7 @@ public interface ICatalogService
 }
 
 /// <summary>A catalog product whose details fill in the new product form. Nothing is copied by finding it.</summary>
-public sealed record CatalogFindResult(int CatalogProductId, string Name, string? Description, string? Brand, string UomCode, decimal? Mrp, MedicineDetails? Medicine);
+public sealed record CatalogFindResult(int CatalogProductId, string Name, string? Description, string? Brand, string UomCode, decimal? Mrp, Models.MedicineDetails? Medicine);
 
 public interface ITenantCatalogService
 {
