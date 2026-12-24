@@ -139,7 +139,7 @@ try {
     Stop-Sms
     robocopy "$PSScriptRoot\App" $App /MIR /XD "$App\wwwroot\uploads" /XF appsettings.Production.json /R:3 /W:3 /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { Stop-With 'The files could not be copied.' }
-    'Run-SMS.cmd', 'Backup-SMS.ps1', 'Backup-To-USB.cmd', 'Backup-To-USB.ps1' | ForEach-Object { Copy-Item "$PSScriptRoot\$_" $Root -Force }
+    'Run-SMS.cmd', 'Backup-SMS.ps1', 'Backup-To-USB.cmd', 'Backup-To-USB.ps1', 'SMS-Licence.exe' | ForEach-Object { Copy-Item "$PSScriptRoot\$_" $Root -Force }
     # Everyone may read the program; only administrators, SMS and SQL Server reach settings, backups and logs.
     # S-1-5-32-544 Administrators, S-1-5-18 SYSTEM, S-1-5-19 LOCAL SERVICE (runs SMS), S-1-5-32-545 Users
     icacls $Root /inheritance:r /grant '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-19:(OI)(CI)RX' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
@@ -216,12 +216,14 @@ try {
     [IO.File]::WriteAllText("$desktop\SMS Pharmacy.url", "[InternetShortcut]`r`nURL=$Url`r`n")
     $sh = (New-Object -ComObject WScript.Shell).CreateShortcut("$desktop\SMS Backup to USB.lnk")
     $sh.TargetPath = "$Root\Backup-To-USB.cmd"; $sh.Save()
+    $sh = (New-Object -ComObject WScript.Shell).CreateShortcut("$desktop\SMS Licence.lnk")
+    $sh.TargetPath = "$Root\SMS-Licence.exe"; $sh.Save()
 
     Write-Host ''
     Write-Host 'SUCCESS. SMS Pharmacy is ready.' -ForegroundColor Green
-    Write-Host 'Open it with the "SMS Pharmacy" icon on the Desktop. The first time it shows a computer code: send us that code,'
-    Write-Host 'load the licence file we send back, then sign in with the owner email and password.'
-    if (-not $Unattended) { Start-Process $Url }
+    Write-Host 'Next: open "SMS Licence" on the Desktop, write the pharmacy name, copy the text and send it to us.'
+    Write-Host 'Load the licence file we send back. Then open "SMS Pharmacy" and sign in with the owner email and password.'
+    if (-not $Unattended) { if ($firstTime) { Start-Process "$Root\SMS-Licence.exe" } else { Start-Process $Url } }
     exit 0
 } catch {
     Write-Host ''

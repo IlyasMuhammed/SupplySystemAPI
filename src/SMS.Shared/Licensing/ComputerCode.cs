@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -6,7 +9,9 @@ namespace SMS.Shared.Licensing;
 /// <summary>
 /// What a licence is locked to: short fingerprints of four parts of one computer (Windows installation, mainboard id, mainboard
 /// serial, system disk), written as 56 letters and digits the pharmacy copies and sends to us. Fingerprints only: the serial
-/// numbers cannot be read back. tools/licence-maker checks the same format.
+/// numbers cannot be read back.
+/// tools/licence-request (at the pharmacy) and tools/licence-maker (ours) compile this same file for .NET Framework 4.8, so it
+/// keeps to what both frameworks have.
 /// </summary>
 public sealed class ComputerCode
 {
@@ -37,7 +42,7 @@ public sealed class ComputerCode
         if (known < 2) return false;
         var same = 0;
         for (var i = 0; i < Parts; i++)
-            if (IsKnown(_parts[i]) && _parts[i].AsSpan().SequenceEqual(current._parts[i])) same++;
+            if (IsKnown(_parts[i]) && _parts[i].SequenceEqual(current._parts[i])) same++;
         return same >= (known == Parts ? Parts - 1 : known);
     }
 
@@ -46,8 +51,8 @@ public sealed class ComputerCode
         var body = new byte[1 + Parts * PartBytes];
         body[0] = Version;
         for (var i = 0; i < Parts; i++) _parts[i].CopyTo(body, 1 + i * PartBytes);
-        var text = Base32([.. body, .. SHA256.HashData(body).AsSpan(0, 2)]);
-        return string.Join('-', Enumerable.Range(0, text.Length / 7).Select(i => text.Substring(i * 7, 7)));
+        var text = Base32(body.Concat(Sha256(body).Take(2)).ToArray());
+        return string.Join("-", Enumerable.Range(0, text.Length / 7).Select(i => text.Substring(i * 7, 7)));
     }
 
     public static bool TryParse(string? text, out ComputerCode code)
@@ -56,9 +61,9 @@ public sealed class ComputerCode
         var clean = new string((text ?? "").ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
         if (clean.Length != 56 || clean.Any(c => !Alphabet.Contains(c))) return false;
         var bytes = FromBase32(clean);
-        var body = bytes[..^2];
-        if (body[0] != Version || !SHA256.HashData(body).AsSpan(0, 2).SequenceEqual(bytes.AsSpan(body.Length))) return false;
-        code = new ComputerCode(Enumerable.Range(0, Parts).Select(i => body[(1 + i * PartBytes)..(1 + (i + 1) * PartBytes)]).ToArray());
+        var body = bytes.Take(bytes.Length - 2).ToArray();
+        if (body[0] != Version || !Sha256(body).Take(2).SequenceEqual(bytes.Skip(body.Length))) return false;
+        code = new ComputerCode(Enumerable.Range(0, Parts).Select(i => body.Skip(1 + i * PartBytes).Take(PartBytes).ToArray()).ToArray());
         return true;
     }
 
@@ -67,14 +72,20 @@ public sealed class ComputerCode
     private static byte[] Fingerprint(string kind, string? value)
     {
         value = value?.Trim().ToUpperInvariant();
-        return IsPlaceholder(value) ? new byte[PartBytes] : SHA256.HashData(Encoding.UTF8.GetBytes($"SMS|{kind}|{value}"))[..PartBytes];
+        return IsPlaceholder(value) ? new byte[PartBytes] : Sha256(Encoding.UTF8.GetBytes($"SMS|{kind}|{value}")).Take(PartBytes).ToArray();
+    }
+
+    private static byte[] Sha256(byte[] data)
+    {
+        using var sha = SHA256.Create();
+        return sha.ComputeHash(data);
     }
 
     /// <summary>Values that makers leave the same on thousands of computers.</summary>
     internal static bool IsPlaceholder(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return true;
-        var v = value.Trim().ToUpperInvariant();
+        var v = value!.Trim().ToUpperInvariant();
         var plain = new string(v.Where(char.IsLetterOrDigit).ToArray());
         return plain.Length < 4 || plain.Distinct().Count() < 3
             || plain is "03000200040005000006000700080009" or "123456789" or "0123456789" or "1234567890"

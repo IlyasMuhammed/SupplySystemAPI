@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
@@ -8,8 +11,11 @@ using SMS.Shared.Licensing;
 
 namespace SMS.API.Licensing;
 
-/// <summary>Reads the four parts of <see cref="ComputerCode"/> from Windows. No administrator rights and no WMI are needed.</summary>
+/// <summary>Reads the four parts of <see cref="ComputerCode"/> from Windows. No administrator rights and no WMI are needed.
+/// tools/licence-request compiles this same file for .NET Framework 4.8, so both always read the same code.</summary>
+#if NET
 [SupportedOSPlatform("windows")]
+#endif
 internal static class ThisComputer
 {
     public static ComputerCode Read()
@@ -59,7 +65,7 @@ internal static class ThisComputer
             if (type == 1 && uuid is null)
             {
                 systemSerial = Text(7);
-                if (length >= 24) uuid = Convert.ToHexString(raw, at + 8, 16);
+                if (length >= 24) uuid = BitConverter.ToString(raw, at + 8, 16).Replace("-", "");
             }
             else if (type == 2 && boardSerial is null) boardSerial = Text(7);
             at = strings.Count == 0 ? p + 2 : p + 1;

@@ -5,7 +5,7 @@ name: Pharmacy package
 on:
   push:
     branches: [Pharmacy_SMS]
-    paths: ['src/**', 'SupplyChainFrontend/**', 'deploy/pharmacy/**', 'tools/licence-maker/**', '.github/workflows/pharmacy-package.yml']
+    paths: ['src/**', 'SupplyChainFrontend/**', 'deploy/pharmacy/**', 'tools/**', '.github/workflows/pharmacy-package.yml']
   workflow_dispatch:
 
 concurrency:
@@ -14,13 +14,16 @@ concurrency:
 
 jobs:
   licence-maker:
-    name: Licence maker
+    name: Licence programs
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
       - shell: powershell
-        run: tools\licence-maker\Test-Licence-Maker.ps1
+        run: tools\Test-Licence-Tools.ps1 -Out "$env:RUNNER_TEMP\tools"
   new-database:
     name: Start on an empty database
     runs-on: ubuntu-latest
@@ -73,11 +76,14 @@ jobs:
       - name: Build the package, with a throw-away licence key
         shell: powershell
         run: |
-          tools\licence-maker\SMS-Licence-Maker.ps1 -Action CreateKey -Folder "$env:RUNNER_TEMP\licences"
-          deploy\pharmacy\Build-Package.ps1 -Output "$env:RUNNER_TEMP\SMS-Setup" -LicencePublicKey "$env:RUNNER_TEMP\licences\licence-public-key.xml"
-      - name: Install it and try it
+          dotnet build tools\licence-maker -c Release -o "$env:RUNNER_TEMP\maker" -v q -clp:ErrorsOnly
+          & "$env:RUNNER_TEMP\maker\SMS-Licence-Maker.exe" create-key --folder "$env:RUNNER_TEMP\licences" | Out-Host
+          deploy\pharmacy\Build-Package.ps1 -Output "$env:RUNNER_TEMP\Built" -Zip -LicencePublicKey "$env:RUNNER_TEMP\licences\licence-public-key.xml"
+      - name: Install it and try it, from the zip as a customer would
         shell: powershell
-        run: deploy\pharmacy\Test-Package.ps1 -Package "$env:RUNNER_TEMP\SMS-Setup" -LicenceFolder "$env:RUNNER_TEMP\licences"
+        run: |
+          Expand-Archive "$env:RUNNER_TEMP\Built.zip" "$env:RUNNER_TEMP\SMS-Setup"
+          deploy\pharmacy\Test-Package.ps1 -Package "$env:RUNNER_TEMP\SMS-Setup" -LicenceFolder "$env:RUNNER_TEMP\licences" -Maker "$env:RUNNER_TEMP\maker\SMS-Licence-Maker.exe"
       - name: SMS log
         if: failure()
         shell: powershell

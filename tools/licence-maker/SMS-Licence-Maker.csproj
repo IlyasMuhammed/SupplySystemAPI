@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- For OUR computer only: makes the licences. Never part of a package. .NET Framework 4.8 is inside Windows 10 and 11. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>SMS-Licence-Maker</AssemblyName>
+    <AssemblyTitle>SMS Licence Maker</AssemblyTitle>
+    <RootNamespace>SMS.LicenceTools</RootNamespace>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <DebugType>none</DebugType>
+    <GenerateSupportedRuntime>true</GenerateSupportedRuntime>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\shared\*.cs" />
+    <Compile Include="..\..\src\SMS.Shared\Licensing\ComputerCode.cs" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+
+</Project>

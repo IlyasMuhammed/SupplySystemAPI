@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The licence program for the pharmacy: part of every package (deploy/pharmacy/Build-Package.ps1).
+       .NET Framework 4.8 is inside Windows 10 and 11, so this is one small exe that needs nothing installed. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>SMS-Licence</AssemblyName>
+    <AssemblyTitle>SMS Licence</AssemblyTitle>
+    <RootNamespace>SMS.LicenceTools</RootNamespace>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <DebugType>none</DebugType>
+    <GenerateSupportedRuntime>true</GenerateSupportedRuntime>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\shared\*.cs" />
+    <Compile Include="..\..\src\SMS.Shared\Licensing\ComputerCode.cs" />
+    <Compile Include="..\..\src\SMS.API\Licensing\ThisComputer.cs" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+</Project>

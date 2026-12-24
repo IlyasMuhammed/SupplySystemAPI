@@ -3,10 +3,11 @@
       powershell -ExecutionPolicy Bypass -File deploy\pharmacy\Build-Package.ps1 -IncludeSoftware
   -IncludeSoftware also downloads everything listed in setup.json into the folder, so the pharmacy needs no internet.
   The licence check needs deploy\pharmacy\licence-public-key.xml: the public half of the key made by tools\licence-maker on our own computer.
+  -Zip also makes SMS-Setup.zip beside the folder, to put on the website. Publish-Pharmacy.cmd does exactly that.
   The repository's appsettings.json is never packed: its secrets must not reach a customer.
 #>
 param([string]$Output = "$PSScriptRoot\..\..\SMS-Setup", [switch]$IncludeSoftware,
-    [string]$LicencePublicKey = "$PSScriptRoot\licence-public-key.xml", [switch]$ServerOnly)
+    [string]$LicencePublicKey = "$PSScriptRoot\licence-public-key.xml", [switch]$ServerOnly, [switch]$Zip)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Output = [IO.Path]::GetFullPath($Output)
@@ -33,6 +34,10 @@ try {
 Run 'The server build' { dotnet publish "$repo\src\SMS.API\SMS.API.csproj" -c Release -r win-x64 --self-contained true -o "$Output\App" '-p:WarningsAsErrors=' "-p:LicencePublicKeyFile=$LicencePublicKey" }
 if (-not [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$Output\App\SMS.API.dll")).Contains($modulus)) { throw 'The licence key did not get into the program. Delete src\SMS.API\obj and build again.' }
 
+# The program the pharmacy opens to make its licence text and to load the licence. A new one goes into every package.
+Run 'The licence program build' { dotnet build "$repo\tools\licence-request\SMS-Licence.csproj" -c Release -o "$repo\tools\licence-request\bin\package" }
+Copy-Item "$repo\tools\licence-request\bin\package\SMS-Licence.exe" $Output -Force
+
 Remove-Item "$Output\App\appsettings*.json", "$Output\App\web.config" -Force -ErrorAction SilentlyContinue
 if (-not $ServerOnly -and (Test-Path "$Output\App\wwwroot")) { Remove-Item "$Output\App\wwwroot" -Recurse -Force }
 Copy-Item "$PSScriptRoot\appsettings.json" "$Output\App"
@@ -49,5 +54,14 @@ if ($IncludeSoftware) {
         if (-not (Test-Path $file)) { Write-Host "Downloading $($item.name)..."; Invoke-WebRequest $item.download -OutFile $file -UseBasicParsing }
         if ($item.sha256 -and (Get-FileHash $file).Hash -ne $item.sha256) { throw "$($item.file) is not the version in setup.json." }
     }
+}
+if (Get-ChildItem $Output -Recurse -Include 'SMS-Licence-Maker*', '*.smskey', 'secret-key.dat') { throw 'STOP: the licence maker or its key is inside the package. Remove it before anyone gets this folder.' }
+if ($Zip) {
+    $details = Get-Content "$Output\setup.json" -Raw | ConvertFrom-Json
+    if ("$($details.tenant.name)$($details.owner.email)".Trim()) { throw 'setup.json in the package holds a pharmacy''s details. Empty them before making a zip for the website.' }
+    if (Test-Path "$Output.zip") { Remove-Item "$Output.zip" }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory($Output, "$Output.zip")
+    Write-Host "For the website: $Output.zip" -ForegroundColor Green
 }
 Write-Host "Ready: $Output" -ForegroundColor Green

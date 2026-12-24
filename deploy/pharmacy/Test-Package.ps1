@@ -1,5 +1,5 @@
 # Installs a built package on this (throw-away) machine and checks it. Used by .github/workflows/pharmacy-package.yml only.
-param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$LicenceFolder)
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$LicenceFolder, [Parameter(Mandatory)][string]$Maker)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $url = 'http://localhost:8085'
 $owner = @{ PharmacyName = 'Test Pharmacy'; OwnerFirstName = 'Test'; OwnerLastName = 'Owner'; OwnerEmail = 'owner@example.com'; OwnerPassword = 'T3st!' + [guid]::NewGuid().ToString('N') }
@@ -17,10 +17,9 @@ Check 'the owner signs in' ([bool]$me.accessToken)
 $h = @{ Authorization = "Bearer $($me.accessToken)" }
 
 # --- the licence ---
-$maker = "$PSScriptRoot\..\..\tools\licence-maker\SMS-Licence-Maker.ps1"
 function New-TestLicence($code, $expires) {
     $file = Join-Path $LicenceFolder ([guid]::NewGuid().ToString('N') + '.lic')
-    & $maker -Action Issue -Pharmacy 'Test Pharmacy' -ComputerCode $code -Expires $expires -OutFile $file -Folder $LicenceFolder | Out-Null
+    & $Maker issue --pharmacy 'Test Pharmacy' --text $code --expires $expires --file $file --folder $LicenceFolder | Out-Host
     [IO.File]::ReadAllText($file)
 }
 function Activate($text) {
@@ -40,14 +39,22 @@ Check 'a new computer has no licence' ($before.state -eq 'NotActivated')
 Check 'nothing opens without a licence' ((Status '/api/bulk-stock-entries' $h) -eq 403)
 Check 'the code stays the same' ((LicenceState).computerCode -eq $before.computerCode)
 $year = (Get-Date).AddYears(1).ToString('yyyy-MM-dd')
-$good = New-TestLicence $before.computerCode $year
+$request = & C:\SMS\SMS-Licence.exe --request 'Test Pharmacy' | Out-String
+Check 'SMS-Licence.exe and SMS read the same computer code' ($request.Contains($before.computerCode))
+$good = New-TestLicence $request $year
 $otherCode = 'AH2LU5H-R3IDIRZ-QO7AQ6N-KSUKCGD-BXVAAQJ-R2NAAQA-GUQHBB2-BHPOVQA'
 Check 'a licence for another computer is refused' ((Activate (New-TestLicence $otherCode $year)) -match 'another computer')
 $p = $good.Split('.')
 $changed = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($p[0])).Replace($year, '2099-01-01'))) + '.' + $p[1]
 Check 'a changed end date is refused' ((Activate $changed) -match 'not a valid')
 Check 'still closed after wrong files' ((Status '/api/bulk-stock-entries' $h) -eq 403)
-Check 'the right licence is accepted' ((Activate $good) -eq 'Active')
+$goodFile = Join-Path $LicenceFolder 'good.lic'; [IO.File]::WriteAllText($goodFile, $good)
+# SMS is stopped completely, so SMS-Licence.exe has to start it again before it can load the licence.
+Stop-ScheduledTask 'SMS Pharmacy'; Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object { $_.CommandLine -like '*Run-SMS.cmd*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+Get-Process SMS.API -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+$said = & C:\SMS\SMS-Licence.exe --load $goodFile | Out-String
+Write-Host "SMS-Licence.exe: $said"
+Check 'SMS-Licence.exe starts SMS and loads the licence' ($LASTEXITCODE -eq 0 -and $said -match 'active until' -and (LicenceState).state -eq 'Active')
 Check 'the screens open' ((Invoke-WebRequest $url -UseBasicParsing).Content -match '<app-root')
 Check 'a deep link opens' ((Status '/pos') -eq 200)
 Check 'an unknown API address is 404' ((Status '/api/nothing-here') -eq 404)
