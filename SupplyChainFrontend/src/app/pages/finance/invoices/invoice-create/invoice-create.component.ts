@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, inject } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -26,6 +26,7 @@ import { TenantService } from '../../../service/tenant.service';
 import { AttachmentListComponent } from '../../../../shared/attachment-list/attachment-list.component';
 import { toDateOnly } from '../../../../shared/date-only';
 import { FLOW } from '../../../../shared/flow';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
 export interface InvoiceLineInput {
   poLineUuid:      string;
@@ -49,13 +50,14 @@ export interface InvoiceLineInput {
     InputNumberModule, CalendarModule, ToastModule,
     CardModule, TextareaModule, TagModule,
     DividerModule, TooltipModule, AttachmentListComponent,
-    ...FLOW
+    LabelPipe, ...FLOW
   ],
   templateUrl: './invoice-create.component.html',
   styleUrls: ['./invoice-create.component.scss'],
   providers: [MessageService]
 })
 export class InvoiceCreateComponent implements OnInit {
+  readonly labels = inject(Labels);
 
   // Generated once per page load so attachments uploaded before save can be linked to the
   // eventual Invoice (which is created with this same UUID on submit).
@@ -100,14 +102,11 @@ export class InvoiceCreateComponent implements OnInit {
 
   /** Active codes usable on a purchase (PURCHASE or BOTH), the default first. */
   taxCodes: TaxCodeModel[] = [];
-  taxCodeOptions: { label: string; value: string | null }[] = [{ label: 'No tax code — enter the amount', value: null }];
+  taxCodeOptions: { label: string; value: string | null }[] = [{ label: this.labels.get('newBill.taxSelf'), value: null }];
 
-  paymentMethodOptions = [
-    { label: 'Bank Transfer', value: 'Bank Transfer' },
-    { label: 'Cheque',        value: 'Cheque' },
-    { label: 'Cash',          value: 'Cash' },
-    { label: 'Online',        value: 'Online' }
-  ];
+  /** The value is what is saved; it is not the code the other money screens send. */
+  private readonly ways = computed(() => [['Bank Transfer', 'BANK_TRANSFER'], ['Cheque', 'CHEQUE'], ['Cash', 'CASH'], ['Online', 'ONLINE']].map(([value, code]) => ({ label: this.labels.word('payWay', code), value })));
+  get paymentMethodOptions() { return this.ways(); }
 
   // ── Computed totals ────────────────────────────────────────────────────────
   get linesSubtotal(): number {
@@ -151,7 +150,7 @@ export class InvoiceCreateComponent implements OnInit {
     this.demandService.getPos({ page: 1, pageSize: 200 }).subscribe(res => {
       if (res.success && res.result)
         this.poOptions = res.result.data.map((p: any) => ({
-          label: `${p.poNumber} — ${p.supplierName} [${p.status}]`,
+          label: `${p.poNumber} — ${p.supplierName} (${this.labels.word('orderCame', p.status)})`,
           value: p.uuid,
           status: p.status,
           supplierId: p.supplierId
@@ -182,7 +181,7 @@ export class InvoiceCreateComponent implements OnInit {
         if (base) this.form.currency = base;
         else if (!this.currencyOptions.some(o => o.value === current)) this.form.currency = this.currencyOptions[0].value;
       },
-      error: () => this.messageService.add({ severity: 'warn', summary: 'Currencies', detail: 'The currency list could not be loaded; PKR is offered.' })
+      error: () => this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('newBill.currencyFailed') })
     });
   }
 
@@ -192,13 +191,13 @@ export class InvoiceCreateComponent implements OnInit {
       next: (res) => {
         this.taxCodes = res.result ?? [];
         this.taxCodeOptions = [
-          { label: 'No tax code — enter the amount', value: null },
+          { label: this.labels.get('newBill.taxSelf'), value: null },
           ...this.taxCodes.map(c => ({ label: taxCodeOptionLabel(c.code, c.ratePercent, c.name), value: c.uuid }))
         ];
         const preferred = this.taxCodes.find(c => c.isDefault);
         if (preferred && !this.form.taxCodeUuid) this.form.taxCodeUuid = preferred.uuid;
       },
-      error: () => this.messageService.add({ severity: 'warn', summary: 'Tax codes', detail: 'Tax codes could not be loaded; enter the tax as an amount.' })
+      error: () => this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('newBill.taxFailed') })
     });
   }
 
@@ -239,11 +238,11 @@ export class InvoiceCreateComponent implements OnInit {
       ? this.allGrns.filter(g => g.poUuid === this.form.poUuid)
       : this.allGrns;
     const mapped = filtered.map(g => ({
-      label: `${g.grnNumber}${g.isPartialReceipt ? ' [Partial]' : ''} — ${new Date(g.receivedAt).toLocaleDateString()}`,
+      label: `${g.grnNumber}${g.isPartialReceipt ? ` (${this.labels.get('newBill.part')})` : ''} — ${formatDate(g.receivedAt, 'dd MMM yyyy', 'en')}`,
       value: g.uuid
     }));
     this.grnMatchingOptions = [
-      { label: '— No GRN (amount-only matching) —', value: '' },
+      { label: this.labels.get('newBill.noReceipt'), value: '' },
       ...mapped
     ];
     this.grnFetchOptions = mapped;
@@ -256,7 +255,7 @@ export class InvoiceCreateComponent implements OnInit {
   fetchFromGrn() {
     const grnUuid = this.selectedGrnForFetch;
     if (!grnUuid) {
-      this.messageService.add({ severity: 'warn', summary: 'Select a GRN', detail: 'Choose an approved GRN to fetch items from.' });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('newBill.needReceipt') });
       return;
     }
     this.loadingLines = true;
@@ -276,11 +275,11 @@ export class InvoiceCreateComponent implements OnInit {
           qtyOrdered:      l.qtyOrdered
         }));
         if (!this.form.grnUuid) this.form.grnUuid = grnUuid;
-        this.messageService.add({ severity: 'success', summary: 'Loaded', detail: `${this.invoiceLines.length} line(s) loaded from GRN.` });
+        this.messageService.add({ severity: 'success', summary: this.labels.get('newBill.filled'), detail: this.labels.get('newBill.filledText', { n: this.invoiceLines.length }) });
       },
       error: () => {
         this.loadingLines = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Could not load GRN details.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('newBill.receiptFailed') });
       }
     });
   }
@@ -289,7 +288,7 @@ export class InvoiceCreateComponent implements OnInit {
 
   fetchFromPo() {
     if (!this.form.poUuid) {
-      this.messageService.add({ severity: 'warn', summary: 'Select a PO', detail: 'Choose a purchase order first.' });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('newBill.needOrder') });
       return;
     }
     this.loadingLines = true;
@@ -312,11 +311,11 @@ export class InvoiceCreateComponent implements OnInit {
             qtyOrdered:      l.quantity
           };
         });
-        this.messageService.add({ severity: 'success', summary: 'Loaded', detail: `${this.invoiceLines.length} line(s) loaded from PO.` });
+        this.messageService.add({ severity: 'success', summary: this.labels.get('newBill.filled'), detail: this.labels.get('newBill.filledText', { n: this.invoiceLines.length }) });
       },
       error: () => {
         this.loadingLines = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Could not load PO details.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('newBill.orderFailed') });
       }
     });
   }
@@ -343,22 +342,22 @@ export class InvoiceCreateComponent implements OnInit {
 
   save() {
     if (!this.form.supplierId) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'Supplier is required.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('newBill.needSupplier') }); return;
     }
     // The purchase order is optional (G10: a payable nobody ordered, e.g. a freight bill). When there is one it
     // must be this supplier's — the server books the invoice to the supplier sent but names the PO's.
     const po = this.form.poUuid ? this.poOptions.find(p => p.value === this.form.poUuid) : undefined;
     if (po?.supplierId && po.supplierId !== this.form.supplierId) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'The purchase order is for another supplier. Pick that supplier, or another purchase order.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('newBill.otherSupplier') }); return;
     }
     if (!this.invoiceDateVal || !this.receivedDateVal || !this.dueDateVal) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'All dates are required.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('newBill.needDates') }); return;
     }
     if (this.invoiceLines.length === 0 && (this.form.subtotal || 0) <= 0) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'Enter a subtotal or add invoice lines.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('newBill.needAmount') }); return;
     }
     if ((this.form.notes ?? '').length > INVOICE_NOTES_MAX) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: `Notes can be at most ${INVOICE_NOTES_MAX} characters.` }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('newBill.longNotes', { n: INVOICE_NOTES_MAX }) }); return;
     }
 
     // Built afresh, so a failed save leaves the form as it was typed (the hand-entered tax included).
@@ -397,7 +396,7 @@ export class InvoiceCreateComponent implements OnInit {
       },
       error: (err) => {
         this.isSaving = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'Failed to create invoice.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message || this.labels.get('list.notSaved') });
       }
     });
   }

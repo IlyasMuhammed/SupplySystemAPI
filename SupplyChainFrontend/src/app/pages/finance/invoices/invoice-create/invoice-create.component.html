@@ -1,291 +1,56 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Finance', 'Supplier invoices', 'New invoice']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <span class="sf-end">
-      <p-button label="Back to Invoices" icon="pi pi-arrow-left" [text]="true"
-                routerLink="/portal/pages/finance/invoices"></p-button>
-    </span>
-  </div>
+<sf-page [crumbs]="[('group.money' | label), ('supplierBills.title' | label), ('supplierBills.new' | label)]">
+  <div class="sf-body sx sx2">
+    <div class="sf-lr-head"><div><h1>{{ 'supplierBills.new' | label }}</h1><div class="sf-sub">{{ 'newBill.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'common.cancel' | label" [text]="true" routerLink="/portal/pages/finance/invoices"></p-button><p-button [label]="'newBill.save' | label" icon="pi pi-check" [loading]="isSaving" (onClick)="save()"></p-button></div></div>
 
-  <header class="sf-hdr sf-compact">
-    <div>
-      <h1>New supplier invoice</h1>
-      <div class="sf-meta">Register a supplier invoice with line-level detail for 3-way matching</div>
-    </div>
-  </header>
+    <section class="sf-card"><div class="sx-form">
+      <label class="w2">{{ 'list.supplier' | label }} *<p-dropdown [options]="supplierOptions" [(ngModel)]="form.supplierId" [placeholder]="'stock.choose' | label" styleClass="w-full" appendTo="body" [filter]="true"></p-dropdown></label>
+      <label class="w2">{{ 'receive.order' | label }}<p-dropdown [options]="poOptions" [(ngModel)]="form.poUuid" [placeholder]="'newBill.orderHint' | label" styleClass="w-full" appendTo="body" [filter]="true" [showClear]="true" (onChange)="onPoChange()" data-testid="invoice-po"></p-dropdown><small class="sf-mu" *ngIf="!form.poUuid">{{ 'newBill.noOrder' | label }}</small><small *ngIf="selectedPoStatus"><span class="sf-pill" [ngClass]="{'ok': selectedPoStatus==='RECEIVED', 'in': selectedPoStatus==='PARTIALLY_RECEIVED', 'wn': selectedPoStatus==='PARTIALLY_INVOICED'}">{{ labels.word('orderCame', selectedPoStatus) }}</span></small></label>
+      <label>{{ 'newBill.receipt' | label }}<p-dropdown [options]="grnMatchingOptions" [(ngModel)]="form.grnUuid" [placeholder]="'stock.choose' | label" styleClass="w-full" appendTo="body"></p-dropdown><small class="sf-mu" *ngIf="form.poUuid && grnFetchOptions.length === 0">{{ 'newBill.nothingCame' | label }}</small></label>
+      <label class="w2">{{ 'newBill.number' | label }}<input pInputText [(ngModel)]="form.supplierInvoiceNo" [placeholder]="'newBill.numberHint' | label" maxlength="50" /></label>
+      <label>{{ 'newBill.date' | label }} *<p-calendar [(ngModel)]="invoiceDateVal" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" appendTo="body"></p-calendar></label><label>{{ 'receive.on' | label }} *<p-calendar [(ngModel)]="receivedDateVal" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" appendTo="body"></p-calendar></label><label>{{ 'newBill.payBy' | label }} *<p-calendar [(ngModel)]="dueDateVal" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-full" appendTo="body"></p-calendar></label>
+    </div></section>
 
-  <div class="sf-body">
-
-    <!-- ── Invoice reference ─────────────────────────────────────────────── -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Invoice reference</h2></div>
-      <div class="sf-fields">
-        <div class="sf-fld">
-          <label class="sf-req">Supplier</label>
-          <p-dropdown [options]="supplierOptions" [(ngModel)]="form.supplierId"
-                      placeholder="Select supplier" [filter]="true" styleClass="w-full"></p-dropdown>
-        </div>
-        <div class="sf-fld">
-          <label>Supplier invoice no</label>
-          <input pInputText class="w-full" [(ngModel)]="form.supplierInvoiceNo"
-                 placeholder="Supplier's own invoice number" maxlength="50" />
-        </div>
-        <div class="sf-fld">
-          <label>Purchase order</label>
-          <p-dropdown [options]="poOptions" [(ngModel)]="form.poUuid"
-                      placeholder="Select PO (optional)" [filter]="true" [showClear]="true" styleClass="w-full"
-                      (onChange)="onPoChange()" data-testid="invoice-po"></p-dropdown>
-          <small class="sf-mu sf-sm" *ngIf="!form.poUuid">
-            Leave empty for a bill with no purchase order behind it (a freight bill, say) — it stays Pending until approved.
-          </small>
-          <div *ngIf="selectedPoStatus">
-            <span class="sf-pill"
-                  [ngClass]="{'ok': selectedPoStatus==='RECEIVED',
-                              'in': selectedPoStatus==='PARTIALLY_RECEIVED',
-                              'wn': selectedPoStatus==='PARTIALLY_INVOICED'}">
-              {{ selectedPoStatus }}
-            </span>
-          </div>
-        </div>
-        <div class="sf-fld">
-          <label>GRN for 3-way matching</label>
-          <p-dropdown [options]="grnMatchingOptions" [(ngModel)]="form.grnUuid"
-                      placeholder="Select APPROVED GRN (optional)" styleClass="w-full"></p-dropdown>
-          <small class="sf-mu sf-sm" *ngIf="form.poUuid && grnFetchOptions.length === 0">
-            No approved GRNs for this PO yet.
-          </small>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── An invoice already exists on this PO (approving a GRN raises one by itself) ─── -->
     <section class="sf-card" *ngIf="existingInvoices.length" data-testid="invoice-existing">
-      <div class="sf-ch"><h2>This purchase order already has an invoice</h2></div>
+      <div class="sf-ch"><h2>{{ 'newBill.already' | label }}</h2></div>
       <div class="sf-fields">
         <div class="sf-fld">
-          <small class="sf-mu sf-sm">
-            Approving a goods receipt creates the supplier invoice for you. Open it and enter the supplier's number, dates and tax there;
-            saving this form as well would bill the same goods twice.
-          </small>
+          <p class="sf-mu sf-sm" style="margin:0">{{ 'newBill.alreadyText' | label }}</p>
           <ul>
             <li *ngFor="let i of existingInvoices">
               <a [routerLink]="['/portal/pages/finance/invoices', i.uuid]">{{ i.invoiceNumber }}</a>
-              — {{ i.totalAmount | number:'1.2-2' }} {{ i.currency }}, {{ i.matchStatus }}, {{ i.paymentStatus }}
-              <span *ngIf="i.grnNumber">(GRN {{ i.grnNumber }})</span>
+              — {{ i.totalAmount | number:'1.2-2' }} {{ i.currency }}, {{ labels.word('billCheck', i.matchStatus) }}, {{ labels.word('billPay', i.paymentStatus) }}
+              <span *ngIf="i.grnNumber">{{ 'newBill.receiptN' | label: { number: i.grnNumber } }}</span>
             </li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- ── Dates ─────────────────────────────────────────────────────────── -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Dates</h2></div>
-      <div class="sf-fields">
-        <div class="sf-fld">
-          <label class="sf-req">Invoice date</label>
-          <p-calendar [(ngModel)]="invoiceDateVal" dateFormat="dd/mm/yy"
-                      styleClass="w-full" [showIcon]="true"></p-calendar>
-        </div>
-        <div class="sf-fld">
-          <label class="sf-req">Received date</label>
-          <p-calendar [(ngModel)]="receivedDateVal" dateFormat="dd/mm/yy"
-                      styleClass="w-full" [showIcon]="true"></p-calendar>
-        </div>
-        <div class="sf-fld">
-          <label class="sf-req">Due date</label>
-          <p-calendar [(ngModel)]="dueDateVal" dateFormat="dd/mm/yy"
-                      styleClass="w-full" [showIcon]="true"></p-calendar>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── Invoice lines ──────────────────────────────────────────────────── -->
     <section class="sf-card p0">
-      <div class="sf-ch">
-        <h2>Lines</h2>
-        <span class="sf-mu sf-sm">Load items from a GRN or PO, then adjust quantities and prices as needed</span>
-      </div>
-
-      <!-- Fetch actions -->
-      <div class="sf-pad sf-filters fetch-bar">
-        <span class="sf-mu sf-sm">Fetch from GRN</span>
-        <p-dropdown [options]="grnFetchOptions" [(ngModel)]="selectedGrnForFetch"
-                    placeholder="Select approved GRN…" styleClass="fetch-dropdown"
-                    [disabled]="grnFetchOptions.length === 0"></p-dropdown>
-        <p-button label="Load GRN Items" icon="pi pi-download" size="small"
-                  severity="secondary" [outlined]="true" [loading]="loadingLines"
-                  (onClick)="fetchFromGrn()"
-                  [disabled]="!form.poUuid || !selectedGrnForFetch"></p-button>
-        <p-divider layout="vertical" styleClass="mx-2"></p-divider>
-        <span class="sf-mu sf-sm">Fetch from PO</span>
-        <p-button label="Load PO Items" icon="pi pi-download" size="small"
-                  severity="secondary" [outlined]="true" [loading]="loadingLines"
-                  (onClick)="fetchFromPo()" [disabled]="!form.poUuid"></p-button>
-        <small class="sf-mu sf-sm">Loads received-but-not-yet-invoiced lines</small>
-        <span class="ml-auto" *ngIf="invoiceLines.length > 0">
-          <p-button label="Clear Lines" icon="pi pi-trash" size="small"
-                    severity="danger" [text]="true" (onClick)="clearLines()"></p-button>
-        </span>
-      </div>
-
-      <!-- Lines table -->
-      <div class="sf-tw" *ngIf="invoiceLines.length > 0">
-        <table class="sf-t inv-lines-table">
-          <colgroup>
-            <col style="width:2.5rem">
-            <col>
-            <col style="width:5rem">
-            <col style="width:8rem">
-            <col style="width:9.5rem">
-            <col style="width:9.5rem">
-            <col style="width:8.5rem">
-            <col style="width:3rem">
-          </colgroup>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Item description</th>
-              <th>UOM</th>
-              <th class="sf-r">Qty accepted</th>
-              <th class="sf-r sf-req">Qty invoiced</th>
-              <th>Unit price</th>
-              <th class="sf-r">Line total</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let line of invoiceLines; let i = index">
-              <td class="sf-mu">{{ i + 1 }}</td>
-              <td class="desc-col">
-                <div class="desc-text">{{ line.itemDescription }}</div>
-                <div class="sf-sm" style="color:var(--sms-ok)" *ngIf="line.grnLineUuid">
-                  <i class="pi pi-link"></i> GRN linked
-                </div>
-              </td>
-              <td>{{ line.unitOfMeasure || '—' }}</td>
-              <td class="sf-r sf-mu">
-                {{ (line.qtyAccepted || 0) | number:'1.0-4' }}
-              </td>
-              <td class="sf-r">
-                <p-inputNumber [(ngModel)]="line.qtyInvoiced"
-                               [minFractionDigits]="0" [maxFractionDigits]="4"
-                               [min]="0" [max]="line.qtyAccepted || 999999"
-                               styleClass="line-input"
-                               (onInput)="onLineQtyChange(line)">
-                </p-inputNumber>
-              </td>
-              <td>
-                <p-inputNumber [(ngModel)]="line.unitPrice"
-                               mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="4"
-                               [min]="0" [max]="9999999" styleClass="line-input"
-                               (onInput)="onLinePriceChange(line)">
-                </p-inputNumber>
-              </td>
-              <td class="sf-r sf-num">
-                {{ line.lineTotal | number:'1.2-2' }}
-              </td>
-              <td style="text-align:center">
-                <p-button icon="pi pi-trash" [text]="true" severity="danger"
-                          size="small" pTooltip="Remove line"
-                          (onClick)="removeLine(i)"></p-button>
-              </td>
-            </tr>
-            <tr class="tot">
-              <td colspan="6" class="sf-r">Lines subtotal</td>
-              <td class="sf-r sf-num">{{ linesSubtotal | number:'1.2-2' }}</td>
-              <td></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="sf-empty" *ngIf="invoiceLines.length === 0">
-        <i class="pi pi-info-circle"></i>
-        No invoice lines added yet. Use the buttons above to load items, or enter a manual subtotal below.
-      </div>
+      <div class="sf-ch"><h2>{{ 'newBill.lines' | label }} <span class="sf-pill">{{ invoiceLines.length }}</span></h2>
+        <span class="sx-exp"><p-dropdown [options]="grnFetchOptions" [(ngModel)]="selectedGrnForFetch" [placeholder]="'newBill.pickReceipt' | label" styleClass="fetch-dropdown" appendTo="body" [disabled]="grnFetchOptions.length === 0"></p-dropdown>
+          <p-button [label]="'newBill.fromReceipt' | label" icon="pi pi-download" [text]="true" [loading]="loadingLines" (onClick)="fetchFromGrn()" [disabled]="!form.poUuid || !selectedGrnForFetch"></p-button>
+          <p-button [label]="'newBill.fromOrder' | label" icon="pi pi-download" [text]="true" [loading]="loadingLines" (onClick)="fetchFromPo()" [disabled]="!form.poUuid"></p-button>
+          <button type="button" class="sx-link" *ngIf="invoiceLines.length > 0" (click)="clearLines()">{{ 'stock.clear' | label }}</button></span></div>
+      <table class="sx-lines sx-inv" *ngIf="invoiceLines.length > 0"><thead><tr><th>#</th><th>{{ 'stock.item' | label }}</th><th>{{ 'product.unit' | label }}</th><th class="n">{{ 'newBill.received' | label }}</th><th class="n">{{ 'newBill.billed' | label }} *</th><th class="n">{{ 'stock.price' | label }}</th><th class="n">{{ 'list.amount' | label }}</th><th></th></tr></thead><tbody>
+        <tr *ngFor="let line of invoiceLines; let i = index"><td class="sf-mu">{{ i + 1 }}</td><td><strong>{{ line.itemDescription }}</strong><div class="sf-sm sx-ok" *ngIf="line.grnLineUuid"><i class="pi pi-check"></i> {{ 'newBill.onReceipt' | label }}</div></td><td>{{ line.unitOfMeasure || '—' }}</td><td class="n sf-mu">{{ (line.qtyAccepted || 0) | number:'1.0-4' }}</td>
+          <td class="n"><p-inputNumber [(ngModel)]="line.qtyInvoiced" [minFractionDigits]="0" [maxFractionDigits]="4" [min]="0" [max]="line.qtyAccepted || 999999" (onInput)="onLineQtyChange(line)"></p-inputNumber></td>
+          <td class="n"><p-inputNumber [(ngModel)]="line.unitPrice" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="4" [min]="0" [max]="9999999" (onInput)="onLinePriceChange(line)"></p-inputNumber></td>
+          <td class="n"><strong>{{ line.lineTotal | number:'1.2-2' }}</strong></td><td><button type="button" class="sf-ib" (click)="removeLine(i)" [attr.aria-label]="'list.remove' | label"><i class="pi pi-times"></i></button></td></tr>
+      </tbody></table>
+      <div class="sf-empty" *ngIf="invoiceLines.length === 0">{{ 'newBill.empty' | label }}</div>
     </section>
 
-    <!-- ── Amounts ────────────────────────────────────────────────────────── -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Invoice amounts</h2></div>
-      <div class="sf-fields">
-        <div class="sf-fld">
-          <label class="sf-req">Currency</label>
-          <p-dropdown [options]="currencyOptions" [(ngModel)]="form.currency" [filter]="true"
-                      filterBy="label" styleClass="w-full" data-testid="invoice-currency"></p-dropdown>
-        </div>
-        <div class="sf-fld">
-          <label>
-            <span class="sf-req">Subtotal</span>
-            <span class="sf-mu sf-sm" *ngIf="invoiceLines.length > 0"> (computed from lines)</span>
-          </label>
-          <p-inputNumber *ngIf="invoiceLines.length === 0"
-                         [(ngModel)]="form.subtotal" mode="decimal" [minFractionDigits]="2"
-                         [min]="0" [max]="9999999999" styleClass="w-full"></p-inputNumber>
-          <div *ngIf="invoiceLines.length > 0" class="computed-amount">
-            {{ linesSubtotal | number:'1.2-2' }}
-          </div>
-        </div>
-        <div class="sf-fld">
-          <label>Purchase tax code</label>
-          <p-dropdown [options]="taxCodeOptions" [(ngModel)]="form.taxCodeUuid" styleClass="w-full"
-                      placeholder="No tax code — enter the amount" data-testid="invoice-tax-code"></p-dropdown>
-          <small class="sf-mu sf-sm">The default purchase code is pre-selected; choose none to enter the tax by hand.</small>
-        </div>
-        <div class="sf-fld">
-          <label>
-            Tax amount
-            <span class="sf-mu sf-sm" *ngIf="selectedTaxCode">
-              ({{ selectedTaxCode.code }} · {{ selectedTaxCode.ratePercent }}% of the subtotal)
-            </span>
-          </label>
-          <p-inputNumber *ngIf="!selectedTaxCode" [(ngModel)]="form.taxAmount" mode="decimal" [minFractionDigits]="2"
-                         [min]="0" [max]="9999999" styleClass="w-full" data-testid="invoice-tax-amount"></p-inputNumber>
-          <div *ngIf="selectedTaxCode" class="computed-amount" data-testid="invoice-tax-computed">
-            {{ taxAmount | number:'1.2-2' }}
-          </div>
-        </div>
-      </div>
-      <div class="sf-facts">
-        <div class="sf-kpi">
-          <span class="l">Total amount</span>
-          <span class="v">{{ totalAmount | number:'1.2-2' }} {{ form.currency }}</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── Payment ────────────────────────────────────────────────────────── -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Payment</h2></div>
-      <div class="sf-fields">
-        <div class="sf-fld">
-          <label>Preferred payment method</label>
-          <p-dropdown [options]="paymentMethodOptions" [(ngModel)]="form.paymentMethod"
-                      placeholder="Select method (optional)" styleClass="w-full"></p-dropdown>
-        </div>
-        <div class="sf-fld">
-          <label>Notes</label>
-          <input pInputText class="w-full" [(ngModel)]="form.notes" [maxlength]="notesMax" data-testid="invoice-notes" />
-          <small class="sf-mu sf-sm">{{ (form.notes ?? '').length }} / {{ notesMax }}</small>
-        </div>
-      </div>
-    </section>
-
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Attachments</h2></div>
-      <app-attachment-list interfaceCode="INVOICE" [documentId]="invoiceUuid" [compact]="true"></app-attachment-list>
-    </section>
-  </div>
-
-  <div class="sf-fbar">
-    <span class="sf-mu sf-sm"><span class="sf-req"></span> required</span>
-    <span class="sf-end">
-      <p-button label="Cancel" [text]="true" severity="secondary"
-                routerLink="/portal/pages/finance/invoices"></p-button>
-      <p-button label="Create Invoice" icon="pi pi-check" [loading]="isSaving"
-                (onClick)="save()"></p-button>
-    </span>
+    <section class="sf-card"><div class="sx-form">
+      <label>{{ 'supplier.currency' | label }} *<p-dropdown [options]="currencyOptions" [(ngModel)]="form.currency" [filter]="true" filterBy="label" styleClass="w-full" appendTo="body" data-testid="invoice-currency"></p-dropdown></label>
+      <label>{{ 'newBill.before' | label }} *<p-inputNumber *ngIf="invoiceLines.length === 0" [(ngModel)]="form.subtotal" mode="decimal" [minFractionDigits]="2" [min]="0" [max]="9999999999" styleClass="w-full"></p-inputNumber><span class="sx-fixed" *ngIf="invoiceLines.length > 0">{{ linesSubtotal | number:'1.2-2' }}</span></label>
+      <label>{{ 'newBill.tax' | label }}<p-dropdown [options]="taxCodeOptions" [(ngModel)]="form.taxCodeUuid" [placeholder]="'newBill.taxSelf' | label" styleClass="w-full" appendTo="body" data-testid="invoice-tax-code"></p-dropdown></label>
+      <label>{{ 'newBill.taxAmount' | label }}<p-inputNumber *ngIf="!selectedTaxCode" [(ngModel)]="form.taxAmount" mode="decimal" [minFractionDigits]="2" [min]="0" [max]="9999999" styleClass="w-full" data-testid="invoice-tax-amount"></p-inputNumber><span class="sx-fixed" *ngIf="selectedTaxCode" data-testid="invoice-tax-computed">{{ taxAmount | number:'1.2-2' }}</span><small class="sf-mu" *ngIf="selectedTaxCode">{{ 'newBill.taxOf' | label: { percent: selectedTaxCode.ratePercent } }}</small></label>
+      <label>{{ 'newBill.payHow' | label }}<p-dropdown [options]="paymentMethodOptions" [(ngModel)]="form.paymentMethod" [placeholder]="'stock.choose' | label" styleClass="w-full" appendTo="body"></p-dropdown></label>
+      <label class="w2" style="grid-column:span 5">{{ 'receive.notes' | label }}<input pInputText [(ngModel)]="form.notes" [maxlength]="notesMax" data-testid="invoice-notes" /><small class="sf-mu">{{ (form.notes ?? '').length }} / {{ notesMax }}</small></label>
+    </div>
+      <div class="sx-sumbox"><app-attachment-list interfaceCode="INVOICE" [documentId]="invoiceUuid" [label]="'newBill.photo' | label" [addLabel]="'payOut.addFile' | label" [inline]="true" style="margin-right:auto"></app-attachment-list><span>{{ 'newBill.total' | label }} <strong class="sx-total">{{ totalAmount | number:'1.2-2' }} {{ form.currency }}</strong></span></div></section>
   </div>
 </sf-page>
