@@ -2774,7 +2774,15 @@ export const EN = {
     'job.sub': 'Job titles, like Pharmacist or Cashier.',
     'job.empty': 'No job titles yet.',
     'job.level': 'Level',
-    'job.one': 'Job title'
+    'job.one': 'Job title',
+
+    // ── Grades ──
+    'grade.sub': 'Pay levels: the lowest and the highest salary for each. Only people allowed to see salaries see the amounts.',
+    'grade.empty': 'No grades yet.',
+    'grade.low': 'Lowest salary',
+    'grade.high': 'Highest salary',
+    'grade.one': 'Grade',
+    'grade.wrong': 'The highest salary cannot be below the lowest.'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */

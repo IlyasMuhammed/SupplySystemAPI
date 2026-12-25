@@ -51,17 +51,18 @@ export const DESIGNATIONS: RecordsConfig = {
 };
 
 export const GRADES: RecordsConfig = {
-  id: 'grades', crumbs: ['HR', 'Organization', 'Grades'], title: 'Grades', sub: 'Pay bands. The band is shown only to holders of salary view; saving without it keeps the stored band.',
-  listPath: 'hrm/grades', empty: 'No grades yet.',
+  id: 'grades', crumbs: ['group.staff', 'menu.grades'], title: 'menu.grades', sub: 'grade.sub',
+  words,
+  listPath: 'hrm/grades', empty: 'grade.empty',
   columns: [
-    { key: 'code', label: 'Code', kind: 'mono' }, { key: 'name', label: 'Name' },
-    { key: 'minSalary', label: 'Band from', kind: 'money', masked: r => r.salaryMasked }, { key: 'maxSalary', label: 'Band to', kind: 'money', masked: r => r.salaryMasked },
-    { key: 'isActive', label: 'Status', kind: 'pill', value: r => r.isActive ? 'Active' : 'Inactive' }
+    { key: 'name', label: 'hr.name' }, { key: 'code', label: 'hr.code', kind: 'mono' },
+    { key: 'minSalary', label: 'grade.low', kind: 'money', masked: r => r.salaryMasked }, { key: 'maxSalary', label: 'grade.high', kind: 'money', masked: r => r.salaryMasked },
+    { key: 'isActive', label: 'hr.status', kind: 'pill', value: r => r.isActive ? 'Active' : 'Inactive' }
   ],
-  form: { noun: 'Grade', createPerm: MANAGE, editPerm: MANAGE, fields: [
+  form: { noun: 'grade.one', createPerm: MANAGE, editPerm: MANAGE, fields: [
     code, name,
-    { key: 'minSalary', label: 'Band from', type: 'number', min: 0, visible: v => !v['salaryMasked'] },
-    { key: 'maxSalary', label: 'Band to', type: 'number', min: 0, visible: v => !v['salaryMasked'], check: (max, v) => max !== null && max !== '' && v['minSalary'] !== null && v['minSalary'] !== '' && Number(max) < Number(v['minSalary']) ? 'Band to cannot be below band from.' : null }
+    { key: 'minSalary', label: 'grade.low', type: 'number', min: 0, visible: v => !v['salaryMasked'] },
+    { key: 'maxSalary', label: 'grade.high', type: 'number', min: 0, visible: v => !v['salaryMasked'], check: (max, v) => max !== null && max !== '' && v['minSalary'] !== null && v['minSalary'] !== '' && Number(max) < Number(v['minSalary']) ? 'grade.wrong' : null }
   ], toBody: v => ({ code: v['code'], name: v['name'], minSalary: v['minSalary'], maxSalary: v['maxSalary'] }) },
   active: { perm: MANAGE }
 };
