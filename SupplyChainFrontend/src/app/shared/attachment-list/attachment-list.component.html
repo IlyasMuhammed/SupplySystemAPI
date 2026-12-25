@@ -22,7 +22,7 @@
 
       <label class="attachment-chip attachment-chip--add" *ngIf="canUpload" [class.uploading]="isUploading">
         <i class="pi" [class.pi-upload]="!isUploading" [class.pi-spin]="isUploading" [class.pi-spinner]="isUploading"></i>
-        {{ isUploading ? 'Uploading…' : 'Add Attachment' }}
+        {{ isUploading ? 'Uploading…' : addLabel }}
         <input type="file" multiple (change)="onFileSelected($event)" [disabled]="isUploading" hidden />
       </label>
 

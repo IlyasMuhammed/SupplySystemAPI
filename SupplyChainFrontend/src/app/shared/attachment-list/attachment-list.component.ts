@@ -48,6 +48,8 @@ export class AttachmentListComponent implements OnInit, OnChanges {
   // the full stacked card-per-file layout, just smaller — existing `[compact]` usages are untouched.
   @Input() inline = false;
   @Input() label = 'Attachments';
+  /** The upload link of the single-line layout. */
+  @Input() addLabel = 'Add Attachment';
 
   attachments: AttachmentModel[] = [];
   isLoading = false;

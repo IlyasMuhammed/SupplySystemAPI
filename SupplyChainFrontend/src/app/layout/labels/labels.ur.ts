@@ -1095,6 +1095,18 @@ export const UR: LabelSet = {
     'place.mapEmpty': 'نقشہ دیکھنے کے لیے دونوں نمبر لکھیں۔',
     'place.useThis': 'یہی جگہ رکھیں',
 
+    // ── Shared words for buying ──
+    'list.supplier': 'سپلائر',
+    'list.allSuppliers': 'تمام سپلائر',
+    'list.phone': 'فون',
+    'list.email': 'ای میل',
+    'list.country': 'ملک',
+    'list.onPage': 'اس صفحے پر',
+    'list.lessRow': 'کم',
+    'list.moreRow': 'مزید',
+    'list.remove': 'ہٹائیں',
+    'list.deleteFor': '{name} ہمیشہ کے لیے حذف ہو جائے گا۔',
+
     'audit.title': 'اسٹاک سے پہلے جانچ',
     'audit.on': 'مال اسٹاک میں جانے سے پہلے جانچ اور منظوری کا انتظار کرتا ہے',
     'audit.off': 'مال وصول ہوتے ہی اسٹاک میں چلا جاتا ہے',

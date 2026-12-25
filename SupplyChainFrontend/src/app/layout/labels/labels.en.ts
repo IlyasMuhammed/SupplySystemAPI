@@ -20,7 +20,7 @@ export const EN = {
     'common.more': 'More ({n})',
     'common.language': 'Language',
 
-    'group.sales': 'Sales', 'group.items': 'Items',
+    'group.sales': 'Sales', 'group.items': 'Items', 'group.buying': 'Buying', 'group.money': 'Money',
 
     'receive.back': 'Back to stock received',
     'receive.title': 'Receive stock',
@@ -1080,6 +1080,18 @@ export const EN = {
     'place.mine': 'Use my location',
     'place.mapEmpty': 'Fill both numbers to see the map.',
     'place.useThis': 'Use this place',
+
+    // ── Shared words for buying ──
+    'list.supplier': 'Supplier',
+    'list.allSuppliers': 'All suppliers',
+    'list.phone': 'Phone',
+    'list.email': 'Email',
+    'list.country': 'Country',
+    'list.onPage': 'On this page',
+    'list.lessRow': 'Less',
+    'list.moreRow': 'More',
+    'list.remove': 'Remove',
+    'list.deleteFor': '{name} will be deleted for good.',
 
     'audit.title': 'Check before stock',
     'audit.on': 'Goods wait for an audit and approval before they enter stock',

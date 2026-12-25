@@ -583,5 +583,13 @@ table.sf-t {
 
 // Urdu inside the left to right layout: a phrase that starts with a number reads from its own right.
 html[lang='ur'] .sx {
-    .sf-pill, .sf-chip, .sx-days button, .sf-sub, .sx-sum small, .sx-save > span, .p-paginator-current, .pending-item-meta > span { unicode-bidi: plaintext; text-align: left; }
+    .sf-pill, .sf-chip, .sx-days button, .sf-sub, .sx-sum small, .sx-save > span, .p-paginator-current, .pending-item-meta > span, div.sx-red { unicode-bidi: plaintext; text-align: left; }
+}
+.sx {
+    .sx-four { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; .span-2 { grid-column: span 2; } .full { grid-column: 1 / -1; } }
+    .sx-req { th:first-child { width: 22%; } th:nth-child(2) { width: 18%; } td:last-child { width: 100px; white-space: nowrap; } td { vertical-align: top; } td:nth-child(7) { padding-top: 20px; } td:last-child { padding-top: 14px; } .sx-form { padding: 4px 10px 12px; } .p-inputnumber, .p-datepicker { width: 100%; } }
+    .sx-morerow td { background: var(--sms-surface-2); }
+    .sx-chk { justify-content: flex-end; span { min-height: 40px; display: flex; align-items: center; gap: 8px; font-weight: 400; } }
+    .sx-reqfoot p-checkbox { margin-right: 8px; }
+    .sx-reqfoot { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 18px; }
 }
