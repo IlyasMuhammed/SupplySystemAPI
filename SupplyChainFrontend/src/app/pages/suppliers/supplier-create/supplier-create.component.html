@@ -1,181 +1,142 @@
 <p-toast />
 
-<sf-page [crumbs]="['Procurement', 'Suppliers', 'New supplier']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Back to suppliers" icon="pi pi-arrow-left" [text]="true" type="button"
-              (onClick)="router.navigate(['/portal/pages/suppliers/supplier-list'])"></p-button>
-  </div>
-
-  <header class="sf-hdr sf-compact">
-    <div>
-      <h1>New supplier</h1>
-      <div class="sf-meta">Fill in the supplier details below</div>
-    </div>
-  </header>
-
+<sf-page [crumbs]="[('group.buying' | label), ('suppliers.title' | label), ('supplier.title' | label)]">
   <form [formGroup]="supplierForm" (ngSubmit)="onSubmit()" class="form-col">
-    <div class="sf-body">
-
-      <!-- SECTION 1: Basic Information -->
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'supplier.title' | label }} </h1><div class="sf-sub">{{ 'supplier.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'common.cancel' | label" [text]="true" type="button" (onClick)="router.navigate(['/portal/pages/suppliers/supplier-list'])"></p-button>
+      <p-button [label]="'supplier.save' | label" icon="pi pi-check" type="submit" [loading]="isSubmitting" [disabled]="isLoadingLookups"></p-button></div></div>
       <section class="sf-card">
-        <div class="sf-ch"><h2>Basic information</h2></div>
-        <div class="sf-fields">
-          <div class="sf-fld">
-            <label class="sf-req">Supplier name</label>
-            <input pInputText formControlName="supplierName" placeholder="e.g. Acme Corporation" class="w-full"
+        <div class="sf-ch"><h2>{{ 'list.supplier' | label }}</h2></div>
+        <div class="sf-fields sx-four">
+          <div class="sf-fld span-2">
+            <label class="sf-req">{{ 'supplier.name' | label }}</label>
+            <input pInputText formControlName="supplierName" [placeholder]="'supplier.nameHint' | label" class="w-full"
                    maxlength="150" [class.ng-invalid]="f['supplierName'].invalid && f['supplierName'].touched" />
             <small class="p-error" *ngIf="f['supplierName'].invalid && f['supplierName'].touched">
-              <span *ngIf="f['supplierName'].errors?.['required']">Supplier name is required.</span>
-              <span *ngIf="f['supplierName'].errors?.['minlength']">At least 2 characters required.</span>
+              <span *ngIf="f['supplierName'].errors?.['required']">{{ 'supplier.needName' | label }}</span>
+              <span *ngIf="f['supplierName'].errors?.['minlength']">{{ 'supplier.shortName' | label }}</span>
             </small>
           </div>
-
-          <div class="sf-fld">
-            <label class="sf-req">Supplier code</label>
-            <input pInputText formControlName="supplierCode" placeholder="e.g. SUP001" class="w-full" maxlength="10"
+          <div class="sf-fld ">
+            <label class="sf-req">{{ 'supplier.code' | label }}</label>
+            <input pInputText formControlName="supplierCode" [placeholder]="'supplier.codeHint' | label" class="w-full" maxlength="10"
                    [class.ng-invalid]="f['supplierCode'].invalid && f['supplierCode'].touched" />
-            <small class="p-error" *ngIf="f['supplierCode'].invalid && f['supplierCode'].touched">Supplier code is required (max 10 chars).</small>
+            <small class="p-error" *ngIf="f['supplierCode'].invalid && f['supplierCode'].touched">{{ 'supplier.needCode' | label }}</small>
           </div>
-
-          <div class="sf-fld">
-            <label>Registration no.</label>
-            <input pInputText formControlName="registrationNo" placeholder="Business registration number" class="w-full" maxlength="50" />
+          <div class="sf-fld ">
+            <label>{{ 'supplier.ntn' | label }}</label>
+            <input pInputText formControlName="taxId" [placeholder]="'supplier.ntnHint' | label" class="w-full" maxlength="30" />
           </div>
-
-          <div class="sf-fld">
-            <label>Tax ID (NTN)</label>
-            <input pInputText formControlName="taxId" placeholder="e.g. 1234567-8" class="w-full" maxlength="30" />
+          <div class="sf-fld ">
+            <label>{{ 'list.phone' | label }}</label>
+            <input pInputText formControlName="phone" [placeholder]="'0300 1234567'" class="w-full" maxlength="25" />
           </div>
+          <div class="sf-fld ">
+            <label>{{ 'list.email' | label }}</label>
+            <input pInputText formControlName="email" [placeholder]="'name@example.com'" class="w-full"
+                   maxlength="150" [class.ng-invalid]="f['email'].invalid && f['email'].touched" />
+            <small class="p-error" *ngIf="f['email'].invalid && f['email'].touched">{{ 'supplier.badEmail' | label }}</small>
+          </div>
+          <div class="sf-fld ">
+            <label>{{ 'supplier.person' | label }}</label>
+            <input pInputText formControlName="primaryContactName" [placeholder]="'supplier.personHint' | label" class="w-full" maxlength="150" />
+          </div>
+          <div class="sf-fld ">
+            <label>{{ 'supplier.personPhone' | label }}</label>
+            <input pInputText formControlName="primaryContactPhone" [placeholder]="'0300 1234567'" class="w-full" maxlength="25" />
+          </div>
+          <div class="sf-fld ">
+            <label>{{ 'supplier.terms' | label }}</label>
+            <p-dropdown [options]="paymentTermsOptions" formControlName="preferredPaymentTerms"
+                        optionLabel="label" optionValue="value"
+                        [placeholder]="'supplier.pickTerms' | label" [showClear]="true"
+                        styleClass="w-full">
+            </p-dropdown>
+          </div>
+          <div class="sf-fld ">
+            <label>{{ 'supplier.lead' | label }}</label>
+            <p-inputnumber formControlName="leadTimeDays" [placeholder]="'supplier.leadHint' | label"
+                           [min]="0" [max]="999" styleClass="w-full">
+            </p-inputnumber>
+          </div>
+          <div class="sf-fld span-2"><label>&nbsp;</label><div class="check-row" style="margin:0;min-height:40px;align-items:center"><p-checkbox formControlName="isPreferredSupplier" [binary]="true" inputId="preferred"></p-checkbox><label for="preferred" class="cursor-pointer">{{ 'supplier.preferred' | label }}</label></div></div>
         </div>
       </section>
-
-      <!-- SECTION 2: Address -->
       <section class="sf-card">
-        <div class="sf-ch"><h2>Address</h2></div>
-        <div class="sf-fields">
-          <div class="sf-fld">
-            <label>Country</label>
+        <div class="sf-ch"><h2>{{ 'supplier.address' | label }}</h2></div>
+        <div class="sf-fields sx-four">
+          <div class="sf-fld ">
+            <label>{{ 'list.country' | label }}</label>
             <p-dropdown [options]="countryOptions" formControlName="country"
                         optionLabel="label" optionValue="value"
-                        placeholder="Select country" [filter]="true" filterBy="label"
+                        [placeholder]="'supplier.pickCountry' | label" [filter]="true" filterBy="label"
                         styleClass="w-full" [showClear]="true"
                         (onChange)="onCountryChange()">
             </p-dropdown>
           </div>
-
-          <div class="sf-fld">
-            <label>Province / state</label>
-            <input pInputText formControlName="provinceState" placeholder="e.g. Punjab" class="w-full" maxlength="100" />
+          <div class="sf-fld ">
+            <label>{{ 'supplier.province' | label }}</label>
+            <input pInputText formControlName="provinceState" [placeholder]="'supplier.provinceHint' | label" class="w-full" maxlength="100" />
           </div>
-
-          <div class="sf-fld">
-            <label>City</label>
+          <div class="sf-fld ">
+            <label>{{ 'supplier.city' | label }}</label>
             <p-dropdown [options]="cityOptions" formControlName="city"
                         optionLabel="label" optionValue="value"
-                        [placeholder]="isCitiesLoading ? 'Loading cities…' : (f['country'].value ? 'Select city' : 'Select country first')"
+                        [placeholder]="(isCitiesLoading ? 'stock.loading' : f['country'].value ? 'supplier.pickCity' : 'supplier.countryFirst') | label"
                         [filter]="true" filterBy="label"
                         styleClass="w-full" [showClear]="true">
             </p-dropdown>
           </div>
-
+          <div class="sf-fld ">
+            <label>{{ 'supplier.postal' | label }}</label>
+            <input pInputText formControlName="postalCode" [placeholder]="'supplier.postalHint' | label" class="w-full" maxlength="15" />
+          </div>
           <div class="sf-fld span-2">
-            <label>Address line 1</label>
-            <input pInputText formControlName="addressLine1" placeholder="Street address" class="w-full" maxlength="200" />
+            <label>{{ 'supplier.address' | label }}</label>
+            <input pInputText formControlName="addressLine1" [placeholder]="'supplier.street' | label" class="w-full" maxlength="200" />
           </div>
-
-          <div class="sf-fld">
-            <label>Address line 2</label>
-            <input pInputText formControlName="addressLine2" placeholder="Apt, suite, etc." class="w-full" maxlength="200" />
-          </div>
-
-          <div class="sf-fld">
-            <label>Postal code</label>
-            <input pInputText formControlName="postalCode" placeholder="e.g. 54000" class="w-full" maxlength="15" />
+          <div class="sf-fld span-2">
+            <label>{{ 'supplier.address2' | label }}</label>
+            <input pInputText formControlName="addressLine2" [placeholder]="'supplier.address2Hint' | label" class="w-full" maxlength="200" />
           </div>
         </div>
       </section>
-
-      <!-- SECTION 3: Contact Information -->
       <section class="sf-card">
-        <div class="sf-ch"><h2>Contact information</h2></div>
-        <div class="sf-fields">
-          <div class="sf-fld">
-            <label>Phone</label>
-            <input pInputText formControlName="phone" placeholder="+92 300 1234567" class="w-full" maxlength="25" />
+        <div class="sf-ch"><button type="button" class="sx-link2" (click)="more = !more"><i class="pi" [ngClass]="more ? 'pi-chevron-down' : 'pi-chevron-right'"></i> {{ 'supplier.more' | label }}</button><span class="sf-mu sf-sm">{{ 'supplier.moreHint' | label }}</span></div>
+        <div class="sf-fields sx-four" *ngIf="more">
+          <div class="sf-fld ">
+            <label>{{ 'supplier.registration' | label }}</label>
+            <input pInputText formControlName="registrationNo" [placeholder]="'supplier.registrationHint' | label" class="w-full" maxlength="50" />
           </div>
-
-          <div class="sf-fld">
-            <label>Fax</label>
-            <input pInputText formControlName="fax" placeholder="Fax number" class="w-full" maxlength="25" />
+          <div class="sf-fld ">
+            <label>{{ 'supplier.website' | label }}</label>
+            <input pInputText formControlName="website" [placeholder]="'https://example.com'" class="w-full" maxlength="300" />
           </div>
-
-          <div class="sf-fld">
-            <label>Email</label>
-            <input pInputText formControlName="email" placeholder="info@company.com" class="w-full"
-                   maxlength="150" [class.ng-invalid]="f['email'].invalid && f['email'].touched" />
-            <small class="p-error" *ngIf="f['email'].invalid && f['email'].touched">Enter a valid email address.</small>
+          <div class="sf-fld ">
+            <label>{{ 'supplier.fax' | label }}</label>
+            <input pInputText formControlName="fax" [placeholder]="'supplier.faxHint' | label" class="w-full" maxlength="25" />
           </div>
-
-          <div class="sf-fld">
-            <label>Website</label>
-            <input pInputText formControlName="website" placeholder="https://company.com" class="w-full" maxlength="300" />
+          <div class="sf-fld ">
+            <label>{{ 'supplier.job' | label }}</label>
+            <input pInputText formControlName="primaryContactTitle" [placeholder]="'supplier.jobHint' | label" class="w-full" maxlength="100" />
           </div>
-        </div>
-      </section>
-
-      <!-- SECTION 4: Primary Contact Person -->
-      <section class="sf-card">
-        <div class="sf-ch"><h2>Primary contact person</h2></div>
-        <div class="sf-fields">
-          <div class="sf-fld">
-            <label>Contact name</label>
-            <input pInputText formControlName="primaryContactName" placeholder="Full name" class="w-full" maxlength="150" />
-          </div>
-
-          <div class="sf-fld">
-            <label>Title / position</label>
-            <input pInputText formControlName="primaryContactTitle" placeholder="e.g. Sales Manager" class="w-full" maxlength="100" />
-          </div>
-
-          <div class="sf-fld">
-            <label>Contact phone</label>
-            <input pInputText formControlName="primaryContactPhone" placeholder="+92 300 1234567" class="w-full" maxlength="25" />
-          </div>
-
-          <div class="sf-fld">
-            <label>Contact email</label>
-            <input pInputText formControlName="primaryContactEmail" placeholder="contact@company.com" class="w-full"
+          <div class="sf-fld ">
+            <label>{{ 'supplier.personEmail' | label }}</label>
+            <input pInputText formControlName="primaryContactEmail" [placeholder]="'name@example.com'" class="w-full"
                    maxlength="150" [class.ng-invalid]="f['primaryContactEmail'].invalid && f['primaryContactEmail'].touched" />
-            <small class="p-error" *ngIf="f['primaryContactEmail'].invalid && f['primaryContactEmail'].touched">Enter a valid email address.</small>
+            <small class="p-error" *ngIf="f['primaryContactEmail'].invalid && f['primaryContactEmail'].touched">{{ 'supplier.badEmail' | label }}</small>
           </div>
-        </div>
-      </section>
-
-      <!-- SECTION 5: Commercial Terms -->
-      <section class="sf-card">
-        <div class="sf-ch"><h2>Commercial terms</h2></div>
-        <div class="sf-fields">
-          <div class="sf-fld">
-            <label>Preferred payment terms</label>
-            <p-dropdown [options]="paymentTermsOptions" formControlName="preferredPaymentTerms"
-                        optionLabel="label" optionValue="value"
-                        placeholder="Select payment terms" [showClear]="true"
-                        styleClass="w-full">
-            </p-dropdown>
-          </div>
-
-          <div class="sf-fld">
-            <label>Preferred currency</label>
+          <div class="sf-fld ">
+            <label>{{ 'supplier.currency' | label }}</label>
             <p-dropdown [options]="currencyOptions" formControlName="preferredCurrency"
                         optionLabel="label" optionValue="value"
-                        placeholder="Select currency" [filter]="true" filterBy="label"
+                        [placeholder]="'supplier.pickCurrency' | label" [filter]="true" filterBy="label"
                         [showClear]="true" styleClass="w-full">
             </p-dropdown>
           </div>
-
-          <div class="sf-fld">
+          <div class="sf-fld ">
             <label>
-              Credit limit
+              {{ 'supplier.credit' | label }}
               <span *ngIf="selectedCurrencySymbol">({{ selectedCurrencySymbol }})</span>
             </label>
             <p-inputnumber formControlName="creditLimit" placeholder="0.00"
@@ -185,69 +146,33 @@
                            styleClass="w-full">
             </p-inputnumber>
           </div>
-
-          <div class="sf-fld">
-            <label>Lead time (days)</label>
-            <p-inputnumber formControlName="leadTimeDays" placeholder="e.g. 14"
-                           [min]="0" [max]="999" styleClass="w-full">
-            </p-inputnumber>
-          </div>
-        </div>
-      </section>
-
-      <!-- SECTION 6: Classification -->
-      <section class="sf-card">
-        <div class="sf-ch"><h2>Classification</h2></div>
-        <div class="sf-fields">
-          <div class="sf-fld">
-            <label>Supplier types</label>
+          <div class="sf-fld"></div>
+          <div class="sf-fld span-2">
+            <label>{{ 'supplier.type' | label }}</label>
             <p-multiselect [options]="supplierTypeOptions" formControlName="supplierTypeIds"
                            optionLabel="label" optionValue="value"
-                           placeholder="Select supplier types"
+                           [placeholder]="'supplier.pickType' | label"
                            [filter]="true" filterBy="label"
                            styleClass="w-full">
             </p-multiselect>
-            <small class="sf-sm">The first selected type is marked as primary.</small>
+            <small class="sf-sm">{{ 'supplier.firstMain' | label }}</small>
           </div>
-
-          <div class="sf-fld">
-            <label>Industry categories</label>
+          <div class="sf-fld span-2">
+            <label>{{ 'supplier.industry' | label }}</label>
             <p-multiselect [options]="industryOptions" formControlName="industryIds"
                            optionLabel="label" optionValue="value"
-                           placeholder="Select industries"
+                           [placeholder]="'supplier.pickIndustry' | label"
                            [filter]="true" filterBy="label"
                            styleClass="w-full">
             </p-multiselect>
-            <small class="sf-sm">The first selected industry is marked as primary.</small>
+            <small class="sf-sm">{{ 'supplier.firstMain' | label }}</small>
+          </div>
+          <div class="sf-fld full"><label>{{ 'stock.note' | label }}</label>
+          <textarea pTextarea formControlName="notes" rows="3"
+                    [placeholder]="'supplier.notesHint' | label" class="w-full" maxlength="1000"></textarea>
           </div>
         </div>
       </section>
-
-      <!-- SECTION 7: Additional -->
-      <section class="sf-card">
-        <div class="sf-ch"><h2>Additional information</h2></div>
-        <div class="sf-fld">
-          <label>Notes</label>
-          <textarea pTextarea formControlName="notes" rows="3"
-                    placeholder="Internal notes about this supplier..." class="w-full" maxlength="1000"></textarea>
-        </div>
-
-        <div class="check-row">
-          <p-checkbox formControlName="isPreferredSupplier" [binary]="true" inputId="preferred"></p-checkbox>
-          <label for="preferred" class="cursor-pointer">Mark as preferred supplier</label>
-        </div>
-      </section>
-    </div>
-
-    <!-- Actions -->
-    <div class="sf-fbar">
-      <span class="sf-mu sf-sm">Supplier name and code are required.</span>
-      <span class="sf-end">
-        <p-button label="Cancel" icon="pi pi-times" severity="secondary" [text]="true" type="button"
-                  (onClick)="router.navigate(['/portal/pages/suppliers/supplier-list'])"></p-button>
-        <p-button label="Create Supplier" icon="pi pi-check" type="submit"
-                  [loading]="isSubmitting" [disabled]="isLoadingLookups"></p-button>
-      </span>
     </div>
   </form>
 </sf-page>

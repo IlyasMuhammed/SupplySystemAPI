@@ -35,7 +35,16 @@ describe('SupplierCreateComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('needs only the name and code, and opens the hidden details when one of them is wrong', () => {
+    const service = TestBed.inject(SupplierService) as jasmine.SpyObj<SupplierService>;
+    component.onSubmit();
+    expect(service.createSupplier).not.toHaveBeenCalled();
+    expect(component.more).toBeFalse();
+    component.supplierForm.patchValue({ supplierName: 'Example', supplierCode: 'SUP1', primaryContactEmail: 'wrong' });
+    component.onSubmit();
+    expect(component.more).toBeTrue();
+    component.supplierForm.patchValue({ primaryContactEmail: '' });
+    component.onSubmit();
+    expect(service.createSupplier).toHaveBeenCalledTimes(1);
   });
 });

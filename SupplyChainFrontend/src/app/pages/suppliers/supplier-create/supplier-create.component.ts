@@ -1,17 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
-import { CardModule } from 'primeng/card';
 import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { DividerModule } from 'primeng/divider';
 import { MessageService } from 'primeng/api';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -22,22 +20,26 @@ import { PaymentTermsService, PaymentTermModel } from '../../../services/payment
 import { CountriesService } from '../../../services/countries.service';
 import { CitiesService, CityModel } from '../../../services/cities.service';
 import { FLOW } from '../../../shared/flow';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
 
 @Component({
   selector: 'app-supplier-create',
   standalone: true,
   imports: [
     CommonModule, ReactiveFormsModule,
-    ButtonModule, InputTextModule, TextareaModule, CardModule, ToastModule,
-    DropdownModule, MultiSelectModule, CheckboxModule, InputNumberModule, DividerModule, ...FLOW
+    ButtonModule, InputTextModule, TextareaModule, ToastModule,
+    DropdownModule, MultiSelectModule, CheckboxModule, InputNumberModule, LabelPipe, ...FLOW
   ],
   templateUrl: './supplier-create.component.html',
   styleUrls: ['./supplier-create.component.scss'],
   providers: [MessageService]
 })
 export class SupplierCreateComponent implements OnInit {
+  private readonly labels = inject(Labels);
   supplierForm!: FormGroup;
   isSubmitting = false;
+  /** The less used details, closed until asked for. */
+  more = false;
   isLoadingLookups = true;
 
   supplierTypeOptions: { label: string; value: string }[] = [];
@@ -140,11 +142,11 @@ export class SupplierCreateComponent implements OnInit {
         this.isCitiesLoading = false;
         this.cityOptions = (res.result ?? []).map((c: CityModel) => ({ label: c.name, value: c.id }));
         if (this.cityOptions.length > 0) cityCtrl.enable();
-        else this.messageService.add({ severity: 'info', summary: 'No Cities', detail: 'No cities are registered for the selected country.' });
+        else this.messageService.add({ severity: 'info', summary: this.labels.get('list.warning'), detail: this.labels.get('supplier.noCities') });
       },
       error: () => {
         this.isCitiesLoading = false;
-        this.messageService.add({ severity: 'warn', summary: 'Warning', detail: 'Failed to load cities for the selected country.' });
+        this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('supplier.citiesFailed') });
       }
     });
   }
@@ -158,6 +160,7 @@ export class SupplierCreateComponent implements OnInit {
   onSubmit() {
     if (this.supplierForm.invalid) {
       this.supplierForm.markAllAsTouched();
+      if (this.supplierForm.get('primaryContactEmail')?.invalid) this.more = true;
       return;
     }
 
@@ -184,15 +187,15 @@ export class SupplierCreateComponent implements OnInit {
       next: (response) => {
         this.isSubmitting = false;
         if (response.success) {
-          this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Supplier created successfully' });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('list.savedText', { name: raw.supplierName }) });
           setTimeout(() => this.router.navigate(['/portal/pages/suppliers/supplier-list']), 1500);
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: response.message || 'Failed to create supplier' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: response.message || this.labels.get('list.notSaved') });
         }
       },
       error: (error) => {
         this.isSubmitting = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: error.error?.message || 'Failed to create supplier. Please try again.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: error.error?.message || this.labels.get('list.notSaved') });
       }
     });
   }
