@@ -105,6 +105,8 @@ export class ProductVariantPickerComponent implements OnChanges {
   @Input() productUuid: string | null = null;
   @Input() variantUuid: string | null = null;
   @Input() required = false;
+  /** Also emit selectionChange for the product the page started with, once its variants are known. */
+  @Input() announcePreset = false;
   /** What the two empty boxes say. */
   @Input() productHint = 'Select product…';
   @Input() variantHint = 'Select variant…';
@@ -192,7 +194,7 @@ export class ProductVariantPickerComponent implements OnChanges {
       } else if (this.serverSearch && !this.productsById.has(this.selectedProductUuid)) {
         this.fetchSelected(this.selectedProductUuid);
       } else {
-        this.loadVariants(this.selectedProductUuid, this.variantUuid ?? null, /*emit*/ false);
+        this.loadVariants(this.selectedProductUuid, this.variantUuid ?? null, /*emit*/ this.announcePreset);
       }
     } else if (changes['variantUuid'] && !changes['productUuid'] && this.variantUuid !== this.selectedVariantUuid) {
       this.selectedVariantUuid = this.variantUuid;
@@ -210,7 +212,7 @@ export class ProductVariantPickerComponent implements OnChanges {
           this.productsById.set(uuid, found);
           this.productOptions = [...this.productOptions, this.option(found)];
         }
-        this.loadVariants(uuid, this.variantUuid ?? null, /*emit*/ false);
+        this.loadVariants(uuid, this.variantUuid ?? null, /*emit*/ this.announcePreset);
       },
       error: () => {}
     });

@@ -7,6 +7,9 @@
     <form [formGroup]="adjustmentForm" (ngSubmit)="onSubmit()" class="sf-card sx-adj">
       <div class="sx-form"><label class="w2">{{ 'stock.item' | label }} *<app-product-variant-picker
                   [products]="products" [productHint]="'list.pick' | label" [variantHint]="'list.pickVariant' | label"
+                  [productUuid]="asked.product"
+                  [variantUuid]="asked.variant"
+                  [announcePreset]="true"
                   [required]="true"
                   [serverSearch]="productSearch"
                   (selectionChange)="onVariantSelected($event)">

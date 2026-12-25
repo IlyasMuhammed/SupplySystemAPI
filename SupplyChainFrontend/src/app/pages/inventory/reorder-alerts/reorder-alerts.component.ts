@@ -20,6 +20,8 @@ import {
   ReorderAlertModel,
   CreateAdjustmentRequest
 } from '../../../services/inventory.service';
+import { PHARMACY_MODULE } from '../../../shared/medicine';
+import { TenantService } from '../../service/tenant.service';
 import { FLOW } from '../../../shared/flow';
 import { LabelPipe, Labels } from '../../../layout/labels/labels';
 import { SearchKeyDirective } from '../../../shared/directives/search-key.directive';
@@ -52,6 +54,7 @@ export type UrgencyLevel = 'critical' | 'low' | 'normal';
 })
 export class ReorderAlertsComponent implements OnInit {
   private readonly labels = inject(Labels);
+  private readonly tenants = inject(TenantService);
 
   // ── Alerts data ────────────────────────────────────────────────────────────
   alerts: ReorderAlertModel[] = [];
@@ -164,7 +167,17 @@ export class ReorderAlertsComponent implements OnInit {
   }
 
   // ── Open create-adjustment dialog ──────────────────────────────────────────
+  /**
+   * A medicine is kept by batch, which this small dialog does not ask for, so the server would refuse it. A pharmacy corrects its stock
+   * on the Stock Adjustments page, opened with this one filled in.
+   */
   openAdjustmentDialog(alert: ReorderAlertModel): void {
+    if (this.tenants.hasFeature(PHARMACY_MODULE)) {
+      this.router.navigate(['/portal/pages/inventory/stock-adjustments'], {
+        queryParams: { product: alert.productUuid, variant: alert.variantUuid, warehouse: alert.warehouseUuid }
+      });
+      return;
+    }
     this.selectedAlert = alert;
     const suggestedQty = alert.reorderQty ?? alert.reorderPoint;
     this.adjustmentForm.patchValue({

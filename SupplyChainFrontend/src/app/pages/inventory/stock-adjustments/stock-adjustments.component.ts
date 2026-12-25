@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -65,6 +66,10 @@ import { StatusPipe } from '../../../layout/labels/status.pipe';
 })
 export class StockAdjustmentsComponent implements OnInit {
   private readonly labels = inject(Labels);
+
+  /** What another page asked to correct (Low stock): the product, its variant and the warehouse. */
+  readonly asked = (q => ({ product: q?.get('product') ?? null, variant: q?.get('variant') ?? null, warehouse: q?.get('warehouse') ?? null }))(
+    inject(ActivatedRoute, { optional: true })?.snapshot?.queryParamMap);
 
   // ── Form ──────────────────────────────────────────────────────────────────
   adjustmentForm!: FormGroup;
@@ -308,6 +313,9 @@ export class StockAdjustmentsComponent implements OnInit {
             .map(w => ({ label: `${w.code} – ${w.name}`, value: w.id }));
           warehouses.result.forEach(w => { this._warehouseMap.set(w.id, w.name); this._warehouseUuid.set(w.id, w.uuid); });
         }
+
+        const place = warehouses.result?.find(w => w.isActive && w.uuid === this.asked.warehouse);
+        if (place) this.adjustmentForm.patchValue({ warehouseId: place.id });
 
         this.isLoadingLookups = false;
       },
