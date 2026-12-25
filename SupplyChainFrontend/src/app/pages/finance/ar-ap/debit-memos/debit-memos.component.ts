@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -18,12 +18,13 @@ import {
 import { BusinessPartnerModel, BusinessPartnerService } from '../../../../services/business-partner.service';
 import { AuthService } from '../../../service/auth.service';
 import { FLOW } from '../../../../shared/flow';
-import { ApplyRow, applicationProblem, arApError, labelOf, money, round2, today } from '../ar-ap.shared';
+import { Say, inEnglish, ApplyRow, applicationProblem, arApError, labelOf, money, round2, today } from '../ar-ap.shared';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
-export function debitMemoProblem(reason: string, amount: number | null, date: string, on = today()): string | null {
-  if (!reason) return 'Choose the reason.';
-  if (!(Number(amount) > 0)) return 'The amount must be greater than zero.';
-  if (date && date > on) return 'The date cannot be in the future.';
+export function debitMemoProblem(reason: string, amount: number | null, date: string, on = today(), say: Say = inEnglish): string | null {
+  if (!reason) return say('debitMemo.needReason');
+  if (!(Number(amount) > 0)) return say('debitMemo.needAmount');
+  if (date && date > on) return say('money.futureDate');
   return null;
 }
 
@@ -38,44 +39,44 @@ export function debitMemoProblem(reason: string, amount: number | null, date: st
 @Component({
   selector: 'app-debit-memos',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, AutoCompleteModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule,
+  imports: [LabelPipe, CommonModule, FormsModule, RouterModule, AutoCompleteModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule,
     ToastModule, ...FLOW],
   providers: [MessageService],
   styleUrls: ['../../gl/gl.scss', '../ar-ap.scss'],
   template: `
 <p-toast></p-toast>
-<sf-page [crumbs]="['Finance', 'Payables', 'Debit memos']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="canWrite" label="New debit memo" icon="pi pi-plus" [disabled]="!vendorUuid" (onClick)="openNew()" data-testid="new"></p-button>
-    <span class="sf-end"><a class="p-button p-button-text" [routerLink]="apRoute"><i class="pi pi-arrow-left"></i>&nbsp;AP dashboard</a></span>
-  </div>
-  <div class="sf-body">
-    <div class="sf-lr-head"><div><h1>Debit memos</h1><div class="sf-sub">Claim back from a vendor and set the claim against their open invoices</div></div></div>
+<sf-page [crumbs]="[('group.money' | label), ('debitMemo.title' | label)]">
+  <div class="sf-body sx sx2">
+    <div class="sf-lr-head"><div><h1>{{ 'debitMemo.title' | label }}</h1>
+      <div class="sf-sub">{{ 'debitMemo.subtitle' | label }}</div></div><div class="sx-act">
+      <p-button *ngIf="canWrite" [label]="'debitMemo.new' | label" icon="pi pi-plus" [disabled]="!vendorUuid" (onClick)="openNew()" data-testid="new"></p-button>
+      <a class="p-button p-button-text" [routerLink]="apRoute"><i class="pi pi-arrow-left"></i>&nbsp;{{ 'money.goSuppliers' | label }}</a>
+    </div></div>
     <section class="sf-card">
-      <div class="sf-fields"><div class="sf-fld"><label for="dm-vendor" class="sf-req">Vendor</label>
+      <div class="sf-fields"><div class="sf-fld"><label for="dm-vendor" class="sf-req">{{ 'list.supplier' | label }}</label>
         <p-autoComplete inputId="dm-vendor" [(ngModel)]="vendor" [suggestions]="suggestions" optionLabel="companyName" (completeMethod)="search($event)"
-                        (onSelect)="choose($event.value)" [minLength]="1" appendTo="body" placeholder="Search vendors…" data-testid="vendor"></p-autoComplete></div></div>
+                        (onSelect)="choose($event.value)" [minLength]="1" appendTo="body" [placeholder]="'list.typeName' | label" data-testid="vendor"></p-autoComplete></div></div>
     </section>
     <div class="gl-note er" *ngIf="loadError" data-testid="load-error"><i class="pi pi-exclamation-triangle"></i><div>{{ loadError }}</div></div>
 
     <section class="sf-card p0" *ngIf="vendorUuid" data-testid="debits">
-      <div class="sf-ch sf-pad"><h2>{{ openOnly ? 'Open debit notes' : 'All debit notes' }} <span class="sf-count">{{ debitsTotal }}</span></h2>
-        <span class="sf-end"><button type="button" class="sf-chip" [class.on]="openOnly" (click)="setOpenOnly(true)" data-testid="chip-open">Open</button>
-          <button type="button" class="sf-chip" [class.on]="!openOnly" (click)="setOpenOnly(false)" data-testid="chip-all">All</button></span></div>
+      <div class="sf-ch sf-pad"><h2>{{ (openOnly ? 'memo.notUsed' : 'debitMemo.all') | label }} <span class="sf-count">{{ debitsTotal }}</span></h2>
+        <span class="sf-end"><button type="button" class="sf-chip" [class.on]="openOnly" (click)="setOpenOnly(true)" data-testid="chip-open">{{ 'memo.notUsed' | label }}</button>
+          <button type="button" class="sf-chip" [class.on]="!openOnly" (click)="setOpenOnly(false)" data-testid="chip-all">{{ 'list.all' | label }}</button></span></div>
       <div class="gl-scroll">
         <table class="aa-table" style="min-width:44rem">
-          <thead><tr><th>Note</th><th>Issued</th><th>Reason</th><th>Status</th><th class="gl-num">Amount</th><th class="gl-num">Remaining</th><th></th></tr></thead>
+          <thead><tr><th>{{ 'debitMemo.one' | label }}</th><th>{{ 'invoices.date' | label }}</th><th>{{ 'list.reason' | label }}</th><th>{{ 'list.status' | label }}</th><th class="gl-num">{{ 'list.amount' | label }}</th><th class="gl-num">{{ 'memo.left' | label }}</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let d of debits" class="aa-click" [class.rc-sel]="selected?.uuid === d.uuid" (click)="select(d)" [attr.data-testid]="'debit-' + d.uuid">
-              <td class="sf-mono">{{ d.debitNoteNumber }}<span class="sf-mu sf-sm"> · {{ d.origin === 'MEMO' ? 'memo' : 'return' }}</span></td>
+              <td class="sf-mono">{{ d.debitNoteNumber }}<span class="sf-mu sf-sm"> · {{ (d.origin === 'MEMO' ? 'debitMemo.memo' : 'debitMemo.return') | label }}</span></td>
               <td>{{ d.issuedAt ? (d.issuedAt | date:'dd MMM yyyy') : '' }}</td>
               <td>{{ label(d.debitReason) }}</td>
               <td class="sf-sm">{{ label(d.applicationStatus) }}</td>
               <td class="gl-num">{{ amount(d.amount) }}</td>
               <td class="gl-num"><b>{{ amount(d.remainingAmount) }}</b></td>
-              <td><p-button label="Open" [text]="true" size="small" (onClick)="select(d); $event.stopPropagation()"></p-button></td>
+              <td><p-button [label]="'list.open' | label" [text]="true" size="small" (onClick)="select(d); $event.stopPropagation()"></p-button></td>
             </tr>
-            <tr *ngIf="!debits.length"><td colspan="7" class="sf-empty" data-testid="no-debits">{{ openOnly ? 'No carried-forward debit note for this vendor.' : 'No debit note for this vendor.' }}</td></tr>
+            <tr *ngIf="!debits.length"><td colspan="7" class="sf-empty" data-testid="no-debits">{{ (openOnly ? 'debitMemo.nothingLeft' : 'debitMemo.none') | label }}</td></tr>
           </tbody>
         </table>
       </div>
@@ -83,74 +84,77 @@ export function debitMemoProblem(reason: string, amount: number | null, date: st
 
     <div class="gl-note" *ngIf="created as m" data-testid="created"><i class="pi pi-check"></i>
       <div><span class="sf-mono">{{ m.debitNoteNumber }}</span> — {{ amount(m.amount) }} · {{ label(m.debitReason) }} · {{ label(m.applicationStatus) }}
-        <ng-container *ngIf="m.originalInvoiceNumber"> against {{ m.originalInvoiceNumber }}</ng-container>; {{ amount(m.remainingAmount) }} left to apply.</div></div>
+        <ng-container *ngIf="m.originalInvoiceNumber"> {{ 'debitMemo.forInvoice' | label: { number: m.originalInvoiceNumber } }}</ng-container>; {{ 'memo.leftAmount' | label: { amount: amount(m.remainingAmount) } }}.</div></div>
 
     <ng-container *ngIf="selected as s">
       <section class="sf-card" data-testid="memo">
-        <div class="sf-ch"><h2><span class="sf-mono">{{ s.debitNoteNumber }}</span> — {{ amount(s.remainingAmount) }} left</h2></div>
+        <div class="sf-ch"><h2><span class="sf-mono">{{ s.debitNoteNumber }}</span> — {{ 'memo.leftAmount' | label: { amount: amount(s.remainingAmount) } }}</h2></div>
         <div class="sf-kv">
-          <span>Reason</span><span>{{ label(s.debitReason) }}<ng-container *ngIf="s.debitReasonDetail"> · {{ s.debitReasonDetail }}</ng-container></span>
-          <span>Against</span><span>{{ s.originalInvoiceNumber || '—' }}</span>
-          <span>Amount</span><span>{{ amount(s.amount) }}</span>
-          <span>Status</span><span>{{ label(s.status) }} · {{ label(s.applicationStatus) }}</span>
+          <span>{{ 'list.reason' | label }}</span><span>{{ label(s.debitReason) }}<ng-container *ngIf="s.debitReasonDetail"> · {{ s.debitReasonDetail }}</ng-container></span>
+          <span>{{ 'memo.forInvoice' | label }}</span><span>{{ s.originalInvoiceNumber || '—' }}</span>
+          <span>{{ 'list.amount' | label }}</span><span>{{ amount(s.amount) }}</span>
+          <span>{{ 'list.status' | label }}</span><span>{{ label(s.status) }} · {{ label(s.applicationStatus) }}</span>
         </div>
       </section>
 
       <section class="sf-card p0" *ngIf="canWrite && s.remainingAmount > 0" data-testid="apply">
-        <div class="sf-ch sf-pad"><h2>Apply to open invoices</h2><span class="sf-end sf-mu sf-sm" data-testid="apply-currency">{{ s.currencyCode ? s.currencyCode + ' invoices only' : 'invoices in the note’s currency only' }}</span></div>
+        <div class="sf-ch sf-pad"><h2>{{ 'memo.useOn' | label }}</h2><span class="sf-end sf-mu sf-sm" data-testid="apply-currency">{{ s.currencyCode ? ('debitMemo.onlyIn' | label: { currency: s.currencyCode }) : ('debitMemo.sameCurrency' | label) }}</span></div>
         <div class="gl-scroll">
           <table class="aa-table" style="min-width:36rem">
-            <thead><tr><th>Invoice</th><th>Due</th><th class="gl-num">Open</th><th class="gl-num">Apply</th></tr></thead>
+            <thead><tr><th>{{ 'invoices.invoice' | label }}</th><th>{{ 'invoices.due' | label }}</th><th class="gl-num">{{ 'invoices.stillToPay' | label }}</th><th class="gl-num">{{ 'memo.useNow' | label }}</th></tr></thead>
             <tbody>
               <tr *ngFor="let r of rows" [attr.data-testid]="'row-' + r.invoiceNumber">
                 <td class="sf-mono">{{ r.invoiceNumber }}</td><td>{{ dueOf(r.invoiceUuid) | date:'dd MMM yyyy' }}</td>
                 <td class="gl-num">{{ amount(r.open) }} <span class="sf-mu sf-sm">{{ currencyOf(r.invoiceUuid) }}</span></td>
                 <td class="gl-num"><p-inputNumber [(ngModel)]="r.amount" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [ariaLabel]="'Apply to ' + r.invoiceNumber"></p-inputNumber></td>
               </tr>
-              <tr *ngIf="!rows.length"><td colspan="4" class="sf-empty" data-testid="no-invoices">No open invoice for this vendor.</td></tr>
+              <tr *ngIf="!rows.length"><td colspan="4" class="sf-empty" data-testid="no-invoices">{{ 'debitMemo.noInvoice' | label }}</td></tr>
             </tbody>
           </table>
         </div>
         <div class="gl-note wn" *ngIf="applyError" style="margin: .5rem 1rem" data-testid="apply-error"><i class="pi pi-info-circle"></i><div>{{ applyError }}</div></div>
-        <div class="aa-actions sf-pad"><p-button label="Apply" icon="pi pi-check" [disabled]="applying || !rows.length" [loading]="applying" (onClick)="apply()" data-testid="apply-btn"></p-button></div>
+        <div class="aa-actions sf-pad"><p-button [label]="'memo.use' | label" icon="pi pi-check" [disabled]="applying || !rows.length" [loading]="applying" (onClick)="apply()" data-testid="apply-btn"></p-button></div>
       </section>
 
       <section class="sf-card p0" data-testid="applications">
-        <div class="sf-ch sf-pad"><h2>Applications <span class="sf-count">{{ s.applications.length }}</span></h2></div>
+        <div class="sf-ch sf-pad"><h2>{{ 'memo.where' | label }} <span class="sf-count">{{ s.applications.length }}</span></h2></div>
         <div class="gl-scroll"><table class="aa-table" style="min-width:32rem"><tbody>
           <tr *ngFor="let a of s.applications"><td>{{ a.appliedAt | date:'dd MMM yyyy' }}</td><td class="sf-mono">{{ a.invoiceNumber }}</td>
             <td class="gl-num">{{ amount(a.amount) }}</td><td class="sf-mu sf-sm">{{ a.appliedByName || '' }}</td></tr>
-          <tr *ngIf="!s.applications.length"><td colspan="4" class="sf-empty">Not applied to any invoice through A48 yet.</td></tr>
+          <tr *ngIf="!s.applications.length"><td colspan="4" class="sf-empty">{{ 'debitMemo.notUsed' | label }}</td></tr>
         </tbody></table></div>
       </section>
     </ng-container>
   </div>
 </sf-page>
 
-<p-dialog [(visible)]="newOpen" [modal]="true" header="New debit memo" [style]="{ width: '34rem', maxWidth: '98vw' }" styleClass="sdlg">
+<p-dialog [(visible)]="newOpen" [modal]="true" [header]="'debitMemo.new' | label" [style]="{ width: '34rem', maxWidth: '98vw' }" styleClass="sdlg">
   <div class="aa-dlg-body">
     <div class="sf-fields">
-      <div class="sf-fld"><label for="dm-orig">Against invoice</label>
+      <div class="sf-fld"><label for="dm-orig">{{ 'memo.forInvoice' | label }}</label>
         <p-select inputId="dm-orig" [options]="originalOptions" [(ngModel)]="originalUuid" optionLabel="label" optionValue="value" appendTo="body" data-testid="original"></p-select></div>
-      <div class="sf-fld"><label for="dm-date">Date</label><input pInputText id="dm-date" type="date" [(ngModel)]="date" [max]="todayIso" data-testid="date" /></div>
-      <div class="sf-fld"><label for="dm-reason" class="sf-req">Reason</label>
+      <div class="sf-fld"><label for="dm-date">{{ 'invoices.date' | label }}</label><input pInputText id="dm-date" type="date" [(ngModel)]="date" [max]="todayIso" data-testid="date" /></div>
+      <div class="sf-fld"><label for="dm-reason" class="sf-req">{{ 'list.reason' | label }}</label>
         <p-select inputId="dm-reason" [options]="reasons" [(ngModel)]="reason" optionLabel="label" optionValue="value" appendTo="body" data-testid="reason"></p-select></div>
-      <div class="sf-fld"><label for="dm-amt" class="sf-req">Amount</label>
+      <div class="sf-fld"><label for="dm-amt" class="sf-req">{{ 'list.amount' | label }}</label>
         <p-inputNumber inputId="dm-amt" [(ngModel)]="memoAmount" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" data-testid="amount"></p-inputNumber></div>
     </div>
-    <div class="sf-fld"><label for="dm-detail">Detail</label><input pInputText id="dm-detail" [(ngModel)]="reasonDetail" maxlength="500" data-testid="detail" /></div>
-    <div class="sf-fld"><label for="dm-notes">Notes</label><input pInputText id="dm-notes" [(ngModel)]="notes" maxlength="1000" /></div>
-    <div class="sf-mu sf-sm" *ngIf="originalUuid">Deducted from the invoice at once when it still owes at least this amount; otherwise carried forward to apply later.</div>
+    <div class="sf-fld"><label for="dm-detail">{{ 'debitMemo.about' | label }}</label><input pInputText id="dm-detail" [(ngModel)]="reasonDetail" maxlength="500" data-testid="detail" /></div>
+    <div class="sf-fld"><label for="dm-notes">{{ 'receive.notes' | label }}</label><input pInputText id="dm-notes" [(ngModel)]="notes" maxlength="1000" /></div>
+    <div class="sf-mu sf-sm" *ngIf="originalUuid">{{ 'debitMemo.atOnce' | label }}</div>
     <div class="gl-note er" *ngIf="formError" data-testid="form-error"><i class="pi pi-exclamation-triangle"></i><div>{{ formError }}</div></div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="newOpen = false"></p-button>
-    <p-button label="Create" icon="pi pi-check" [disabled]="saving" [loading]="saving" (onClick)="create()" data-testid="create"></p-button>
+    <p-button [label]="'common.cancel' | label" [text]="true" severity="secondary" (onClick)="newOpen = false"></p-button>
+    <p-button [label]="'money.save' | label" icon="pi pi-check" [disabled]="saving" [loading]="saving" (onClick)="create()" data-testid="create"></p-button>
   </ng-template>
 </p-dialog>`,
   styles: [`tr.rc-sel td { background: var(--sms-primary-soft); }`]
 })
 export class DebitMemosComponent implements OnInit {
+  private readonly labels = inject(Labels);
+  /** Messages in the reader's language. */
+  private readonly say: Say = (key, values) => this.labels.get(key, values);
   private readonly api = inject(ArApService);
   private readonly partners = inject(BusinessPartnerService);
   private readonly auth = inject(AuthService);
@@ -160,7 +164,8 @@ export class DebitMemosComponent implements OnInit {
 
   readonly apRoute = AP_ROUTE;
   readonly todayIso = today();
-  readonly reasons = DEBIT_MEMO_REASONS.map(r => ({ label: labelOf(r), value: r as string }));
+  private readonly reasonList = computed(() => this.labels.options('moneyCode', DEBIT_MEMO_REASONS));
+  get reasons() { return this.reasonList(); }
 
   vendor: BusinessPartnerModel | string | null = null;
   suggestions: BusinessPartnerModel[] = [];
@@ -188,8 +193,8 @@ export class DebitMemosComponent implements OnInit {
 
   get canWrite(): boolean { return this.auth.hasPermission(AR_AP_PERMS.AP_DEBIT_MEMO); }
   get originalOptions(): { label: string; value: string | null }[] {
-    return [{ label: 'None (carry forward)', value: null },
-      ...this.openInvoices.map(i => ({ label: `${i.documentNumber} · ${money(i.openAmount)} ${i.currencyCode} open`, value: i.documentUuid as string | null }))];
+    return [{ label: this.labels.get('debitMemo.later'), value: null },
+      ...this.openInvoices.map(i => ({ label: this.labels.get('memo.option', { number: i.documentNumber, amount: money(i.openAmount), currency: i.currencyCode }), value: i.documentUuid as string | null }))];
   }
 
   ngOnInit(): void {
@@ -229,7 +234,7 @@ export class DebitMemosComponent implements OnInit {
         this.debitsTotal = p.totalRecords;
         if (keep) this.open(keep);
       },
-      error: err => { this.debits = []; this.debitsTotal = 0; this.loadError = arApError(err, 'The vendor\'s debit notes could not be loaded.'); }
+      error: err => { this.debits = []; this.debitsTotal = 0; this.loadError = arApError(err, this.labels.get('list.failed')); }
     });
     this.api.getVendorOpenItems(vendor, { includeCredits: false }).pipe(catchError(() => of(null))).subscribe(p => {
       this.openInvoices = (p?.data ?? []).filter(i => i.documentType === 'SUPPLIER_INVOICE' && i.openAmount > 0);
@@ -251,7 +256,7 @@ export class DebitMemosComponent implements OnInit {
     this.buildRows();
     this.api.getDebitMemo(uuid).subscribe({
       next: m => { if (seq === this.openSeq) { this.selected = m; this.buildRows(); } },
-      error: err => { if (seq === this.openSeq) this.toast(arApError(err, 'The debit note could not be loaded.'), 'error'); }
+      error: err => { if (seq === this.openSeq) this.toast(arApError(err, this.labels.get('list.failed')), 'error'); }
     });
   }
 
@@ -269,7 +274,7 @@ export class DebitMemosComponent implements OnInit {
   apply(): void {
     const s = this.selected;
     if (!s) return;
-    this.applyError = applicationProblem(this.rows, s.remainingAmount, s.debitNoteNumber) ?? '';
+    this.applyError = applicationProblem(this.rows, s.remainingAmount, s.debitNoteNumber, this.say) ?? '';
     if (this.applyError) return;
     const applications = this.rows.filter(r => r.amount && r.amount > 0).map(r => ({ invoiceUuid: r.invoiceUuid, amount: round2(r.amount!) }));
     this.applying = true;
@@ -280,7 +285,7 @@ export class DebitMemosComponent implements OnInit {
         this.toast(`${m.debitNoteNumber} applied; ${money(m.remainingAmount)} left.`);
         this.load();
       },
-      error: err => { this.applying = false; this.applyError = arApError(err, 'The debit memo could not be applied.'); }
+      error: err => { this.applying = false; this.applyError = arApError(err, this.labels.get('list.notSaved')); }
     });
   }
 
@@ -297,19 +302,19 @@ export class DebitMemosComponent implements OnInit {
 
   create(): void {
     if (!this.vendorUuid) return;
-    this.formError = debitMemoProblem(this.reason, this.memoAmount, this.date) ?? '';
+    this.formError = debitMemoProblem(this.reason, this.memoAmount, this.date, today(), this.say) ?? '';
     if (this.formError) return;
     this.saving = true;
     this.api.createDebitMemo({
       vendorUuid: this.vendorUuid, originalInvoiceUuid: this.originalUuid, date: this.date, reason: this.reason,
       reasonDetail: this.reasonDetail.trim() || null, amount: round2(Number(this.memoAmount)), notes: this.notes.trim() || null
     }).subscribe({
-      next: m => { this.saving = false; this.newOpen = false; this.created = m; this.toast(`${m.debitNoteNumber} is created.`); this.load(m.remainingAmount > 0 ? m.uuid : null); },
-      error: err => { this.saving = false; this.formError = arApError(err, 'The debit memo could not be created.'); }
+      next: m => { this.saving = false; this.newOpen = false; this.created = m; this.toast(this.labels.get('memo.saved', { number: m.debitNoteNumber })); this.load(m.remainingAmount > 0 ? m.uuid : null); },
+      error: err => { this.saving = false; this.formError = arApError(err, this.labels.get('list.notSaved')); }
     });
   }
 
-  label(s: string | null | undefined): string { return labelOf(s); }
+  label(s: string | null | undefined): string { const text = this.labels.word('moneyCode', s); return text === s ? labelOf(s) : text; }
   amount(n: number | null | undefined): string { return money(n); }
 
   private toast(detail: string, severity: 'success' | 'error' = 'success'): void {

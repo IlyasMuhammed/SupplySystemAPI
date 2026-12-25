@@ -45,7 +45,7 @@ describe('DebitMemosComponent (A48 C14 / contract §9, FE-8)', () => {
     m.c.rows[0].amount = 80;
     m.c.rows[1].amount = 100;
     m.c.apply();
-    expect(m.c.applyError).toBe('DN-0001 has only 150.00 left to apply.');
+    expect(m.c.applyError).toBe('DN-0001 has only 150.00 left.');
     m.c.rows[1].amount = null;
     m.c.apply();
     expect(m.api.applyDebitMemo).toHaveBeenCalledWith('dn1', [{ invoiceUuid: 'inv2', amount: 80 }]);
@@ -74,7 +74,7 @@ describe('DebitMemosComponent (A48 C14 / contract §9, FE-8)', () => {
     m.c.openNew();
     m.c.memoAmount = 0;
     m.c.create();
-    expect(m.c.formError).toBe('The amount must be greater than zero.');
+    expect(m.c.formError).toBe('Write the amount, above zero.');
     m.c.memoAmount = 120;
     m.c.reason = 'REBATE';
     m.c.reasonDetail = ' Q3 volume rebate ';
