@@ -1,92 +1,34 @@
 <p-toast />
-<sf-page [crumbs]="['Reports', 'PO reports']">
-  <!-- Command bar -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Refresh" icon="pi pi-refresh" [text]="true"
-              (onClick)="load()" [loading]="isLoadingSummary || isLoadingSpend"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div>
-        <h1>PO reports</h1>
-        <div class="sf-sub">Analyse purchase order status summaries and spend breakdown by supplier</div>
-      </div>
+<sf-page [crumbs]="[('group.reports' | label), ('menu.purchaseSummary' | label)]">
+  <div class="sf-body sx sx2 rp">
+    <div class="sf-lr-head"><div><h1>{{ 'menu.purchaseSummary' | label }}</h1><div class="sf-sub">{{ 'buyRep.sub' | label }}</div></div><div class="sx-act"><p-button [label]="'rep.refresh' | label" icon="pi pi-refresh" [text]="true" (onClick)="load()" [loading]="isLoadingSummary || isLoadingSpend"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters"><sms-report-dates [(from)]="dateFrom" [(to)]="dateTo" (changed)="load()"></sms-report-dates></div></div>
+    <div class="sf-grid sf-tiles"><div class="sf-tile"><span class="l">{{ 'rep.orders' | label }}</span><span class="v">{{ orders }}</span><span class="s">{{ 'buyRep.made' | label }}</span></div><div class="sf-tile"><span class="l">{{ 'buyRep.come' | label }}</span><span class="v">{{ ordersWorth | number:'1.0-0' }}</span><span class="s">{{ 'buyRep.comeText' | label }}</span></div><div class="sf-tile"><span class="l">{{ 'buyRep.suppliers' | label }}</span><span class="v">{{ spendItems.length }}</span><span class="s">{{ 'rep.inTheseDays' | label }}</span></div><div class="sf-tile"><span class="l">{{ 'buyRep.most' | label }}</span><span class="v rp-name">{{ most?.supplierName || '–' }}</span><span class="s">{{ (most?.totalSpend ?? 0) | number:'1.0-0' }}</span></div></div>
+    <div class="sx-two rp-two">
+    <div class="sf-card p0">
+      <div class="sf-ch"><div><h2>{{ 'buyRep.byStatus' | label }}</h2><span class="sf-mu sf-sm">{{ 'buyRep.byStatusText' | label }}</span></div><p-button label="PDF" icon="pi pi-download" [text]="true" size="small" (onClick)="downloadPoSummary()" [disabled]="!poSummary.length"></p-button></div>
+      <p-table [value]="poSummary" [loading]="isLoadingSummary" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>{{ 'rep.status' | label }}</th><th class="text-right">{{ 'rep.orders' | label }}</th><th class="text-right">{{ 'rep.amount' | label }}</th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+            <td><span class="sf-pill" [ngClass]="tone(row.status)">{{ labels.word('repState', row.status) }}</span></td>
+            <td class="text-right sf-num">{{ row.count }}</td>
+            <td class="text-right sf-num"><strong>{{ row.totalValue | number:'1.2-2' }}</strong></td>
+          </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="3" class="sf-empty">{{ 'buyRep.noOrders' | label }}</td></tr></ng-template>
+      </p-table>
     </div>
-
-    <!-- Filters -->
-    <div class="sf-filters">
-      <p-calendar [(ngModel)]="dateFrom" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
-                  placeholder="Date from" appendTo="body"></p-calendar>
-      <p-calendar [(ngModel)]="dateTo" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
-                  placeholder="Date to" appendTo="body"></p-calendar>
-      <p-button label="Apply" icon="pi pi-search" (onClick)="load()" [loading]="isLoadingSummary || isLoadingSpend"></p-button>
-      <p-button label="Reset" icon="pi pi-times" [text]="true" (onClick)="resetFilters()"></p-button>
+    <div class="sf-card p0">
+      <div class="sf-ch"><div><h2>{{ 'buyRep.bySupplier' | label }}</h2><span class="sf-mu sf-sm">{{ 'buyRep.bySupplierText' | label }}</span></div><p-button label="PDF" icon="pi pi-download" [text]="true" size="small" (onClick)="downloadSpend()" [disabled]="!spendItems.length"></p-button></div>
+      <p-table [value]="spendItems" [loading]="isLoadingSpend" [paginator]="spendItems.length > 20" [rows]="20" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>{{ 'rep.supplier' | label }}</th><th class="text-right">{{ 'rep.orders' | label }}</th><th class="text-right">{{ 'rep.spent' | label }}</th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+            <td><strong>{{ row.supplierName }}</strong><small class="rp-sub">{{ 'buyRep.last' | label: { date: row.latestPoDate ? (row.latestPoDate | date:'dd MMM yyyy')! : '–' } }}</small></td>
+            <td class="text-right sf-num">{{ row.poCount }}</td>
+            <td class="text-right sf-num"><strong>{{ row.totalSpend | number:'1.2-2' }}</strong><span class="rp-bar"><i [style.width.%]="share(row)"></i></span></td>
+          </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="3" class="sf-empty">{{ 'buyRep.noSpend' | label }}</td></tr></ng-template>
+      </p-table>
     </div>
-
-    <!-- Tabs -->
-    <div class="sf-card">
-      <p-tabView>
-        <p-tabPanel header="PO Summary">
-          <div class="tab-toolbar">
-            <p-button label="Download PDF" icon="pi pi-file-pdf" [text]="true" size="small"
-                      (onClick)="downloadPoSummary()" [disabled]="!poSummary.length"></p-button>
-          </div>
-          <div class="sf-card p0 flat">
-            <p-table [value]="poSummary" [loading]="isLoadingSummary"
-                     responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-striped">
-              <ng-template pTemplate="header">
-                <tr>
-                  <th>Status</th>
-                  <th class="text-right">Count</th>
-                  <th class="text-right">Total Value</th>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="body" let-row>
-                <tr>
-                  <td><p-tag [value]="row.status" /></td>
-                  <td class="text-right font-semibold">{{ row.count }}</td>
-                  <td class="text-right font-semibold">{{ row.totalValue | number:'1.2-2' }}</td>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="emptymessage">
-                <tr><td colspan="3" class="sf-empty">No PO summary data found.</td></tr>
-              </ng-template>
-            </p-table>
-          </div>
-        </p-tabPanel>
-
-        <p-tabPanel header="Spend by Supplier">
-          <div class="tab-toolbar">
-            <p-button label="Download PDF" icon="pi pi-file-pdf" [text]="true" size="small"
-                      (onClick)="downloadSpend()" [disabled]="!spendItems.length"></p-button>
-          </div>
-          <div class="sf-card p0 flat">
-            <p-table [value]="spendItems" [loading]="isLoadingSpend" [paginator]="true" [rows]="20"
-                     responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-striped">
-              <ng-template pTemplate="header">
-                <tr>
-                  <th>Supplier</th>
-                  <th class="text-right">POs</th>
-                  <th class="text-right">Total Spend</th>
-                  <th>Latest PO Date</th>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="body" let-row>
-                <tr>
-                  <td class="font-semibold">{{ row.supplierName }}</td>
-                  <td class="text-right">{{ row.poCount }}</td>
-                  <td class="text-right font-semibold">{{ row.totalSpend | number:'1.2-2' }}</td>
-                  <td>{{ row.latestPoDate ? (row.latestPoDate | date:'dd MMM yyyy') : '–' }}</td>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="emptymessage">
-                <tr><td colspan="4" class="sf-empty">No spend data found.</td></tr>
-              </ng-template>
-            </p-table>
-          </div>
-        </p-tabPanel>
-      </p-tabView>
     </div>
   </div>
 </sf-page>

@@ -2550,7 +2550,23 @@ export const UR: LabelSet = {
     'kpi.invoiceProcessing': 'انوائس منظور کرنے کا وقت',
     'kpi.invoiceProcessing.text': 'ملنے سے منظوری تک',
     'kpi.threeWay': 'ملتی ہوئی انوائسیں',
-    'kpi.threeWay.text': 'انوائس آرڈر اور رسید کے مطابق ہے'
+    'kpi.threeWay.text': 'انوائس آرڈر اور رسید کے مطابق ہے',
+
+    // ── Purchase Summary ──
+    'buyRep.sub': 'آپ نے کتنے آرڈر دیے اور کتنا خرچ کیا۔',
+    'buyRep.made': 'ان دنوں میں دیے',
+    'buyRep.come': 'آرڈر کی کل رقم',
+    'buyRep.comeText': 'تمام آرڈر، منسوخ بھی',
+    'buyRep.suppliers': 'جن سپلائر سے خریدا',
+    'buyRep.most': 'سب سے زیادہ خرچ',
+    'buyRep.byStatus': 'حالت کے حساب سے آرڈر',
+    'buyRep.byStatusText': 'آپ کے آرڈر کہاں تک پہنچے',
+    'buyRep.noOrders': 'ان دنوں میں کوئی آرڈر نہیں۔',
+    'buyRep.bySupplier': 'سپلائر کے حساب سے خرچ',
+    'buyRep.bySupplierText': 'ڈرافٹ اور منسوخ آرڈر شامل نہیں',
+    'buyRep.last': 'آخری آرڈر {date}',
+    'buyRep.noSpend': 'ان دنوں میں کوئی خرچ نہیں۔',
+    'buyRep.lastOrder': 'آخری آرڈر'
 };
 
 /** Urdu, where an industry says it differently. */

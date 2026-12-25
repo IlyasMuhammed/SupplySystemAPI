@@ -2536,7 +2536,23 @@ export const EN = {
     'kpi.invoiceProcessing': 'Time to approve an invoice',
     'kpi.invoiceProcessing.text': 'From receiving it to approving it',
     'kpi.threeWay': 'Invoices that match',
-    'kpi.threeWay.text': 'The invoice agrees with the order and the receipt'
+    'kpi.threeWay.text': 'The invoice agrees with the order and the receipt',
+
+    // ── Purchase Summary ──
+    'buyRep.sub': 'How many orders you made and how much you spent.',
+    'buyRep.made': 'made in these days',
+    'buyRep.come': 'Orders come to',
+    'buyRep.comeText': 'all orders, cancelled ones too',
+    'buyRep.suppliers': 'Suppliers you bought from',
+    'buyRep.most': 'You spent most with',
+    'buyRep.byStatus': 'Orders by status',
+    'buyRep.byStatusText': 'Where your orders stand',
+    'buyRep.noOrders': 'No orders in these days.',
+    'buyRep.bySupplier': 'Spending by supplier',
+    'buyRep.bySupplierText': 'Drafts and cancelled orders are not counted',
+    'buyRep.last': 'Last order {date}',
+    'buyRep.noSpend': 'No spending in these days.',
+    'buyRep.lastOrder': 'Last order'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */

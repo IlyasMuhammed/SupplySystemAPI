@@ -1,26 +1,25 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FLOW } from '../../../shared/flow';
-import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
-import { TabViewModule } from 'primeng/tabview';
 import { ToastModule } from 'primeng/toast';
-import { TagModule } from 'primeng/tag';
-import { CalendarModule } from 'primeng/calendar';
 import { MessageService } from 'primeng/api';
 import { ReportsService, PoSummaryItem, SpendBySupplierItem } from '../../../services/reports.service';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import { ReportDatesComponent } from '../../../shared/report-dates/report-dates.component';
+import { toDateOnly } from '../../../shared/date-only';
 import { PdfService } from '../../../services/pdf.service';
 
 @Component({
   selector: 'app-po-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, ButtonModule, TabViewModule, ToastModule, TagModule, CalendarModule, ...FLOW],
+  imports: [CommonModule, TableModule, ButtonModule, ToastModule, ReportDatesComponent, LabelPipe, ...FLOW],
   templateUrl: './po-reports.component.html',
-  styleUrls: ['./po-reports.component.scss'],
   providers: [MessageService]
 })
 export class PoReportsComponent implements OnInit {
+  readonly labels = inject(Labels);
   poSummary:  PoSummaryItem[]       = [];
   spendItems: SpendBySupplierItem[] = [];
   isLoadingSummary = true;
@@ -49,17 +48,11 @@ export class PoReportsComponent implements OnInit {
     });
   }
 
-  resetFilters(): void {
-    this.dateFrom = null;
-    this.dateTo   = null;
-    this.load();
-  }
-
   downloadPoSummary(): void {
     this.pdf.downloadTableReport({
-      title: 'PO Summary Report',
+      title: this.labels.english('buyRep.byStatus'),
       fileName: 'po-summary',
-      columns: ['Status', 'Count', 'Total Value (PKR)'],
+      columns: [this.labels.english('rep.status'), this.labels.english('rep.orders'), this.labels.english('rep.amount')],
       rows: this.poSummary.map(r => [r.status, r.count, r.totalValue.toFixed(2)]),
       totalsRow: ['TOTAL',
         this.poSummary.reduce((s, r) => s + r.count, 0),
@@ -72,9 +65,9 @@ export class PoReportsComponent implements OnInit {
 
   downloadSpend(): void {
     this.pdf.downloadTableReport({
-      title: 'Spend by Supplier Report',
+      title: this.labels.english('buyRep.bySupplier'),
       fileName: 'spend-by-supplier',
-      columns: ['Supplier', 'POs', 'Total Spend (PKR)', 'Latest PO Date'],
+      columns: [this.labels.english('rep.supplier'), this.labels.english('rep.orders'), this.labels.english('rep.spent'), this.labels.english('buyRep.lastOrder')],
       rows: this.spendItems.map(r => [
         r.supplierName, r.poCount,
         r.totalSpend.toFixed(2),
@@ -86,7 +79,15 @@ export class PoReportsComponent implements OnInit {
     });
   }
 
+  tone(s: string): string { return s === 'CANCELLED' ? 'er' : /PARTIAL|PENDING/.test(s) ? 'wn' : /RECEIVED|CLOSED|INVOICED/.test(s) ? 'ok' : s === 'DRAFT' ? '' : 'in'; }
+  get orders(): number { return this.poSummary.reduce((s, r) => s + r.count, 0); }
+  get ordersWorth(): number { return this.poSummary.reduce((s, r) => s + r.totalValue, 0); }
+  get most(): SpendBySupplierItem | undefined { return this.spendItems[0]; }
+  /** Spending against the supplier most was spent with: the list comes biggest first. */
+  share(r: SpendBySupplierItem): number { return this.spendItems[0]?.totalSpend ? 100 * r.totalSpend / this.spendItems[0].totalSpend : 0; }
+
+  /** The day picked, not its UTC instant: east of UTC that is the day before. */
   private toIsoDate(d: Date): string {
-    return d.toISOString().split('T')[0];
+    return toDateOnly(d);
   }
 }
