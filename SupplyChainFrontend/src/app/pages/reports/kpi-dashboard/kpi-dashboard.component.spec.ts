@@ -3,6 +3,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of, throwError } from 'rxjs';
 import { KpiDashboardComponent } from './kpi-dashboard.component';
 import { KpiDashboardModel, OperationsKpiModel, ReportsService } from '../../../services/reports.service';
+import { TenantService } from '../../service/tenant.service';
 
 describe('KpiDashboardComponent', () => {
   let fixture: ComponentFixture<KpiDashboardComponent>;
@@ -34,7 +35,8 @@ describe('KpiDashboardComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [KpiDashboardComponent],
-      providers: [provideNoopAnimations(), { provide: ReportsService, useValue: reports }]
+      providers: [provideNoopAnimations(),
+        { provide: TenantService, useValue: { tenant: () => null } }, { provide: ReportsService, useValue: reports }]
     }).compileComponents();
 
     fixture   = TestBed.createComponent(KpiDashboardComponent);
@@ -70,7 +72,7 @@ describe('KpiDashboardComponent', () => {
     expect(component.status(inFull)).toBe('none');
     expect(component.formatValue(inFull)).toBe('—');
     expect(q('kpi-inFull').textContent).toContain('No data');
-    expect(q('kpi-inFull').textContent).toContain('Nothing in this period yet');
+    expect(q('kpi-inFull').textContent).toContain('nothing in these days yet');
     expect(component.measuredCards).not.toContain(inFull);
     expect(component.healthScore).toBe(Math.round(component.goodCount / component.measuredCards.length * 100));
     expect(q('no-data-note')).not.toBeNull();
@@ -83,13 +85,13 @@ describe('KpiDashboardComponent', () => {
     expect(component.status(card('lateOpen'))).toBe('bad');       // 30 > 15
     expect(component.status(card('overdueAr'))).toBe('warn');     // 12: over 10, within 25
     expect(component.status(card('supplierOtd'))).toBe('bad');    // 60 < 75
-    expect(component.formatTarget(card('dso'))).toBe('≤ 45 days');
-    expect(component.formatTarget(card('quoteWin'))).toBe('≥ 40%');
+    expect(component.formatTarget(card('dso'))).toBe('45 days or less');
+    expect(component.formatTarget(card('quoteWin'))).toBe('40% or more');
   });
 
   it('says how many records a KPI is based on', async () => {
     await setup(core(), ops());
-    expect(q('kpi-quoteWin').textContent).toContain('Based on 10 records');
+    expect(q('kpi-quoteWin').textContent).toContain('from 10 records');
   });
 
   it('reloads the operations KPIs for another period', async () => {
@@ -110,6 +112,12 @@ describe('KpiDashboardComponent', () => {
 
   it('warns about open invoices with no exchange rate', async () => {
     await setup(core(), ops());
-    expect(fixture.nativeElement.textContent).toContain('2 open invoice(s) have no exchange rate on file');
+    expect(fixture.nativeElement.textContent).toContain('2 open invoices in another currency have no rate');
+  });
+
+  it('puts what is off target first, the worst before the rest', async () => {
+    await setup(core(), ops());
+    expect(component.lookFirst.map(c => c.id)).toEqual(['lateOpen', 'supplierOtd', 'overdueAr']);
+    expect(q('look-first').textContent).toContain('Target: 5% or less');
   });
 });

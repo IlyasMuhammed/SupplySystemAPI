@@ -1,209 +1,32 @@
 <p-toast />
+<sf-page [crumbs]="[('group.reports' | label), ('menu.keyNumbers' | label)]">
+  <div class="sf-body sx sx2 rp">
+    <div class="sf-lr-head"><div><h1>{{ 'menu.keyNumbers' | label }}</h1><div class="sf-sub">{{ 'kpi.sub' | label }}</div></div><div class="sx-act"><span class="sf-pill ok" *ngIf="!isLoading && !isRefreshing"><span class="live-dot"></span>{{ 'kpi.live' | label }}</span><span class="sf-pill" *ngIf="isRefreshing"><i class="pi pi-spin pi-spinner"></i>{{ 'kpi.updating' | label }}</span><span *ngIf="lastUpdated" class="sf-mu sf-sm">{{ lastUpdated | date:'h:mm a' }}</span><p-button [label]="'rep.refresh' | label" icon="pi pi-refresh" [text]="true" (onClick)="load()" [loading]="isLoading" [disabled]="isRefreshing"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters"><span class="sf-mu">{{ 'kpi.last' | label }}</span><span class="sf-filters" data-testid="window-picker"><button *ngFor="let d of windows" type="button" class="sf-chip" [class.on]="d === windowDays" [disabled]="isLoading || isRefreshing" (click)="setWindow(d)">{{ (d === 365 ? 'kpi.year' : 'rep.nDays') | label: { n: d } }}</button></span></div></div>
+    <ng-container *ngIf="isLoading"><div class="sf-grid sf-tiles"><p-skeleton *ngFor="let _ of [1,2,3,4]" height="96px" /></div><p-skeleton *ngFor="let _ of [1,2,3]" height="200px" /></ng-container>
 
-<sf-page [crumbs]="['Reports', 'KPI dashboard']">
-  <!-- ── Command bar ─────────────────────────────────────────────────────────── -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Refresh" icon="pi pi-refresh" [text]="true"
-              (onClick)="load()" [loading]="isLoading" [disabled]="isRefreshing" />
-    <span class="sf-end">
-      <span class="sf-pill ok" *ngIf="!isLoading && !isRefreshing"><span class="live-dot"></span>Live</span>
-      <span class="sf-pill" *ngIf="isRefreshing"><i class="pi pi-spin pi-spinner"></i>Updating</span>
-      <span *ngIf="lastUpdated" class="sf-mu sf-sm last-updated">
-        <i class="pi pi-clock"></i> {{ lastUpdated | date:'HH:mm:ss' }}
-      </span>
-    </span>
-  </div>
-
-  <div class="sf-body">
-    <!-- Title + period chips -->
-    <div class="sf-lr-head">
-      <div>
-        <h1>KPI dashboard</h1>
-        <div class="sf-sub">Performance across sales, fulfilment, manufacturing, procurement, inventory &amp; finance</div>
-      </div>
-      <div class="sf-filters" data-testid="window-picker">
-        <span class="sf-mu sf-sm">Period</span>
-        <button *ngFor="let d of windows" type="button" class="sf-chip" [class.on]="d === windowDays"
-                [disabled]="isLoading || isRefreshing" (click)="setWindow(d)"
-                pTooltip="Sales, fulfilment, manufacturing and receivables KPIs cover the last {{ d }} days" tooltipPosition="bottom">
-          {{ d === 365 ? '1y' : d + 'd' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- ── Skeleton ────────────────────────────────────────────────────────── -->
-    <ng-container *ngIf="isLoading">
-      <div class="sf-grid sf-tiles">
-        <p-skeleton *ngFor="let _ of [1,2,3,4]" height="96px" />
-      </div>
-      <div class="sf-row">
-        <p-skeleton height="300px" />
-        <p-skeleton height="300px" />
-      </div>
-      <div class="sf-grid">
-        <p-skeleton *ngFor="let _ of [1,2,3,4]" height="200px" />
-      </div>
-    </ng-container>
-
-    <!-- ── Loaded ──────────────────────────────────────────────────────────── -->
     <ng-container *ngIf="!isLoading && hasData">
+    <div class="sf-grid sf-tiles"><div class="sf-tile"><span class="l">{{ 'kpi.onTarget' | label }}</span><span class="v in"><span data-testid="health-score">{{ healthScore }}%</span></span><span class="s">{{ 'kpi.measured' | label: { n: measuredCards.length, total: allCards.length } }}</span></div><div class="sf-tile"><span class="l">{{ 'kpi.good' | label }}</span><span class="v ok">{{ goodCount }}</span><span class="s">{{ 'kpi.goodText' | label }}</span></div><div class="sf-tile"><span class="l">{{ 'kpi.warn' | label }}</span><span class="v wn">{{ warnCount }}</span><span class="s">{{ 'kpi.warnText' | label }}</span></div><div class="sf-tile"><span class="l">{{ 'kpi.bad' | label }}</span><span class="v er">{{ badCount }}</span><span class="s">{{ 'kpi.badText' | label }}</span></div></div>
+    <p class="no-data-note" *ngIf="noDataCount > 0" data-testid="no-data-note"><i class="pi pi-info-circle"></i>{{ (noDataCount === 1 ? 'kpi.noneOne' : 'kpi.noneMany') | label: { n: noDataCount } }}</p>
 
-      <!-- ── KPI tiles ──────────────────────────────────────────────────────── -->
-      <div class="sf-grid sf-tiles">
-        <div class="sf-tile">
-          <span class="l">Overall health</span>
-          <span class="v in" data-testid="health-score">{{ healthScore }}<span class="hc-unit">%</span></span>
-          <span class="s">{{ measuredCards.length }} of {{ allCards.length }} KPIs measured</span>
-        </div>
-        <div class="sf-tile">
-          <span class="l">On track</span>
-          <span class="v ok">{{ goodCount }}</span>
-          <span class="s">meeting target</span>
-        </div>
-        <div class="sf-tile">
-          <span class="l">Need attention</span>
-          <span class="v wn">{{ warnCount }}</span>
-          <span class="s">watch these metrics</span>
-        </div>
-        <div class="sf-tile">
-          <span class="l">Alerts</span>
-          <span class="v er">{{ badCount }}</span>
-          <span class="s">action required</span>
-        </div>
-      </div>
+    <section class="sf-card p0" *ngIf="lookFirst.length" data-testid="look-first">
+      <div class="sf-ch"><div><h2>{{ 'kpi.first' | label }}</h2><span class="sf-mu sf-sm">{{ 'kpi.firstText' | label }}</span></div></div>
+      <div class="rp-first"><div *ngFor="let card of lookFirst" [class]="'rp-one ' + statusClass(card)"><strong>{{ formatValue(card) }}</strong><span>{{ card.label | label }}<small class="rp-sub">{{ 'kpi.targetIs' | label: { target: formatTarget(card) } }}</small></span></div></div>
+    </section>
 
-      <p class="no-data-note" *ngIf="noDataCount > 0" data-testid="no-data-note">
-        <i class="pi pi-info-circle"></i>
-        {{ noDataCount }} KPI{{ noDataCount === 1 ? ' has' : 's have' }} nothing to measure yet and {{ noDataCount === 1 ? 'is' : 'are' }}
-        left out of the health score.
-      </p>
+    <section class="sf-card p0" *ngFor="let section of visibleSections">
+      <div class="sf-ch" [attr.data-testid]="'section-' + section.id"><h2>{{ section.title | label }}</h2><span class="sf-pill">{{ sectionHealth(section).measured > 0 ? ('kpi.sectionOn' | label: { n: sectionHealth(section).good, total: sectionHealth(section).measured }) : ('kpi.noData' | label) }}</span></div>
+      <table class="sx-lines rp-kpi"><thead><tr><th>{{ 'kpi.number' | label }}</th><th class="n">{{ 'kpi.now' | label }}</th><th class="n">{{ 'kpi.target' | label }}</th><th>{{ 'kpi.close' | label }}</th><th>{{ 'kpi.result' | label }}</th></tr></thead><tbody>
+        <tr *ngFor="let card of section.cards" [attr.data-testid]="'kpi-' + card.id">
+          <td><strong>{{ card.label | label }}</strong><small class="rp-sub">{{ card.subtitle | label }}<ng-container *ngIf="basisText(card)"> · {{ basisText(card) }}</ng-container></small></td>
+          <td class="n"><strong class="rp-now">{{ formatValue(card) }}</strong></td><td class="n">{{ formatTarget(card) }}</td>
+          <td><span class="rp-bar wide" [class.ok]="status(card) === 'good'" [class.er]="status(card) === 'bad'"><i [style.width.%]="progressPct(card)"></i></span><small class="sf-mu">{{ getValue(card) === null ? '—' : progressPct(card) + '%' }}</small></td>
+          <td><span class="sf-pill" [ngClass]="{ good: 'ok', warn: 'wn', bad: 'er', none: '' }[status(card)]">{{ statusLabel(card) }}</span></td>
+        </tr></tbody></table>
+      <p class="section-note rp-pad" *ngIf="section.id === 'receivables' && (sources.ops?.receivables?.unconvertedInvoices ?? 0) > 0"><i class="pi pi-info-circle"></i>{{ 'kpi.noRate' | label: { n: sources.ops?.receivables?.unconvertedInvoices ?? 0 } }}</p>
+    </section>
 
-      <!-- ── Charts row ─────────────────────────────────────────────────────── -->
-      <div class="sf-row charts-row">
-
-        <!-- KPI Health Donut -->
-        <section class="sf-card donut-card">
-          <div class="sf-ch"><h2>Health distribution</h2></div>
-
-          <div class="donut-wrap">
-            <p-chart type="doughnut" [data]="donutData" [options]="donutOptions"
-                     width="220" height="220"
-                     [style]="{'display':'block'}" />
-            <div class="donut-center-overlay">
-              <div class="dc-pct">{{ healthScore }}<span class="dc-unit">%</span></div>
-              <div class="dc-lbl">Overall Health</div>
-            </div>
-          </div>
-
-          <div class="donut-legend">
-            <div class="dl-item dl-good">
-              <span class="dl-dot"></span>
-              <div>
-                <div class="dl-count">{{ goodCount }}</div>
-                <div class="dl-name">On Track</div>
-              </div>
-            </div>
-            <div class="dl-sep"></div>
-            <div class="dl-item dl-warn">
-              <span class="dl-dot"></span>
-              <div>
-                <div class="dl-count">{{ warnCount }}</div>
-                <div class="dl-name">Watch</div>
-              </div>
-            </div>
-            <div class="dl-sep"></div>
-            <div class="dl-item dl-bad">
-              <span class="dl-dot"></span>
-              <div>
-                <div class="dl-count">{{ badCount }}</div>
-                <div class="dl-name">Alert</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Performance Scorecard -->
-        <section class="sf-card scorecard-card">
-          <div class="sf-ch">
-            <h2>Performance scorecard</h2>
-            <span class="sf-mu sf-sm">% progress toward target</span>
-          </div>
-
-          <div class="scorecard-list">
-            <ng-container *ngFor="let section of visibleSections; let last = last">
-              <div class="sc-section-label" [style.color]="section.color">
-                <i [class]="section.icon" [style.color]="section.color"></i>{{ section.title }}
-              </div>
-              <div class="sc-row" *ngFor="let card of section.cards" [class]="statusClass(card)">
-                <div class="sc-name-cell">
-                  <span class="sc-icon" [class]="card.iconClass"><i [class]="card.icon"></i></span>
-                  <span class="sc-label">{{ card.label }}</span>
-                </div>
-                <div class="sc-bar-cell">
-                  <div class="sc-bar-track">
-                    <div class="sc-bar-fill" [class]="statusClass(card)" [style.width]="progressPct(card) + '%'"></div>
-                  </div>
-                </div>
-                <span class="sc-pct" [class]="statusClass(card)">{{ getValue(card) === null ? '—' : progressPct(card) + '%' }}</span>
-                <span class="sc-badge" [class]="statusClass(card)">
-                  <i [class]="statusIcon(card)"></i>{{ statusLabel(card) }}
-                </span>
-              </div>
-              <div class="sc-divider" *ngIf="!last"></div>
-            </ng-container>
-          </div>
-        </section>
-
-      </div>
-
-      <!-- ── One card per section ───────────────────────────────────────────── -->
-      <section class="sf-card" *ngFor="let section of visibleSections">
-        <div class="sf-ch" [attr.data-testid]="'section-' + section.id">
-          <h2><i [class]="section.icon" [style.color]="section.color"></i>{{ section.title }}</h2>
-          <span class="sf-pill">
-            <ng-container *ngIf="sectionHealth(section).measured > 0; else noneMeasured">
-              {{ sectionHealth(section).good }} / {{ sectionHealth(section).measured }} on track
-            </ng-container>
-            <ng-template #noneMeasured>{{ section.cards.length }} metrics · no data yet</ng-template>
-          </span>
-        </div>
-        <div class="kpi-grid" [class.kpi-grid--4]="section.cards.length >= 4" [class.kpi-grid--2]="section.cards.length === 2">
-          <div class="kpi-card" *ngFor="let card of section.cards" [class]="statusClass(card)" [attr.data-testid]="'kpi-' + card.id">
-            <div class="kc-top">
-              <div class="kc-icon-box" [class]="card.iconClass"><i [class]="card.icon"></i></div>
-              <div class="kc-badge" [class]="statusClass(card)">
-                <i [class]="statusIcon(card)"></i>{{ statusLabel(card) }}
-              </div>
-            </div>
-            <div class="kc-value">{{ formatValue(card) }}</div>
-            <div class="kc-label">{{ card.label }}</div>
-            <div class="kc-sub">{{ card.subtitle }}</div>
-            <div class="kc-basis" *ngIf="basisText(card)">{{ basisText(card) }}</div>
-            <div class="kc-divider"></div>
-            <div class="kc-footer">
-              <div class="kc-progress">
-                <div class="kc-track">
-                  <div class="kc-fill" [class]="statusClass(card)" [style.width]="progressPct(card) + '%'"></div>
-                </div>
-                <span class="kc-pct" [class]="statusClass(card)">{{ getValue(card) === null ? '—' : progressPct(card) + '%' }}</span>
-              </div>
-              <div class="kc-target">
-                <i class="pi pi-flag"></i>Target: {{ formatTarget(card) }}
-              </div>
-            </div>
-          </div>
-        </div>
-        <p class="section-note" *ngIf="section.id === 'receivables' && (sources.ops?.receivables?.unconvertedInvoices ?? 0) > 0">
-          <i class="pi pi-info-circle"></i>
-          {{ sources.ops?.receivables?.unconvertedInvoices }} open invoice(s) have no exchange rate on file and are left out of these two KPIs.
-        </p>
-      </section>
-
-      <p class="window-note" *ngIf="sources.ops">
-        Sales, fulfilment, manufacturing and receivables KPIs cover the last {{ sources.ops.windowDays }} days.
-        Procurement, inventory and payables KPIs cover all recorded history.
-      </p>
-
+    <p class="window-note" *ngIf="sources.ops">{{ 'kpi.covers' | label: { n: sources.ops.windowDays } }}</p>
     </ng-container>
   </div>
 </sf-page>

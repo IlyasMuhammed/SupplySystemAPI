@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
-import { ChartModule } from 'primeng/chart';
 import { MessageService } from 'primeng/api';
 import { ReportsService, KpiDashboardModel, KpiMetric, OperationsKpiModel } from '../../../services/reports.service';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import type { LabelKey } from '../../../layout/labels/labels.en';
 import { FLOW } from '../../../shared/flow';
 
 /** Everything the page reads a KPI from: the original KPIs and the operations KPIs. */
@@ -21,8 +21,8 @@ export type KpiStatus = 'good' | 'warn' | 'bad' | 'none';
 
 export interface KpiCard {
   id:             string;
-  label:          string;
-  subtitle:       string;
+  label:          LabelKey;
+  subtitle:       LabelKey;
   icon:           string;
   iconClass:      string;
   format:         'days' | 'percent' | 'count' | 'times';
@@ -38,7 +38,7 @@ export interface KpiCard {
 
 export interface KpiSection {
   id:     string;
-  title:  string;
+  title:  LabelKey;
   icon:   string;
   color:  string;
   /** Null when the user may not see this area — the section is then left out entirely. */
@@ -52,12 +52,13 @@ const basis  = (m: KpiMetric | null | undefined) => (m ? m.basis : null);
 @Component({
   selector: 'app-kpi-dashboard',
   standalone: true,
-  imports: [CommonModule, ButtonModule, SkeletonModule, ToastModule, TooltipModule, ChartModule, ...FLOW],
+  imports: [CommonModule, ButtonModule, SkeletonModule, ToastModule, LabelPipe, ...FLOW],
   templateUrl: './kpi-dashboard.component.html',
   styleUrls: ['./kpi-dashboard.component.scss'],
   providers: [MessageService]
 })
 export class KpiDashboardComponent implements OnInit {
+  private readonly labels = inject(Labels);
   sources:      KpiSources = { core: null, ops: null };
   isLoading     = true;
   isRefreshing  = false;
@@ -67,37 +68,34 @@ export class KpiDashboardComponent implements OnInit {
   windowDays    = 90;
   readonly windows = [30, 90, 180, 365];
 
-  donutData:    any = null;
-  donutOptions: any = null;
-
   private readonly CACHE_KEY = 'kpi_dashboard_v2';
   private readonly CACHE_TTL = 5 * 60 * 1000;
 
   readonly sections: KpiSection[] = [
     {
-      id: 'sales', title: 'Sales', icon: 'pi pi-chart-line', color: 'var(--sms-violet)',
+      id: 'sales', title: 'kpiGroup.sales', icon: 'pi pi-chart-line', color: 'var(--sms-violet)',
       available: s => !!s.ops?.sales,
       cards: [
         {
-          id: 'quoteWin', label: 'Quote Win Rate', subtitle: 'Decided quotations the customer accepted',
+          id: 'quoteWin', label: 'kpi.quoteWin', subtitle: 'kpi.quoteWin.text',
           icon: 'pi pi-thumbs-up', iconClass: 'ic-blue-purple', format: 'percent', target: 40, higherIsBetter: true,
           good: v => v >= 40, warn: v => v >= 25,
           value: s => metric(s.ops?.sales?.quoteWinRate), basis: s => basis(s.ops?.sales?.quoteWinRate)
         },
         {
-          id: 'inquiryConversion', label: 'Inquiry Conversion', subtitle: 'Decided inquiries that were quoted',
+          id: 'inquiryConversion', label: 'kpi.inquiryConversion', subtitle: 'kpi.inquiryConversion.text',
           icon: 'pi pi-inbox', iconClass: 'ic-purple-pink', format: 'percent', target: 70, higherIsBetter: true,
           good: v => v >= 70, warn: v => v >= 50,
           value: s => metric(s.ops?.sales?.inquiryConversionRate), basis: s => basis(s.ops?.sales?.inquiryConversionRate)
         },
         {
-          id: 'cancellation', label: 'Order Cancellations', subtitle: 'Placed sale orders later cancelled',
+          id: 'cancellation', label: 'kpi.cancellation', subtitle: 'kpi.cancellation.text',
           icon: 'pi pi-ban', iconClass: 'ic-red-pink', format: 'percent', target: 5, higherIsBetter: false,
           good: v => v <= 5, warn: v => v <= 10,
           value: s => metric(s.ops?.sales?.orderCancellationRate), basis: s => basis(s.ops?.sales?.orderCancellationRate)
         },
         {
-          id: 'lateOpen', label: 'Late Open Orders', subtitle: 'Open orders past their expected delivery date',
+          id: 'lateOpen', label: 'kpi.lateOpen', subtitle: 'kpi.lateOpen.text',
           icon: 'pi pi-clock', iconClass: 'ic-red-orange', format: 'percent', target: 5, higherIsBetter: false,
           good: v => v <= 5, warn: v => v <= 15,
           value: s => metric(s.ops?.sales?.lateOpenOrderRate), basis: s => basis(s.ops?.sales?.lateOpenOrderRate)
@@ -105,23 +103,23 @@ export class KpiDashboardComponent implements OnInit {
       ]
     },
     {
-      id: 'fulfilment', title: 'Fulfilment', icon: 'pi pi-truck', color: 'var(--sms-primary-text)',
+      id: 'fulfilment', title: 'kpiGroup.fulfilment', icon: 'pi pi-truck', color: 'var(--sms-primary-text)',
       available: s => !!s.ops?.fulfilment,
       cards: [
         {
-          id: 'onTimeShip', label: 'On-Time Shipment', subtitle: 'Deliveries shipped by their promised date',
+          id: 'onTimeShip', label: 'kpi.onTimeShip', subtitle: 'kpi.onTimeShip.text',
           icon: 'pi pi-send', iconClass: 'ic-teal-green', format: 'percent', target: 95, higherIsBetter: true,
           good: v => v >= 95, warn: v => v >= 85,
           value: s => metric(s.ops?.fulfilment?.onTimeShipmentRate), basis: s => basis(s.ops?.fulfilment?.onTimeShipmentRate)
         },
         {
-          id: 'inFull', label: 'Delivered In Full', subtitle: 'Completed deliveries with every line in full',
+          id: 'inFull', label: 'kpi.inFull', subtitle: 'kpi.inFull.text',
           icon: 'pi pi-check-square', iconClass: 'ic-green-teal', format: 'percent', target: 98, higherIsBetter: true,
           good: v => v >= 98, warn: v => v >= 90,
           value: s => metric(s.ops?.fulfilment?.inFullRate), basis: s => basis(s.ops?.fulfilment?.inFullRate)
         },
         {
-          id: 'orderToShip', label: 'Order-to-Ship Time', subtitle: 'Avg days from sale order to goods issue',
+          id: 'orderToShip', label: 'kpi.orderToShip', subtitle: 'kpi.orderToShip.text',
           icon: 'pi pi-stopwatch', iconClass: 'ic-blue-cyan', format: 'days', target: 3, higherIsBetter: false,
           good: v => v <= 3, warn: v => v <= 7,
           value: s => metric(s.ops?.fulfilment?.orderToShipDays), basis: s => basis(s.ops?.fulfilment?.orderToShipDays)
@@ -129,29 +127,29 @@ export class KpiDashboardComponent implements OnInit {
       ]
     },
     {
-      id: 'manufacturing', title: 'Manufacturing', icon: 'pi pi-cog', color: 'var(--sms-warn)',
+      id: 'manufacturing', title: 'kpiGroup.manufacturing', icon: 'pi pi-cog', color: 'var(--sms-warn)',
       available: s => !!s.ops?.manufacturing,
       cards: [
         {
-          id: 'prodOnTime', label: 'On-Time Completion', subtitle: 'Production orders finished by their required date',
+          id: 'prodOnTime', label: 'kpi.prodOnTime', subtitle: 'kpi.prodOnTime.text',
           icon: 'pi pi-calendar', iconClass: 'ic-orange-yellow', format: 'percent', target: 90, higherIsBetter: true,
           good: v => v >= 90, warn: v => v >= 75,
           value: s => metric(s.ops?.manufacturing?.onTimeCompletionRate), basis: s => basis(s.ops?.manufacturing?.onTimeCompletionRate)
         },
         {
-          id: 'planAttainment', label: 'Plan Attainment', subtitle: 'Produced ÷ planned quantity',
+          id: 'planAttainment', label: 'kpi.planAttainment', subtitle: 'kpi.planAttainment.text',
           icon: 'pi pi-bullseye', iconClass: 'ic-blue-purple', format: 'percent', target: 95, higherIsBetter: true,
           good: v => v >= 95, warn: v => v >= 85,
           value: s => metric(s.ops?.manufacturing?.planAttainment), basis: s => basis(s.ops?.manufacturing?.planAttainment)
         },
         {
-          id: 'yield', label: 'First-Pass Yield', subtitle: 'Accepted ÷ produced at quality inspection',
+          id: 'yield', label: 'kpi.yield', subtitle: 'kpi.yield.text',
           icon: 'pi pi-verified', iconClass: 'ic-green-dark', format: 'percent', target: 98, higherIsBetter: true,
           good: v => v >= 98, warn: v => v >= 93,
           value: s => metric(s.ops?.manufacturing?.firstPassYield), basis: s => basis(s.ops?.manufacturing?.firstPassYield)
         },
         {
-          id: 'prodCycle', label: 'Production Cycle Time', subtitle: 'Avg days from start to finish',
+          id: 'prodCycle', label: 'kpi.prodCycle', subtitle: 'kpi.prodCycle.text',
           icon: 'pi pi-hourglass', iconClass: 'ic-pink-red', format: 'days', target: 5, higherIsBetter: false,
           good: v => v <= 5, warn: v => v <= 10,
           value: s => metric(s.ops?.manufacturing?.cycleTimeDays), basis: s => basis(s.ops?.manufacturing?.cycleTimeDays)
@@ -159,17 +157,17 @@ export class KpiDashboardComponent implements OnInit {
       ]
     },
     {
-      id: 'receivables', title: 'Receivables', icon: 'pi pi-wallet', color: 'var(--sms-teal)',
+      id: 'receivables', title: 'kpiGroup.receivables', icon: 'pi pi-wallet', color: 'var(--sms-teal)',
       available: s => !!s.ops?.receivables,
       cards: [
         {
-          id: 'dso', label: 'Days Sales Outstanding', subtitle: 'Days of sales still waiting to be collected',
+          id: 'dso', label: 'kpi.dso', subtitle: 'kpi.dso.text',
           icon: 'pi pi-money-bill', iconClass: 'ic-teal-green', format: 'days', target: 45, higherIsBetter: false,
           good: v => v <= 45, warn: v => v <= 60,
           value: s => metric(s.ops?.receivables?.daysSalesOutstanding), basis: s => basis(s.ops?.receivables?.daysSalesOutstanding)
         },
         {
-          id: 'overdueAr', label: 'Overdue Receivables', subtitle: 'Share of what customers owe that is past due',
+          id: 'overdueAr', label: 'kpi.overdueAr', subtitle: 'kpi.overdueAr.text',
           icon: 'pi pi-exclamation-triangle', iconClass: 'ic-red-orange', format: 'percent', target: 10, higherIsBetter: false,
           good: v => v <= 10, warn: v => v <= 25,
           value: s => metric(s.ops?.receivables?.overdueRate), basis: s => basis(s.ops?.receivables?.overdueRate)
@@ -177,68 +175,68 @@ export class KpiDashboardComponent implements OnInit {
       ]
     },
     {
-      id: 'procurement', title: 'Procurement', icon: 'pi pi-shopping-cart', color: 'var(--sms-violet)',
+      id: 'procurement', title: 'kpiGroup.procurement', icon: 'pi pi-shopping-cart', color: 'var(--sms-violet)',
       available: s => !!s.core,
       cards: [
         {
-          id: 'poCycle', label: 'PO Cycle Time', subtitle: 'Avg days from PR to PO creation',
+          id: 'poCycle', label: 'kpi.poCycle', subtitle: 'kpi.poCycle.text',
           icon: 'pi pi-clock', iconClass: 'ic-blue-purple', format: 'days', target: 5, higherIsBetter: false,
           good: v => v <= 5, warn: v => v <= 10, value: s => s.core?.poCycleTimeDays ?? null
         },
         {
-          id: 'supplierOtd', label: 'Supplier On-Time Delivery', subtitle: 'GRNs received on or before the PO delivery date',
+          id: 'supplierOtd', label: 'kpi.supplierOtd', subtitle: 'kpi.supplierOtd.text',
           icon: 'pi pi-truck', iconClass: 'ic-teal-green', format: 'percent', target: 90, higherIsBetter: true,
           good: v => v >= 90, warn: v => v >= 75, value: s => s.core?.supplierOnTimeDeliveryRate ?? null
         },
         {
-          id: 'poFill', label: 'PO Fill Rate', subtitle: 'PO lines fully received',
+          id: 'poFill', label: 'kpi.poFill', subtitle: 'kpi.poFill.text',
           icon: 'pi pi-check-square', iconClass: 'ic-pink-red', format: 'percent', target: 95, higherIsBetter: true,
           good: v => v >= 95, warn: v => v >= 80, value: s => s.core?.poFillRate ?? null
         },
         {
-          id: 'budget', label: 'Budget Variance', subtitle: 'Actual PO spend vs requisition estimate',
+          id: 'budget', label: 'kpi.budget', subtitle: 'kpi.budget.text',
           icon: 'pi pi-chart-line', iconClass: 'ic-red-orange', format: 'percent', target: 5, higherIsBetter: false,
           good: v => v <= 5, warn: v => v <= 15, value: s => s.core?.budgetVariancePercent ?? null
         }
       ]
     },
     {
-      id: 'inventory', title: 'Inventory & Receiving', icon: 'pi pi-box', color: 'var(--sms-ok)',
+      id: 'inventory', title: 'kpiGroup.inventory', icon: 'pi pi-box', color: 'var(--sms-ok)',
       available: s => !!s.core,
       cards: [
         {
-          id: 'turnover', label: 'Stock Turnover', subtitle: 'Annual spend ÷ avg inventory value',
+          id: 'turnover', label: 'kpi.turnover', subtitle: 'kpi.turnover.text',
           icon: 'pi pi-sync', iconClass: 'ic-blue-cyan', format: 'times', target: 4, higherIsBetter: true,
           good: v => v >= 4, warn: v => v >= 2, value: s => s.core?.stockTurnoverRatio ?? null
         },
         {
-          id: 'accuracy', label: 'Inventory Accuracy', subtitle: 'Items without rejected adjustments',
+          id: 'accuracy', label: 'kpi.accuracy', subtitle: 'kpi.accuracy.text',
           icon: 'pi pi-database', iconClass: 'ic-green-teal', format: 'percent', target: 98, higherIsBetter: true,
           good: v => v >= 98, warn: v => v >= 95, value: s => s.core?.inventoryAccuracy ?? null
         },
         {
-          id: 'reorder', label: 'Reorder Triggers', subtitle: 'Items currently below reorder point',
+          id: 'reorder', label: 'kpi.reorder', subtitle: 'kpi.reorder.text',
           icon: 'pi pi-exclamation-triangle', iconClass: 'ic-orange-yellow', format: 'count', target: 0, higherIsBetter: false,
           good: v => v === 0, warn: v => v <= 5, value: s => s.core ? s.core.reorderTriggerCount : null
         },
         {
-          id: 'grnReject', label: 'GRN Rejection Rate', subtitle: 'Qty rejected ÷ qty received',
+          id: 'grnReject', label: 'kpi.grnReject', subtitle: 'kpi.grnReject.text',
           icon: 'pi pi-times-circle', iconClass: 'ic-red-pink', format: 'percent', target: 2, higherIsBetter: false,
           good: v => v <= 2, warn: v => v <= 5, value: s => s.core?.grnRejectionRate ?? null
         }
       ]
     },
     {
-      id: 'payables', title: 'Payables', icon: 'pi pi-credit-card', color: 'var(--sms-warn)',
+      id: 'payables', title: 'kpiGroup.payables', icon: 'pi pi-credit-card', color: 'var(--sms-warn)',
       available: s => !!s.core,
       cards: [
         {
-          id: 'invoiceProcessing', label: 'Invoice Processing', subtitle: 'Avg days from receipt to approval',
+          id: 'invoiceProcessing', label: 'kpi.invoiceProcessing', subtitle: 'kpi.invoiceProcessing.text',
           icon: 'pi pi-file-edit', iconClass: 'ic-purple-pink', format: 'days', target: 3, higherIsBetter: false,
           good: v => v <= 3, warn: v => v <= 7, value: s => s.core?.invoiceProcessingTimeDays ?? null
         },
         {
-          id: 'threeWay', label: '3-Way Match Rate', subtitle: 'Invoices matched to PO + GRN',
+          id: 'threeWay', label: 'kpi.threeWay', subtitle: 'kpi.threeWay.text',
           icon: 'pi pi-verified', iconClass: 'ic-green-dark', format: 'percent', target: 90, higherIsBetter: true,
           good: v => v >= 90, warn: v => v >= 75, value: s => s.core?.threeWayMatchRate ?? null
         }
@@ -258,6 +256,8 @@ export class KpiDashboardComponent implements OnInit {
   /** KPIs with something to measure — the health score is about these, never about empty areas. */
   get measuredCards(): KpiCard[] { return this.allCards.filter(c => c.value(this.sources) !== null); }
 
+  /** What is off target, the worst first. */
+  get lookFirst(): KpiCard[] { return [...this.allCards.filter(c => this.status(c) === 'bad'), ...this.allCards.filter(c => this.status(c) === 'warn')]; }
   get goodCount(): number { return this.allCards.filter(c => this.status(c) === 'good').length; }
   get warnCount(): number { return this.allCards.filter(c => this.status(c) === 'warn').length; }
   get badCount():  number { return this.allCards.filter(c => this.status(c) === 'bad').length; }
@@ -276,7 +276,6 @@ export class KpiDashboardComponent implements OnInit {
     if (cached) {
       this.sources   = cached;
       this.isLoading = false;
-      this.buildCharts();
       this.isRefreshing = true;
       this.fetchFresh();
     } else {
@@ -309,14 +308,13 @@ export class KpiDashboardComponent implements OnInit {
       const ops  = r.ops?.success  ? r.ops.result  : null;
 
       if (!core && !ops) {
-        if (!this.hasData) this.msg.add({ severity: 'error', summary: 'Error', detail: 'Failed to load KPIs' });
+        if (!this.hasData) this.msg.add({ severity: 'error', summary: this.labels.get('rep.error'), detail: this.labels.get('rep.loadFailed') });
         return;
       }
 
       this.sources     = { core, ops };
       this.lastUpdated = new Date();
       this.writeCache(this.sources);
-      this.buildCharts();
     });
   }
 
@@ -357,39 +355,33 @@ export class KpiDashboardComponent implements OnInit {
     const v = this.getValue(card);
     if (v === null) return '—';
     switch (card.format) {
-      case 'percent': return v.toFixed(1) + '%';
-      case 'times':   return v.toFixed(1) + 'x';
+      case 'percent': return +v.toFixed(1) + '%';
+      case 'times':   return this.labels.get('kpi.times', { n: +v.toFixed(1) });
       case 'count':   return v.toString();
-      default:        return v.toFixed(1) + 'd';
+      default:        return this.labels.get(+v.toFixed(1) === 1 ? 'rep.oneDay' : 'rep.nDays', { n: +v.toFixed(1) });
     }
   }
 
   formatTarget(card: KpiCard): string {
-    const sign = card.format === 'count' ? '' : card.higherIsBetter ? '≥ ' : '≤ ';
+    const orSo = (n: string) => this.labels.get(card.higherIsBetter ? 'kpi.orMore' : 'kpi.orLess', { n });
     switch (card.format) {
-      case 'percent': return sign + card.target + '%';
-      case 'times':   return sign + card.target + 'x';
-      case 'count':   return card.target === 0 ? 'Zero' : card.target.toString();
-      default:        return sign + card.target + ' days';
+      case 'percent': return orSo(card.target + '%');
+      case 'times':   return orSo(this.labels.get('kpi.times', { n: card.target }));
+      case 'count':   return card.target === 0 ? this.labels.get('kpi.zero') : card.target.toString();
+      default:        return orSo(this.labels.get('rep.nDays', { n: card.target }));
     }
   }
 
   statusClass(card: KpiCard): string { return 'status-' + this.status(card); }
 
   statusLabel(card: KpiCard): string {
-    return { good: 'On Track', warn: 'Watch', bad: 'Alert', none: 'No data' }[this.status(card)];
-  }
-
-  statusIcon(card: KpiCard): string {
-    return {
-      good: 'pi pi-check-circle', warn: 'pi pi-info-circle', bad: 'pi pi-exclamation-circle', none: 'pi pi-minus-circle'
-    }[this.status(card)];
+    return this.labels.get(({ good: 'kpi.good', warn: 'kpi.warn', bad: 'kpi.bad', none: 'kpi.noData' } as const)[this.status(card)]);
   }
 
   basisText(card: KpiCard): string {
     const n = this.getBasis(card);
     if (n === null) return '';
-    return n === 0 ? 'Nothing in this period yet' : `Based on ${n.toLocaleString()} record${n === 1 ? '' : 's'}`;
+    return this.labels.get(n === 0 ? 'kpi.nothing' : n === 1 ? 'kpi.fromOne' : 'kpi.from', { n: n.toLocaleString() });
   }
 
   progressPct(card: KpiCard): number {
@@ -409,36 +401,5 @@ export class KpiDashboardComponent implements OnInit {
   sectionHealth(section: KpiSection): { good: number; measured: number } {
     const measured = section.cards.filter(c => this.status(c) !== 'none');
     return { good: measured.filter(c => this.status(c) === 'good').length, measured: measured.length };
-  }
-
-  private buildCharts(): void {
-    // Chart.js cannot read CSS vars: take the SMS Flow tokens' values now. A chart built before a light/dark switch
-    // keeps these until it is built again (next load/refresh).
-    const css = getComputedStyle(document.documentElement);
-    const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-    const surface = token('--sms-surface', '#ffffff');
-    this.donutData = {
-      labels: ['On Track', 'Watch', 'Alert'],
-      datasets: [{
-        data: [this.goodCount, this.warnCount, this.badCount],
-        backgroundColor: ['#1d7a4a', '#c27a00', '#b3261e'],
-        borderColor: [surface, surface, surface],
-        borderWidth: 3,
-        hoverOffset: 10
-      }]
-    };
-    this.donutOptions = {
-      responsive: false,
-      maintainAspectRatio: false,
-      cutout: '74%',
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: token('--sms-navy', '#13233a'), titleColor: '#ffffff', bodyColor: token('--sms-navy-text', '#c3cfdc'),
-          padding: 14, cornerRadius: 12, boxPadding: 4,
-          callbacks: { label: (ctx: any) => ` ${ctx.raw} KPI${ctx.raw !== 1 ? 's' : ''} — ${ctx.label}` }
-        }
-      }
-    };
   }
 }
