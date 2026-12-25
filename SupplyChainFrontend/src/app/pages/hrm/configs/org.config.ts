@@ -3,19 +3,21 @@ import { RecordsConfig } from '../core/hrm-records.component';
 
 // Contract §2 — the org-structure masters (tasks 076, 078; cost centers FD-9).
 
-const code: Field = { key: 'code', label: 'Code', required: true, maxLength: 20 };
-const name: Field = { key: 'name', label: 'Name', required: true, maxLength: 100, full: true };
+const code: Field = { key: 'code', label: 'hr.code', required: true, maxLength: 20 };
+const name: Field = { key: 'name', label: 'hr.name', required: true, maxLength: 100, full: true };
 const MANAGE = ['HRM_ORG_MANAGE'];
+const words = { Active: 'hr.inUse', Inactive: 'hr.notInUse' };
 
 export const BRANCHES: RecordsConfig = {
-  id: 'branches', crumbs: ['HR', 'Organization', 'Branches'], title: 'Branches', sub: 'Where people work. A department and an employment record point at one.',
-  listPath: 'hrm/branches', empty: 'No branches yet. Add the first one.',
+  id: 'branches', crumbs: ['group.staff', 'menu.branches'], title: 'menu.branches', sub: 'branch.sub',
+  words,
+  listPath: 'hrm/branches', empty: 'branch.empty',
   columns: [
-    { key: 'code', label: 'Code', kind: 'mono' }, { key: 'name', label: 'Name' }, { key: 'city', label: 'City' }, { key: 'address', label: 'Address' },
-    { key: 'isActive', label: 'Status', kind: 'pill', value: r => r.isActive ? 'Active' : 'Inactive' }
+    { key: 'name', label: 'hr.name' }, { key: 'code', label: 'hr.code', kind: 'mono' }, { key: 'city', label: 'branch.city' }, { key: 'address', label: 'branch.address' },
+    { key: 'isActive', label: 'hr.status', kind: 'pill', value: r => r.isActive ? 'Active' : 'Inactive' }
   ],
-  form: { noun: 'Branch', createPerm: MANAGE, editPerm: MANAGE, fields: [
-    code, name, { key: 'city', label: 'City', maxLength: 100 }, { key: 'address', label: 'Address', type: 'textarea', maxLength: 500 }
+  form: { noun: 'branch.one', createPerm: MANAGE, editPerm: MANAGE, fields: [
+    code, name, { key: 'city', label: 'branch.city', maxLength: 100 }, { key: 'address', label: 'branch.address', type: 'textarea', maxLength: 500 }
   ], toBody: v => ({ code: v['code'], name: v['name'], city: v['city'], address: v['address'], warehouseUuid: v['warehouseUuid'] ?? null }) },
   active: { perm: MANAGE }
 };

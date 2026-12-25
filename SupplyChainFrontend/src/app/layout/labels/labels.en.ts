@@ -2729,7 +2729,14 @@ export const EN = {
     'hr.row': '{what} row {n}: {problem}',
     'hr.name': 'Name',
     'hr.code': 'Short code',
-    'hr.status': 'Status'
+    'hr.status': 'Status',
+
+    // ── Branches ──
+    'branch.sub': 'The shops and offices where your people work.',
+    'branch.empty': 'No branches yet. Add the first one.',
+    'branch.address': 'Address',
+    'branch.one': 'Branch',
+    'branch.city': 'City'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */

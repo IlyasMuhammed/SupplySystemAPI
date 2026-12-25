@@ -2743,7 +2743,14 @@ export const UR: LabelSet = {
     'hr.row': '{what} لائن {n}: {problem}',
     'hr.name': 'نام',
     'hr.code': 'مختصر کوڈ',
-    'hr.status': 'حالت'
+    'hr.status': 'حالت',
+
+    // ── Branches ──
+    'branch.sub': 'وہ دکانیں اور دفتر جہاں آپ کے لوگ کام کرتے ہیں۔',
+    'branch.empty': 'ابھی کوئی برانچ نہیں۔ پہلی شامل کریں۔',
+    'branch.address': 'پتہ',
+    'branch.one': 'برانچ',
+    'branch.city': 'شہر'
 };
 
 /** Urdu, where an industry says it differently. */
