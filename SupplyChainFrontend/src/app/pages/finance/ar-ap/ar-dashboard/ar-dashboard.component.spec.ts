@@ -31,7 +31,7 @@ describe('ArDashboardComponent (A48 tasks 539–544)', () => {
     m.c.bucketText = '30';
     m.c.applyBuckets();
     m.fixture.detectChanges();
-    expect(m.text('bucket-error')).toContain('At least 3 buckets');
+    expect(m.text('bucket-error')).toContain('at least two numbers');
     expect(m.api.getArAging).not.toHaveBeenCalled();
     m.c.bucketText = '15, 45, 90';
     m.c.applyBuckets();
@@ -50,7 +50,7 @@ describe('ArDashboardComponent (A48 tasks 539–544)', () => {
     m.q('aging-row-c1')!.click();
     m.fixture.detectChanges();
     expect(m.api.getArAging).toHaveBeenCalledWith(jasmine.objectContaining({ partnerUuid: 'c1', includeDetails: true }));
-    expect(m.text('aging-detail-SI-0001')).toContain('40d overdue');
+    expect(m.text('aging-detail-SI-0001')).toContain('40 days late');
   });
 
   it('export PDF / Excel need AR_VIEW + REPORT_EXPORT (contract §5)', async () => {
