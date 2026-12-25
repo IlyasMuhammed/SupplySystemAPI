@@ -1,68 +1,71 @@
 import { Field } from '../core/hrm-form.component';
-import { ENUMS, today } from '../core/hrm.shared';
+import { ENUMS, Opt, today } from '../core/hrm.shared';
 
 // Contract §3–§5. PUT replaces the whole record, so everything here goes back on save; cnic and ntn: null = keep, "" = clear.
 
+/** The choices of an enum, each named by its label. */
+const said = (list: Opt[]): Opt[] => list.map(o => ({ label: `hrv.${o.value}`, value: o.value }));
+
 const addressFields = (prefix: string, title: string): Field[] => [
-  { key: `${prefix}Line1`, label: `${title}: line 1`, maxLength: 200 }, { key: `${prefix}City`, label: 'City', maxLength: 100 }, { key: `${prefix}Province`, label: 'Province', maxLength: 100 }, { key: `${prefix}Country`, label: 'Country', maxLength: 60 }
+  { key: `${prefix}Line1`, label: title, maxLength: 200 }, { key: `${prefix}City`, label: 'ef.city', maxLength: 100 }, { key: `${prefix}Province`, label: 'ef.province', maxLength: 100 }, { key: `${prefix}Country`, label: 'ef.country', maxLength: 60 }
 ];
 
 export const PERSONAL_FIELDS: Field[] = [
-  { key: 'firstName', label: 'First name', required: true, maxLength: 60 }, { key: 'lastName', label: 'Last name', required: true, maxLength: 60 }, { key: 'fatherOrHusbandName', label: 'Father / husband name', maxLength: 150 },
-  { key: 'dateOfBirth', label: 'Date of birth', type: 'date' }, { key: 'gender', label: 'Gender', type: 'select', options: ENUMS.gender }, { key: 'maritalStatus', label: 'Marital status', type: 'select', options: ENUMS.marital }, { key: 'nationality', label: 'Nationality', maxLength: 60 },
-  { key: 'workEmail', label: 'Work email', maxLength: 200 }, { key: 'personalEmail', label: 'Personal email', maxLength: 200 }, { key: 'phone', label: 'Phone', maxLength: 30 }, { key: 'mobile', label: 'Mobile', maxLength: 30 },
-  { key: 'joinDate', label: 'Join date', type: 'date' },
-  { key: 'userId', label: 'Login user', type: 'lookup', lookup: 'users', hint: 'Links this person to a login, so My HR (leave, payslips, attendance) works for that user. One login per employee.' },
-  ...addressFields('current', 'Current address'), ...addressFields('permanent', 'Permanent address'),
-  { key: 'emergencyContacts', label: 'Emergency contacts', type: 'rows', rows: [{ key: 'name', label: 'Name', required: true, maxLength: 150 }, { key: 'relation', label: 'Relation', maxLength: 50 }, { key: 'phone', label: 'Phone', maxLength: 30 }] },
-  { key: 'notes', label: 'Notes', type: 'textarea', maxLength: 2000 }
+  { key: 'firstName', label: 'ef.firstName', required: true, maxLength: 60 }, { key: 'lastName', label: 'ef.lastName', required: true, maxLength: 60 }, { key: 'fatherOrHusbandName', label: 'ef.father', maxLength: 150 },
+  { key: 'dateOfBirth', label: 'ef.born', type: 'date' }, { key: 'gender', label: 'ef.gender', type: 'select', options: said(ENUMS.gender) }, { key: 'maritalStatus', label: 'ef.married', type: 'select', options: said(ENUMS.marital) }, { key: 'nationality', label: 'ef.nation', maxLength: 60 },
+  { key: 'workEmail', label: 'ef.workEmail', maxLength: 200 }, { key: 'personalEmail', label: 'ef.ownEmail', maxLength: 200 }, { key: 'phone', label: 'ef.phone', maxLength: 30 }, { key: 'mobile', label: 'ef.mobile', maxLength: 30 },
+  { key: 'joinDate', label: 'ef.joinedOn', type: 'date' },
+  { key: 'userId', label: 'ef.login', type: 'lookup', lookup: 'users', hint: 'ef.loginHint' },
+  ...addressFields('current', 'ef.addrNow'), ...addressFields('permanent', 'ef.addrPerm'),
+  { key: 'emergencyContacts', label: 'ef.emergency', type: 'rows', rows: [{ key: 'name', label: 'hr.name', required: true, maxLength: 150 }, { key: 'relation', label: 'ef.relation', maxLength: 50 }, { key: 'phone', label: 'ef.phone', maxLength: 30 }] },
+  { key: 'notes', label: 'ef.notes', type: 'textarea', maxLength: 2000 }
 ];
 
 /** New: typed plain. Edit: empty keeps what is stored; the masked value is shown beside the form. */
 export const IDENTITY_FIELDS: Field[] = [
-  { key: 'cnic', label: 'CNIC', maxLength: 15, placeholder: '#####-#######-#' }, { key: 'ntn', label: 'NTN', maxLength: 20 }
+  { key: 'cnic', label: 'ef.cnicNo', maxLength: 15, placeholder: '#####-#######-#' }, { key: 'ntn', label: 'ef.ntn', maxLength: 20 }
 ];
 
 export const HIRE_FIELDS: Field[] = [
-  { key: 'status', label: 'Status', type: 'select', options: ENUMS.createStatus, required: true, def: 'Probation' },
-  { key: 'effectiveFrom', label: 'Effective from', type: 'date', required: true, def: today() },
-  { key: 'employmentType', label: 'Employment type', type: 'select', options: ENUMS.employmentType, required: true, def: 'Permanent' },
-  { key: 'departmentUuid', label: 'Department', type: 'lookup', lookup: 'departments', required: true }, { key: 'designationUuid', label: 'Designation', type: 'lookup', lookup: 'designations', required: true }, { key: 'branchUuid', label: 'Branch', type: 'lookup', lookup: 'branches', required: true },
-  { key: 'gradeUuid', label: 'Grade', type: 'lookup', lookup: 'grades' }, { key: 'managerUuid', label: 'Manager', type: 'lookup', lookup: 'employees' }, { key: 'shiftUuid', label: 'Shift', type: 'lookup', lookup: 'shifts' }, { key: 'costCenterUuid', label: 'Cost center override', type: 'lookup', lookup: 'costCenters' },
-  { key: 'probationEndDate', label: 'Probation ends', type: 'date' }, { key: 'contractEndDate', label: 'Contract ends', type: 'date' }, { key: 'noticePeriodDays', label: 'Notice (days)', type: 'number', min: 0, step: 1, def: 30 }, { key: 'payrollGroup', label: 'Payroll group', maxLength: 30 }
+  { key: 'status', label: 'hr.status', type: 'select', options: ['Candidate', 'Probation', 'Active'].map(value => ({ label: `staff.${value}`, value })), required: true, def: 'Probation' },
+  { key: 'effectiveFrom', label: 'ef.starts', type: 'date', required: true, def: today() },
+  { key: 'employmentType', label: 'ef.kind', type: 'select', options: said(ENUMS.employmentType), required: true, def: 'Permanent' },
+  { key: 'departmentUuid', label: 'emp.dept', type: 'lookup', lookup: 'departments', required: true }, { key: 'designationUuid', label: 'emp.job', type: 'lookup', lookup: 'designations', required: true }, { key: 'branchUuid', label: 'emp.branch', type: 'lookup', lookup: 'branches', required: true },
+  { key: 'gradeUuid', label: 'ef.grade', type: 'lookup', lookup: 'grades' }, { key: 'managerUuid', label: 'emp.boss', type: 'lookup', lookup: 'employees' }, { key: 'shiftUuid', label: 'ef.shift', type: 'lookup', lookup: 'shifts' }, { key: 'costCenterUuid', label: 'ef.cost', type: 'lookup', lookup: 'costCenters' },
+  { key: 'probationEndDate', label: 'ef.trialEnd', type: 'date' }, { key: 'contractEndDate', label: 'ef.contractEnd', type: 'date' }, { key: 'noticePeriodDays', label: 'ef.notice', type: 'number', min: 0, step: 1, def: 30 }, { key: 'payrollGroup', label: 'ef.payGroup', maxLength: 30 }
 ];
 
 export const RECORD_FIELDS: Field[] = [
   ...HIRE_FIELDS.filter(f => f.key !== 'status'),
-  { key: 'changeReason', label: 'Reason', type: 'select', options: ENUMS.changeReason, required: true, def: 'Other' }, { key: 'notes', label: 'Notes', type: 'textarea', maxLength: 500 },
-  { key: 'costSplits', label: 'Cost split (must total 100%)', type: 'rows', rows: [{ key: 'costCenterUuid', label: 'Cost center', type: 'lookup', lookup: 'costCenters', required: true }, { key: 'percent', label: 'Percent', type: 'number', required: true, min: 0, max: 100 }],
-    check: v => { const list = (v ?? []) as any[]; return list.length && Math.abs(list.reduce((s, r) => s + Number(r.percent || 0), 0) - 100) > 0.001 ? 'The cost split must total 100%.' : null; } }
+  { key: 'changeReason', label: 'ef.reason', type: 'select', options: said(ENUMS.changeReason), required: true, def: 'Other' }, { key: 'notes', label: 'ef.notes', type: 'textarea', maxLength: 500 },
+  { key: 'costSplits', label: 'ef.split', type: 'rows', rows: [{ key: 'costCenterUuid', label: 'ef.costCenter', type: 'lookup', lookup: 'costCenters', required: true }, { key: 'percent', label: 'ef.percent', type: 'number', required: true, min: 0, max: 100 }],
+    check: v => { const list = (v ?? []) as any[]; return list.length && Math.abs(list.reduce((s, r) => s + Number(r.percent || 0), 0) - 100) > 0.001 ? 'ef.splitWrong' : null; } }
 ];
 
 export const TRANSFER_FIELDS: Field[] = [
-  { key: 'effectiveFrom', label: 'Effective from', type: 'date', required: true, def: today() }, { key: 'departmentUuid', label: 'Department', type: 'lookup', lookup: 'departments' }, { key: 'branchUuid', label: 'Branch', type: 'lookup', lookup: 'branches' },
-  { key: 'managerUuid', label: 'Manager', type: 'lookup', lookup: 'employees' }, { key: 'costCenterUuid', label: 'Cost center', type: 'lookup', lookup: 'costCenters' }, { key: 'notes', label: 'Notes', type: 'textarea', maxLength: 500 }
+  { key: 'effectiveFrom', label: 'ef.starts', type: 'date', required: true, def: today() }, { key: 'departmentUuid', label: 'emp.dept', type: 'lookup', lookup: 'departments' }, { key: 'branchUuid', label: 'emp.branch', type: 'lookup', lookup: 'branches' },
+  { key: 'managerUuid', label: 'emp.boss', type: 'lookup', lookup: 'employees' }, { key: 'costCenterUuid', label: 'ef.costCenter', type: 'lookup', lookup: 'costCenters' }, { key: 'notes', label: 'ef.notes', type: 'textarea', maxLength: 500 }
 ];
 
 export const PROMOTION_FIELDS: Field[] = [
-  { key: 'effectiveFrom', label: 'Effective from', type: 'date', required: true, def: today() }, { key: 'designationUuid', label: 'Designation', type: 'lookup', lookup: 'designations' }, { key: 'gradeUuid', label: 'Grade', type: 'lookup', lookup: 'grades' },
-  { key: 'managerUuid', label: 'Manager', type: 'lookup', lookup: 'employees' }, { key: 'notes', label: 'Notes', type: 'textarea', maxLength: 500 }
+  { key: 'effectiveFrom', label: 'ef.starts', type: 'date', required: true, def: today() }, { key: 'designationUuid', label: 'emp.job', type: 'lookup', lookup: 'designations' }, { key: 'gradeUuid', label: 'ef.grade', type: 'lookup', lookup: 'grades' },
+  { key: 'managerUuid', label: 'emp.boss', type: 'lookup', lookup: 'employees' }, { key: 'notes', label: 'ef.notes', type: 'textarea', maxLength: 500 }
 ];
 
 export const BANK_FIELDS: Field[] = [
-  { key: 'bankName', label: 'Bank', required: true, maxLength: 100 }, { key: 'branchName', label: 'Branch', maxLength: 100 }, { key: 'accountTitle', label: 'Account title', maxLength: 150 },
-  { key: 'accountNumber', label: 'Account number', maxLength: 40, hint: 'When editing, empty keeps what is stored.' }, { key: 'iban', label: 'IBAN', maxLength: 40 },
-  { key: 'paymentMethod', label: 'Paid by', type: 'select', options: ENUMS.bankMethod, required: true, def: 'Bank' }, { key: 'isPrimary', label: 'Primary account', type: 'bool' }
+  { key: 'bankName', label: 'ef.bank', required: true, maxLength: 100 }, { key: 'branchName', label: 'emp.branch', maxLength: 100 }, { key: 'accountTitle', label: 'ef.accTitle', maxLength: 150 },
+  { key: 'accountNumber', label: 'ef.accNo', maxLength: 40, hint: 'ef.keepHint' }, { key: 'iban', label: 'ef.iban', maxLength: 40 },
+  { key: 'paymentMethod', label: 'ef.paidBy', type: 'select', options: said(ENUMS.bankMethod), required: true, def: 'Bank' }, { key: 'isPrimary', label: 'ef.main', type: 'bool' }
 ];
 
 export const DOCUMENT_FIELDS: Field[] = [
-  { key: 'documentType', label: 'Type', type: 'select', options: ENUMS.documentType, required: true, def: 'OTHER' }, { key: 'title', label: 'Title', required: true, maxLength: 150 }, { key: 'expiryDate', label: 'Expires', type: 'date' }
+  { key: 'documentType', label: 'ef.type', type: 'select', options: said(ENUMS.documentType), required: true, def: 'OTHER' }, { key: 'title', label: 'ef.title', required: true, maxLength: 150 }, { key: 'expiryDate', label: 'ef.expires', type: 'date' }
 ];
 
 export const STATUS_FIELDS: Field[] = [
-  { key: 'status', label: 'New status', type: 'select', options: [], required: true },
-  { key: 'effectiveDate', label: 'Effective', type: 'date', def: today(), visible: v => v['status'] === 'Terminated' || v['status'] === 'OnNotice', required: true },
-  { key: 'departureReason', label: 'Reason', type: 'select', options: ENUMS.departure, visible: v => v['status'] === 'Terminated' || v['status'] === 'OnNotice', required: true }
+  { key: 'status', label: 'ef.newStatus', type: 'select', options: [], required: true },
+  { key: 'effectiveDate', label: 'ef.from', type: 'date', def: today(), visible: v => v['status'] === 'Terminated' || v['status'] === 'OnNotice', required: true },
+  { key: 'departureReason', label: 'ef.reason', type: 'select', options: said(ENUMS.departure), visible: v => v['status'] === 'Terminated' || v['status'] === 'OnNotice', required: true }
 ];
 
 /** The flat form values ↔ the API's nested addresses. */
