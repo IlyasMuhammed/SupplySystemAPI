@@ -25,18 +25,18 @@ describe('VendorStatementComponent (A48 C13)', () => {
   it('reconcile with the vendor\'s claimed balance and documents (AP_EXECUTE)', async () => {
     const m = await setup(['AP_VIEW', 'AP_EXECUTE']);
     m.c.reconcile();
-    expect(m.c.recError).toBe('Enter the balance the vendor claims.');
+    expect(m.c.recError).toBe('Write how much they say you owe.');
     m.c.claimed = 4500;
     m.c.addItem();
     m.c.reconcile();
-    expect(m.c.recError).toBe('Line 1: enter the vendor\'s reference.');
+    expect(m.c.recError).toBe('Line 1: write the number on their statement.');
     m.c.items[0].reference = ' V-77 ';
     m.c.items[0].amount = 500;
     m.c.reconcile();
     m.fixture.detectChanges();
     expect(m.api.reconcileVendor).toHaveBeenCalledWith('v1', jasmine.objectContaining({ vendorClaimedBalance: 4500, vendorItems: [jasmine.objectContaining({ reference: 'V-77' })] }));
     expect(m.text('rec-result')).toContain('difference -500.00');
-    expect(m.text('differences')).toContain('On their statement, not in SMS');
+    expect(m.text('differences')).toContain('Only on their statement');
     expect(reconciliationProblem('', 1, [])).toContain('date');
   });
 });
