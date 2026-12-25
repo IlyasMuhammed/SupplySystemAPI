@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -8,17 +8,15 @@ import { DropdownModule } from 'primeng/dropdown';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { CalendarModule } from 'primeng/calendar';
 import { ToastModule } from 'primeng/toast';
-import { TagModule } from 'primeng/tag';
-import { TextareaModule } from 'primeng/textarea';
-import { TableModule } from 'primeng/table';
 import { MessageService } from 'primeng/api';
 import {
-  FinanceService, CreateSupplierPaymentRequest, OutstandingInvoiceModel, ONLY_APPROVED_INVOICES_PAYABLE
+  FinanceService, CreateSupplierPaymentRequest, OutstandingInvoiceModel
 } from '../../../../services/finance.service';
 import { SupplierService, SupplierListItemModel } from '../../../../services/supplier.service';
 import { AttachmentListComponent } from '../../../../shared/attachment-list/attachment-list.component';
-import { toDateOnly } from '../../../../shared/date-only';
+import { daysUntil, toDateOnly } from '../../../../shared/date-only';
 import { FLOW } from '../../../../shared/flow';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
 export interface PaymentLineInput {
   invoiceUuid: string;
@@ -35,14 +33,15 @@ export interface PaymentLineInput {
     CommonModule, RouterModule, FormsModule,
     ButtonModule, InputTextModule, DropdownModule,
     InputNumberModule, CalendarModule, ToastModule,
-    TagModule, TextareaModule, TableModule, AttachmentListComponent,
-    ...FLOW
+    AttachmentListComponent,
+    LabelPipe, ...FLOW
   ],
   templateUrl: './supplier-payment-create.component.html',
   styleUrls: ['./supplier-payment-create.component.scss'],
   providers: [MessageService]
 })
 export class SupplierPaymentCreateComponent implements OnInit {
+  private readonly labels = inject(Labels);
   // Supplier selection
   supplierLocked = false;
   selectedSupplierId = '';
@@ -54,11 +53,9 @@ export class SupplierPaymentCreateComponent implements OnInit {
   // Outstanding invoices for the chosen supplier: the server lists approved invoices with something still owed.
   outstandingInvoices: OutstandingInvoiceModel[] = [];
   isLoadingInvoices = false;
-  readonly onlyApprovedHint = ONLY_APPROVED_INVOICES_PAYABLE;
 
   // Allocation lines
   lineInputs: PaymentLineInput[] = [];
-  selectedInvoiceToAdd = '';
 
   // Header fields
   paymentDateVal: Date | null = new Date();
@@ -76,25 +73,14 @@ export class SupplierPaymentCreateComponent implements OnInit {
   // to this payment via the same DocumentId — becomes the payment's own UUID on save.
   readonly paymentUuid = crypto.randomUUID();
 
-  paymentMethodOptions = [
-    { label: 'Bank Transfer', value: 'BANK_TRANSFER' },
-    { label: 'Online Wire',   value: 'ONLINE_WIRE' },
-    { label: 'Cheque',        value: 'CHEQUE' },
-    { label: 'Cash',          value: 'CASH' }
-  ];
+  private readonly ways = computed(() => this.labels.options('payWay', ['BANK_TRANSFER', 'ONLINE_WIRE', 'CHEQUE', 'CASH']));
+  get paymentMethodOptions() { return this.ways(); }
 
-  paymentTypeOptions = [
-    { label: 'Standard Payment', value: 'STANDARD' },
-    { label: 'Advance Payment',  value: 'ADVANCE_PAYMENT' }
-  ];
+  private readonly reasons = computed(() => this.labels.options('payFor', ['STANDARD', 'ADVANCE_PAYMENT']));
+  get paymentTypeOptions() { return this.reasons(); }
 
   get showBankField():   boolean { return this.paymentMethod === 'BANK_TRANSFER' || this.paymentMethod === 'ONLINE_WIRE'; }
   get showChequeFields(): boolean { return this.paymentMethod === 'CHEQUE'; }
-
-  get addableInvoices(): OutstandingInvoiceModel[] {
-    const added = new Set(this.lineInputs.map(l => l.invoiceUuid));
-    return this.outstandingInvoices.filter(i => !added.has(i.invoiceUuid));
-  }
 
   get totalAmount(): number {
     if (this.lineInputs.length > 0) {
@@ -172,15 +158,15 @@ export class SupplierPaymentCreateComponent implements OnInit {
           const match = this.outstandingInvoices.find(i => i.invoiceUuid === preselectInvoiceUuid);
           if (match) this.addLine(match.invoiceUuid);
           else this.messageService.add({
-            severity: 'warn', summary: 'Invoice not payable',
-            detail: `That invoice is not open for payment: ${ONLY_APPROVED_INVOICES_PAYABLE.toLowerCase().replace(/\.$/, '')}, and only while something is still owed on them.`
+            severity: 'warn', summary: this.labels.get('payOut.notPayable'),
+            detail: this.labels.get('payOut.notPayableText')
           });
         }
       },
       error: () => {
         this.isLoadingInvoices = false;
         this.outstandingInvoices = [];
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: "This supplier's outstanding invoices could not be loaded." });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('payOut.billsFailed') });
       }
     });
   }
@@ -190,14 +176,23 @@ export class SupplierPaymentCreateComponent implements OnInit {
   addLine(invoiceUuid: string) {
     const inv = this.outstandingInvoices.find(i => i.invoiceUuid === invoiceUuid);
     if (!inv) return;
-    this.lineInputs.push({
-      invoiceUuid: inv.invoiceUuid,
-      invoiceNumber: inv.invoiceNumber,
-      outstandingAmount: inv.outstandingAmount,
-      allocatedAmount: inv.outstandingAmount
-    });
-    this.selectedInvoiceToAdd = '';
+    this.setAmount(inv, inv.outstandingAmount);
   }
+
+  /** What is being paid on a bill now; null when it is left out. */
+  amountOf(inv: OutstandingInvoiceModel): number | null {
+    return this.lineInputs.find(l => l.invoiceUuid === inv.invoiceUuid)?.allocatedAmount ?? null;
+  }
+
+  /** Typing an amount puts the bill on the payment; emptying it takes the bill off. */
+  setAmount(inv: OutstandingInvoiceModel, amount: number | null) {
+    const i = this.lineInputs.findIndex(l => l.invoiceUuid === inv.invoiceUuid);
+    if (!amount) { if (i >= 0) this.removeLine(i); return; }
+    if (i >= 0) this.lineInputs[i].allocatedAmount = amount;
+    else this.lineInputs.push({ invoiceUuid: inv.invoiceUuid, invoiceNumber: inv.invoiceNumber, outstandingAmount: inv.outstandingAmount, allocatedAmount: amount });
+  }
+
+  lateDays(inv: OutstandingInvoiceModel): number { return inv.dueDate ? Math.max(0, -daysUntil(inv.dueDate)) : 0; }
 
   removeLine(index: number) {
     this.lineInputs.splice(index, 1);
@@ -207,23 +202,23 @@ export class SupplierPaymentCreateComponent implements OnInit {
 
   save() {
     if (!this.selectedSupplierId) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'Supplier is required.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('payOut.needSupplier') }); return;
     }
     if (!this.paymentDateVal) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'Payment date is required.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('payOut.needDate') }); return;
     }
     if (this.showBankField && !this.bankAccount.trim()) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'Bank account is required for this method.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('payOut.needAccount') }); return;
     }
     if (this.showChequeFields && (!this.chequeNo.trim() || !this.chequeDateVal)) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'Cheque number and cheque date are required.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('payOut.needCheque') }); return;
     }
     if (this.totalAmount <= 0) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'Total amount must be greater than zero.' }); return;
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('payOut.needAmount') }); return;
     }
     for (const l of this.lineInputs) {
       if (l.allocatedAmount > l.outstandingAmount) {
-        this.messageService.add({ severity: 'warn', summary: 'Validation', detail: `Allocation for ${l.invoiceNumber} exceeds its outstanding amount.` });
+        this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: this.labels.get('payOut.tooMuch', { name: l.invoiceNumber }) });
         return;
       }
     }
@@ -256,7 +251,7 @@ export class SupplierPaymentCreateComponent implements OnInit {
       },
       error: (err) => {
         this.isSaving = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'Failed to record payment.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message || this.labels.get('list.notSaved') });
       }
     });
   }

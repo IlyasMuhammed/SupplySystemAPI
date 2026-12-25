@@ -63,7 +63,7 @@ describe('SupplierPaymentCreateComponent', () => {
 
     expect(component.outstandingInvoices).toEqual([]);
     expect(text()).toContain('Only approved invoices can be paid');
-    expect(text()).toContain('free-standing Advance Payment');
+    expect(text()).toContain('To pay before the bill comes');
   });
 
   it('says so beside the picker too, when there are invoices to pick from', async () => {
