@@ -9,6 +9,7 @@ import {
 } from '../../../services/allocation.service';
 import { InventoryService } from '../../../services/inventory.service';
 import { AttachmentService } from '../../../services/attachment.service';
+import { TenantService } from '../../service/tenant.service';
 import { AuthService } from '../../service/auth.service';
 
 function ok<T>(result: T) {
@@ -80,7 +81,8 @@ describe('AllocationsComponent', () => {
         { provide: AllocationService, useValue: service },
         { provide: InventoryService, useValue: inventory },
         { provide: AttachmentService, useValue: attachments },
-        { provide: AuthService, useValue: auth }
+        { provide: AuthService, useValue: auth },
+        { provide: TenantService, useValue: { tenant: () => null } }
       ]
     }).compileComponents();
 
@@ -124,7 +126,7 @@ describe('AllocationsComponent', () => {
     expect(query('availability')!.textContent).toContain('10');
     expect(query('demand-SO-2026-00008')).not.toBeNull();
     expect(query('demand-PROD-2026-00001')!.textContent).toContain('Production material');
-    expect(query('allocation-a1')!.textContent).toContain('RESERVED');
+    expect(query('allocation-a1')!.textContent).toContain('Kept');
     expect(query('allocation-a1')!.textContent).toContain('Main');
   });
 
@@ -133,7 +135,7 @@ describe('AllocationsComponent', () => {
     expect(query('demand-SO-2026-00008')).not.toBeNull();
     expect(query('demand-PROD-2026-00001')).not.toBeNull();
 
-    (query('inspect-SO-2026-00008')!.querySelector('button') as HTMLButtonElement).click();
+    query('inspect-SO-2026-00008')!.click();
     fixture.detectChanges();
 
     expect(service.getAvailability).toHaveBeenCalledWith('v1', null);
@@ -171,7 +173,7 @@ describe('AllocationsComponent', () => {
 
     expect(service.run).toHaveBeenCalledOnceWith('v1', 'w1');
     expect(service.getAvailability).toHaveBeenCalledWith('v1', 'w1');
-    expect(query('last-run')!.textContent).toContain('2 demand(s) evaluated');
+    expect(query('last-run')!.textContent).toContain('Shared out for 2 request(s)');
     expect(toasts.calls.mostRecent().args[0].severity).toBe('success');
   });
 

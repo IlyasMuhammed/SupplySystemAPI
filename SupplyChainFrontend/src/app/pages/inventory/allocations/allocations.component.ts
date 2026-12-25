@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
@@ -21,7 +21,7 @@ import { MessageService } from 'primeng/api';
 
 import {
   AllocationService, AllocationSummary, AllocationRuleDefinition, AllocationRunResult, AvailabilityResult,
-  DemandAllocationSummary, DEMAND_TYPE_OPTIONS, PRIORITY_OPTIONS, SORT_FIELD_OPTIONS, demandTypeLabel, priorityLabel
+  DemandAllocationSummary, DEMAND_TYPE_OPTIONS, PRIORITY_OPTIONS, SORT_FIELD_OPTIONS
 } from '../../../services/allocation.service';
 import { InventoryService, ProductListItemModel, WarehouseModel } from '../../../services/inventory.service';
 import { AuthService } from '../../service/auth.service';
@@ -29,6 +29,9 @@ import {
   ProductVariantPickerComponent, VariantPickerSelection
 } from '../../../shared/product-variant-picker/product-variant-picker.component';
 import { FLOW } from '../../../shared/flow';
+import type { LabelKey } from '../../../layout/labels/labels.en';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import { StatusPipe } from '../../../layout/labels/status.pipe';
 
 const RUN_PERMISSION   = 'ALLOCATION_RUN';
 const ADMIN_PERMISSION = 'ALLOCATION_ADMIN';
@@ -45,23 +48,33 @@ const ADMIN_PERMISSION = 'ALLOCATION_ADMIN';
     ButtonModule, CalendarModule, DialogModule, DropdownModule, InputNumberModule, InputTextModule, MessageModule,
     TableModule, TabViewModule, TagModule, TextareaModule, ToastModule, ToggleSwitchModule, TooltipModule,
     ProductVariantPickerComponent,
-    ...FLOW
+    LabelPipe, StatusPipe, ...FLOW
   ],
   templateUrl: './allocations.component.html',
   styleUrls: ['./allocations.component.scss'],
   providers: [MessageService]
 })
 export class AllocationsComponent implements OnInit {
-  readonly demandTypeOptions = DEMAND_TYPE_OPTIONS;
-  readonly priorityOptions = PRIORITY_OPTIONS;
-  readonly sortFieldOptions = SORT_FIELD_OPTIONS;
-  readonly directionOptions = [{ label: 'Ascending', value: 'ASC' }, { label: 'Descending', value: 'DESC' }];
-  readonly demandTypeLabel = demandTypeLabel;
-  readonly priorityLabel = priorityLabel;
+  private readonly labels = inject(Labels);
+  /** A code in the reader's words; one with no word is shown as it is. */
+  word(kind: 'demand' | 'priority' | 'sort', code: string | number): string {
+    const key = `${kind}.${code}`, text = this.labels.get(key as LabelKey);
+    return text === key ? String(code) : text;
+  }
+  private readonly words = computed(() => ({
+    demands: DEMAND_TYPE_OPTIONS.map(o => ({ value: o.value, label: this.word('demand', o.value) })),
+    priorities: PRIORITY_OPTIONS.map(o => ({ value: o.value, label: this.word('priority', o.value) })),
+    sorts: SORT_FIELD_OPTIONS.map(o => ({ value: o.value, label: this.word('sort', o.value) })),
+    directions: ['ASC', 'DESC'].map(value => ({ value, label: this.word('sort', value) }))
+  }));
+  get demandTypeOptions() { return this.words().demands; }
+  get priorityOptions() { return this.words().priorities; }
+  get sortFieldOptions() { return this.words().sorts; }
+  get directionOptions() { return this.words().directions; }
 
   products: ProductListItemModel[] = [];
   warehouses: WarehouseModel[] = [];
-  warehouseOptions: { label: string; value: string | null }[] = [{ label: 'All warehouses', value: null }];
+  warehouseOptions: { label: string; value: string | null }[] = [];
   isLoadingCatalog = true;
 
   selection: VariantPickerSelection | null = null;
@@ -133,7 +146,7 @@ export class AllocationsComponent implements OnInit {
   get moveTargets(): { label: string; value: string }[] {
     return this.demands
       .filter(d => d.status === 'OPEN' && d.uuid !== this.moveTarget?.demandRegistryUuid && d.shortage > 0)
-      .map(d => ({ label: `${d.reference} (${demandTypeLabel(d.demandType)}, short ${d.shortage})`, value: d.uuid }));
+      .map(d => ({ label: this.labels.get('alloc.target', { number: d.reference, kind: this.word('demand', d.demandType), n: d.shortage }), value: d.uuid }));
   }
 
   ngOnInit(): void {
@@ -145,11 +158,11 @@ export class AllocationsComponent implements OnInit {
       this.products = products?.result?.data ?? [];
       this.warehouses = (warehouses?.result ?? []).filter(w => w.isActive !== false);
       this.warehouseOptions = [
-        { label: 'All warehouses', value: null },
+        { label: this.labels.get('list.allWarehouses'), value: null },
         ...this.warehouses.map(w => ({ label: w.name, value: w.uuid }))
       ];
       if (!products || !warehouses) {
-        this.messageService.add({ severity: 'warn', summary: 'Warning', detail: 'Some of the catalogue could not be loaded.' });
+        this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('alloc.someMissing') });
       }
       this.loadDemands();
     });
@@ -258,14 +271,14 @@ export class AllocationsComponent implements OnInit {
         this.lastRun = res.result ?? null;
         const r = this.lastRun;
         this.messageService.add({
-          severity: 'success', summary: 'Allocation run',
-          detail: r ? `${r.demandsEvaluated} demand(s): held ${r.quantityReserved}, planned ${r.quantityPlanned}, short ${r.shortage}.` : 'Done.'
+          severity: 'success', summary: this.labels.get('alloc.ran'),
+          detail: r ? this.labels.get('alloc.lastRun', { n: r.demandsEvaluated, kept: r.quantityReserved, coming: r.quantityPlanned, short: r.shortage }) : ''
         });
         this.reloadAll();
       },
       error: (err) => {
         this.isRunning = false;
-        this.messageService.add({ severity: 'error', summary: 'Not run', detail: err.error?.message || 'The allocation run failed.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('alloc.notRun') });
       }
     });
   }
@@ -284,12 +297,12 @@ export class AllocationsComponent implements OnInit {
       next: () => {
         this.isSaving = false;
         this.releaseTarget = null;
-        this.messageService.add({ severity: 'success', summary: 'Released', detail: 'The allocation was released.' });
+        this.messageService.add({ severity: 'success', summary: this.labels.get('list.done'), detail: this.labels.get('alloc.released') });
         this.reloadAll();
       },
       error: (err) => {
         this.isSaving = false;
-        this.messageService.add({ severity: 'error', summary: 'Not released', detail: err.error?.message || 'The release failed.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('alloc.notReleased') });
       }
     });
   }
@@ -309,12 +322,12 @@ export class AllocationsComponent implements OnInit {
       next: () => {
         this.isSaving = false;
         this.moveTarget = null;
-        this.messageService.add({ severity: 'success', summary: 'Moved', detail: 'The stock now belongs to the other demand.' });
+        this.messageService.add({ severity: 'success', summary: this.labels.get('list.done'), detail: this.labels.get('alloc.moved') });
         this.reloadAll();
       },
       error: (err) => {
         this.isSaving = false;
-        this.messageService.add({ severity: 'error', summary: 'Not moved', detail: err.error?.message || 'The move failed.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('alloc.notMoved') });
       }
     });
   }
@@ -333,12 +346,12 @@ export class AllocationsComponent implements OnInit {
       next: () => {
         this.isSaving = false;
         this.cancelTarget = null;
-        this.messageService.add({ severity: 'success', summary: 'Cancelled', detail: 'The demand was cancelled and its stock freed.' });
+        this.messageService.add({ severity: 'success', summary: this.labels.get('list.done'), detail: this.labels.get('alloc.cancelled') });
         this.reloadAll();
       },
       error: (err) => {
         this.isSaving = false;
-        this.messageService.add({ severity: 'error', summary: 'Not cancelled', detail: err.error?.message || 'The cancellation failed.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('alloc.notCancelled') });
       }
     });
   }
@@ -374,14 +387,14 @@ export class AllocationsComponent implements OnInit {
         this.registerVisible = false;
         const d = res.result;
         this.messageService.add({
-          severity: 'success', summary: 'Registered',
-          detail: d ? `${d.reference}: held ${d.reservedQty}, planned ${d.plannedQty}, short ${d.shortage}.` : 'The demand was registered.'
+          severity: 'success', summary: this.labels.get('list.saved'),
+          detail: d ? this.labels.get('alloc.added', { number: d.reference, kept: d.reservedQty, coming: d.plannedQty, short: d.shortage }) : ''
         });
         this.reloadAll();
       },
       error: (err) => {
         this.isSaving = false;
-        this.messageService.add({ severity: 'error', summary: 'Not registered', detail: err.error?.message || 'The demand could not be registered.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('list.notSaved') });
       }
     });
   }
@@ -404,7 +417,7 @@ export class AllocationsComponent implements OnInit {
       },
       error: () => {
         this.isLoadingRules = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'The rules could not be loaded.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('alloc.rulesFailed') });
       }
     });
   }
@@ -437,13 +450,13 @@ export class AllocationsComponent implements OnInit {
         this.rules = res.result ?? [];
         this.rulesDraft = this.rules.map(r => ({ ...r }));
         this.messageService.add({
-          severity: 'success', summary: 'Saved',
-          detail: this.rules.length ? 'The priority rules were saved.' : 'Back to the default priority rules.'
+          severity: 'success', summary: this.labels.get('list.saved'),
+          detail: this.labels.get(this.rules.length ? 'alloc.rulesSaved' : 'alloc.rulesUsual')
         });
       },
       error: (err) => {
         this.isSavingRules = false;
-        this.messageService.add({ severity: 'error', summary: 'Not saved', detail: err.error?.message || 'The rules could not be saved.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('stock.notSaved'), detail: err.error?.message || this.labels.get('list.notSaved') });
       }
     });
   }
@@ -451,7 +464,7 @@ export class AllocationsComponent implements OnInit {
   // ── Display ───────────────────────────────────────────────────────────────
 
   warehouseName(uuid: string | null): string {
-    if (!uuid) return 'Any';
+    if (!uuid) return this.labels.get('alloc.any');
     return this.warehouses.find(w => w.uuid === uuid)?.name ?? uuid.slice(0, 8);
   }
 

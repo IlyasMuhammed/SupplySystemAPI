@@ -1,53 +1,38 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Inventory', 'Allocations']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="canRun" label="Run allocation" icon="pi pi-play" [loading]="isRunning"
-              [disabled]="!variantUuid" (onClick)="run()" data-testid="run"></p-button>
-    <p-button *ngIf="canRun" label="Register demand" icon="pi pi-plus" [text]="true"
-              [disabled]="!variantUuid" (onClick)="openRegister()" data-testid="register"></p-button>
-    <span class="sf-sep" *ngIf="selection || selectedWarehouseUuid || filterDemandType"></span>
-    <p-button *ngIf="selection || selectedWarehouseUuid || filterDemandType" label="Clear filters" icon="pi pi-filter-slash"
-              [text]="true" (onClick)="clearFilters()" data-testid="clear-filters"></p-button>
-  </div>
-
-  <div class="sf-body allocations-page">
-  <!-- ── Header ───────────────────────────────────────────────────────────── -->
-  <div class="sf-lr-head">
-    <div>
-      <h1>Allocations</h1>
-      <div class="sf-sub">Who gets scarce stock: what is on hand, what is expected, who is asking, and who has been given what.</div>
-    </div>
-  </div>
-
+<sf-page [crumbs]="[('group.items' | label), ('alloc.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'alloc.title' | label }} </h1><div class="sf-sub">{{ 'alloc.subtitle' | label }}</div></div><div class="sx-act"><button *ngIf="selection || selectedWarehouseUuid || filterDemandType" type="button" class="sx-link" (click)="clearFilters()" data-testid="clear-filters">{{ 'list.clear' | label }}</button>
+      <p-button *ngIf="canRun" [label]="'alloc.add' | label" icon="pi pi-plus" [outlined]="true" [disabled]="!variantUuid" [pTooltip]="'alloc.pickFirst' | label" (onClick)="openRegister()" data-testid="register"></p-button>
+      <p-button *ngIf="canRun" [label]="'alloc.run' | label" icon="pi pi-play" [loading]="isRunning" [disabled]="!variantUuid" [pTooltip]="'alloc.pickFirst' | label" (onClick)="run()" data-testid="run"></p-button></div></div>
   <div class="sf-card">
   <p-tabView [activeIndex]="activeTab" (onChange)="onTabChange($event.index)">
 
     <!-- ══ Dashboard ══════════════════════════════════════════════════════ -->
-    <p-tabPanel header="Dashboard" leftIcon="pi pi-chart-bar">
+    <p-tabPanel [header]="'alloc.requests' | label" leftIcon="pi pi-chart-bar">
 
       <div class="tab-block">
         <div class="picker-row">
           <div class="picker-field">
-            <label>Filter by product and variant</label>
+            <label>{{ 'stock.item' | label }}</label>
             <app-product-variant-picker
-              [products]="products"
+              [products]="products" [productHint]="'list.pick' | label" [variantHint]="'list.pickVariant' | label"
               [productUuid]="selection?.productUuid ?? null"
               [variantUuid]="selection?.variantUuid ?? null"
               (selectionChange)="onSelection($event)">
             </app-product-variant-picker>
-            <span class="hint" *ngIf="isLoadingCatalog">Loading the catalogue…</span>
+            <span class="hint" *ngIf="isLoadingCatalog">{{ 'stock.loading' | label }}</span>
           </div>
           <div class="picker-field warehouse">
-            <label for="warehouse">Warehouse</label>
+            <label for="warehouse">{{ 'list.warehouse' | label }}</label>
             <p-dropdown inputId="warehouse" [options]="warehouseOptions" [(ngModel)]="selectedWarehouseUuid"
                         optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body"
                         (onChange)="onWarehouseChange()" data-testid="warehouse"></p-dropdown>
           </div>
           <div class="picker-field demand-type">
-            <label for="demandTypeFilter">Kind of demand</label>
+            <label for="demandTypeFilter">{{ 'alloc.askedBy' | label }}</label>
             <p-dropdown inputId="demandTypeFilter" [options]="demandTypeOptions" [(ngModel)]="filterDemandType"
-                        optionLabel="label" optionValue="value" [showClear]="true" placeholder="Every kind"
+                        optionLabel="label" optionValue="value" [showClear]="true" [placeholder]="'alloc.everyKind' | label"
                         styleClass="w-full" appendTo="body" (onChange)="onDemandTypeFilterChange()" data-testid="demand-type-filter"></p-dropdown>
           </div>
         </div>
@@ -58,26 +43,26 @@
            narrowing this listing. -->
       <div class="sf-card p0 tab-block">
         <div class="sf-ch">
-          <div><h2>Open allocation requests</h2><div class="sf-mu sf-sm">In the order the rules would serve them. Filter above, or inspect one for its variant's availability and holds.</div></div>
+          <div><h2>{{ 'alloc.waiting' | label }}</h2><div class="sf-mu sf-sm">{{ 'alloc.waitingHint' | label }}</div></div>
         </div>
 
         <div class="state-card" *ngIf="isLoadingDemands" data-testid="demands-loading">
           <i class="pi pi-spin pi-spinner"></i>
-          <p>Loading…</p>
+          <p>{{ 'stock.loading' | label }}</p>
         </div>
 
         <div class="state-card" *ngIf="demandsLoadFailed && !isLoadingDemands" data-testid="demands-load-failed">
           <i class="pi pi-exclamation-triangle"></i>
-          <h2>This could not be loaded</h2>
-          <p-button label="Try again" icon="pi pi-refresh" (onClick)="loadDemands()"></p-button>
+          <h2>{{ 'alloc.failed' | label }}</h2>
+          <p-button [label]="'list.tryAgain' | label" icon="pi pi-refresh" (onClick)="loadDemands()"></p-button>
         </div>
 
         <p-table *ngIf="!isLoadingDemands && !demandsLoadFailed" [value]="demands" styleClass="p-datatable-sm" dataKey="uuid" data-testid="demands">
           <ng-template pTemplate="header">
             <tr>
-              <th>Product</th><th>Demand</th><th>Priority</th><th>Required</th><th>Warehouse</th>
-              <th class="num">Required</th><th class="num">Held</th><th class="num">Planned</th><th class="num">Consumed</th><th class="num">Short</th>
-              <th>Status</th><th></th>
+              <th>{{ 'stock.item' | label }}</th><th>{{ 'alloc.for' | label }}</th><th>{{ 'sort.PRIORITY' | label }}</th><th>{{ 'alloc.neededBy' | label }}</th><th>{{ 'list.warehouse' | label }}</th>
+              <th class="num">{{ 'alloc.needed' | label }}</th><th class="num">{{ 'status.RESERVED' | label }}</th><th class="num">{{ 'status.PLANNED' | label }}</th><th class="num">{{ 'status.CONSUMED' | label }}</th><th class="num">{{ 'alloc.short' | label }}</th>
+              <th>{{ 'list.status' | label }}</th><th></th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-d>
@@ -86,8 +71,8 @@
                 <div class="ref">{{ d.productName || '—' }}</div>
                 <div class="sub" *ngIf="d.variantName">{{ d.variantName }}<span *ngIf="d.variantSku"> ({{ d.variantSku }})</span></div>
               </td>
-              <td><div class="ref">{{ d.reference }}</div><div class="sub">{{ demandTypeLabel(d.demandType) }}</div></td>
-              <td><p-tag [value]="priorityLabel(d.priority)" [severity]="prioritySeverity(d.priority)"></p-tag></td>
+              <td><div class="ref">{{ d.reference }}</div><div class="sub">{{ word('demand', d.demandType) }}</div></td>
+              <td><p-tag [value]="word('priority', d.priority)" [severity]="prioritySeverity(d.priority)"></p-tag></td>
               <td>{{ d.requiredDate | date:'dd MMM yyyy' }}</td>
               <td>{{ warehouseName(d.warehouseUuid) }}</td>
               <td class="num">{{ d.requiredQty | number:'1.0-4' }}</td>
@@ -95,94 +80,85 @@
               <td class="num">{{ d.plannedQty | number:'1.0-4' }}</td>
               <td class="num">{{ d.consumedQty | number:'1.0-4' }}</td>
               <td class="num" [class.short]="d.shortage > 0">{{ d.shortage | number:'1.0-4' }}</td>
-              <td><p-tag [value]="d.status" [severity]="statusSeverity(d.status)"></p-tag></td>
+              <td><span class="sf-pill in">{{ d.status | status }}</span></td>
               <td class="actions">
-                <p-button icon="pi pi-search" [text]="true" size="small"
-                          pTooltip="Inspect this variant's availability and holds" (onClick)="inspectDemand(d)" [attr.data-testid]="'inspect-' + d.reference"></p-button>
-                <p-button *ngIf="canAdmin && d.status === 'OPEN'" icon="pi pi-times" [text]="true" severity="danger" size="small"
-                          pTooltip="Cancel this demand and free its stock" (onClick)="openCancel(d)"></p-button>
+                <button type="button" class="sx-link" (click)="inspectDemand(d)" [attr.data-testid]="'inspect-' + d.reference">{{ 'alloc.look' | label }}</button> <button *ngIf="canAdmin && d.status === 'OPEN'" type="button" class="sx-link sx-red" (click)="openCancel(d)">{{ 'alloc.cancel' | label }}</button>
               </td>
             </tr>
           </ng-template>
           <ng-template pTemplate="emptymessage">
-            <tr><td colspan="12" class="empty">Nothing open right now.</td></tr>
+            <tr><td colspan="12" class="empty">{{ 'alloc.noneOpen' | label }}</td></tr>
           </ng-template>
         </p-table>
       </div>
 
       <!-- Variant detail: availability and allocation holds, once a variant is filtered or inspected -->
-      <div class="state-card" *ngIf="!variantUuid" data-testid="pick-first">
-        <i class="pi pi-search"></i>
-        <h2>Pick or inspect a variant</h2>
-        <p>Availability and allocation holds are shown per product variant — filter above or use a row's inspect icon.</p>
-      </div>
+      <p class="sf-mu sf-sm" *ngIf="!variantUuid" data-testid="pick-first"><i class="pi pi-info-circle"></i> {{ 'alloc.howTo' | label }}</p>
 
       <div class="state-card" *ngIf="variantUuid && isLoading" data-testid="loading">
         <i class="pi pi-spin pi-spinner"></i>
-        <p>Loading…</p>
+        <p>{{ 'stock.loading' | label }}</p>
       </div>
 
       <div class="state-card" *ngIf="variantUuid && loadFailed && !isLoading" data-testid="load-failed">
         <i class="pi pi-exclamation-triangle"></i>
-        <h2>This could not be loaded</h2>
-        <p-button label="Try again" icon="pi pi-refresh" (onClick)="refreshVariantDetail()"></p-button>
+        <h2>{{ 'alloc.failed' | label }}</h2>
+        <p-button [label]="'list.tryAgain' | label" icon="pi pi-refresh" (onClick)="refreshVariantDetail()"></p-button>
       </div>
 
       <ng-container *ngIf="variantUuid && !isLoading && !loadFailed">
 
         <!-- Availability -->
         <div class="sf-grid sf-tiles tab-block" *ngIf="availability" data-testid="availability">
-          <div class="sf-tile"><span class="l">On hand</span><span class="v">{{ availability.onHand | number:'1.0-4' }}</span></div>
-          <div class="sf-tile"><span class="l">Reserved</span><span class="v">{{ availability.reserved | number:'1.0-4' }}</span></div>
-          <div class="sf-tile"><span class="l">Available</span><span class="v in">{{ availability.available | number:'1.0-4' }}</span></div>
-          <div class="sf-tile"><span class="l">Incoming</span><span class="v">{{ availability.incoming | number:'1.0-4' }}</span></div>
-          <div class="sf-tile"><span class="l">Open demand</span><span class="v">{{ availability.openDemand | number:'1.0-4' }}</span></div>
-          <div class="sf-tile"><span class="l">Not covered</span><span class="v" [class.er]="availability.unallocated > 0">{{ availability.unallocated | number:'1.0-4' }}</span></div>
+          <div class="sf-tile"><span class="l">{{ 'alloc.onShelf' | label }}</span><span class="v">{{ availability.onHand | number:'1.0-4' }}</span></div>
+          <div class="sf-tile"><span class="l">{{ 'alloc.reserved' | label }}</span><span class="v">{{ availability.reserved | number:'1.0-4' }}</span></div>
+          <div class="sf-tile"><span class="l">{{ 'alloc.free' | label }}</span><span class="v in">{{ availability.available | number:'1.0-4' }}</span></div>
+          <div class="sf-tile"><span class="l">{{ 'alloc.incoming' | label }}</span><span class="v">{{ availability.incoming | number:'1.0-4' }}</span></div>
+          <div class="sf-tile"><span class="l">{{ 'alloc.asked' | label }}</span><span class="v">{{ availability.openDemand | number:'1.0-4' }}</span></div>
+          <div class="sf-tile"><span class="l">{{ 'alloc.uncovered' | label }}</span><span class="v" [class.er]="availability.unallocated > 0">{{ availability.unallocated | number:'1.0-4' }}</span></div>
         </div>
 
         <p-message *ngIf="lastRun" severity="info" styleClass="run-note" data-testid="last-run">
-          Last run: {{ lastRun.demandsEvaluated }} demand(s) evaluated — held {{ lastRun.quantityReserved }}, planned {{ lastRun.quantityPlanned }}, short {{ lastRun.shortage }}.
+          {{ 'alloc.lastRun' | label: { n: lastRun.demandsEvaluated, kept: lastRun.quantityReserved, coming: lastRun.quantityPlanned, short: lastRun.shortage } }}
         </p-message>
 
         <!-- Allocations -->
         <div class="sf-card p0 tab-block">
           <div class="sf-ch">
-            <div><h2>Allocations</h2><div class="sf-mu sf-sm">{{ allocationsTotal }} record(s). A hold is real stock set aside; a plan leans on supply that has not arrived.</div></div>
+            <div><h2>{{ 'alloc.who' | label }}</h2><div class="sf-mu sf-sm">{{ 'alloc.whoHint' | label: { n: allocationsTotal } }}</div></div>
           </div>
           <p-table [value]="allocations" styleClass="p-datatable-sm" dataKey="uuid" data-testid="allocations">
             <ng-template pTemplate="header">
               <tr>
-                <th>Demand</th><th>Kind</th><th>Warehouse</th><th>From</th>
-                <th class="num">Allocated</th><th class="num">Consumed</th><th>Required</th><th>Status</th><th>When</th>
+                <th>{{ 'alloc.for' | label }}</th><th>{{ 'alloc.kind' | label }}</th><th>{{ 'list.warehouse' | label }}</th><th>{{ 'alloc.from' | label }}</th>
+                <th class="num">{{ 'alloc.amount' | label }}</th><th class="num">{{ 'status.CONSUMED' | label }}</th><th>{{ 'alloc.neededBy' | label }}</th><th>{{ 'list.status' | label }}</th><th>{{ 'alloc.when' | label }}</th>
                 <th *ngIf="canAdmin"></th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-a>
               <tr [attr.data-testid]="'allocation-' + a.uuid">
-                <td><div class="ref">{{ a.demandReference }}</div><div class="sub">{{ demandTypeLabel(a.demandType) }}</div></td>
-                <td><p-tag [value]="a.allocationType" [severity]="kindSeverity(a.allocationType)"></p-tag></td>
+                <td><div class="ref">{{ a.demandReference }}</div><div class="sub">{{ word('demand', a.demandType) }}</div></td>
+                <td><p-tag [value]="a.allocationType | status" [severity]="kindSeverity(a.allocationType)"></p-tag></td>
                 <td>{{ warehouseName(a.warehouseUuid) }}</td>
-                <td>{{ a.supplyType === 'ON_HAND' ? 'On hand' : (a.supplyReference || a.supplyType) }}</td>
+                <td>{{ a.supplyType === 'ON_HAND' ? ('alloc.onShelf' | label) : (a.supplyReference || a.supplyType) }}</td>
                 <td class="num">{{ a.allocatedQty | number:'1.0-4' }}</td>
                 <td class="num">{{ a.consumedQty | number:'1.0-4' }}</td>
                 <td>{{ a.requiredDate | date:'dd MMM yyyy' }}</td>
                 <td>
-                  <p-tag [value]="a.status" [severity]="statusSeverity(a.status)"></p-tag>
+                  <p-tag [value]="a.status | status" [severity]="statusSeverity(a.status)"></p-tag>
                   <div class="sub" *ngIf="a.releaseReason">{{ a.releaseReason }}</div>
                 </td>
                 <td>{{ a.allocatedAt | date:'dd MMM yyyy, HH:mm' }}</td>
                 <td *ngIf="canAdmin" class="actions">
                   <ng-container *ngIf="a.status === 'ACTIVE'">
-                    <p-button icon="pi pi-arrow-right-arrow-left" [text]="true" size="small"
-                              pTooltip="Move to another demand" (onClick)="openMove(a)" [attr.data-testid]="'move-' + a.uuid"></p-button>
-                    <p-button icon="pi pi-unlock" [text]="true" severity="danger" size="small"
-                              pTooltip="Release" (onClick)="openRelease(a)" [attr.data-testid]="'release-' + a.uuid"></p-button>
+                    <button type="button" class="sx-link" (click)="openMove(a)" [attr.data-testid]="'move-' + a.uuid">{{ 'alloc.move' | label }}</button>
+                    <button type="button" class="sx-link sx-red" (click)="openRelease(a)" [attr.data-testid]="'release-' + a.uuid">{{ 'status.RELEASED' | label }}</button>
                   </ng-container>
                 </td>
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
-              <tr><td colspan="10" class="empty">No allocations for this variant yet.</td></tr>
+              <tr><td colspan="10" class="empty">{{ 'alloc.noneKept' | label }}</td></tr>
             </ng-template>
           </p-table>
         </div>
@@ -191,53 +167,53 @@
     </p-tabPanel>
 
     <!-- ══ Rules ══════════════════════════════════════════════════════════ -->
-    <p-tabPanel header="Priority rules" leftIcon="pi pi-sort-amount-down">
+    <p-tabPanel [header]="'alloc.rules' | label" leftIcon="pi pi-sort-amount-down">
       <div class="rules-block">
         <div class="sf-ch">
           <div>
-            <h2>How competing demands are ranked</h2>
-            <div class="sf-mu sf-sm">Rules are applied in order; the first that tells two demands apart decides. No rules means the built-in defaults: business priority, then required date, then customer orders before production, then oldest first.</div>
+            <h2>{{ 'alloc.rulesTitle' | label }}</h2>
+            <div class="sf-mu sf-sm">{{ 'alloc.rulesHint' | label }}</div>
           </div>
         </div>
 
-        <div class="state-card" *ngIf="isLoadingRules" data-testid="rules-loading"><i class="pi pi-spin pi-spinner"></i><p>Loading the rules…</p></div>
+        <div class="state-card" *ngIf="isLoadingRules" data-testid="rules-loading"><i class="pi pi-spin pi-spinner"></i><p>{{ 'stock.loading' | label }}</p></div>
 
         <ng-container *ngIf="!isLoadingRules">
-          <p-message *ngIf="!canAdmin" severity="info" styleClass="read-only-note">You can see the rules but not change them.</p-message>
+          <p-message *ngIf="!canAdmin" severity="info" styleClass="read-only-note">{{ 'alloc.readOnly' | label }}</p-message>
 
           <p-table [value]="rulesDraft" styleClass="p-datatable-sm rules-table" [tableStyle]="{ 'min-width': '62rem' }" data-testid="rules">
             <ng-template pTemplate="header">
               <tr>
-                <th style="width:6rem">Order</th>
-                <th style="min-width:18rem">Name</th>
-                <th style="width:13rem">Sort by</th>
-                <th style="width:10rem">Direction</th>
-                <th style="width:12rem">Only for</th>
-                <th style="width:5rem">Active</th>
+                <th style="width:6rem">{{ 'alloc.order' | label }}</th>
+                <th style="min-width:18rem">{{ 'list.name' | label }}</th>
+                <th style="width:13rem">{{ 'alloc.sortBy' | label }}</th>
+                <th style="width:10rem">{{ 'alloc.direction' | label }}</th>
+                <th style="width:12rem">{{ 'alloc.onlyFor' | label }}</th>
+                <th style="width:5rem">{{ 'list.active' | label }}</th>
                 <th *ngIf="canAdmin" style="width:4rem"></th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-r let-i="rowIndex">
               <tr>
                 <td><p-inputnumber [(ngModel)]="r.priorityOrder" [min]="1" [disabled]="!canAdmin" [showButtons]="false" styleClass="w-full"></p-inputnumber></td>
-                <td><input pInputText [(ngModel)]="r.ruleName" [disabled]="!canAdmin" [title]="r.ruleName || ''" class="w-full" placeholder="Rule name" /></td>
+                <td><input pInputText [(ngModel)]="r.ruleName" [disabled]="!canAdmin" [title]="r.ruleName || ''" class="w-full" [placeholder]="'alloc.ruleName' | label" /></td>
                 <td><p-dropdown [options]="sortFieldOptions" [(ngModel)]="r.sortField" optionLabel="label" optionValue="value" [disabled]="!canAdmin" styleClass="w-full" appendTo="body"></p-dropdown></td>
                 <td><p-dropdown [options]="directionOptions" [(ngModel)]="r.sortDirection" optionLabel="label" optionValue="value" [disabled]="!canAdmin" styleClass="w-full" appendTo="body"></p-dropdown></td>
-                <td><p-dropdown [options]="demandTypeOptions" [(ngModel)]="r.demandTypeFilter" optionLabel="label" optionValue="value" [showClear]="true" placeholder="Every kind" [disabled]="!canAdmin" styleClass="w-full" appendTo="body"></p-dropdown></td>
+                <td><p-dropdown [options]="demandTypeOptions" [(ngModel)]="r.demandTypeFilter" optionLabel="label" optionValue="value" [showClear]="true" [placeholder]="'alloc.everyKind' | label" [disabled]="!canAdmin" styleClass="w-full" appendTo="body"></p-dropdown></td>
                 <td><p-toggleswitch [(ngModel)]="r.isActive" [disabled]="!canAdmin"></p-toggleswitch></td>
                 <td *ngIf="canAdmin" class="actions"><p-button icon="pi pi-trash" [text]="true" severity="danger" size="small" (onClick)="removeRule(i)"></p-button></td>
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
-              <tr><td colspan="7" class="empty">Using the built-in default rules.</td></tr>
+              <tr><td colspan="7" class="empty">{{ 'alloc.noRules' | label }}</td></tr>
             </ng-template>
           </p-table>
 
           <div class="rules-actions" *ngIf="canAdmin">
-            <p-button label="Add rule" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="addRule()" data-testid="add-rule"></p-button>
-            <p-button label="Use defaults" icon="pi pi-undo" severity="secondary" [text]="true" (onClick)="resetRules()" [disabled]="rulesDraft.length === 0"></p-button>
+            <p-button [label]="'alloc.addRule' | label" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="addRule()" data-testid="add-rule"></p-button>
+            <p-button [label]="'alloc.usual' | label" icon="pi pi-undo" severity="secondary" [text]="true" (onClick)="resetRules()" [disabled]="rulesDraft.length === 0"></p-button>
             <span class="grow"></span>
-            <p-button label="Save rules" icon="pi pi-check" [loading]="isSavingRules" [disabled]="!rulesValid" (onClick)="saveRules()" data-testid="save-rules"></p-button>
+            <p-button [label]="'alloc.saveRules' | label" icon="pi pi-check" [loading]="isSavingRules" [disabled]="!rulesValid" (onClick)="saveRules()" data-testid="save-rules"></p-button>
           </div>
         </ng-container>
       </div>
@@ -249,96 +225,96 @@
 </sf-page>
 
 <!-- ── Release ──────────────────────────────────────────────────────────────── -->
-<p-dialog header="Release this allocation" [visible]="releaseTarget !== null" (visibleChange)="!$event && (releaseTarget = null)"
+<p-dialog [header]="'alloc.releaseTitle' | label" [visible]="releaseTarget !== null" (visibleChange)="!$event && (releaseTarget = null)"
           [modal]="true" [style]="{ width: '30rem' }" data-testid="release-dialog">
   <ng-container *ngIf="releaseTarget as a">
-    <p class="dialog-lead">{{ a.allocatedQty - a.consumedQty | number:'1.0-4' }} held for <strong>{{ a.demandReference }}</strong> goes back to being available for everyone.</p>
+    <p class="dialog-lead">{{ 'alloc.releaseText' | label: { n: (a.allocatedQty - a.consumedQty | number:'1.0-4')!, name: a.demandReference } }}</p>
     <div class="field">
-      <label for="releaseReason">Reason <span class="required">*</span></label>
+      <label for="releaseReason">{{ 'list.reason' | label }} <span class="required">*</span></label>
       <textarea pTextarea id="releaseReason" rows="3" [(ngModel)]="releaseReason" class="w-full" data-testid="release-reason"></textarea>
     </div>
   </ng-container>
   <ng-template pTemplate="footer">
-    <p-button label="Keep it" severity="secondary" [text]="true" (onClick)="releaseTarget = null"></p-button>
-    <p-button label="Release" icon="pi pi-unlock" severity="danger" [loading]="isSaving" [disabled]="!releaseReason.trim()" (onClick)="confirmRelease()" data-testid="confirm-release"></p-button>
+    <p-button [label]="'alloc.keep' | label" severity="secondary" [text]="true" (onClick)="releaseTarget = null"></p-button>
+    <p-button [label]="'alloc.release' | label" icon="pi pi-unlock" severity="danger" [loading]="isSaving" [disabled]="!releaseReason.trim()" (onClick)="confirmRelease()" data-testid="confirm-release"></p-button>
   </ng-template>
 </p-dialog>
 
 <!-- ── Move ─────────────────────────────────────────────────────────────────── -->
-<p-dialog header="Move to another demand" [visible]="moveTarget !== null" (visibleChange)="!$event && (moveTarget = null)"
+<p-dialog [header]="'alloc.moveTitle' | label" [visible]="moveTarget !== null" (visibleChange)="!$event && (moveTarget = null)"
           [modal]="true" [style]="{ width: '34rem' }" data-testid="move-dialog">
   <form [formGroup]="moveForm" *ngIf="moveTarget as a">
-    <p class="dialog-lead">Taken from <strong>{{ a.demandReference }}</strong> ({{ a.allocatedQty - a.consumedQty | number:'1.0-4' }} left). A run never undoes this; only another move does.</p>
+    <p class="dialog-lead">{{ 'alloc.moveText' | label: { n: (a.allocatedQty - a.consumedQty | number:'1.0-4')!, name: a.demandReference } }}</p>
     <div class="field">
-      <label for="toDemand">Give to <span class="required">*</span></label>
+      <label for="toDemand">{{ 'alloc.giveTo' | label }} <span class="required">*</span></label>
       <p-dropdown inputId="toDemand" [options]="moveTargets" formControlName="toDemandUuid" optionLabel="label" optionValue="value"
-                  placeholder="Choose a demand that is short" styleClass="w-full" appendTo="body" data-testid="move-target"></p-dropdown>
-      <span class="hint" *ngIf="moveTargets.length === 0">No other open demand for this variant is short.</span>
+                  [placeholder]="'alloc.pickRequest' | label" styleClass="w-full" appendTo="body" data-testid="move-target"></p-dropdown>
+      <span class="hint" *ngIf="moveTargets.length === 0">{{ 'alloc.noOther' | label }}</span>
     </div>
     <div class="field">
-      <label for="moveQty">Quantity <span class="required">*</span></label>
+      <label for="moveQty">{{ 'alloc.amount' | label }} <span class="required">*</span></label>
       <p-inputnumber inputId="moveQty" formControlName="quantity" [min]="0" [max]="a.allocatedQty - a.consumedQty" [minFractionDigits]="0" [maxFractionDigits]="4" styleClass="w-full"></p-inputnumber>
     </div>
     <div class="field">
-      <label for="moveReason">Reason <span class="required">*</span></label>
+      <label for="moveReason">{{ 'list.reason' | label }} <span class="required">*</span></label>
       <textarea pTextarea id="moveReason" rows="3" formControlName="reason" class="w-full" data-testid="move-reason"></textarea>
     </div>
   </form>
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="moveTarget = null"></p-button>
-    <p-button label="Move" icon="pi pi-arrow-right-arrow-left" [loading]="isSaving" [disabled]="moveForm.invalid" (onClick)="confirmMove()" data-testid="confirm-move"></p-button>
+    <p-button [label]="'alloc.cancel' | label" severity="secondary" [text]="true" (onClick)="moveTarget = null"></p-button>
+    <p-button [label]="'alloc.move' | label" icon="pi pi-arrow-right-arrow-left" [loading]="isSaving" [disabled]="moveForm.invalid" (onClick)="confirmMove()" data-testid="confirm-move"></p-button>
   </ng-template>
 </p-dialog>
 
 <!-- ── Cancel a demand ──────────────────────────────────────────────────────── -->
-<p-dialog header="Cancel this demand" [visible]="cancelTarget !== null" (visibleChange)="!$event && (cancelTarget = null)"
+<p-dialog [header]="'alloc.cancelTitle' | label" [visible]="cancelTarget !== null" (visibleChange)="!$event && (cancelTarget = null)"
           [modal]="true" [style]="{ width: '30rem' }" data-testid="cancel-dialog">
   <ng-container *ngIf="cancelTarget as d">
-    <p class="dialog-lead"><strong>{{ d.reference }}</strong> stops asking for stock and everything held or planned for it is freed.</p>
+    <p class="dialog-lead">{{ 'alloc.cancelText' | label: { name: d.reference } }}</p>
     <div class="field">
-      <label for="cancelReason">Reason <span class="required">*</span></label>
+      <label for="cancelReason">{{ 'list.reason' | label }} <span class="required">*</span></label>
       <textarea pTextarea id="cancelReason" rows="3" [(ngModel)]="cancelReason" class="w-full" data-testid="cancel-reason"></textarea>
     </div>
   </ng-container>
   <ng-template pTemplate="footer">
-    <p-button label="Keep it" severity="secondary" [text]="true" (onClick)="cancelTarget = null"></p-button>
-    <p-button label="Cancel demand" icon="pi pi-times" severity="danger" [loading]="isSaving" [disabled]="!cancelReason.trim()" (onClick)="confirmCancel()" data-testid="confirm-cancel"></p-button>
+    <p-button [label]="'alloc.keep' | label" severity="secondary" [text]="true" (onClick)="cancelTarget = null"></p-button>
+    <p-button [label]="'alloc.cancelYes' | label" icon="pi pi-times" severity="danger" [loading]="isSaving" [disabled]="!cancelReason.trim()" (onClick)="confirmCancel()" data-testid="confirm-cancel"></p-button>
   </ng-template>
 </p-dialog>
 
 <!-- ── Register a demand ────────────────────────────────────────────────────── -->
-<p-dialog header="Register a demand" [(visible)]="registerVisible" [modal]="true" [style]="{ width: '34rem' }" data-testid="register-dialog">
+<p-dialog [header]="'alloc.add' | label" [(visible)]="registerVisible" [modal]="true" [style]="{ width: '34rem' }" data-testid="register-dialog">
   <form [formGroup]="registerForm">
-    <p class="dialog-lead">For <strong>{{ selection?.productName }}</strong><span *ngIf="selection?.variantName"> — {{ selection?.variantName }}</span>. The engine runs straight after.</p>
+    <p class="dialog-lead">{{ 'alloc.addText' | label: { name: selection?.productName + (selection?.variantName ? ' — ' + selection?.variantName : '') } }}</p>
     <div class="two-col">
       <div class="field">
-        <label for="regType">Kind <span class="required">*</span></label>
+        <label for="regType">{{ 'alloc.kind' | label }} <span class="required">*</span></label>
         <p-dropdown inputId="regType" [options]="demandTypeOptions" formControlName="demandType" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body"></p-dropdown>
       </div>
       <div class="field">
-        <label for="regRef">Reference <span class="required">*</span></label>
-        <input pInputText id="regRef" formControlName="reference" class="w-full" placeholder="e.g. SO-2026-00012" data-testid="register-reference" />
+        <label for="regRef">{{ 'alloc.reference' | label }} <span class="required">*</span></label>
+        <input pInputText id="regRef" formControlName="reference" class="w-full" [placeholder]="'SO-2026-00012'" data-testid="register-reference" />
       </div>
       <div class="field">
-        <label for="regQty">Quantity <span class="required">*</span></label>
+        <label for="regQty">{{ 'alloc.amount' | label }} <span class="required">*</span></label>
         <p-inputnumber inputId="regQty" formControlName="requiredQty" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="4" styleClass="w-full"></p-inputnumber>
       </div>
       <div class="field">
-        <label for="regDate">Required by <span class="required">*</span></label>
+        <label for="regDate">{{ 'alloc.neededBy' | label }} <span class="required">*</span></label>
         <p-calendar inputId="regDate" formControlName="requiredDate" dateFormat="yy-mm-dd" [showIcon]="true" appendTo="body" styleClass="w-full"></p-calendar>
       </div>
       <div class="field">
-        <label for="regPriority">Priority</label>
+        <label for="regPriority">{{ 'sort.PRIORITY' | label }}</label>
         <p-dropdown inputId="regPriority" [options]="priorityOptions" formControlName="priority" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body"></p-dropdown>
       </div>
       <div class="field">
-        <label for="regWarehouse">Warehouse</label>
+        <label for="regWarehouse">{{ 'list.warehouse' | label }}</label>
         <p-dropdown inputId="regWarehouse" [options]="warehouseOptions" formControlName="warehouseUuid" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body"></p-dropdown>
       </div>
     </div>
   </form>
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="registerVisible = false"></p-button>
-    <p-button label="Register and run" icon="pi pi-check" [loading]="isSaving" [disabled]="registerForm.invalid" (onClick)="confirmRegister()" data-testid="confirm-register"></p-button>
+    <p-button [label]="'alloc.cancel' | label" severity="secondary" [text]="true" (onClick)="registerVisible = false"></p-button>
+    <p-button [label]="'alloc.addYes' | label" icon="pi pi-check" [loading]="isSaving" [disabled]="registerForm.invalid" (onClick)="confirmRegister()" data-testid="confirm-register"></p-button>
   </ng-template>
 </p-dialog>
