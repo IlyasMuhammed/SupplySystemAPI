@@ -2980,7 +2980,19 @@ export const EN = {
     'one.docGone': 'Document removed.',
     'one.sent': 'Sent for approval.',
     'one.approved': 'Salary approved.',
-    'hr.download': 'Download'
+    'hr.download': 'Download',
+
+    // ── My Profile ──
+    'me.none': 'Your login is not joined to an employee yet. Ask the person who looks after staff to do it.',
+    'me.sub': 'This is what the shop has written about you. To change anything, ask the person who looks after staff.',
+    'me.job': 'My job',
+    'me.number': 'My number',
+    'me.boss': 'I report to',
+    'me.reach': 'How to reach me',
+    'me.email': 'My own email',
+    'me.id': 'My identity',
+    'me.safe': 'Part of these numbers is hidden to keep them safe.',
+    'me.noLoad': 'Your page could not be loaded.'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */
