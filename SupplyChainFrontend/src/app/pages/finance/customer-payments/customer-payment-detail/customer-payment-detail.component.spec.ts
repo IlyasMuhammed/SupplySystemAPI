@@ -241,11 +241,11 @@ describe('CustomerPaymentDetailComponent', () => {
     expect(component.canApplyChosen).withContext('nothing chosen').toBeFalse();
 
     component.amounts = { old: 60, mid: 50 };
-    expect(component.problem).toBe('The allocations come to 110.00, more than the 100.00 available.');
+    expect(component.problem).toBe('The amounts come to 110.00, more than the 100.00 available.');
     expect(component.canApplyChosen).toBeFalse();
 
     component.amounts = { mid: 60 };
-    expect(component.problem).toBe('INV-mid: 60.00 is more than the 50.00 still owing.');
+    expect(component.problem).toBe('INV-mid: 60.00 is more than the 50.00 still to pay.');
     expect(component.canApplyChosen).toBeFalse();
 
     component.applyChosen();

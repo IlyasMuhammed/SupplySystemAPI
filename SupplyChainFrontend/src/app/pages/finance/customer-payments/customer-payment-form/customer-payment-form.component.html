@@ -1,138 +1,52 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Finance', 'Customer payments', 'Record payment']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <span class="sf-end">
-      <p-button icon="pi pi-arrow-left" label="Back" [text]="true"
-                routerLink="/portal/pages/finance/customer-payments" pTooltip="Back" data-testid="back"></p-button>
-    </span>
-  </div>
-
-  <header class="sf-hdr sf-compact">
-    <div>
-      <h1>Record a payment</h1>
-      <div class="sf-meta">Money received from a customer. All of it is credited to their account; you choose which invoices it pays.</div>
-    </div>
-  </header>
-
+<sf-page [crumbs]="[('group.money' | label), ('payIn.title' | label)]">
   <form class="sf-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <div class="sf-body">
-
-      <!-- ── The payment ───────────────────────────────────────────────────────── -->
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'payIn.title' | label }} </h1><div class="sf-sub">{{ 'payIn.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'common.cancel' | label" [text]="true" routerLink="/portal/pages/finance/customer-payments" data-testid="cancel"></p-button><p-button type="submit" [label]="'payIn.save' | label" icon="pi pi-check" [loading]="isSaving" [disabled]="isSaving" data-testid="save"></p-button></div></div>
+      <section class="sf-card"><div class="sx-form">
+          <label class="w2">{{ 'list.customer' | label }} *<p-autoComplete formControlName="customer" [suggestions]="customerSuggestions" field="companyName" (completeMethod)="searchCustomers($event)" (onSelect)="onCustomerSelected($event.value)" (onClear)="onCustomerCleared()" [minLength]="1" [dropdown]="true" [placeholder]="'list.typeName' | label" styleClass="w-full" inputStyleClass="w-full" appendTo="body" data-testid="customer"></p-autoComplete><small class="sx-red" *ngIf="form.get('customer')?.invalid && form.get('customer')?.touched" data-testid="customer-error">{{ 'payIn.needCustomer' | label }}</small></label>
+          <label>{{ 'list.amount' | label }} *<p-inputNumber formControlName="amount" [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2" [placeholder]="'0.00'" styleClass="w-full" inputStyleClass="w-full" data-testid="amount"></p-inputNumber><small class="sx-red" *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched" data-testid="amount-error">{{ 'payIn.needAmount' | label }}</small></label>
+          <label>{{ 'supplier.currency' | label }} *<p-dropdown [options]="currencyOptions" formControlName="currencyCode" optionLabel="label" optionValue="value" [filter]="true" filterBy="label" [placeholder]="'stock.choose' | label" (onChange)="onCurrencyChange()" styleClass="w-full" appendTo="body" data-testid="currency"></p-dropdown><small class="sx-red" *ngIf="form.get('currencyCode')?.invalid && form.get('currencyCode')?.touched" data-testid="currency-error">{{ 'payIn.needCurrency' | label }}</small></label>
+          <label>{{ 'payIn.on' | label }} *<p-calendar formControlName="paymentDate" dateFormat="dd/mm/yy" [maxDate]="maxDate" [showIcon]="true" styleClass="w-full" appendTo="body" data-testid="payment-date"></p-calendar></label>
+          <div class="w2 sx-how"><span>{{ 'list.how' | label }} *</span><p-selectButton [options]="methodOptions" formControlName="method" optionLabel="label" optionValue="value" [allowEmpty]="false" (onChange)="onMethodChange()" data-testid="method"></p-selectButton></div>
+          <label *ngIf="isCheque" data-testid="cheque-field">{{ 'payOut.chequeNo' | label }} *<input pInputText formControlName="chequeNumber" maxlength="30" data-testid="cheque-number" /><small class="sx-red" *ngIf="form.get('chequeNumber')?.invalid && form.get('chequeNumber')?.touched" data-testid="cheque-error">{{ 'payIn.chequeWhy' | label }}</small></label>
+          <label>{{ 'payIn.reference' | label }}<input pInputText formControlName="bankReference" maxlength="100" data-testid="bank-reference" /></label>
+          <label [class.w2]="!isCheque">{{ 'receive.notes' | label }}<input pInputText formControlName="notes" maxlength="500" /></label>
+        </div></section>
       <section class="sf-card">
-        <div class="sf-ch">
-          <h2>Payment</h2>
-          <span class="sf-mu sf-sm">Who paid, how, and how much</span>
-        </div>
+        <div class="sf-ch"><h2>{{ 'payIn.which' | label }}</h2><p-selectButton [options]="modeOptions" [ngModel]="mode" (ngModelChange)="setMode($event)" [ngModelOptions]="{standalone: true}" optionLabel="label" optionValue="value" [allowEmpty]="false" data-testid="mode"></p-selectButton></div>
 
-        <div class="sf-fields">
-          <div class="sf-fld full">
-            <label class="sf-req">Customer</label>
-            <p-autoComplete formControlName="customer" [suggestions]="customerSuggestions" field="companyName"
-                            (completeMethod)="searchCustomers($event)" (onSelect)="onCustomerSelected($event.value)"
-                            (onClear)="onCustomerCleared()" [minLength]="1" [dropdown]="true"
-                            placeholder="Search customers by name…" styleClass="w-full" inputStyleClass="w-full"
-                            appendTo="body" data-testid="customer"></p-autoComplete>
-            <small class="p-error" *ngIf="form.get('customer')?.invalid && form.get('customer')?.touched" data-testid="customer-error">
-              Choose the customer from the list.
-            </small>
-          </div>
-
-          <div class="sf-fld full">
-            <label class="sf-req">Method</label>
-            <p-selectButton [options]="methodOptions" formControlName="method" optionLabel="label" optionValue="value"
-                            [allowEmpty]="false" (onChange)="onMethodChange()" data-testid="method"></p-selectButton>
-          </div>
-
-          <div class="sf-fld">
-            <label class="sf-req">Amount received</label>
-            <p-inputNumber formControlName="amount" [min]="0" [minFractionDigits]="2" [maxFractionDigits]="2"
-                           styleClass="w-full" inputStyleClass="w-full" data-testid="amount"></p-inputNumber>
-            <small class="p-error" *ngIf="form.get('amount')?.invalid && form.get('amount')?.touched" data-testid="amount-error">
-              Enter the amount, above zero.
-            </small>
-          </div>
-
-          <div class="sf-fld">
-            <label class="sf-req">Currency</label>
-            <p-dropdown [options]="currencyOptions" formControlName="currencyCode" optionLabel="label" optionValue="value"
-                        [filter]="true" filterBy="label" placeholder="The currency it arrived in"
-                        (onChange)="onCurrencyChange()" styleClass="w-full" appendTo="body" data-testid="currency"></p-dropdown>
-            <small class="p-error" *ngIf="form.get('currencyCode')?.invalid && form.get('currencyCode')?.touched" data-testid="currency-error">
-              Choose the currency.
-            </small>
-          </div>
-
-          <div class="sf-fld">
-            <label class="sf-req">Date received</label>
-            <p-calendar formControlName="paymentDate" dateFormat="dd/mm/yy" [maxDate]="maxDate"
-                        [showIcon]="true" styleClass="w-full" appendTo="body" data-testid="payment-date"></p-calendar>
-          </div>
-
-          <div class="sf-fld" *ngIf="isCheque" data-testid="cheque-field">
-            <label class="sf-req">Cheque number</label>
-            <input pInputText formControlName="chequeNumber" maxlength="30" class="w-full" data-testid="cheque-number" />
-            <small class="p-error" *ngIf="form.get('chequeNumber')?.invalid && form.get('chequeNumber')?.touched" data-testid="cheque-error">
-              A cheque needs its number, so a returned cheque can be matched to this receipt.
-            </small>
-          </div>
-
-          <div class="sf-fld">
-            <label>Bank reference</label>
-            <input pInputText formControlName="bankReference" maxlength="100" class="w-full" data-testid="bank-reference" />
-          </div>
-
-          <div class="sf-fld full">
-            <label>Notes</label>
-            <textarea pTextarea formControlName="notes" rows="2" maxlength="500" class="w-full"
-                      placeholder="Optional — anything worth knowing about this receipt."></textarea>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Where it goes ─────────────────────────────────────────────────────── -->
-      <section class="sf-card">
-        <div class="sf-ch">
-          <div>
-            <h2>Apply to invoices</h2>
-            <span class="sf-mu sf-sm">Only the customer's unpaid invoices in the payment's currency can be paid</span>
-          </div>
-          <p-selectButton [options]="modeOptions" [ngModel]="mode" (ngModelChange)="setMode($event)"
-                          [ngModelOptions]="{standalone: true}" optionLabel="label" optionValue="value"
-                          [allowEmpty]="false" data-testid="mode"></p-selectButton>
-        </div>
-
-        <p class="hint" *ngIf="!customer" data-testid="choose-customer">Choose the customer to see what they owe.</p>
+        <p class="hint" *ngIf="!customer" data-testid="choose-customer">{{ 'payIn.seeOwed' | label }}</p>
 
         <div class="hint" *ngIf="customer && isLoadingInvoices" data-testid="loading-invoices">
-          <i class="pi pi-spin pi-spinner"></i> Loading their invoices…
+          <i class="pi pi-spin pi-spinner"></i> {{ 'stock.loading' | label }}
         </div>
 
         <p class="hint" *ngIf="customer && !isLoadingInvoices && !currencyCode" data-testid="choose-currency">
-          Choose the currency to see which of their invoices it can pay.
+          {{ 'payIn.seeInvoices' | label }}
         </p>
 
         <p class="hint warn" *ngIf="otherCurrencyCount" data-testid="other-currency">
           <i class="pi pi-info-circle"></i>
-          {{ otherCurrencyCount }} of their unpaid invoice{{ otherCurrencyCount === 1 ? ' is' : 's are' }} in another currency and cannot be paid with {{ currencyCode }}.
+          {{ (otherCurrencyCount === 1 ? 'payIn.otherOne' : 'payIn.otherMany') | label: { n: otherCurrencyCount, currency: currencyCode } }}
         </p>
 
         <p class="hint warn" *ngIf="truncated" data-testid="truncated">
           <i class="pi pi-info-circle"></i>
-          This customer has more unpaid invoices than can be listed at once. The most recent are shown; oldest-first
-          payment still covers all of them.
+          {{ 'payIn.tooMany' | label }}
         </p>
 
         <ng-container *ngIf="customer && currencyCode && !isLoadingInvoices">
           <!-- Left to the server: what it would do, so nobody is surprised by where the money went. -->
           <div *ngIf="mode === 'FIFO'" data-testid="fifo-preview">
-            <p class="hint" *ngIf="!amount">Enter the amount to see how it would be applied.</p>
+            <p class="hint" *ngIf="!amount">{{ 'payIn.enterAmount' | label }}</p>
 
             <div class="sf-card p0 flat" *ngIf="fifoRows.length">
               <div class="sf-tw">
                 <table class="sf-t" data-testid="fifo-table">
                   <thead>
-                    <tr><th>Invoice #</th><th>Invoice date</th><th class="sf-r">Balance due</th><th class="sf-r">This payment pays</th></tr>
+                    <tr><th>{{ 'invoices.invoice' | label }}</th><th>{{ 'invoices.date' | label }}</th><th class="sf-r">{{ 'invoices.stillToPay' | label }}</th><th class="sf-r">{{ 'payIn.pays' | label }}</th></tr>
                   </thead>
                   <tbody>
                     <tr *ngFor="let r of fifoRows" data-testid="fifo-row">
@@ -147,10 +61,10 @@
             </div>
 
             <p class="hint" *ngIf="amount && !fifoRows.length" data-testid="fifo-none">
-              There is no unpaid {{ currencyCode }} invoice to apply it to. The whole amount will be held on the customer's account.
+              {{ 'payIn.noInvoice' | label: { currency: currencyCode } }}
             </p>
             <p class="hint" *ngIf="fifoRows.length && amount > fifoApplied" data-testid="fifo-remainder">
-              {{ amount - fifoApplied | number:'1.2-2' }} {{ currencyCode }} is more than they owe and will be held on the customer's account.
+              {{ 'payIn.extra' | label: { amount: (amount - fifoApplied | number:'1.2-2')!, currency: currencyCode } }}
             </p>
           </div>
 
@@ -159,14 +73,6 @@
               data-testid="allocation-editor"></app-payment-allocation-editor>
         </ng-container>
       </section>
-    </div>
-
-    <div class="sf-fbar">
-      <span class="sf-mu sf-sm"><span class="sf-req"></span> required</span>
-      <span class="sf-end">
-        <p-button label="Cancel" [text]="true" severity="secondary" routerLink="/portal/pages/finance/customer-payments" data-testid="cancel"></p-button>
-        <p-button type="submit" label="Record payment" icon="pi pi-check" [loading]="isSaving" [disabled]="isSaving" data-testid="save"></p-button>
-      </span>
     </div>
   </form>
 </sf-page>

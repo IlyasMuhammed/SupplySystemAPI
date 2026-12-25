@@ -214,7 +214,7 @@ describe('CustomerPaymentFormComponent', () => {
     expect(component.matching.map(i => i.uuid)).toEqual(['old', 'mid']);
     expect(component.otherCurrencyCount).toBe(1);
     fixture.detectChanges();
-    expect(query('other-currency')!.textContent).toContain('1 of their unpaid invoice is in another currency');
+    expect(query('other-currency')!.textContent).toContain('1 of their unpaid invoices is in another currency');
   });
 
   it('says nothing about other currencies until a currency is chosen', async () => {
@@ -335,11 +335,11 @@ describe('CustomerPaymentFormComponent', () => {
     component.form.patchValue({ currencyCode: 'PKR' });
 
     component.save();
-    expect(lastToast().detail).toBe('Enter the amount received, above zero.');
+    expect(lastToast().detail).toBe('Enter the amount, above zero.');
 
     component.form.patchValue({ amount: 0 });
     component.save();
-    expect(lastToast().detail).toBe('Enter the amount received, above zero.');
+    expect(lastToast().detail).toBe('Enter the amount, above zero.');
     expect(payments.recordPayment).not.toHaveBeenCalled();
   });
 
@@ -351,7 +351,7 @@ describe('CustomerPaymentFormComponent', () => {
 
     component.save();
 
-    expect(lastToast().detail).toBe('Choose the currency the money arrived in.');
+    expect(lastToast().detail).toBe('Choose the currency.');
     expect(payments.recordPayment).not.toHaveBeenCalled();
   });
 
@@ -457,11 +457,11 @@ describe('CustomerPaymentFormComponent', () => {
 
     component.amounts = { old: 100, mid: 50 };
     component.save();
-    expect(lastToast().detail).toBe('The allocations come to 150.00, more than the 120.00 available.');
+    expect(lastToast().detail).toBe('The amounts come to 150.00, more than the 120.00 available.');
 
     component.amounts = { mid: 60 };
     component.save();
-    expect(lastToast().detail).toBe('INV-mid: 60.00 is more than the 50.00 still owing.');
+    expect(lastToast().detail).toBe('INV-mid: 60.00 is more than the 50.00 still to pay.');
     expect(payments.recordPayment).not.toHaveBeenCalled();
   });
 
@@ -551,7 +551,7 @@ describe('CustomerPaymentFormComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/portal/pages/finance/customer-payments', 'pay-new']);
     expect(component.isSaving).toBeFalse();
     expect(lastToast().severity).toBe('success');
-    expect(lastToast().detail).toBe('CPAY-20260921-0001: 120.00 PKR applied to 2 invoices');
+    expect(lastToast().detail).toBe('CPAY-20260921-0001: 120.00 PKR used on 2 invoices');
   });
 
   it('says how much is held on account when some of it is', async () => {
@@ -565,7 +565,7 @@ describe('CustomerPaymentFormComponent', () => {
 
     component.save();
 
-    expect(lastToast().detail).toBe("CPAY-1: 150.00 PKR applied to 1 invoice, 50.00 PKR held on the customer's account");
+    expect(lastToast().detail).toBe("CPAY-1: 150.00 PKR used on 1 invoice, 50.00 PKR kept for later");
   });
 
   it('says none was applied when the payment went entirely on account', async () => {
@@ -579,7 +579,7 @@ describe('CustomerPaymentFormComponent', () => {
 
     component.save();
 
-    expect(lastToast().detail).toBe("CPAY-2: not applied to any invoice, 100.00 PKR held on the customer's account");
+    expect(lastToast().detail).toBe("CPAY-2: not used on any invoice, 100.00 PKR kept for later");
   });
 
   it('stays on the form, ready for the next payment, for someone who may record but not view', async () => {
@@ -673,7 +673,7 @@ describe('CustomerPaymentFormComponent', () => {
     fixture.detectChanges();
 
     expect(lastToast().severity).toBe('info');
-    expect(lastToast().detail).toContain('nothing left owing');
+    expect(lastToast().detail).toContain('already paid');
     expect(component.mode).toBe('FIFO');
   });
 

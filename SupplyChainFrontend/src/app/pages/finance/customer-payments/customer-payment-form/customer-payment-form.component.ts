@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import {
@@ -6,12 +6,10 @@ import {
 } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
 import { DropdownModule } from 'primeng/dropdown';
 import { CalendarModule } from 'primeng/calendar';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
-import { TextareaModule } from 'primeng/textarea';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { MessageService } from 'primeng/api';
@@ -29,6 +27,7 @@ import { PaymentAllocationEditorComponent } from '../payment-allocation-editor/p
 import {
   AllocationAmounts, allocationProblem, planOldestFirst, roundMoney, toAllocations
 } from '../payment-allocation-editor/payment-allocation';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
 /** Leave the allocation to the server (oldest invoice first), or say which invoices this pays. */
 export type AllocationMode = 'FIFO' | 'MANUAL';
@@ -50,23 +49,23 @@ function customerPicked(control: AbstractControl): ValidationErrors | null {
   standalone: true,
   imports: [
     CommonModule, RouterModule, ReactiveFormsModule, FormsModule,
-    ButtonModule, ToastModule, TooltipModule, DropdownModule, CalendarModule,
-    InputNumberModule, InputTextModule, TextareaModule, AutoCompleteModule, SelectButtonModule,
+    ButtonModule, ToastModule, DropdownModule, CalendarModule,
+    InputNumberModule, InputTextModule, AutoCompleteModule, SelectButtonModule,
     PaymentAllocationEditorComponent,
-    ...FLOW
+    LabelPipe, ...FLOW
   ],
   templateUrl: './customer-payment-form.component.html',
   styleUrls: ['./customer-payment-form.component.scss'],
   providers: [MessageService]
 })
 export class CustomerPaymentFormComponent implements OnInit {
+  private readonly labels = inject(Labels);
   form: FormGroup;
 
-  methodOptions = CUSTOMER_PAYMENT_METHODS.map(m => ({ label: m.label, value: m.value }));
-  modeOptions = [
-    { label: 'Oldest invoices first', value: 'FIFO' },
-    { label: 'Choose the invoices',   value: 'MANUAL' }
-  ];
+  private readonly ways = computed(() => this.labels.options('payWay', CUSTOMER_PAYMENT_METHODS.map(m => m.value)));
+  get methodOptions() { return this.ways(); }
+  private readonly modes = computed(() => this.labels.options('payMode', ['FIFO', 'MANUAL']));
+  get modeOptions() { return this.modes(); }
 
   /** Money cannot have been received tomorrow. */
   maxDate = new Date();
@@ -114,7 +113,7 @@ export class CustomerPaymentFormComponent implements OnInit {
           .filter(c => !!c.code)
           .map(c => ({ label: `${c.code} — ${c.name}`, value: c.code! }));
       },
-      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'The currency list could not be loaded.' })
+      error: () => this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('payIn.currencyFailed') })
     });
 
     const params = this.route.snapshot.queryParamMap;
@@ -154,7 +153,7 @@ export class CustomerPaymentFormComponent implements OnInit {
         this.form.get('customer')?.setValue(res.result);
         this.loadOpenInvoices(partnerId, () => this.preselect(invoiceUuid));
       },
-      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'The customer could not be loaded.' })
+      error: () => this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('payIn.customerFailed') })
     });
   }
 
@@ -164,7 +163,7 @@ export class CustomerPaymentFormComponent implements OnInit {
 
     const invoice = this.openInvoices.find(i => i.uuid === invoiceUuid);
     if (!invoice) {
-      this.messageService.add({ severity: 'info', summary: 'Nothing to pay', detail: 'That invoice has nothing left owing.' });
+      this.messageService.add({ severity: 'info', summary: this.labels.get('payIn.nothing'), detail: this.labels.get('payIn.nothingText') });
       return;
     }
 
@@ -213,7 +212,7 @@ export class CustomerPaymentFormComponent implements OnInit {
         this.isLoadingInvoices = false;
         this.openInvoices = [];
         this.messageService.add({
-          severity: 'error', summary: 'Error', detail: err?.error?.message ?? "The customer's invoices could not be loaded."
+          severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('payIn.invoicesFailed')
         });
       }
     });
@@ -257,7 +256,8 @@ export class CustomerPaymentFormComponent implements OnInit {
   }
 
   get manualProblem(): string | null {
-    return allocationProblem(this.matching, this.amounts, this.amount);
+    const problem = allocationProblem(this.matching, this.amounts, this.amount);
+    return problem && this.labels.get(problem.key, problem.values);
   }
 
   // ── Saving ──────────────────────────────────────────────────────────────────
@@ -282,12 +282,12 @@ export class CustomerPaymentFormComponent implements OnInit {
 
   /** The first thing wrong with the form, in words, for the toast. */
   firstProblem(): string | null {
-    if (this.form.get('customer')?.invalid) return 'Choose the customer from the list.';
-    if (this.form.get('amount')?.invalid) return 'Enter the amount received, above zero.';
-    if (this.form.get('currencyCode')?.invalid) return 'Choose the currency the money arrived in.';
-    if (this.form.get('paymentDate')?.invalid) return 'Enter the date the money was received.';
-    if (this.isCheque && this.form.get('chequeNumber')?.invalid) return 'A cheque needs its cheque number.';
-    if (this.form.invalid) return 'Some details are not valid.';
+    if (this.form.get('customer')?.invalid) return this.labels.get('payIn.needCustomer');
+    if (this.form.get('amount')?.invalid) return this.labels.get('payIn.needAmount');
+    if (this.form.get('currencyCode')?.invalid) return this.labels.get('payIn.needCurrency');
+    if (this.form.get('paymentDate')?.invalid) return this.labels.get('payIn.needDate');
+    if (this.isCheque && this.form.get('chequeNumber')?.invalid) return this.labels.get('payIn.needCheque');
+    if (this.form.invalid) return this.labels.get('payIn.notValid');
     if (this.mode === 'MANUAL') return this.manualProblem;
     return null;
   }
@@ -296,7 +296,7 @@ export class CustomerPaymentFormComponent implements OnInit {
     this.form.markAllAsTouched();
     const problem = this.firstProblem();
     if (problem) {
-      this.messageService.add({ severity: 'warn', summary: 'Check the payment', detail: problem });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.checkIt'), detail: problem });
       return;
     }
     if (this.isSaving) return;
@@ -307,8 +307,8 @@ export class CustomerPaymentFormComponent implements OnInit {
         this.isSaving = false;
         const done = res.result;
         this.messageService.add({
-          severity: 'success', summary: 'Payment recorded',
-          detail: done ? this.describe(done.paymentNumber, done.allocatedAmount, done.allocations.length, done.unallocatedAmount, done.currencyCode) : 'Payment recorded.'
+          severity: 'success', summary: this.labels.get('list.saved'),
+          detail: done ? this.describe(done.paymentNumber, done.allocatedAmount, done.allocations.length, done.unallocatedAmount, done.currencyCode) : this.labels.get('payIn.saved')
         });
 
         if (done && this.authService.hasPermission('CUSTOMER_PAYMENT_VIEW')) {
@@ -320,9 +320,9 @@ export class CustomerPaymentFormComponent implements OnInit {
       error: (err) => {
         this.isSaving = false;
         this.messageService.add({
-          severity: 'error', summary: 'Not recorded',
+          severity: 'error', summary: this.labels.get('list.error'),
           // The server says what it will not take: a cheque with no number, an invoice already paid.
-          detail: err?.error?.message ?? 'The payment could not be recorded.'
+          detail: err?.error?.message ?? this.labels.get('list.notSaved')
         });
       }
     });
@@ -330,11 +330,8 @@ export class CustomerPaymentFormComponent implements OnInit {
 
   private describe(number: string, applied: number, invoices: number, onAccount: number, currency: string): string {
     const money = (n: number) => `${n.toFixed(2)} ${currency}`;
-    const appliedText = invoices > 0
-      ? `${money(applied)} applied to ${invoices} invoice${invoices === 1 ? '' : 's'}`
-      : 'not applied to any invoice';
-    const heldText = onAccount > 0 ? `, ${money(onAccount)} held on the customer's account` : '';
-    return `${number}: ${appliedText}${heldText}`;
+    const used = this.labels.get(invoices === 0 ? 'payIn.savedNone' : invoices === 1 ? 'payIn.savedOne' : 'payIn.savedMany', { number, amount: money(applied), n: invoices });
+    return onAccount > 0 ? `${used}, ${this.labels.get('payIn.savedLater', { amount: money(onAccount) })}` : used;
   }
 
   /** Ready for the next payment. */

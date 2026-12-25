@@ -111,15 +111,15 @@ describe('payment allocation', () => {
     });
 
     it('names the invoice when more is given than is owing', () => {
-      expect(allocationProblem(open, { b: 50.01 }, 500)).toBe('INV-b: 50.01 is more than the 50.00 still owing.');
+      expect(allocationProblem(open, { b: 50.01 }, 500)).toEqual({ key: 'payIn.over', values: { name: 'INV-b', amount: '50.01', due: '50.00' } });
     });
 
     it('refuses a negative amount', () => {
-      expect(allocationProblem(open, { a: -1 }, 100)).toBe('INV-a: an amount cannot be negative.');
+      expect(allocationProblem(open, { a: -1 }, 100)).toEqual({ key: 'payIn.negative', values: { name: 'INV-a' } });
     });
 
     it('refuses allocations that come to more than the money there is', () => {
-      expect(allocationProblem(open, { a: 100, b: 50 }, 120)).toBe('The allocations come to 150.00, more than the 120.00 available.');
+      expect(allocationProblem(open, { a: 100, b: 50 }, 120)).toEqual({ key: 'payIn.overTotal', values: { total: '150.00', available: '120.00' } });
     });
 
     it('does not count an amount for an invoice that is not on offer', () => {

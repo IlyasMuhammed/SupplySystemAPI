@@ -1,3 +1,5 @@
+import type { LabelKey } from '../../../../layout/labels/labels.en';
+import type { LabelValues } from '../../../../layout/labels/labels';
 import { ManualPaymentAllocation } from '../../../../services/customer-payment.service';
 import { SalesInvoiceListItemModel } from '../../../../services/sales-invoice.service';
 
@@ -43,21 +45,24 @@ export function toAllocations(invoices: SalesInvoiceListItemModel[], amounts: Al
     .map(i => ({ invoiceUuid: i.uuid, amount: roundMoney(amounts[i.uuid]!) }));
 }
 
-/** The first thing wrong with a set of amounts, in words, or null if the server would take them. */
+/** The label that says what is wrong, and the values in it. */
+export interface AllocationProblem { key: LabelKey; values: LabelValues; }
+
+/** The first thing wrong with a set of amounts, or null if the server would take them. */
 export function allocationProblem(
   invoices: SalesInvoiceListItemModel[], amounts: AllocationAmounts, available: number
-): string | null {
+): AllocationProblem | null {
   for (const invoice of invoices) {
     const amount = amounts[invoice.uuid] ?? 0;
-    if (amount < 0) return `${invoice.invoiceNumber}: an amount cannot be negative.`;
+    if (amount < 0) return { key: 'payIn.negative', values: { name: invoice.invoiceNumber } };
     if (amount > invoice.balanceDue) {
-      return `${invoice.invoiceNumber}: ${amount.toFixed(2)} is more than the ${invoice.balanceDue.toFixed(2)} still owing.`;
+      return { key: 'payIn.over', values: { name: invoice.invoiceNumber, amount: amount.toFixed(2), due: invoice.balanceDue.toFixed(2) } };
     }
   }
 
   const total = allocationTotal(amounts, invoices);
   if (total > roundMoney(available)) {
-    return `The allocations come to ${total.toFixed(2)}, more than the ${roundMoney(available).toFixed(2)} available.`;
+    return { key: 'payIn.overTotal', values: { total: total.toFixed(2), available: roundMoney(available).toFixed(2) } };
   }
 
   return null;

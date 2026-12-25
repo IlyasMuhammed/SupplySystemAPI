@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -6,7 +6,8 @@ import { TagModule } from 'primeng/tag';
 import { InputNumberModule } from 'primeng/inputnumber';
 
 import { SalesInvoiceListItemModel } from '../../../../services/sales-invoice.service';
-import { formatCode } from '../../../../shared/format-code';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { StatusPipe } from '../../../../layout/labels/status.pipe';
 import { INVOICE_STATUS_SEVERITY, Severity } from '../../receivables/receivables.shared';
 import {
   AllocationAmounts, allocationProblem, allocationTotal, oldestFirst, planOldestFirst, roundMoney
@@ -20,11 +21,12 @@ import {
 @Component({
   selector: 'app-payment-allocation-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, TagModule, InputNumberModule],
+  imports: [CommonModule, FormsModule, ButtonModule, TagModule, InputNumberModule, LabelPipe, StatusPipe],
   templateUrl: './payment-allocation-editor.component.html',
   styleUrls: ['./payment-allocation-editor.component.scss']
 })
 export class PaymentAllocationEditorComponent implements OnChanges {
+  private readonly labels = inject(Labels);
   /** The invoices that can be paid: issued, owing, and in the payment's currency. */
   @Input() invoices: SalesInvoiceListItemModel[] = [];
   /** How much there is to apply. */
@@ -44,7 +46,10 @@ export class PaymentAllocationEditorComponent implements OnChanges {
   /** What is left of the money once these amounts are applied: it stays on the customer's account. */
   get remaining(): number { return roundMoney(this.available - this.total); }
 
-  get problem(): string | null { return allocationProblem(this.invoices, this.amounts, this.available); }
+  get problem(): string | null {
+    const problem = allocationProblem(this.invoices, this.amounts, this.available);
+    return problem && this.labels.get(problem.key, problem.values);
+  }
 
   amountOf(invoice: SalesInvoiceListItemModel): number | null {
     return this.amounts[invoice.uuid] ?? null;
@@ -70,6 +75,4 @@ export class PaymentAllocationEditorComponent implements OnChanges {
   clear() { this.amountsChange.emit({}); }
 
   getStatusSeverity(status: string): Severity { return INVOICE_STATUS_SEVERITY[status] ?? 'secondary'; }
-
-  formatStatus(code?: string | null): string { return formatCode(code); }
 }

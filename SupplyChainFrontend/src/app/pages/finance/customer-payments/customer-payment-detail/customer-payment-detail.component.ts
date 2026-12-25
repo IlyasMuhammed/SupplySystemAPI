@@ -16,6 +16,7 @@ import { AuthService } from '../../../service/auth.service';
 import { formatCode } from '../../../../shared/format-code';
 import { INVOICE_STATUS_SEVERITY, PAYMENT_STATUS_SEVERITY, Severity } from '../../receivables/receivables.shared';
 import { PaymentAllocationEditorComponent } from '../payment-allocation-editor/payment-allocation-editor.component';
+import { Labels } from '../../../../layout/labels/labels';
 import { AllocationAmounts, allocationProblem, toAllocations } from '../payment-allocation-editor/payment-allocation';
 import { DocCurrencyPanelComponent } from '../../../../shared/doc-currency/doc-currency-panel.component';
 import { FxDifferenceComponent } from '../../../../shared/doc-currency/fx-difference.component';
@@ -127,6 +128,7 @@ export class CustomerPaymentDetailComponent implements OnInit {
 
   // ── A50 D-25 — the payment receipt PDF (CUSTOMER_PAYMENT_VIEW) ──
   private readonly templates = inject(OnboardingTemplatesService);
+  private readonly labels = inject(Labels);
   isDownloadingPdf = false;
   get canDownloadReceipt(): boolean { return !!this.payment && this.can('CUSTOMER_PAYMENT_VIEW'); }
 
@@ -173,7 +175,8 @@ export class CustomerPaymentDetailComponent implements OnInit {
   }
 
   get problem(): string | null {
-    return allocationProblem(this.openInvoices, this.amounts, this.payment?.unallocatedAmount ?? 0);
+    const problem = allocationProblem(this.openInvoices, this.amounts, this.payment?.unallocatedAmount ?? 0);
+    return problem && this.labels.get(problem.key, problem.values);
   }
 
   get canApplyChosen(): boolean {

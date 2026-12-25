@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
+import { TenantService } from '../../../service/tenant.service';
 import { PaymentAllocationEditorComponent } from './payment-allocation-editor.component';
 import { AllocationAmounts } from './payment-allocation';
 import { SalesInvoiceListItemModel } from '../../../../services/sales-invoice.service';
@@ -26,7 +27,7 @@ describe('PaymentAllocationEditorComponent', () => {
   async function setup(available = 120, amounts: AllocationAmounts = {}, list = invoices) {
     await TestBed.resetTestingModule().configureTestingModule({
       imports: [PaymentAllocationEditorComponent],
-      providers: [provideNoopAnimations()]
+      providers: [provideNoopAnimations(), { provide: TenantService, useValue: { tenant: () => null } }]
     }).compileComponents();
 
     fixture = TestBed.createComponent(PaymentAllocationEditorComponent);
@@ -119,7 +120,7 @@ describe('PaymentAllocationEditorComponent', () => {
     await setup(120, { old: 100, mid: 50 });
 
     expect(component.remaining).toBe(-30);
-    expect(text('allocation-problem')).toContain('The allocations come to 150.00, more than the 120.00 available.');
+    expect(text('allocation-problem')).toContain('The amounts come to 150.00, more than the 120.00 available.');
     expect(fixture.nativeElement.querySelector('[data-testid="remaining"].negative')).not.toBeNull();
   });
 
@@ -129,7 +130,7 @@ describe('PaymentAllocationEditorComponent', () => {
     expect(component.rowProblem(invoices[2])).toBeTrue();
     expect(component.rowProblem(invoices[1])).toBeFalse();
     expect(fixture.nativeElement.querySelectorAll('tr.row-problem').length).toBe(1);
-    expect(text('allocation-problem')).toContain('INV-mid: 60.00 is more than the 50.00 still owing.');
+    expect(text('allocation-problem')).toContain('INV-mid: 60.00 is more than the 50.00 still to pay.');
   });
 
   it('says there is nothing to apply it to when there is no open invoice', async () => {
