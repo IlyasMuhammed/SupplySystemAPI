@@ -45,7 +45,7 @@ describe('InvoiceListComponent', () => {
   }
 
   function newInvoiceButton(): HTMLElement | null {
-    return fixture.nativeElement.querySelector('p-button[label="New Invoice"]');
+    return fixture.nativeElement.querySelector('[data-testid="invoice-new"]');
   }
 
   beforeEach(() => { permissions = ['INVOICE_VIEW', 'INVOICE_PROCESS']; });
@@ -67,7 +67,7 @@ describe('InvoiceListComponent', () => {
   it('filters by Reversed and tags a reversed invoice apart from the rest', async () => {
     await setup([row({ matchStatus: 'Reversed' })]);
 
-    expect(component.matchOptions.map(o => o.value)).toContain('Reversed');
+    expect(component.matchOptions).toContain('Reversed');
     expect(component.getMatchSeverity('Reversed')).toBe('contrast');
 
     component.selectedMatch = 'Reversed';

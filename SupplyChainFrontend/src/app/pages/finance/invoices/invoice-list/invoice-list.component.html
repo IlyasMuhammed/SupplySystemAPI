@@ -1,39 +1,13 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Finance', 'Supplier invoices']">
-  <!-- ── Command bar ─────────────────────────────────────────────────────────────────── -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="canCreate" label="New Invoice" icon="pi pi-plus"
-              routerLink="/portal/pages/finance/invoices/create" data-testid="invoice-new"></p-button>
-    <span class="sf-sep" *ngIf="canCreate"></span>
-    <p-button icon="pi pi-refresh" label="Reset filters" [text]="true" (onClick)="resetFilters()"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <!-- Title + quick match filters -->
-    <div class="sf-lr-head">
-      <div>
-        <h1>Supplier invoices <span class="sf-count">{{ totalRecords }}</span></h1>
-        <div class="sf-sub">3-way matching: invoice ↔ PO ↔ GRN</div>
-      </div>
-      <div class="sf-filters">
-        <button *ngFor="let m of matchOptions" type="button" class="sf-chip" [class.on]="selectedMatch === m.value"
-                (click)="selectedMatch = m.value; onFilterChange()" [attr.data-testid]="'match-chip-' + (m.value || 'ALL')">
-          {{ m.value ? m.label : 'All' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- Search + payment status -->
-    <div class="sf-filters">
-      <p-iconfield class="sf-search">
-        <p-inputicon styleClass="pi pi-search"></p-inputicon>
-        <input pInputText type="text" placeholder="Search INV#, supplier..."
-               [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" />
-      </p-iconfield>
-      <p-dropdown [options]="paymentOptions" [(ngModel)]="selectedPayment"
-                  (ngModelChange)="onFilterChange()" placeholder="Payment Status" styleClass="filter-dropdown" appendTo="body"></p-dropdown>
-    </div>
+<sf-page [crumbs]="[('group.money' | label), ('supplierBills.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'supplierBills.title' | label }} <span class="sf-count">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'supplierBills.subtitle' | label }}</div></div><div class="sx-act"><p-button *ngIf="canCreate" [label]="'supplierBills.new' | label" icon="pi pi-plus" routerLink="/portal/pages/finance/invoices/create" data-testid="invoice-new"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters">
+      <p-iconfield class="sf-search"><p-inputicon styleClass="pi pi-search"></p-inputicon><input pInputText smsSearchKey type="text" [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" [placeholder]="'supplierBills.search' | label" /></p-iconfield>
+      <p-dropdown [options]="paymentOptions" [(ngModel)]="selectedPayment" (ngModelChange)="onFilterChange()" appendTo="body" styleClass="filter-dropdown"></p-dropdown>
+      <button *ngFor="let s of matchOptions" type="button" class="sf-chip" [class.on]="selectedMatch === s" (click)="selectedMatch = s; onFilterChange()" [attr.data-testid]="'match-chip-' + (s || 'ALL')">{{ s ? labels.word('billCheck', s) : ('list.all' | label) }}</button>
+      <button type="button" class="sx-link" (click)="resetFilters()">{{ 'list.clear' | label }}</button></div></div>
 
     <!-- Table -->
     <div class="sf-card p0">
@@ -42,46 +16,19 @@
                (onLazyLoad)="onPageChange($event)"
                [paginator]="true" [rowsPerPageOptions]="[10,20,50]"
                [tableStyle]="{'min-width':'72rem'}">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Invoice</th>
-            <th>Supplier inv #</th>
-            <th>Supplier</th>
-            <th>PO</th>
-            <th>Invoice date</th>
-            <th>Due date</th>
-            <th class="text-right">Total</th>
-            <th>Match</th>
-            <th>Payment</th>
-            <th *ngIf="qboAvailable()">QuickBooks</th>
-            <th class="text-center" style="width:5rem"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-inv>
-          <tr>
-            <td><a class="sf-mono" [routerLink]="['/portal/pages/finance/invoices', inv.uuid]"><strong>{{ inv.invoiceNumber }}</strong></a></td>
-            <td class="sf-mono sf-sm">{{ inv.supplierInvoiceNo || '—' }}</td>
-            <td>{{ inv.supplierName }}</td>
-            <td class="sf-mono" data-testid="invoice-row-po">
-              <!-- A40 D-5 — supplier opening balance from the data import (no PO) -->
-              <span *ngIf="inv.sourceType === 'OPENING' && !inv.poNumber; else poCell" class="sf-pill vi" data-testid="opening-pill">Opening balance</span>
-              <ng-template #poCell>{{ inv.poNumber || '—' }}</ng-template>
-            </td>
-            <td>{{ inv.invoiceDate | date:'dd MMM yyyy' }}</td>
-            <td>{{ inv.dueDate | date:'dd MMM yyyy' }}</td>
-            <td class="text-right">{{ inv.totalAmount | number:'1.2-2' }} <span class="sf-mu sf-sm">{{ inv.currency }}</span></td>
-            <td><p-tag [value]="inv.matchStatus" [severity]="getMatchSeverity(inv.matchStatus)"></p-tag></td>
-            <td><p-tag [value]="inv.paymentStatus" [severity]="getPaymentSeverity(inv.paymentStatus)"></p-tag></td>
+        <ng-template pTemplate="header"><tr><th>{{ 'invoices.invoice' | label }}</th><th>{{ 'list.supplier' | label }}</th><th>{{ 'receive.order' | label }}</th><th>{{ 'invoices.date' | label }}</th><th>{{ 'invoices.due' | label }}</th><th class="text-right">{{ 'list.total' | label }}</th><th>{{ 'supplierBills.check' | label }}</th><th>{{ 'paysOut.payment' | label }}</th><th *ngIf="qboAvailable()">{{ 'supplierBills.quickbooks' | label }}</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-inv><tr>
+            <td><a class="sf-mono" [routerLink]="['/portal/pages/finance/invoices', inv.uuid]"><strong>{{ inv.invoiceNumber }}</strong></a></td><td><strong>{{ inv.supplierName }}</strong><div class="sf-mu sf-sm" *ngIf="inv.supplierInvoiceNo">{{ 'supplierBills.their' | label: { number: inv.supplierInvoiceNo } }}</div></td>
+            <td class="sf-mono" data-testid="invoice-row-po"><span *ngIf="inv.sourceType === 'OPENING' && !inv.poNumber; else poCell" class="sf-pill vi" data-testid="opening-pill">{{ 'supplierBills.old' | label }}</span><ng-template #poCell>{{ inv.poNumber || '—' }}</ng-template></td>
+            <td>{{ inv.invoiceDate | date:'dd MMM yyyy' }}</td><td>{{ inv.dueDate | date:'dd MMM yyyy' }}<div *ngIf="lateDays(inv) as n" class="sx-red sf-sm">{{ n === 1 ? ('list.lateOne' | label) : ('list.late' | label: { n: n }) }}</div></td>
+            <td class="text-right sf-num"><strong>{{ inv.totalAmount | number:'1.2-2' }}</strong><span class="sf-mu sf-sm">&nbsp;{{ inv.currency }}</span></td>
+            <td><span class="sf-pill" [ngClass]="matchTone(inv.matchStatus)">{{ labels.word('billCheck', inv.matchStatus) }}</span></td>
+            <td><span class="sf-pill" [ngClass]="paid(inv) ? 'ok' : inv.paymentStatus === 'Overdue' ? 'er' : inv.paymentStatus === 'Unpaid' ? '' : 'wn'">{{ labels.word('billPay', inv.paymentStatus) }}</span></td>
             <td *ngIf="qboAvailable()"><app-qbo-sync-badge [inlineAction]="false" kind="Bill" [externalId]="inv.uuid"></app-qbo-sync-badge></td>
-            <td class="text-center">
-              <p-button icon="pi pi-eye" [text]="true" severity="secondary" size="small"
-                        pTooltip="View Invoice"
-                        [routerLink]="['/portal/pages/finance/invoices', inv.uuid]"></p-button>
-            </td>
-          </tr>
-        </ng-template>
+            <td class="text-right"><a class="sx-link" [routerLink]="['/portal/pages/finance/invoices', inv.uuid]">{{ 'list.open' | label }}</a></td>
+          </tr></ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td [attr.colspan]="qboAvailable() ? 11 : 10" class="sf-empty">No invoices found.</td></tr>
+          <tr><td [attr.colspan]="qboAvailable() ? 10 : 9" class="sf-empty">{{ 'supplierBills.empty' | label }}</td></tr>
         </ng-template>
       </p-table>
     </div>

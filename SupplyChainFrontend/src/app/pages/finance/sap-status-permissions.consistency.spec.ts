@@ -166,7 +166,7 @@ describe('SAP alignment consistency: statuses, permissions and navigation', () =
         const fixture = TestBed.createComponent(InvoiceListComponent);
         fixture.detectChanges();
         const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')) as HTMLElement[];
-        return buttons.find(b => b.textContent?.includes('New Invoice')) ?? null;
+        return buttons.find(b => b.textContent?.includes('New supplier invoice')) ?? null;
       }
 
       expect(await newInvoiceButton(['INVOICE_VIEW'])).withContext('INVOICE_VIEW only').toBeNull();

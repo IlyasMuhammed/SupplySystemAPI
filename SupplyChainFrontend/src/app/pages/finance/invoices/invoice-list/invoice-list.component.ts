@@ -7,8 +7,6 @@ import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputIconModule } from 'primeng/inputicon';
 import { IconFieldModule } from 'primeng/iconfield';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
 import { MessageService } from 'primeng/api';
@@ -17,7 +15,10 @@ import { FinanceService, InvoiceListItemModel, InvoiceFilter, INVOICE_MATCH_STAT
 import { QboSyncBadgeComponent } from '../../../../shared/components/qbo-sync-badge/qbo-sync-badge.component';
 import { QboSyncStatusStore } from '../../../../shared/components/qbo-sync-badge/qbo-sync-status.store';
 import { AuthService } from '../../../service/auth.service';
+import { daysUntil } from '../../../../shared/date-only';
 import { FLOW } from '../../../../shared/flow';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 @Component({
   selector: 'app-invoice-list',
@@ -25,15 +26,16 @@ import { FLOW } from '../../../../shared/flow';
   imports: [
     CommonModule, RouterModule, FormsModule,
     TableModule, ButtonModule, InputTextModule,
-    InputIconModule, IconFieldModule, TagModule,
-    TooltipModule, ToastModule, DropdownModule, QboSyncBadgeComponent,
-    ...FLOW
+    InputIconModule, IconFieldModule, 
+    ToastModule, DropdownModule, QboSyncBadgeComponent,
+    LabelPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './invoice-list.component.html',
   styleUrls: ['./invoice-list.component.scss'],
   providers: [MessageService]
 })
 export class InvoiceListComponent implements OnInit {
+  readonly labels = inject(Labels);
   invoices: InvoiceListItemModel[] = [];
   totalRecords = 0;
   currentPage  = 1;
@@ -50,19 +52,10 @@ export class InvoiceListComponent implements OnInit {
   private readonly qboStore = inject(QboSyncStatusStore);
   readonly qboAvailable = computed(() => this.qboStore.isAvailable());
 
-  matchOptions = [
-    { label: 'All Match Status',  value: '' },
-    ...INVOICE_MATCH_STATUSES.map(s => ({ label: s, value: s as string }))
-  ];
+  readonly matchOptions = ['', ...INVOICE_MATCH_STATUSES];
 
-  paymentOptions = [
-    { label: 'All Payment Status', value: '' },
-    { label: 'Unpaid',             value: 'Unpaid' },
-    { label: 'Scheduled',          value: 'Scheduled' },
-    { label: 'Partial',            value: 'Partial' },
-    { label: 'Paid',               value: 'Paid' },
-    { label: 'Overdue',            value: 'Overdue' }
-  ];
+  private readonly payments = computed(() => this.labels.options('billPay', ['Unpaid', 'Scheduled', 'Partial', 'Paid', 'Overdue'], 'billPay.any'));
+  get paymentOptions() { return this.payments(); }
 
   constructor(
     private financeService: FinanceService,
@@ -93,7 +86,7 @@ export class InvoiceListComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load invoices.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -113,6 +106,13 @@ export class InvoiceListComponent implements OnInit {
 
   resetFilters() { this.searchText = ''; this.selectedMatch = ''; this.selectedPayment = ''; this.currentPage = 1; this.load(); }
 
+  paid(inv: InvoiceListItemModel): boolean { return inv.paymentStatus === 'Paid' || inv.paymentStatus === 'FULLY_PAID'; }
+  /** Days past its due date while something is still to pay. */
+  lateDays(inv: InvoiceListItemModel): number { return this.paid(inv) || inv.matchStatus === 'Reversed' || inv.matchStatus === 'Rejected' || !inv.dueDate ? 0 : Math.max(0, -daysUntil(inv.dueDate)); }
+
+  /** The pill's colour, from the same severity the invoice's own page uses. */
+  matchTone(s: string): string { return ({ success: 'ok', danger: 'er', warn: 'wn' } as Record<string, string>)[this.getMatchSeverity(s)] ?? ''; }
+
   getMatchSeverity(s: string): 'success' | 'danger' | 'warn' | 'info' | 'secondary' | 'contrast' {
     switch (s) {
       case 'Matched':  return 'success';
@@ -125,14 +125,4 @@ export class InvoiceListComponent implements OnInit {
     }
   }
 
-  getPaymentSeverity(s: string): 'success' | 'danger' | 'warn' | 'info' | 'secondary' {
-    switch (s) {
-      case 'Paid': case 'FULLY_PAID':          return 'success';
-      case 'Overdue':   return 'danger';
-      case 'Partial': case 'PARTIALLY_PAID':   return 'warn';
-      case 'Scheduled': return 'info';
-      case 'Unpaid':    return 'secondary';
-      default:          return 'secondary';
-    }
-  }
 }
