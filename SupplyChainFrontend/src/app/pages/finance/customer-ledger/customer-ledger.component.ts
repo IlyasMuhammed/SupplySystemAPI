@@ -1,11 +1,9 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { CalendarModule } from 'primeng/calendar';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
@@ -15,24 +13,24 @@ import { Subscription } from 'rxjs';
 import { CustomerLedgerService, CustomerLedgerEntryModel } from '../../../services/customer-ledger.service';
 import { BusinessPartnerService, BusinessPartnerModel } from '../../../services/business-partner.service';
 import { AuthService } from '../../service/auth.service';
-import { formatCode } from '../../../shared/format-code';
 import { toDateOnly } from '../../../shared/date-only';
-import { LEDGER_ENTRY_SEVERITY, Severity } from '../receivables/receivables.shared';
 import { FLOW } from '../../../shared/flow';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
 
 @Component({
   selector: 'app-customer-ledger',
   standalone: true,
   imports: [
     CommonModule, RouterModule, FormsModule,
-    TableModule, ButtonModule, TagModule, TooltipModule, ToastModule, CalendarModule, AutoCompleteModule,
-    ...FLOW
+    TableModule, ButtonModule, ToastModule, CalendarModule, AutoCompleteModule,
+    LabelPipe, ...FLOW
   ],
   templateUrl: './customer-ledger.component.html',
   styleUrls: ['./customer-ledger.component.scss'],
   providers: [MessageService]
 })
 export class CustomerLedgerComponent implements OnInit, OnDestroy {
+  readonly labels = inject(Labels);
   /** The customer whose ledger is showing: the one in the address. */
   partnerId: string | null = null;
 
@@ -145,7 +143,7 @@ export class CustomerLedgerComponent implements OnInit, OnDestroy {
         this.totalRecords = 0;
         this.balance = null;
         this.messageService.add({
-          severity: 'error', summary: 'Error', detail: err?.error?.message ?? "The customer's ledger could not be loaded."
+          severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('ledger.failed')
         });
       }
     });
@@ -178,9 +176,9 @@ export class CustomerLedgerComponent implements OnInit, OnDestroy {
   /** Positive is what the customer owes; negative is what they have paid ahead. */
   get balanceLabel(): string {
     if (this.balance === null) return '';
-    if (this.balance > 0) return 'owed by the customer';
-    if (this.balance < 0) return 'in credit';
-    return 'settled';
+    if (this.balance > 0) return this.labels.get('ledger.owes');
+    if (this.balance < 0) return this.labels.get('ledger.ahead');
+    return this.labels.get('ledger.settled');
   }
 
   /** The document behind an entry, when there is a page for it and this user may open it. */
@@ -195,9 +193,6 @@ export class CustomerLedgerComponent implements OnInit, OnDestroy {
     return null;
   }
 
-  getEntrySeverity(entryType: string): Severity {
-    return LEDGER_ENTRY_SEVERITY[entryType] ?? 'secondary';
-  }
 
-  formatStatus(code?: string | null): string { return formatCode(code); }
+
 }

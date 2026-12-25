@@ -1,64 +1,20 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Finance', 'Customer ledger', partnerId ? $any(customer)?.companyName : null]">
-  <!-- ── Command bar ─────────────────────────────────────────────────────────────────── -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="partnerId && canRecordPayment" label="Record payment" icon="pi pi-wallet"
-              routerLink="/portal/pages/finance/customer-payments/new" [queryParams]="{ partnerId: partnerId }"
-              data-testid="record-payment"></p-button>
-    <ng-container *ngIf="partnerId">
-      <span class="sf-sep" *ngIf="canRecordPayment"></span>
-      <p-button icon="pi pi-refresh" label="Reset dates" [text]="true" (onClick)="resetFilters()"></p-button>
-    </ng-container>
-  </div>
+<sf-page [crumbs]="[('group.money' | label), ('ledger.title' | label), partnerId ? $any(customer)?.companyName : null]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'ledger.title' | label }} <span class="sf-count" *ngIf="partnerId">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'ledger.subtitle' | label }}</div></div><div class="sx-act"><p-button *ngIf="partnerId && canRecordPayment" [label]="'ledger.receive' | label" icon="pi pi-plus" routerLink="/portal/pages/finance/customer-payments/new" [queryParams]="{ partnerId: partnerId }" data-testid="record-payment"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters">
+      <p-autoComplete [(ngModel)]="customer" [suggestions]="customerSuggestions" field="companyName" (completeMethod)="searchCustomers($event)" (onSelect)="onCustomerSelected($event.value)" [minLength]="1" [dropdown]="true" [placeholder]="'ledger.nameHint' | label" styleClass="customer-box" inputStyleClass="customer-input" appendTo="body" data-testid="customer"></p-autoComplete>
+      <ng-container *ngIf="partnerId"><p-calendar [(ngModel)]="dateFrom" (ngModelChange)="onFilterChange()" [placeholder]="'invoices.from' | label" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" styleClass="sx-date" appendTo="body" data-testid="date-from"></p-calendar><p-calendar [(ngModel)]="dateTo" (ngModelChange)="onFilterChange()" [placeholder]="'invoices.to' | label" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" styleClass="sx-date" appendTo="body" data-testid="date-to"></p-calendar><button type="button" class="sx-link" (click)="resetFilters()">{{ 'ledger.clearDates' | label }}</button></ng-container></div></div>
 
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div>
-        <h1>Customer ledger <span class="sf-count" *ngIf="partnerId">{{ totalRecords }}</span></h1>
-        <div class="sf-sub">What a customer owes, entry by entry: invoices raise it, payments bring it down</div>
-      </div>
-    </div>
-
-    <!-- Customer + dates -->
-    <div class="sf-filters">
-      <p-autoComplete [(ngModel)]="customer" [suggestions]="customerSuggestions" field="companyName"
-                      (completeMethod)="searchCustomers($event)" (onSelect)="onCustomerSelected($event.value)"
-                      [minLength]="1" [dropdown]="true" placeholder="Search customers by name…"
-                      styleClass="customer-box" inputStyleClass="customer-input" appendTo="body"
-                      data-testid="customer"></p-autoComplete>
-      <ng-container *ngIf="partnerId">
-        <p-calendar [(ngModel)]="dateFrom" (ngModelChange)="onFilterChange()" placeholder="From" dateFormat="dd/mm/yy"
-                    [showIcon]="true" [showClear]="true" styleClass="date-filter" appendTo="body"
-                    data-testid="date-from"></p-calendar>
-        <p-calendar [(ngModel)]="dateTo" (ngModelChange)="onFilterChange()" placeholder="To" dateFormat="dd/mm/yy"
-                    [showIcon]="true" [showClear]="true" styleClass="date-filter" appendTo="body"
-                    data-testid="date-to"></p-calendar>
-      </ng-container>
-    </div>
-
-    <div class="sf-empty" *ngIf="!partnerId" data-testid="choose-customer">
-      <i class="pi pi-user" style="font-size:2rem"></i>
-      <h2>Choose a customer</h2>
-      <p>Search for the customer above to see their ledger.</p>
-    </div>
+    <div class="sf-card sf-empty" *ngIf="!partnerId" data-testid="choose-customer"><i class="pi pi-user" style="font-size:2rem"></i><h2>{{ 'ledger.choose' | label }}</h2><p>{{ 'ledger.chooseText' | label }}</p></div>
 
     <ng-container *ngIf="partnerId">
-      <div class="sf-grid sf-tiles" *ngIf="balance !== null">
-        <div class="sf-tile" data-testid="balance-card">
-          <span class="l">Balance<span *ngIf="balanceAsOf"> after the entry of {{ balanceAsOf | date:'dd MMM yyyy' }}</span></span>
-          <span class="v" [class.owed]="balance > 0" [class.wn]="balance > 0" [class.credit]="balance < 0" [class.ok]="balance < 0" data-testid="balance">
-            {{ absBalance | number:'1.2-2' }}
-            <span class="sf-mu sf-sm">{{ balanceCurrency }}</span>
-          </span>
-          <span class="s" data-testid="balance-note">{{ balanceLabel }}</span>
-        </div>
-      </div>
+      <div class="sf-card sx-sum" *ngIf="balance !== null" [class.wn]="balance > 0" data-testid="balance-card"><strong data-testid="balance" [class.owed]="balance > 0" [class.credit]="balance < 0" [class.sx-ok]="balance < 0">{{ absBalance | number:'1.2-2' }} <span class="sf-mu sf-sm">{{ balanceCurrency }}</span></strong><span><span data-testid="balance-note">{{ balanceLabel }}</span><small *ngIf="balanceAsOf">{{ 'ledger.after' | label: { date: (balanceAsOf | date:'dd MMM yyyy')! } }}</small></span></div>
 
       <p class="mixed-note" *ngIf="mixedCurrencies" data-testid="mixed-currency-note">
         <i class="pi pi-exclamation-triangle"></i>
-        These entries are in more than one currency. The running balance adds them together without converting, so read
-        it with that in mind.
+        {{ 'ledger.mixed' | label }}
       </p>
 
       <div class="sf-card p0">
@@ -68,42 +24,18 @@
                  (onLazyLoad)="onPageChange($event)"
                  [paginator]="true" [rowsPerPageOptions]="[20,50,100]"
                  [tableStyle]="{'min-width':'64rem'}">
-          <ng-template pTemplate="header">
-            <tr>
-              <th style="width:4rem">#</th>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Reference</th>
-              <th>Narration</th>
-              <th class="text-right">Debit</th>
-              <th class="text-right">Credit</th>
-              <th class="text-right">Balance</th>
-            </tr>
-          </ng-template>
-
-          <ng-template pTemplate="body" let-e>
-            <tr data-testid="entry">
-              <td class="sf-mu">{{ e.sequenceNo }}</td>
-              <td>{{ e.entryDate | date:'dd MMM yyyy' }}</td>
-              <td><p-tag [value]="formatStatus(e.entryType)" [severity]="getEntrySeverity(e.entryType)"></p-tag></td>
-              <td class="sf-mono">
-                <a *ngIf="referenceLink(e) as link; else plainReference"
-                   [routerLink]="link" data-testid="reference-link">{{ e.referenceNumber }}</a>
-                <ng-template #plainReference>{{ e.referenceNumber || '—' }}</ng-template>
-              </td>
-              <td class="narration">{{ e.narration || '' }}</td>
-              <td class="text-right sf-num" data-testid="debit">{{ e.debitAmount ? (e.debitAmount | number:'1.2-2') : '' }}</td>
-              <td class="text-right sf-num" data-testid="credit">{{ e.creditAmount ? (e.creditAmount | number:'1.2-2') : '' }}</td>
-              <td class="text-right sf-num" [class.credit]="e.runningBalance < 0" data-testid="running-balance">
-                <strong>{{ e.runningBalance | number:'1.2-2' }}</strong> <span class="sf-mu sf-sm">{{ e.currencyCode }}</span>
-              </td>
-            </tr>
-          </ng-template>
+          <ng-template pTemplate="header"><tr><th>{{ 'invoices.date' | label }}</th><th>{{ 'ledger.what' | label }}</th><th>{{ 'ledger.number' | label }}</th><th>{{ 'ledger.details' | label }}</th><th class="text-right">{{ 'ledger.bought' | label }}</th><th class="text-right">{{ 'ledger.paid' | label }}</th><th class="text-right">{{ 'ledger.balance' | label }}</th><th class="text-right">{{ 'ledger.entry' | label }}</th></tr></ng-template>
+          <ng-template pTemplate="body" let-e><tr data-testid="entry">
+              <td>{{ e.entryDate | date:'dd MMM yyyy' }}</td><td><span class="sf-pill" [ngClass]="e.creditAmount ? 'ok' : 'in'">{{ labels.word('entry', e.entryType) }}</span></td>
+              <td class="sf-mono"><a *ngIf="referenceLink(e) as link; else plainReference" [routerLink]="link" data-testid="reference-link">{{ e.referenceNumber }}</a><ng-template #plainReference>{{ e.referenceNumber || '—' }}</ng-template></td><td class="narration">{{ e.narration || '' }}</td>
+              <td class="text-right sf-num" data-testid="debit">{{ e.debitAmount ? (e.debitAmount | number:'1.2-2') : '' }}</td><td class="text-right sf-num sx-ok" data-testid="credit">{{ e.creditAmount ? (e.creditAmount | number:'1.2-2') : '' }}</td>
+              <td class="text-right sf-num" [class.credit]="e.runningBalance < 0" data-testid="running-balance"><strong>{{ e.runningBalance | number:'1.2-2' }}</strong><span class="sf-mu sf-sm">&nbsp;{{ e.currencyCode }}</span></td><td class="text-right sf-mu">{{ e.sequenceNo }}</td>
+            </tr></ng-template>
 
           <ng-template pTemplate="emptymessage">
             <tr>
               <td colspan="8" class="sf-empty">
-                No ledger entries{{ dateFrom || dateTo ? ' in this date range' : ' yet' }}.
+                {{ (dateFrom || dateTo ? 'ledger.emptyDates' : 'ledger.empty') | label }}
               </td>
             </tr>
           </ng-template>

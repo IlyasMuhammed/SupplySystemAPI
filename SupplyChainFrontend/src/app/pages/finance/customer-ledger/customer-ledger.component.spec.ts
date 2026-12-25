@@ -169,7 +169,7 @@ describe('CustomerLedgerComponent', () => {
     expect(component.balance).toBe(770);
     expect(query('balance')!.textContent).toContain('770.00');
     expect(query('balance')!.textContent).toContain('PKR');
-    expect(query('balance-note')!.textContent!.trim()).toBe('owed by the customer');
+    expect(query('balance-note')!.textContent!.trim()).toBe('the customer owes you');
     expect(query('balance-card')!.textContent).toContain('25 Sep 2026');
   });
 
@@ -182,7 +182,7 @@ describe('CustomerLedgerComponent', () => {
     expect(component.absBalance).toBe(250);
     expect(query('balance')!.textContent).toContain('250.00');
     expect(query('balance')!.textContent).not.toContain('-');
-    expect(query('balance-note')!.textContent!.trim()).toBe('in credit');
+    expect(query('balance-note')!.textContent!.trim()).toBe('the customer paid ahead');
     expect(fixture.nativeElement.querySelector('[data-testid="balance"].credit')).not.toBeNull();
   });
 
@@ -209,7 +209,7 @@ describe('CustomerLedgerComponent', () => {
     fixture.detectChanges();
     fixture.detectChanges();
 
-    expect(component.balanceLabel).toBe('settled');
+    expect(component.balanceLabel).toBe('nothing to pay');
   });
 
   it('shows no balance when there is no entry to read it from', async () => {
@@ -220,7 +220,7 @@ describe('CustomerLedgerComponent', () => {
     expect(component.balance).toBeNull();
     expect(component.balanceLabel).toBe('');
     expect(query('balance-card')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('No ledger entries yet');
+    expect(fixture.nativeElement.textContent).toContain('Nothing in this ledger yet');
   });
 
   it('says no entries fall in the range when there is a range', async () => {
@@ -229,7 +229,7 @@ describe('CustomerLedgerComponent', () => {
     fixture.detectChanges();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('No ledger entries in this date range');
+    expect(fixture.nativeElement.textContent).toContain('Nothing between these dates');
   });
 
   it('keeps the balance from the first page while a later page is showing', async () => {
