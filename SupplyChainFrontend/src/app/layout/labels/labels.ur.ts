@@ -2775,7 +2775,14 @@ export const UR: LabelSet = {
     'dept.edit': 'شعبہ بدلیں',
     'dept.person': '1 شخص',
     'dept.people': '{n} لوگ',
-    'dept.under': 'کس کے نیچے رکھیں'
+    'dept.under': 'کس کے نیچے رکھیں',
+
+    // ── Cost Centers ──
+    'cost.sub': 'جہاں تنخواہوں کا خرچ گنا جاتا ہے، جیسے دکان یا شعبہ۔',
+    'cost.empty': 'ابھی کوئی کاسٹ سینٹر نہیں۔',
+    'cost.here': 'تنخواہیں یہاں گنی جاتی ہیں',
+    'cost.one': 'کاسٹ سینٹر',
+    'cost.parent': 'کس کا حصہ'
 };
 
 /** Urdu, where an industry says it differently. */

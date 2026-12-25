@@ -23,14 +23,15 @@ export const BRANCHES: RecordsConfig = {
 };
 
 export const COST_CENTERS: RecordsConfig = {
-  id: 'cost-centers', crumbs: ['HR', 'Organization', 'Cost centers'], title: 'Cost centers', sub: 'What salary expense is charged to. The payroll cost center also carries the liabilities.',
-  listPath: 'hrm/cost-centers', empty: 'No cost centers yet.',
+  id: 'cost-centers', crumbs: ['group.staff', 'menu.costCenters'], title: 'menu.costCenters', sub: 'cost.sub',
+  words,
+  listPath: 'hrm/cost-centers', empty: 'cost.empty',
   columns: [
-    { key: 'code', label: 'Code', kind: 'mono' }, { key: 'name', label: 'Name', sub: r => r.isPayrollCostCenter ? 'Payroll cost center' : '' },
-    { key: 'isActive', label: 'Status', kind: 'pill', value: r => r.isActive ? 'Active' : 'Inactive' }
+    { key: 'name', label: 'hr.name', sub: r => r.isPayrollCostCenter ? 'cost.here' : '' }, { key: 'code', label: 'hr.code', kind: 'mono' },
+    { key: 'isActive', label: 'hr.status', kind: 'pill', value: r => r.isActive ? 'Active' : 'Inactive' }
   ],
-  form: { noun: 'Cost center', createPerm: MANAGE, editPerm: MANAGE, fields: [
-    code, name, { key: 'parentUuid', label: 'Parent', type: 'lookup', lookup: 'costCenters' }, { key: 'branchUuid', label: 'Branch', type: 'lookup', lookup: 'branches' }
+  form: { noun: 'cost.one', createPerm: MANAGE, editPerm: MANAGE, fields: [
+    code, name, { key: 'parentUuid', label: 'cost.parent', type: 'lookup', lookup: 'costCenters' }, { key: 'branchUuid', label: 'dept.branch', type: 'lookup', lookup: 'branches' }
   ], toBody: v => ({ code: v['code'], name: v['name'], parentUuid: v['parentUuid'], branchUuid: v['branchUuid'] }) },
   active: { perm: MANAGE }
 };

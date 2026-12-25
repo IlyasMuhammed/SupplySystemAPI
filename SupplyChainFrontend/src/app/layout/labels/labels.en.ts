@@ -2761,7 +2761,14 @@ export const EN = {
     'dept.edit': 'Edit department',
     'dept.person': '1 person',
     'dept.people': '{n} people',
-    'dept.under': 'Put it under'
+    'dept.under': 'Put it under',
+
+    // ── Cost Centers ──
+    'cost.sub': 'Where salary costs are counted, like a shop or a department.',
+    'cost.empty': 'No cost centers yet.',
+    'cost.here': 'Salaries are counted here',
+    'cost.one': 'Cost center',
+    'cost.parent': 'Part of'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */
