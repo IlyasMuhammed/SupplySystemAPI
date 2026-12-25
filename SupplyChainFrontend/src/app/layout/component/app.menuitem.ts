@@ -7,11 +7,12 @@ import { CommonModule } from '@angular/common';
 import { RippleModule } from 'primeng/ripple';
 import { MenuItem } from 'primeng/api';
 import { LayoutService } from '../service/layout.service';
+import { LabelPipe } from '../labels/labels';
 
 @Component({
     // eslint-disable-next-line @angular-eslint/component-selector
     selector: '[app-menuitem]',
-    imports: [CommonModule, RouterModule, RippleModule],
+    imports: [LabelPipe, CommonModule, RouterModule, RippleModule],
     template: `
         <ng-container>
             <div *ngIf="root && item.visible !== false"
@@ -29,7 +30,7 @@ import { LayoutService } from '../service/layout.service';
             <a *ngIf="!root && (!item.routerLink || item.items) && item.visible !== false" [attr.href]="item.disabled ? null : item.url" (click)="itemClick($event)" [ngClass]="item.styleClass" [attr.target]="item.target"
                [attr.aria-disabled]="item.disabled ? 'true' : null" [attr.aria-expanded]="item.items ? active : null" [attr.rel]="item.target === '_blank' ? 'noopener' : null" [attr.tabindex]="item.disabled ? -1 : 0" pRipple>
                 <i [ngClass]="item.icon" class="layout-menuitem-icon"></i>
-                <span class="layout-menuitem-text">{{ item['moreToggle'] && active ? 'Show less' : item.label }}</span>
+                <span class="layout-menuitem-text">{{ item['moreToggle'] && active ? ('common.less' | label) : item.label }}</span>
                 <span class="menuitem-coming-soon-badge" *ngIf="item.disabled && item.badge">{{ item.badge }}</span>
                 <i class="pi pi-fw pi-angle-down layout-submenu-toggler" *ngIf="item.items"></i>
             </a>

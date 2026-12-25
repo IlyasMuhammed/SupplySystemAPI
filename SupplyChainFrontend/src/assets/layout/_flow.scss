@@ -565,3 +565,23 @@ table.sf-t {
     .sx-add { display: block; padding: 14px 18px; }
 }
 .sx-total { font-size: 1.25rem; margin-left: 8px; }
+
+.sx {
+    .sx-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .sx-sum { display: flex; flex-direction: row !important; justify-content: flex-start; align-items: center; text-align: left; gap: 14px; padding: 12px 18px; > strong { font-size: 1.9rem; line-height: 1; } small { display: block; color: var(--sms-text-muted); } &.er > strong { color: var(--sms-danger); } &.wn > strong { color: var(--sms-warn); } }
+    .sx-gauge { width: 70px; height: 4px; margin: 5px 0 0 auto; border-radius: 4px; background: var(--sms-surface-2); overflow: hidden; i { display: block; height: 100%; background: var(--sms-warn); } }
+    .sx-cat { th:first-child { width: 24%; } td:last-child { width: 180px; white-space: nowrap; } .n .sf-pill { margin-right: 8px; } }
+    .sx-adj { padding: 4px 0 0; .sx-form { padding-bottom: 6px; } small { font-weight: 400; } .stock-box { margin: 4px 18px; } }
+    .sx-med { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .sx-save { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 18px 16px; }
+    .sx-pend .pending-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .product-list-thumb, .product-list-thumb-placeholder { width: 32px; height: 32px; }
+    .p-tabview .p-datatable th, .p-tabview .p-datatable td { padding-left: .5rem; padding-right: .5rem; }
+}
+.sx-link2 { border: 0; background: none; padding: 4px 0; text-align: left; font: inherit; font-weight: 600; color: var(--sms-primary); cursor: pointer; i { font-size: .75rem; margin-right: 4px; } }
+.sdlg-body input::placeholder { text-transform: none; }
+
+// Urdu inside the left to right layout: a phrase that starts with a number reads from its own right.
+html[lang='ur'] .sx {
+    .sf-pill, .sf-chip, .sx-days button, .sf-sub, .sx-sum small, .sx-save > span, .p-paginator-current, .pending-item-meta > span { unicode-bidi: plaintext; text-align: left; }
+}

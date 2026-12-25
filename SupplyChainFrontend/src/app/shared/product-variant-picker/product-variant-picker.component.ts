@@ -60,7 +60,7 @@ interface ProductOption { label: string; value: string; terms: string; }
         optionLabel="label" optionValue="value"
         [filter]="true" filterBy="label,terms"
         (onFilter)="onFilter($event.filter)"
-        placeholder="Select product…"
+        [placeholder]="productHint"
         [showClear]="!required"
         styleClass="w-full"
         appendTo="body">
@@ -72,7 +72,7 @@ interface ProductOption { label: string; value: string; terms: string; }
         [(ngModel)]="selectedVariantUuid"
         (onChange)="onVariantChange()"
         optionLabel="label" optionValue="value"
-        placeholder="Select variant…"
+        [placeholder]="variantHint"
         styleClass="w-full pvp-variant"
         appendTo="body">
       </p-dropdown>
@@ -105,6 +105,9 @@ export class ProductVariantPickerComponent implements OnChanges {
   @Input() productUuid: string | null = null;
   @Input() variantUuid: string | null = null;
   @Input() required = false;
+  /** What the two empty boxes say. */
+  @Input() productHint = 'Select product…';
+  @Input() variantHint = 'Select variant…';
   /** Restricts the variant dropdown to variants checked for this channel. The product list (Step 1)
    *  is expected to already be filtered the same way by whoever loaded it — this only guards Step 2,
    *  since one product can have both eligible and ineligible variants. */
