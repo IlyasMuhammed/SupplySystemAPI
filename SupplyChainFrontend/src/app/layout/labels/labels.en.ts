@@ -2639,7 +2639,41 @@ export const EN = {
     'late.percent': 'Difference %',
     'late.dept': 'Department',
     'late.pdfDays': 'Days late',
-    'late.group': 'Group'
+    'late.group': 'Group',
+
+    // ── Exchange Differences ──
+    'rate.check': 'Check today\'s rates',
+    'rate.both': 'Paid and not paid',
+    'rate.sides': 'Customers and suppliers',
+    'rate.ratesHelp': 'The rate on the invoice, and the rate when it was paid or checked',
+    'rate.close': 'Close',
+    'rate.go': 'Check',
+    'rate.sub': 'Money you gained or lost because the dollar or another currency changed its price.',
+    'rate.clear': 'Clear filters',
+    'rate.date': 'Date',
+    'rate.what': 'What happened',
+    'rate.payment': 'Payment',
+    'rate.rates': 'Rate then → now',
+    'rate.then': 'Worth then',
+    'rate.now': 'Worth now',
+    'rate.gain': 'Gain or loss',
+    'rate.account': 'Account',
+    'rate.runText': 'Works out what every unpaid invoice in another currency is worth on this day. If you check the same day again, the new answer takes the place of the old one.',
+    'rate.day': 'Day',
+    'rate.done': '{date}: {customers} customer and {suppliers} supplier invoices checked, {n} saved.',
+    'rate.replaced': '{n} old ones replaced.',
+    'rate.sum': 'gain {gain}, loss {loss}, in all {net}',
+    'rate.skipped': 'Left out (no rate on that day):',
+    'rate.paid': 'Paid',
+    'rate.notPaid': 'Not paid yet',
+    'rate.customerPays': 'Customer pays us',
+    'rate.wePay': 'We pay supplier',
+    'rate.onlyPaid': 'Paid invoices',
+    'rate.customers': 'Customers pay us',
+    'rate.suppliers': 'We pay suppliers',
+    'rate.noMatch': 'No gain or loss matches these filters.',
+    'rate.empty': 'No gain or loss yet.',
+    'rate.failed': 'The rates could not be checked.'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -7,7 +7,6 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { DropdownModule } from 'primeng/dropdown';
 import { CalendarModule } from 'primeng/calendar';
 import { DialogModule } from 'primeng/dialog';
-import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 
 import {
@@ -18,6 +17,8 @@ import { AuthService } from '../../service/auth.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { formatRate } from '../../../shared/doc-currency/doc-currency';
 import { fromDateOnly, toDateOnly } from '../../../shared/date-only';
+import { ReportDatesComponent } from '../../../shared/report-dates/report-dates.component';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
 import { FLOW } from '../../../shared/flow';
 
 const PAGE_SIZE = 50;
@@ -32,9 +33,8 @@ const PAGE_SIZE = 50;
   selector: 'app-exchange-differences',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, RouterModule, ButtonModule, TableModule, DropdownModule, CalendarModule, DialogModule,
-    TagModule, TooltipModule, MoneyPipe,
-    ...FLOW
+    CommonModule, FormsModule, RouterModule, ButtonModule, TableModule, DropdownModule, CalendarModule, DialogModule, TooltipModule, MoneyPipe,
+    ReportDatesComponent, LabelPipe, ...FLOW
   ],
   templateUrl: './exchange-differences.component.html',
   styleUrls: ['./exchange-differences.component.scss']
@@ -55,14 +55,15 @@ export class ExchangeDifferencesComponent implements OnInit {
   filterFrom: Date | null = null;
   filterTo: Date | null = null;
 
-  readonly kindOptions = [
-    { label: 'Realized (payments)', value: 'REALIZED' },
-    { label: 'Unrealized (revaluation)', value: 'UNREALIZED' }
-  ];
-  readonly sideOptions = [
-    { label: 'Receivables', value: 'RECEIVABLE' },
-    { label: 'Payables', value: 'PAYABLE' }
-  ];
+  private readonly labels = inject(Labels);
+  readonly kindOptions = computed(() => [
+    { label: this.labels.get('rate.onlyPaid'), value: 'REALIZED' },
+    { label: this.labels.get('rate.notPaid'), value: 'UNREALIZED' }
+  ]);
+  readonly sideOptions = computed(() => [
+    { label: this.labels.get('rate.customers'), value: 'RECEIVABLE' },
+    { label: this.labels.get('rate.suppliers'), value: 'PAYABLE' }
+  ]);
   readonly moneyCode = { display: 'code' } as const;
   readonly formatRate = formatRate;
 
@@ -98,7 +99,7 @@ export class ExchangeDifferencesComponent implements OnInit {
         this.isLoading = false;
         this.rows = [];
         this.totalRecords = 0;
-        this.loadError = err?.error?.message ?? 'The exchange differences could not be loaded.';
+        this.loadError = err?.error?.message ?? this.labels.get('rep.loadFailed');
       }
     });
   }
@@ -166,7 +167,7 @@ export class ExchangeDifferencesComponent implements OnInit {
       },
       error: err => {
         this.isRunning = false;
-        this.runError = err?.error?.message ?? 'The revaluation could not be run.';
+        this.runError = err?.error?.message ?? this.labels.get('rate.failed');
       }
     });
   }

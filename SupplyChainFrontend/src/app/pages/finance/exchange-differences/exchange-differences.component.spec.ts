@@ -105,7 +105,7 @@ describe('ExchangeDifferencesComponent (A35-E-06)', () => {
     fixture.detectChanges();
 
     expect(service.runRevaluation).toHaveBeenCalledOnceWith('2026-10-31');
-    expect(text(q('xd-run-summary'))).toContain('3 receivables and 2 payables revalued');
+    expect(text(q('xd-run-summary'))).toContain('3 customer and 2 supplier invoices checked');
     expect(text(q('xd-run-totals'))).toContain('PKR');
     expect(qa('xd-run-skipped').map(text)).toEqual(['SINV-2026-00050 — No exchange rate for MXN on 2026-10-31.']);
     expect(service.getDifferences).toHaveBeenCalledTimes(2);

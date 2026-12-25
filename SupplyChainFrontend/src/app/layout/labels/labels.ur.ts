@@ -2653,7 +2653,41 @@ export const UR: LabelSet = {
     'late.percent': 'فرق %',
     'late.dept': 'شعبہ',
     'late.pdfDays': 'کتنے دن تاخیر',
-    'late.group': 'گروپ'
+    'late.group': 'گروپ',
+
+    // ── Exchange Differences ──
+    'rate.check': 'آج کے ریٹ دیکھیں',
+    'rate.both': 'ادا شدہ اور غیر ادا شدہ',
+    'rate.sides': 'گاہک اور سپلائر',
+    'rate.ratesHelp': 'انوائس پر ریٹ، اور ادائیگی یا جانچ کے وقت کا ریٹ',
+    'rate.close': 'بند کریں',
+    'rate.go': 'دیکھیں',
+    'rate.sub': 'ڈالر یا کسی اور کرنسی کی قیمت بدلنے سے ہونے والا نفع یا نقصان۔',
+    'rate.clear': 'فلٹر ہٹائیں',
+    'rate.date': 'تاریخ',
+    'rate.what': 'کیا ہوا',
+    'rate.payment': 'ادائیگی',
+    'rate.rates': 'تب کا ریٹ → اب کا',
+    'rate.then': 'تب کی مالیت',
+    'rate.now': 'اب کی مالیت',
+    'rate.gain': 'نفع یا نقصان',
+    'rate.account': 'اکاؤنٹ',
+    'rate.runText': 'کسی اور کرنسی کی ہر غیر ادا شدہ انوائس کی اس دن کی مالیت نکالتا ہے۔ اسی دن کو دوبارہ دیکھیں تو نیا جواب پرانے کی جگہ لے لیتا ہے۔',
+    'rate.day': 'دن',
+    'rate.done': '{date}: گاہکوں کی {customers} اور سپلائر کی {suppliers} انوائسیں دیکھیں، {n} محفوظ ہوئیں۔',
+    'rate.replaced': '{n} پرانی بدل دی گئیں۔',
+    'rate.sum': 'نفع {gain}، نقصان {loss}، کل {net}',
+    'rate.skipped': 'شامل نہیں (اس دن کا ریٹ نہیں):',
+    'rate.paid': 'ادا شدہ',
+    'rate.notPaid': 'ابھی ادا نہیں',
+    'rate.customerPays': 'گاہک ہمیں دیتا ہے',
+    'rate.wePay': 'ہم سپلائر کو دیتے ہیں',
+    'rate.onlyPaid': 'ادا شدہ انوائسیں',
+    'rate.customers': 'گاہک ہمیں دیتے ہیں',
+    'rate.suppliers': 'ہم سپلائر کو دیتے ہیں',
+    'rate.noMatch': 'ان فلٹرز پر کوئی نفع یا نقصان نہیں۔',
+    'rate.empty': 'ابھی کوئی نفع یا نقصان نہیں۔',
+    'rate.failed': 'ریٹ نہیں دیکھے جا سکے۔'
 };
 
 /** Urdu, where an industry says it differently. */
