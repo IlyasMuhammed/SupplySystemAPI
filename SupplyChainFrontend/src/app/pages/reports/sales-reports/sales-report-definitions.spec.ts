@@ -200,10 +200,10 @@ describe('sales report definitions', () => {
     it('names the margin analysis rows by what it is grouped by', () => {
       const header = findReport('margin-analysis')!.sections[1].columns[0].header as (r: any) => string;
 
-      expect(header({ criteria: { groupBy: 'PRODUCT' } })).toBe('Product');
-      expect(header({ criteria: { groupBy: 'CUSTOMER' } })).toBe('Customer');
-      expect(header({ criteria: { groupBy: 'ORDER' } })).toBe('Order');
-      expect(header(null)).toBe('Name');
+      expect(header({ criteria: { groupBy: 'PRODUCT' } })).toBe('rep.item');
+      expect(header({ criteria: { groupBy: 'CUSTOMER' } })).toBe('rep.customer');
+      expect(header({ criteria: { groupBy: 'ORDER' } })).toBe('rep.order');
+      expect(header(null)).toBe('report.name');
     });
 
     it('reads its rows out of the report, and copes with a report that has none', () => {
@@ -213,7 +213,8 @@ describe('sales report definitions', () => {
       expect(ledger.sections[0].rows({})).toEqual([]);
 
       const warehouses = findReport('fulfillment-status')!.sections[1].rows({ byWarehouse: [{ warehouseName: null, count: 2 }, { warehouseName: 'Main', count: 1 }] });
-      expect(warehouses.map((w: any) => w.warehouseName)).toEqual(['No warehouse', 'Main']);
+      expect(warehouses.map((w: any) => w.warehouseName)).toEqual([null, 'Main']);
+      expect(findReport('fulfillment-status')!.sections[1].columns[0].empty).toBe('report.noPlace');
     });
   });
 

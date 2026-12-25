@@ -1,12 +1,13 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FLOW } from '../../../shared/flow';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subscription } from 'rxjs';
 
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
 import { AuthService } from '../../service/auth.service';
-import { ReportDef, SALES_REPORTS, findReport } from './sales-report-definitions';
+import { REPORT_GROUPS, ReportDef, SALES_REPORTS, findReport } from './sales-report-definitions';
 import { SalesReportPanelComponent } from './sales-report-panel/sales-report-panel.component';
 
 const BASE = '/portal/pages/reports/sales-reports';
@@ -15,16 +16,19 @@ const BASE = '/portal/pages/reports/sales-reports';
 @Component({
   selector: 'app-sales-reports',
   standalone: true,
-  imports: [CommonModule, RouterModule, TooltipModule, SalesReportPanelComponent, ...FLOW],
+  imports: [CommonModule, RouterModule, TooltipModule, SalesReportPanelComponent, LabelPipe, ...FLOW],
   templateUrl: './sales-reports.component.html',
   styleUrls: ['./sales-reports.component.scss']
 })
 export class SalesReportsComponent implements OnInit, OnDestroy {
   @ViewChild('panelAnchor') panelAnchor?: ElementRef<HTMLElement>;
 
-  reports = SALES_REPORTS;
+  private readonly labels = inject(Labels);
 
-  /** The report showing: the one in the address, if this user may see it. */
+  reports = SALES_REPORTS;
+  readonly groups = REPORT_GROUPS.map(g => ({ title: g.title, reports: g.keys.map(k => findReport(k)!) }));
+
+  /** The report showing: the one in the address, if this user may see it, or the first they may see when the address names none. */
   selected: ReportDef | null = null;
   /** The report in the address, when this user may not see it. */
   denied: ReportDef | null = null;
@@ -48,7 +52,10 @@ export class SalesReportsComponent implements OnInit, OnDestroy {
     this.selected = null;
     this.denied = null;
     this.unknownKey = null;
-    if (!key) return;
+    if (!key) {
+      this.selected = this.groups.flatMap(g => g.reports).find(r => this.canView(r)) ?? null;
+      return;
+    }
 
     const report = findReport(key);
     if (!report) this.unknownKey = key;
@@ -66,6 +73,8 @@ export class SalesReportsComponent implements OnInit, OnDestroy {
     return report.viewPermissions.filter(p => !this.authService.hasPermission(p));
   }
 
+  showing(report: ReportDef): boolean { return this.selected?.key === report.key || this.denied?.key === report.key; }
+
   get availableCount(): number {
     return this.reports.filter(r => this.canView(r)).length;
   }
@@ -73,12 +82,12 @@ export class SalesReportsComponent implements OnInit, OnDestroy {
   open(report: ReportDef) {
     if (!this.canView(report)) return;
     this.router.navigate([BASE, report.key]).then(() => {
-      // With the cards above it, the report can be off the bottom of the screen.
+      // On a phone the list is above the report, which can be off the bottom of the screen.
       this.panelAnchor?.nativeElement.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     });
   }
 
   lockedHint(report: ReportDef): string {
-    return `Needs ${this.missing(report).join(', ')}`;
+    return this.labels.get('report.needs', { codes: this.missing(report).join(', ') });
   }
 }

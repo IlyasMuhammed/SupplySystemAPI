@@ -1,23 +1,4 @@
-// Page frame, tiles and cards come from the SMS Flow kit (_flow.scss); the report catalogue tiles are buttons.
-.cards { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); }
-
-.report-card {
-  text-align: left; font: inherit; gap: .375rem;
-  &:disabled { cursor: not-allowed; }
-}
-.report-card.locked { opacity: .55; }
-
-.card-top { display: flex; align-items: center; justify-content: space-between; color: var(--sms-text-muted); }
-.card-code {
-  font-size: .75rem; font-weight: 700; letter-spacing: .04em; padding: .125rem .5rem; border-radius: 999px;
-  background: var(--sms-primary-soft); color: var(--sms-primary-text);
-}
-.card-title { font-weight: 700; }
-
+// The page, the list and the cards come from the SMS Flow kit (_flow.scss).
 .empty i { font-size: 2rem; display: block; margin-bottom: .25rem; opacity: .6; }
 .empty h2 { font-size: 1.125rem; font-weight: 600; margin: 0; color: var(--sms-text); }
 .empty p { margin: 0; }
-
-@media (max-width: 640px) {
-  .cards { grid-template-columns: 1fr 1fr; }
-}

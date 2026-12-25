@@ -1,11 +1,16 @@
 import {
   AgingReceivablesCustomer, AgingReceivablesReport, MarginAnalysisReport, ProfitabilityReport, SalesVsPurchaseReport
 } from '../../../services/sales-reports.service';
+import type { LabelKey } from '../../../layout/labels/labels.en';
+import type { LabelValues } from '../../../layout/labels/labels';
 
 // The charts of the aging and margin reports, worked out from the report as it came back.
 //
 // Every figure in these reports is kept per currency, because there is no exchange rate to add one currency to
 // another with — so a chart is never drawn across currencies: each currency has its own, and its title says which.
+
+/** The words of a chart, in the reader's language. */
+export type Say = (key: LabelKey, values?: LabelValues) => string;
 
 export interface ChartSpec {
   id: string;
@@ -112,7 +117,7 @@ const bucketsOf = (row: { days0To30: number; days31To60: number; days61To90: num
  * For each currency, what is owed by age, and which customers owe it. The customers chart is left out when one
  * customer owes it all: a single stacked bar says nothing the first chart does not.
  */
-export function agingCharts(report: AgingReceivablesReport): ChartSpec[] {
+export function agingCharts(report: AgingReceivablesReport, say: Say): ChartSpec[] {
   const specs: ChartSpec[] = [];
 
   for (const total of report.totals ?? []) {
@@ -120,13 +125,13 @@ export function agingCharts(report: AgingReceivablesReport): ChartSpec[] {
 
     specs.push({
       id: `aging-buckets-${currency}`,
-      title: `Owed by age, ${currency}`,
-      subtitle: 'Days past the invoice due date, over every outstanding invoice',
+      title: say('chart.late', { currency }),
+      subtitle: say('chart.lateText'),
       currency,
       type: 'bar',
       data: {
         labels: AGING_LABELS,
-        datasets: [{ label: `Outstanding (${currency})`, data: bucketsOf(total), backgroundColor: AGING_COLORS, borderRadius: 4 }]
+        datasets: [{ label: say('col.left'), data: bucketsOf(total), backgroundColor: AGING_COLORS, borderRadius: 4 }]
       },
       options: verticalOptions(currency, false, false)
     });
@@ -139,14 +144,14 @@ export function agingCharts(report: AgingReceivablesReport): ChartSpec[] {
     if (owing.length > 1) {
       specs.push({
         id: `aging-customers-${currency}`,
-        title: `Who owes it, ${currency}`,
-        subtitle: owing.length === CHART_TOP_N ? `The ${CHART_TOP_N} customers who owe most` : undefined,
+        title: say('chart.who', { currency }),
+        subtitle: owing.length === CHART_TOP_N ? say('chart.whoText', { n: CHART_TOP_N }) : undefined,
         currency,
         type: 'bar',
         data: {
-          labels: owing.map(c => c.customerName || 'Unknown customer'),
+          labels: owing.map(c => c.customerName || say('chart.noCustomer')),
           datasets: AGING_LABELS.map((bucket, i) => ({
-            label: `${bucket} days`,
+            label: say('chart.days', { n: bucket }),
             data: owing.map(c => bucketsOf(c)[i]),
             backgroundColor: AGING_COLORS[i],
             stack: 'age'
@@ -162,28 +167,26 @@ export function agingCharts(report: AgingReceivablesReport): ChartSpec[] {
 
 // ── R7 Margin analysis ───────────────────────────────────────────────────────
 
-const GROUP_NOUN: Record<string, string> = { PRODUCT: 'products', CUSTOMER: 'customers', ORDER: 'orders' };
+const GROUP_TEXT: Record<string, LabelKey> = { PRODUCT: 'chart.topItems', CUSTOMER: 'chart.topCustomers', ORDER: 'chart.topOrders' };
 
 /** What each product, customer or order sells for against what it cost, with the margin it makes. */
-export function marginCharts(report: MarginAnalysisReport): ChartSpec[] {
-  const noun = GROUP_NOUN[report.criteria?.groupBy] ?? 'rows';
-
+export function marginCharts(report: MarginAnalysisReport, say: Say): ChartSpec[] {
   return currenciesOf(report.items ?? []).map(currency => {
     const rows = report.items.filter(i => i.currencyCode === currency).slice(0, CHART_TOP_N);
 
     return {
       id: `margin-${currency}`,
-      title: `Selling value, cost and margin, ${currency}`,
-      subtitle: `The ${rows.length} ${noun} with the highest margin on this page`,
+      title: say('chart.margin', { currency }),
+      subtitle: say(GROUP_TEXT[report.criteria?.groupBy] ?? 'chart.topRows', { n: rows.length }),
       currency,
       type: 'bar' as const,
       data: {
-        labels: rows.map(r => r.name || 'Unnamed'),
+        labels: rows.map(r => r.name || say('chart.noName')),
         datasets: [
-          { type: 'bar', label: 'Selling value', data: rows.map(r => r.sellingValue), backgroundColor: REVENUE_COLOR, borderRadius: 4 },
-          { type: 'bar', label: 'Cost', data: rows.map(r => r.cost), backgroundColor: COST_COLOR, borderRadius: 4 },
+          { type: 'bar', label: say('col.sellFor'), data: rows.map(r => r.sellingValue), backgroundColor: REVENUE_COLOR, borderRadius: 4 },
+          { type: 'bar', label: say('col.cost'), data: rows.map(r => r.cost), backgroundColor: COST_COLOR, borderRadius: 4 },
           {
-            type: 'line', label: 'Margin %', data: rows.map(r => r.marginPercent ?? null), yAxisID: 'percent',
+            type: 'line', label: say('col.profitPct'), data: rows.map(r => r.marginPercent ?? null), yAxisID: 'percent',
             borderColor: MARGIN_COLOR, backgroundColor: MARGIN_COLOR, tension: 0.3, pointRadius: 4
           }
         ]
@@ -196,23 +199,23 @@ export function marginCharts(report: MarginAnalysisReport): ChartSpec[] {
 // ── R8 Sales vs purchase ─────────────────────────────────────────────────────
 
 /** Revenue against the cost of the goods sold, period by period, with the gross margin they leave. */
-export function salesVsPurchaseCharts(report: SalesVsPurchaseReport): ChartSpec[] {
+export function salesVsPurchaseCharts(report: SalesVsPurchaseReport, say: Say): ChartSpec[] {
   return currenciesOf(report.items ?? []).map(currency => {
     const rows = report.items.filter(i => i.currencyCode === currency);
 
     return {
       id: `sales-vs-purchase-${currency}`,
-      title: `Revenue and cost of goods sold, ${currency}`,
-      subtitle: 'The periods on this page',
+      title: say('chart.sales', { currency }),
+      subtitle: say('chart.salesText'),
       currency,
       type: 'bar' as const,
       data: {
         labels: rows.map(r => r.periodLabel),
         datasets: [
-          { type: 'bar', label: 'Revenue', data: rows.map(r => r.revenue), backgroundColor: REVENUE_COLOR, borderRadius: 4 },
-          { type: 'bar', label: 'Cost of goods sold', data: rows.map(r => r.costOfGoodsSold), backgroundColor: COST_COLOR, borderRadius: 4 },
+          { type: 'bar', label: say('col.soldFor'), data: rows.map(r => r.revenue), backgroundColor: REVENUE_COLOR, borderRadius: 4 },
+          { type: 'bar', label: say('col.costOf'), data: rows.map(r => r.costOfGoodsSold), backgroundColor: COST_COLOR, borderRadius: 4 },
           {
-            type: 'line', label: 'Gross margin %', data: rows.map(r => r.grossMarginPercent ?? null), yAxisID: 'percent',
+            type: 'line', label: say('col.profitPct'), data: rows.map(r => r.grossMarginPercent ?? null), yAxisID: 'percent',
             borderColor: MARGIN_COLOR, backgroundColor: MARGIN_COLOR, tension: 0.3, pointRadius: 4
           }
         ]
@@ -225,20 +228,20 @@ export function salesVsPurchaseCharts(report: SalesVsPurchaseReport): ChartSpec[
 // ── R10 Product profitability ────────────────────────────────────────────────
 
 /** Gross profit by product, most profitable first: a loss is red. */
-export function profitabilityCharts(report: ProfitabilityReport): ChartSpec[] {
+export function profitabilityCharts(report: ProfitabilityReport, say: Say): ChartSpec[] {
   return currenciesOf(report.items ?? []).map(currency => {
     const rows = report.items.filter(i => i.currencyCode === currency).slice(0, CHART_TOP_N);
 
     return {
       id: `profitability-${currency}`,
-      title: `Gross profit by product, ${currency}`,
-      subtitle: `The ${rows.length} most profitable products on this page`,
+      title: say('chart.best', { currency }),
+      subtitle: say('chart.bestText', { n: rows.length }),
       currency,
       type: 'bar' as const,
       data: {
-        labels: rows.map(r => `${r.rank}. ${r.productName || 'Unnamed'}`),
+        labels: rows.map(r => `${r.rank}. ${r.productName || say('chart.noName')}`),
         datasets: [{
-          label: 'Gross profit',
+          label: say('col.profit'),
           data: rows.map(r => r.grossProfit),
           backgroundColor: rows.map(r => r.grossProfit < 0 ? LOSS_COLOR : MARGIN_COLOR),
           borderRadius: 4
@@ -246,7 +249,7 @@ export function profitabilityCharts(report: ProfitabilityReport): ChartSpec[] {
       },
       options: horizontalOptions(currency, false, false, (ctx: any) => {
         const row = rows[ctx.dataIndex];
-        return row?.marginPercent == null ? '' : `Margin: ${percent(row.marginPercent)}`;
+        return row?.marginPercent == null ? '' : say('chart.pct', { n: percent(row.marginPercent) });
       })
     };
   });

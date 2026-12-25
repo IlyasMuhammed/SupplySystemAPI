@@ -9,6 +9,7 @@ import { SalesReportPanelComponent } from './sales-report-panel.component';
 import { SalesReportsService } from '../../../../services/sales-reports.service';
 import { BusinessPartnerService, BusinessPartnerModel } from '../../../../services/business-partner.service';
 import { InventoryService, ProductListItemModel } from '../../../../services/inventory.service';
+import { TenantService } from '../../../service/tenant.service';
 import { AuthService } from '../../../service/auth.service';
 import { SALES_REPORTS, findReport } from '../sales-report-definitions';
 
@@ -138,6 +139,7 @@ describe('SalesReportPanelComponent', () => {
         { provide: SalesReportsService, useValue: reports },
         { provide: BusinessPartnerService, useValue: partners },
         { provide: InventoryService, useValue: inventory },
+        { provide: TenantService, useValue: { tenant: () => null } },
         { provide: AuthService, useValue: auth }
       ]
     }).compileComponents();
@@ -177,11 +179,11 @@ describe('SalesReportPanelComponent', () => {
   it('does not run a report that needs a customer, or a product, until it has one', async () => {
     await show('customer-ledger');
     expect(reports.getReport).not.toHaveBeenCalled();
-    expect(query('not-run')!.textContent).toContain('Choose the customer to run this report.');
+    expect(query('not-run')!.textContent).toContain('Choose the customer first.');
 
     await show('product-ledger');
     expect(reports.getReport).not.toHaveBeenCalled();
-    expect(query('not-run')!.textContent).toContain('Choose the product to run this report.');
+    expect(query('not-run')!.textContent).toContain('Choose the item first.');
   });
 
   it('starts again with empty filters when it is given another report, and forgets the last one', async () => {
@@ -282,7 +284,7 @@ describe('SalesReportPanelComponent', () => {
     await show('customer-ledger');
 
     component.run();
-    expect(lastToast().detail).toBe('Choose the customer to run this report.');
+    expect(lastToast().detail).toBe('Choose the customer first.');
     expect(reports.getReport).not.toHaveBeenCalled();
 
     component.values['partnerId'] = CUSTOMER;
@@ -351,7 +353,7 @@ describe('SalesReportPanelComponent', () => {
 
   it('writes a cell as words and figures, and a dash where there is nothing', async () => {
     await show('order-register');
-    const col = (kind: any, field = 'x') => ({ header: 'h', field, kind });
+    const col = (kind: any, field = 'x') => ({ header: 'rep.code' as const, field, kind });
 
     expect(component.cell({ x: 1234.5 }, col('money'))).toBe('1,234.50');
     expect(component.cell({ x: 1234.5678 }, col('cost'))).toBe('1,234.5678');
@@ -362,8 +364,8 @@ describe('SalesReportPanelComponent', () => {
     expect(component.cell({ x: 12.345 }, col('percent'))).toBe('12.3%');
     expect(component.cell({ x: 0 }, col('percent'))).toBe('0.0%');
     expect(component.cell({ x: '2026-09-20T00:00:00' }, col('date'))).toBe('20 Sep 2026');
-    expect(component.cell({ x: 'PARTIALLY_FULFILLED' }, col('code'))).toBe('Partially Fulfilled');
-    expect(component.cell({ x: 'PARTIALLY_FULFILLED' }, col('tag'))).toBe('Partially Fulfilled');
+    expect(component.cell({ x: 'PARTIALLY_FULFILLED' }, col('code'))).toBe('Partially fulfilled');
+    expect(component.cell({ x: 'PARTIALLY_FULFILLED' }, col('tag'))).toBe('Partially fulfilled');
     expect(component.cell({ x: 'Acme' }, col(undefined))).toBe('Acme');
     expect(component.cell({ x: 0 }, col('money'))).withContext('zero is a figure').toBe('0.00');
     for (const kind of ['money', 'int', 'date', 'code', 'tag', 'percent', undefined]) {
@@ -384,10 +386,10 @@ describe('SalesReportPanelComponent', () => {
   it('aligns figures to the right and words to the left', async () => {
     await show('order-register');
 
-    expect(component.isNumber({ header: 'h', field: 'x', kind: 'money' })).toBeTrue();
-    expect(component.isNumber({ header: 'h', field: 'x', kind: 'percent' })).toBeTrue();
-    expect(component.isNumber({ header: 'h', field: 'x', kind: 'date' })).toBeFalse();
-    expect(component.isNumber({ header: 'h', field: 'x' })).toBeFalse();
+    expect(component.isNumber({ header: 'rep.code', field: 'x', kind: 'money' })).toBeTrue();
+    expect(component.isNumber({ header: 'rep.code', field: 'x', kind: 'percent' })).toBeTrue();
+    expect(component.isNumber({ header: 'rep.code', field: 'x', kind: 'date' })).toBeFalse();
+    expect(component.isNumber({ header: 'rep.code', field: 'x' })).toBeFalse();
   });
 
   it('names the margin analysis rows by what it is grouped by, in the table heading', async () => {
@@ -401,7 +403,7 @@ describe('SalesReportPanelComponent', () => {
     await show('fulfillment-status');
 
     const warehouse = fixture.nativeElement.querySelector('[data-section="by-warehouse"] [data-testid="row"] td').textContent.trim();
-    expect(warehouse).toBe('No warehouse');
+    expect(warehouse).toBe('No place set');
   });
 
   // ── Charts ─────────────────────────────────────────────────────────────────
@@ -424,6 +426,13 @@ describe('SalesReportPanelComponent', () => {
 
     await show('product-profitability');
     expect(component.charts.map(c => c.id)).toEqual(['profitability-PKR']);
+  });
+
+  it('says the choices of a list, and a code nobody has a word for, in words', async () => {
+    await show('fulfillment-status');
+    expect(component.choices['status'].slice(0, 3).map(o => o.label)).toEqual(['All', 'Draft', 'Ready to pick']);
+    expect(component.choices['warehouseId'].map(o => o.label)).toEqual(['All', 'Main warehouse', 'North']);
+    expect(component.cell({ x: 'SOMETHING_NEW' }, { header: 'rep.code', field: 'x', kind: 'code' })).toBe('Something New');
   });
 
   it('draws no charts for a report that has none', async () => {
@@ -586,7 +595,7 @@ describe('SalesReportPanelComponent', () => {
       component.export('pdf');
 
       expect(reports.download).not.toHaveBeenCalled();
-      expect(lastToast().detail).toBe('Choose the customer to run this report.');
+      expect(lastToast().detail).toBe('Choose the customer first.');
     });
 
     it('shows the servers reason, read out of the bytes it came back as, when a download is refused', async () => {
@@ -643,7 +652,7 @@ describe('SalesReportPanelComponent', () => {
 
     await show('fulfillment-status');
     expect(inventory.getWarehouses).toHaveBeenCalledTimes(1);
-    expect(component.warehouseOptions).toEqual([
+    expect(component.choices['warehouseId']).toEqual([
       { label: 'All', value: '' }, { label: 'Main warehouse', value: 'w-1' }, { label: 'North', value: 'w-2' }
     ]);
   });
@@ -654,11 +663,11 @@ describe('SalesReportPanelComponent', () => {
     inventory.getWarehouses.and.returnValue(throwError(() => ({ status: 403 })));
     fixture.componentRef.setInput('definition', findReport('product-ledger'));
     fixture.detectChanges();
-    expect(lastToast().detail).toBe('The product list could not be loaded.');
+    expect(lastToast().detail).toBe('The list could not be loaded.');
 
     fixture.componentRef.setInput('definition', findReport('fulfillment-status'));
     fixture.detectChanges();
-    expect(component.warehouseOptions).toEqual([{ label: 'All', value: '' }]);
+    expect(component.choices['warehouseId']).toEqual([{ label: 'All', value: '' }]);
   });
 
   it('loads the variants of the product chosen, and clears the variant chosen among the last ones', async () => {
@@ -671,7 +680,7 @@ describe('SalesReportPanelComponent', () => {
     expect(component.values['productId']).toBe(PRODUCT);
     expect(component.values['variantId']).toBeNull();
     expect(component.variantOptions).toEqual([
-      { label: 'All variants', value: null },
+      { label: 'All types', value: null },
       { label: 'Red (CAB-4MM-R)', value: 'v-1' },
       { label: 'CAB-4MM', value: 'v-2' }
     ]);
@@ -735,8 +744,8 @@ describe('SalesReportPanelComponent', () => {
   it('says what a report means and leaves out, above its filters', async () => {
     await show('sales-vs-purchase');
 
-    expect(query('note')!.textContent).toContain('Uncosted revenue');
-    expect(fixture.nativeElement.querySelector('.code').textContent.trim()).toBe('R8');
+    expect(query('note')!.textContent).toContain('Sales with no cost known');
+    expect(fixture.nativeElement.querySelector('.panel-title').textContent.trim()).toBe('Sales and profit over time');
   });
 
   it('has a sample for every report, so none goes untested', () => {

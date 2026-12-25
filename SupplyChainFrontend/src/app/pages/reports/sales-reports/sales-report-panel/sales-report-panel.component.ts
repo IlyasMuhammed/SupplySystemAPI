@@ -1,4 +1,4 @@
-import { Component, Input, LOCALE_ID, OnChanges, SimpleChanges, inject } from '@angular/core';
+import { Component, Input, LOCALE_ID, OnChanges, SimpleChanges, inject, effect, untracked } from '@angular/core';
 import { CommonModule, formatDate, formatNumber } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -17,11 +17,12 @@ import {
 } from '../../../../services/sales-reports.service';
 import { BusinessPartnerService, BusinessPartnerModel } from '../../../../services/business-partner.service';
 import { InventoryService, ProductListItemModel } from '../../../../services/inventory.service';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 import { AuthService } from '../../../service/auth.service';
 import { formatCode } from '../../../../shared/format-code';
 import { toDateOnly } from '../../../../shared/date-only';
 import { Severity } from '../../../finance/receivables/receivables.shared';
-import { ChartSpec } from '../sales-report-charts';
+import { ChartSpec, Say } from '../sales-report-charts';
 import { ColumnDef, FilterDef, ReportDef, SectionDef } from '../sales-report-definitions';
 
 type Option = { label: string; value: any };
@@ -30,7 +31,7 @@ type Option = { label: string; value: any };
 @Component({
   selector: 'app-sales-report-panel',
   standalone: true,
-  imports: [
+  imports: [LabelPipe, 
     CommonModule, FormsModule, ButtonModule, TableModule, TagModule, CalendarModule, DropdownModule,
     AutoCompleteModule, ChartModule, ToastModule, TooltipModule
   ],
@@ -42,6 +43,8 @@ export class SalesReportPanelComponent implements OnChanges {
   @Input({ required: true }) definition!: ReportDef;
 
   private locale = inject(LOCALE_ID);
+  private readonly labels = inject(Labels);
+  private readonly say: Say = (key, values) => this.labels.get(key, values);
 
   /** What the filters hold, by filter id. */
   values: Record<string, any> = {};
@@ -64,7 +67,20 @@ export class SalesReportPanelComponent implements OnChanges {
     private inventory: InventoryService,
     public authService: AuthService,
     private messageService: MessageService
-  ) {}
+  ) {
+    // The lists and the charts hold their words: another language, and they are made again.
+    effect(() => {
+      this.labels.language();
+      untracked(() => {
+        if (!this.definition) return;
+        this.setChoices();
+        if (this.report && this.definition.charts) this.charts = this.definition.charts(this.report, this.say);
+      });
+    });
+  }
+
+  /** The choices of each list filter, in the reader's words. */
+  choices: Record<string, Option[]> = {};
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['definition']) this.reset();
@@ -79,6 +95,7 @@ export class SalesReportPanelComponent implements OnChanges {
 
     this.report = null;
     this.charts = [];
+    this.setChoices();
     this.isLoading = false;
     this.page = 1;
     this.exporting = null;
@@ -99,7 +116,7 @@ export class SalesReportPanelComponent implements OnChanges {
           if (this.definition.key !== key) return;
           this.productOptions = (res.result?.data ?? []).map(p => ({ label: `${p.name} (${p.sku})`, value: p }));
         },
-        error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'The product list could not be loaded.' })
+        error: () => this.messageService.add({ severity: 'error', summary: this.labels.get('rep.error'), detail: this.labels.get('report.noItems') })
       });
     }
 
@@ -107,9 +124,10 @@ export class SalesReportPanelComponent implements OnChanges {
       this.inventory.getWarehouses().subscribe({
         next: (res) => {
           if (this.definition.key !== key) return;
-          this.warehouseOptions = [{ label: 'All', value: '' }, ...(res.result ?? []).map(w => ({ label: w.name, value: w.uuid }))];
+          this.warehouseOptions = (res.result ?? []).map(w => ({ label: w.name, value: w.uuid }));
+          this.setChoices();
         },
-        error: () => { this.warehouseOptions = [{ label: 'All', value: '' }]; }
+        error: () => { this.warehouseOptions = []; }
       });
     }
   }
@@ -134,7 +152,7 @@ export class SalesReportPanelComponent implements OnChanges {
       next: (res) => {
         if (this.values['productId'] !== product) return;
         this.variantOptions = [
-          { label: 'All variants', value: null },
+          { label: this.labels.get('report.allVariants'), value: null },
           ...(res.result?.variants ?? []).map(v => ({ label: v.variantName ? `${v.variantName} (${v.sku})` : v.sku, value: v.uuid }))
         ];
       },
@@ -143,8 +161,23 @@ export class SalesReportPanelComponent implements OnChanges {
   }
 
   /** The options of a select, or of the warehouse list, whichever the filter is. */
-  optionsOf(filter: FilterDef): Option[] {
-    return filter.kind === 'warehouse' ? this.warehouseOptions : filter.options ?? [];
+  private optionsOf(filter: FilterDef): Option[] {
+    return filter.kind === 'warehouse'
+      ? [{ label: this.labels.get('rep.all'), value: '' }, ...this.warehouseOptions]
+      : (filter.options ?? []).map(o => ({ label: o.label ? this.labels.get(o.label) : this.codeWords(o.value, 'sendState'), value: o.value }));
+  }
+
+  private setChoices() {
+    this.choices = Object.fromEntries(this.definition.filters.filter(f => f.options || f.kind === 'warehouse').map(f => [f.id, this.optionsOf(f)]));
+  }
+
+  /** A code in words: from its own list, or the shared one of statuses, or the code itself spelled out. */
+  private codeWords(code: string, words = 'status'): string {
+    for (const list of [words, 'status']) {
+      const text = this.labels.word(list, code);
+      if (text !== code) return text;
+    }
+    return formatCode(code);
   }
 
   /** What the server is asked for: only what was filled in, in the form it reads. */
@@ -182,11 +215,11 @@ export class SalesReportPanelComponent implements OnChanges {
   /** The first thing wrong with the filters, in words. */
   problem(): string | null {
     const missing = this.missingRequired();
-    if (missing) return `Choose the ${missing.label.toLowerCase()} to run this report.`;
+    if (missing) return this.labels.get('report.first', { what: this.labels.get(missing.label).toLowerCase() });
 
     const from = this.values['dateFrom'] as Date | null;
     const to = this.values['dateTo'] as Date | null;
-    if (from && to && toDateOnly(from) > toDateOnly(to)) return 'The start date is after the end date.';
+    if (from && to && toDateOnly(from) > toDateOnly(to)) return this.labels.get('report.badDates');
 
     return null;
   }
@@ -196,7 +229,7 @@ export class SalesReportPanelComponent implements OnChanges {
   run() {
     const problem = this.problem();
     if (problem) {
-      this.messageService.add({ severity: 'warn', summary: 'Check the filters', detail: problem });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('report.check'), detail: problem });
       return;
     }
     this.page = 1;
@@ -213,7 +246,7 @@ export class SalesReportPanelComponent implements OnChanges {
         if (this.definition.key !== key) return;
         this.isLoading = false;
         this.report = res.success && res.result ? res.result : null;
-        this.charts = this.report && this.definition.charts ? this.definition.charts(this.report) : [];
+        this.charts = this.report && this.definition.charts ? this.definition.charts(this.report, this.say) : [];
       },
       error: (err) => {
         if (this.definition.key !== key) return;
@@ -221,7 +254,7 @@ export class SalesReportPanelComponent implements OnChanges {
         this.report = null;
         this.charts = [];
         this.messageService.add({
-          severity: 'error', summary: 'Report failed', detail: err?.error?.message ?? 'The report could not be loaded.'
+          severity: 'error', summary: this.labels.get('report.failed'), detail: err?.error?.message ?? this.labels.get('rep.loadFailed')
         });
       }
     });
@@ -245,7 +278,7 @@ export class SalesReportPanelComponent implements OnChanges {
 
     const problem = this.problem();
     if (problem) {
-      this.messageService.add({ severity: 'warn', summary: 'Check the filters', detail: problem });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('report.check'), detail: problem });
       return;
     }
 
@@ -260,8 +293,8 @@ export class SalesReportPanelComponent implements OnChanges {
       error: async (err) => {
         this.exporting = null;
         this.messageService.add({
-          severity: 'error', summary: format === 'pdf' ? 'PDF not downloaded' : 'Excel not downloaded',
-          detail: await this.messageOf(err, 'The download failed.')
+          severity: 'error', summary: format === 'pdf' ? this.labels.get('report.noPdf') : this.labels.get('report.noExcel'),
+          detail: await this.messageOf(err, this.labels.get('report.noDownload'))
         });
       }
     });
@@ -301,7 +334,7 @@ export class SalesReportPanelComponent implements OnChanges {
   }
 
   headerOf(column: ColumnDef): string {
-    return typeof column.header === 'function' ? column.header(this.report) : column.header;
+    return this.labels.get(typeof column.header === 'function' ? column.header(this.report) : column.header);
   }
 
   isNumber(column: ColumnDef): boolean {
@@ -311,7 +344,7 @@ export class SalesReportPanelComponent implements OnChanges {
   /** A cell as words and figures; a dash where the report has nothing to say. */
   cell(row: any, column: ColumnDef): string {
     const v = row?.[column.field];
-    if (v === null || v === undefined || v === '') return '—';
+    if (v === null || v === undefined || v === '') return column.empty ? this.labels.get(column.empty) : '—';
 
     switch (column.kind) {
       case 'int':     return formatNumber(Number(v), this.locale, '1.0-0');
@@ -321,7 +354,7 @@ export class SalesReportPanelComponent implements OnChanges {
       case 'percent': return `${formatNumber(Number(v), this.locale, '1.1-1')}%`;
       case 'date':    return formatDate(v, 'dd MMM yyyy', this.locale);
       case 'code':
-      case 'tag':     return formatCode(String(v));
+      case 'tag':     return this.codeWords(String(v), column.words);
       default:        return String(v);
     }
   }

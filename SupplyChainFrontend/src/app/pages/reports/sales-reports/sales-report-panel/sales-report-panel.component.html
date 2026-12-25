@@ -5,70 +5,68 @@
   <header class="sf-ch">
     <div>
       <h2 class="panel-title">
-        <span class="code">{{ definition.code }}</span>
-        <i [class]="definition.icon"></i>
-        {{ definition.title }}
+        {{ definition.title | label }}
       </h2>
-      <p class="panel-note" data-testid="note">{{ definition.note }}</p>
+      <p class="panel-note" data-testid="note">{{ definition.note | label }}</p>
     </div>
   </header>
 
   <!-- ── Filters ───────────────────────────────────────────────────────────────── -->
   <form class="filters" (ngSubmit)="run()" data-testid="filters">
     <div class="filter" *ngFor="let f of definition.filters" [attr.data-filter]="f.id" [ngSwitch]="f.kind">
-      <label>{{ f.label }} <span class="required" *ngIf="f.required">*</span></label>
+      <label>{{ f.label | label }} <span class="required" *ngIf="f.required">*</span></label>
 
       <p-calendar *ngSwitchCase="'dateFrom'" [(ngModel)]="values[f.id]" [ngModelOptions]="{standalone: true}" dateFormat="dd/mm/yy"
-                  [showIcon]="true" [showClear]="true" placeholder="Any" appendTo="body" styleClass="control"></p-calendar>
+                  [showIcon]="true" [showClear]="true" [placeholder]="'report.any' | label" appendTo="body" styleClass="control"></p-calendar>
       <p-calendar *ngSwitchCase="'dateTo'" [(ngModel)]="values[f.id]" [ngModelOptions]="{standalone: true}" dateFormat="dd/mm/yy"
-                  [showIcon]="true" [showClear]="true" placeholder="Any" appendTo="body" styleClass="control"></p-calendar>
+                  [showIcon]="true" [showClear]="true" [placeholder]="'report.any' | label" appendTo="body" styleClass="control"></p-calendar>
       <p-calendar *ngSwitchCase="'asOf'" [(ngModel)]="values[f.id]" [ngModelOptions]="{standalone: true}" dateFormat="dd/mm/yy"
-                  [showIcon]="true" [showClear]="true" placeholder="Today" appendTo="body" styleClass="control"></p-calendar>
+                  [showIcon]="true" [showClear]="true" [placeholder]="'rep.today' | label" appendTo="body" styleClass="control"></p-calendar>
 
       <p-autoComplete *ngSwitchCase="'customer'" [(ngModel)]="values[f.id]" [ngModelOptions]="{standalone: true}"
                       [suggestions]="customerSuggestions" field="companyName" (completeMethod)="searchCustomers($event)"
                       [minLength]="1" [dropdown]="true" [showClear]="true" [forceSelection]="true"
-                      placeholder="All customers" appendTo="body" styleClass="control" inputStyleClass="control"></p-autoComplete>
+                      [placeholder]="'report.allCustomers' | label" appendTo="body" styleClass="control" inputStyleClass="control"></p-autoComplete>
 
       <p-dropdown *ngSwitchCase="'select'" [(ngModel)]="values[f.id]" [ngModelOptions]="{standalone: true}"
-                  [options]="optionsOf(f)" appendTo="body" styleClass="control"></p-dropdown>
+                  [options]="choices[f.id]" appendTo="body" styleClass="control"></p-dropdown>
 
       <p-dropdown *ngSwitchCase="'warehouse'" [(ngModel)]="values[f.id]" [ngModelOptions]="{standalone: true}"
-                  [options]="optionsOf(f)" appendTo="body" styleClass="control"></p-dropdown>
+                  [options]="choices[f.id]" appendTo="body" styleClass="control"></p-dropdown>
 
       <p-dropdown *ngSwitchCase="'product'" [ngModel]="values[f.id]" (ngModelChange)="onProductChange($event)"
                   [ngModelOptions]="{standalone: true}" [options]="productOptions" [filter]="true" [showClear]="true"
-                  placeholder="Choose a product" appendTo="body" styleClass="control"></p-dropdown>
+                  [placeholder]="'report.chooseItem' | label" appendTo="body" styleClass="control"></p-dropdown>
 
       <p-dropdown *ngSwitchCase="'variant'" [(ngModel)]="values[f.id]" [ngModelOptions]="{standalone: true}"
-                  [options]="variantOptions" [disabled]="!variantOptions.length" placeholder="All variants"
+                  [options]="variantOptions" [disabled]="!variantOptions.length" [placeholder]="'report.allVariants' | label"
                   appendTo="body" styleClass="control"></p-dropdown>
     </div>
 
     <div class="run-actions">
-      <p-button type="submit" label="Run report" icon="pi pi-play" [loading]="isLoading" data-testid="run"></p-button>
+      <p-button type="submit" [label]="'report.show' | label" [loading]="isLoading" data-testid="run"></p-button>
       <p-button *ngIf="canExport" label="PDF" icon="pi pi-file-pdf" [outlined]="true" severity="secondary"
                 [loading]="exporting === 'pdf'" [disabled]="!!exporting" (onClick)="export('pdf')"
-                pTooltip="Download the whole report as a PDF" data-testid="export-pdf"></p-button>
+                [pTooltip]="'report.pdfAll' | label" data-testid="export-pdf"></p-button>
       <p-button *ngIf="canExport" label="Excel" icon="pi pi-file-excel" [outlined]="true" severity="secondary"
                 [loading]="exporting === 'excel'" [disabled]="!!exporting" (onClick)="export('excel')"
-                pTooltip="Download the whole report as a workbook" data-testid="export-excel"></p-button>
+                [pTooltip]="'report.excelAll' | label" data-testid="export-excel"></p-button>
     </div>
   </form>
   </div>
 
   <!-- ── Results ───────────────────────────────────────────────────────────────── -->
   <div class="sf-card sf-empty state" *ngIf="isLoading && !report" data-testid="loading">
-    <i class="pi pi-spin pi-spinner"></i> Running the report…
+    <i class="pi pi-spin pi-spinner"></i> {{ 'report.loading' | label }}
   </div>
 
   <div class="sf-card sf-empty state" *ngIf="!isLoading && !report" data-testid="not-run">
-    <i class="pi pi-filter"></i> {{ problem() || 'Set the filters and run the report.' }}
+    <i class="pi pi-filter"></i> {{ problem() || ('report.start' | label) }}
   </div>
 
   <ng-container *ngIf="report">
     <p class="generated" data-testid="generated">
-      <span *ngIf="report.companyName">{{ report.companyName }} · </span>Generated {{ generatedAt | date:'dd MMM yyyy, HH:mm' }}
+      <span *ngIf="report.companyName">{{ report.companyName }} · </span>{{ 'report.madeOn' | label: { date: (generatedAt | date:'dd MMM yyyy, h:mm a')! } }}
     </p>
 
     <div class="charts" *ngIf="charts.length" data-testid="charts">
@@ -82,14 +80,14 @@
     </div>
 
     <div class="sf-card p0 section" *ngFor="let s of sections" [attr.data-section]="s.id">
-      <div class="sf-ch"><h3>{{ s.title }}</h3></div>
+      <div class="sf-ch"><h3>{{ s.title | label }}</h3></div>
 
       <div class="table-card">
         <p-table [value]="rowsOf(s)" [lazy]="!!s.paged" [lazyLoadOnInit]="false" [paginator]="!!s.paged"
                  [totalRecords]="s.paged ? report.totalRecords : rowsOf(s).length" [rows]="s.paged ? pageSize : rowsOf(s).length || 10"
                  [first]="s.paged ? (page - 1) * pageSize : 0" [rowsPerPageOptions]="[10,20,50,100]"
                  [loading]="!!s.paged && isLoading" (onLazyLoad)="onPageChange($event)"
-                 [tableStyle]="{'min-width': (s.columns.length * 7) + 'rem'}">
+                 [tableStyle]="{'min-width': (s.columns.length * 5) + 'rem'}">
           <ng-template pTemplate="header">
             <tr>
               <th *ngFor="let col of s.columns" [class.text-right]="isNumber(col)">{{ headerOf(col) }}</th>
@@ -108,7 +106,7 @@
           <ng-template pTemplate="emptymessage">
             <tr>
               <td [attr.colspan]="s.columns.length" class="text-center text-secondary" style="padding:2.5rem">
-                Nothing matches these filters.
+                {{ 'report.empty' | label }}
               </td>
             </tr>
           </ng-template>

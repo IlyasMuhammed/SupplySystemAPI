@@ -1,58 +1,21 @@
-<sf-page [crumbs]="['Reports', 'Sales reports', selected?.title]">
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div>
-        <h1>Sales reports <span class="sf-count">{{ availableCount }} of {{ reports.length }}</span></h1>
-        <div class="sf-sub">
-          Orders, receivables, sales, fulfilment and margin. Every figure is kept per currency, and every report can be
-          downloaded whole as a PDF or an Excel workbook.
-        </div>
+<sf-page [crumbs]="[('group.reports' | label), ('menu.salesReports' | label), selected ? (selected.title | label) : null]">
+  <div class="sf-body sx sx2 rp">
+    <div class="sf-lr-head"><div><h1>{{ 'menu.salesReports' | label }}</h1><div class="sf-sub">{{ 'report.sub' | label }}</div></div></div>
+
+    <div class="rp-split">
+      <nav class="sf-card p0 rp-list" data-testid="cards">
+        <ng-container *ngFor="let g of groups"><h3>{{ g.title | label }}</h3>
+          <button type="button" *ngFor="let r of g.reports" [class.selected]="showing(r)" [class.on]="showing(r)" [class.locked]="!canView(r)" [disabled]="!canView(r)"
+                  [pTooltip]="canView(r) ? '' : lockedHint(r)" tooltipPosition="bottom" (click)="open(r)" [attr.data-testid]="'card-' + r.key">
+            <strong>{{ r.title | label }} <i class="pi pi-lock" *ngIf="!canView(r)" data-testid="lock"></i></strong><small>{{ r.description | label }}</small></button></ng-container>
+      </nav>
+
+      <div #panelAnchor class="panel-anchor">
+        <div class="sf-card sf-empty empty" *ngIf="!availableCount" data-testid="none-available"><i class="pi pi-lock"></i><h2>{{ 'report.noneTitle' | label }}</h2><p>{{ 'report.noneText' | label }}</p></div>
+        <div class="sf-card sf-empty empty" *ngIf="unknownKey" data-testid="unknown"><i class="pi pi-inbox"></i><h2>{{ 'report.unknownTitle' | label: { name: unknownKey } }}</h2><p>{{ 'report.unknownText' | label }}</p></div>
+        <div class="sf-card sf-empty empty" *ngIf="denied" data-testid="denied"><i class="pi pi-lock"></i><h2>{{ 'report.deniedTitle' | label: { name: (denied.title | label) } }}</h2><p>{{ 'report.deniedText' | label: { codes: missing(denied).join(', ') } }}</p></div>
+        <app-sales-report-panel *ngIf="selected" [definition]="selected"></app-sales-report-panel>
       </div>
-    </div>
-
-    <div class="sf-grid sf-tiles cards" data-testid="cards">
-      <button type="button" class="sf-tile sf-click report-card" *ngFor="let r of reports"
-              [class.selected]="selected?.key === r.key || denied?.key === r.key"
-              [class.on]="selected?.key === r.key || denied?.key === r.key"
-              [class.locked]="!canView(r)" [disabled]="!canView(r)"
-              [pTooltip]="canView(r) ? '' : lockedHint(r)" tooltipPosition="bottom"
-              (click)="open(r)" [attr.data-testid]="'card-' + r.key">
-        <span class="card-top">
-          <span class="card-code">{{ r.code }}</span>
-          <i class="pi pi-lock" *ngIf="!canView(r)" data-testid="lock"></i>
-          <i [class]="r.icon" *ngIf="canView(r)"></i>
-        </span>
-        <span class="card-title">{{ r.title }}</span>
-        <span class="s">{{ r.description }}</span>
-      </button>
-    </div>
-
-    <div #panelAnchor class="panel-anchor sf-section">
-      <div class="sf-card sf-empty empty" *ngIf="!availableCount" data-testid="none-available">
-        <i class="pi pi-lock"></i>
-        <h2>No sales report is open to you</h2>
-        <p>Each report needs the reports permission and the permission for the books it is made of.</p>
-      </div>
-
-      <div class="sf-card sf-empty empty" *ngIf="availableCount && !selected && !denied && !unknownKey" data-testid="choose">
-        <i class="pi pi-arrow-up"></i>
-        <h2>Choose a report</h2>
-        <p>Pick one above to set its filters and run it.</p>
-      </div>
-
-      <div class="sf-card sf-empty empty" *ngIf="unknownKey" data-testid="unknown">
-        <i class="pi pi-inbox"></i>
-        <h2>There is no report called "{{ unknownKey }}"</h2>
-        <p>Choose one of the reports above.</p>
-      </div>
-
-      <div class="sf-card sf-empty empty" *ngIf="denied" data-testid="denied">
-        <i class="pi pi-lock"></i>
-        <h2>{{ denied.title }} is not open to you</h2>
-        <p>It needs {{ missing(denied).join(', ') }}.</p>
-      </div>
-
-      <app-sales-report-panel *ngIf="selected" [definition]="selected"></app-sales-report-panel>
     </div>
   </div>
 </sf-page>

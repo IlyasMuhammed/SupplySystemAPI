@@ -10,6 +10,7 @@ import { SalesReportPanelComponent } from './sales-report-panel/sales-report-pan
 import { SalesReportsService } from '../../../services/sales-reports.service';
 import { BusinessPartnerService } from '../../../services/business-partner.service';
 import { InventoryService } from '../../../services/inventory.service';
+import { TenantService } from '../../service/tenant.service';
 import { AuthService } from '../../service/auth.service';
 
 const ALL_PERMISSIONS = [
@@ -51,6 +52,7 @@ describe('SalesReportsComponent', () => {
         { provide: SalesReportsService, useValue: reports },
         { provide: BusinessPartnerService, useValue: partners },
         { provide: InventoryService, useValue: inventory },
+        { provide: TenantService, useValue: { tenant: () => null } },
         { provide: AuthService, useValue: auth },
         { provide: ActivatedRoute, useValue: { paramMap: params } }
       ]
@@ -64,20 +66,26 @@ describe('SalesReportsComponent', () => {
 
   beforeEach(() => { permissions = [...ALL_PERMISSIONS]; });
 
-  it('shows all ten reports as cards, with their codes', async () => {
+  it('lists all ten reports, each once, under Sales, Profit and Accounts', async () => {
     await setup();
 
-    const codes = Array.from(fixture.nativeElement.querySelectorAll('.card-code')).map((e: any) => e.textContent.trim());
-    expect(codes).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10']);
+    expect(component.groups.flatMap(g => g.reports.map(r => r.key)).sort()).toEqual(component.reports.map(r => r.key).sort());
+    expect(Array.from(fixture.nativeElement.querySelectorAll('nav h3')).map((e: any) => e.textContent.trim())).toEqual(['Sales', 'Profit', 'Accounts']);
     expect(fixture.nativeElement.querySelectorAll('[data-testid^="card-"]').length).toBe(10);
   });
 
-  it('asks for a report to be chosen, and runs nothing, until one is', async () => {
+  it('opens the first report in the list when the address names none', async () => {
     await setup();
 
-    expect(query('choose')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('app-sales-report-panel')).toBeNull();
-    expect(reports.getReport).not.toHaveBeenCalled();
+    expect(component.selected!.key).toBe('sales-by-product');
+    expect(reports.getReport).toHaveBeenCalledOnceWith('sales-by-product', { page: 1, pageSize: 20 });
+  });
+
+  it('opens the first report the user may see, when the first in the list is locked', async () => {
+    permissions = ['REPORT_VIEW', 'SALE_ORDER_VIEW'];
+    await setup();
+
+    expect(component.selected!.key).toBe('order-register');
   });
 
   it('opens the report the address names, and runs it', async () => {
@@ -86,7 +94,6 @@ describe('SalesReportsComponent', () => {
     expect(component.selected!.code).toBe('R3');
     expect(fixture.nativeElement.querySelector('app-sales-report-panel')).not.toBeNull();
     expect(reports.getReport).toHaveBeenCalledOnceWith('aging-receivables', { page: 1, pageSize: 20 });
-    expect(query('choose')).toBeNull();
     expect(query('card-aging-receivables')!.classList).toContain('selected');
   });
 
@@ -110,15 +117,13 @@ describe('SalesReportsComponent', () => {
     expect(reports.getReport.calls.mostRecent().args[0]).toBe('sales-by-customer');
   });
 
-  it('goes back to asking for a report when the address loses its report', async () => {
+  it('goes back to the first report when the address loses its report', async () => {
     await setup('order-register');
 
     params.next(convertToParamMap({}));
     fixture.detectChanges();
 
-    expect(component.selected).toBeNull();
-    expect(query('choose')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('app-sales-report-panel')).toBeNull();
+    expect(component.selected!.key).toBe('sales-by-product');
   });
 
   it('says so when the address names a report there is not', async () => {
@@ -126,7 +131,6 @@ describe('SalesReportsComponent', () => {
 
     expect(component.unknownKey).toBe('nope');
     expect(query('unknown')!.textContent).toContain('no report called "nope"');
-    expect(query('choose')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-sales-report-panel')).toBeNull();
   });
 
@@ -180,7 +184,6 @@ describe('SalesReportsComponent', () => {
 
     expect(component.availableCount).toBe(0);
     expect(query('none-available')).not.toBeNull();
-    expect(query('choose')).toBeNull();
   });
 
   it('counts the reports open to the user', async () => {
