@@ -1,46 +1,13 @@
 <p-toast></p-toast>
 <p-confirmDialog [style]="{width:'420px'}"></p-confirmDialog>
 
-<sf-page [crumbs]="['Warehouse', 'Goods receipts']">
-  <!-- ── Command bar ────────────────────────────────────────────────────────── -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="New GRN" icon="pi pi-plus"
-              routerLink="/portal/pages/warehouse/grn/create"></p-button>
-    <span class="sf-sep"></span>
-    <p-button icon="pi pi-refresh" label="Reset filters" [text]="true" (onClick)="resetFilters()"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <!-- Title + quick status filters -->
-    <div class="sf-lr-head">
-      <div>
-        <h1>Goods receipt notes <span class="sf-count">{{ totalRecords }}</span></h1>
-        <div class="sf-sub">Track and manage incoming deliveries against purchase orders</div>
-      </div>
-      <div class="sf-filters">
-        <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s.value"
-                (click)="selectedStatus = s.value; onFilterChange()">
-          {{ s.value ? s.label : 'All' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- ── Stat tiles (this page) ─────────────────────────────────────────── -->
-    <div class="sf-grid sf-tiles">
-      <div class="sf-tile"><span class="l">Draft</span><span class="v">{{ draftCount }}</span></div>
-      <div class="sf-tile"><span class="l">Pending QC</span><span class="v in">{{ pendingQcCount }}</span></div>
-      <div class="sf-tile"><span class="l">In approval</span><span class="v wn">{{ pendingApprovalCount }}</span></div>
-      <div class="sf-tile"><span class="l">Approved</span><span class="v ok">{{ approvedCount }}</span></div>
-    </div>
-
-    <!-- ── Search ─────────────────────────────────────────────────────────── -->
-    <div class="sf-filters">
-      <p-iconfield class="sf-search">
-        <p-inputicon styleClass="pi pi-search"></p-inputicon>
-        <input pInputText type="text" placeholder="Search GRN, PO, supplier..."
-               [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" />
-      </p-iconfield>
-    </div>
+<sf-page [crumbs]="[('group.buying' | label), ('grns.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'grns.title' | label }} <span class="sf-count">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'grns.subtitle' | label: { draft: draftCount, waiting: pendingQcCount + pendingApprovalCount, approved: approvedCount } }}</div></div><div class="sx-act"><p-button [label]="'grns.new' | label" icon="pi pi-plus" routerLink="/portal/pages/warehouse/grn/create"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters">
+      <p-iconfield class="sf-search"><p-inputicon styleClass="pi pi-search"></p-inputicon><input pInputText smsSearchKey type="text" [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" [placeholder]="'grns.search' | label" /></p-iconfield>
+      <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s" (click)="selectedStatus = s; onFilterChange()" [attr.data-testid]="'status-chip-' + (s || 'ALL')">{{ s ? (statusKey(s) | label) : ('list.all' | label) }}</button>
+      <button type="button" class="sx-link" (click)="resetFilters()">{{ 'list.clear' | label }}</button></div></div>
 
     <!-- ── Table ──────────────────────────────────────────────────────────── -->
     <div class="sf-card p0">
@@ -50,44 +17,16 @@
                [paginator]="true" [rowsPerPageOptions]="[10,20,50]"
                [tableStyle]="{'min-width':'60rem'}">
         <ng-template pTemplate="header">
-          <tr>
-            <th>GRN</th>
-            <th>PO</th>
-            <th>Supplier</th>
-            <th>Status</th>
-            <th>Received at</th>
-            <th>Partial</th>
-            <th class="text-center" style="width:8rem"></th>
-          </tr>
+          <tr><th>{{ 'grns.receipt' | label }}</th><th>{{ 'list.supplier' | label }}</th><th>{{ 'grns.order' | label }}</th><th>{{ 'grns.on' | label }}</th><th>{{ 'grns.delivery' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr>
         </ng-template>
-        <ng-template pTemplate="body" let-grn>
-          <tr>
-            <td><a class="sf-mono" [routerLink]="['/portal/pages/warehouse/grn', grn.uuid]"><strong>{{ grn.grnNumber }}</strong></a></td>
-            <td class="sf-mono">{{ grn.poNumber }}</td>
-            <td>{{ grn.supplierName }}</td>
-            <td><p-tag [value]="grn.status" [severity]="getStatusSeverity(grn.status)"></p-tag></td>
-            <td>{{ grn.receivedAt | date:'dd-MMM-yyyy, HH:mm' }}</td>
-            <td>
-              <span *ngIf="grn.isPartialReceipt" class="sf-pill wn">
-                <i class="pi pi-exclamation-triangle"></i> Partial
-              </span>
-              <span *ngIf="!grn.isPartialReceipt" class="sf-mu">—</span>
-            </td>
-            <td class="text-center">
-              <p-button icon="pi pi-eye" [text]="true" severity="secondary" size="small"
-                        pTooltip="View GRN"
-                        [routerLink]="['/portal/pages/warehouse/grn', grn.uuid]"></p-button>
-              <p-button *ngIf="grn.status === 'DRAFT'" icon="pi pi-pencil" [text]="true"
-                        severity="secondary" size="small" pTooltip="Edit GRN"
-                        [routerLink]="['/portal/pages/warehouse/grn', grn.uuid, 'edit']"></p-button>
-              <p-button *ngIf="grn.status === 'DRAFT'" icon="pi pi-trash" [text]="true"
-                        severity="danger" size="small" pTooltip="Delete GRN"
-                        (onClick)="confirmDelete(grn)"></p-button>
-            </td>
-          </tr>
-        </ng-template>
+        <ng-template pTemplate="body" let-grn><tr>
+            <td><a class="sf-mono" [routerLink]="['/portal/pages/warehouse/grn', grn.uuid]"><strong>{{ grn.grnNumber }}</strong></a></td><td><strong>{{ grn.supplierName }}</strong></td><td class="sf-mono">{{ grn.poNumber || '—' }}</td>
+            <td>{{ grn.receivedAt | date:'dd MMM yyyy, h:mm a' }}</td><td><span *ngIf="grn.isPartialReceipt" class="sf-pill wn">{{ 'grns.part' | label }}</span><span *ngIf="!grn.isPartialReceipt">{{ 'grns.full' | label }}</span></td>
+            <td><span class="sf-pill" [ngClass]="grn.status === 'APPROVED' ? 'ok' : grn.status === 'REJECTED' ? 'er' : grn.status === 'DRAFT' ? '' : 'wn'">{{ statusKey(grn.status) | label }}</span></td>
+            <td class="text-right"><button *ngIf="grn.status === 'DRAFT'" type="button" class="sx-link sx-red" (click)="confirmDelete(grn)">{{ 'list.delete' | label }}</button> <a *ngIf="grn.status === 'DRAFT'" class="sx-link" [routerLink]="['/portal/pages/warehouse/grn', grn.uuid, 'edit']">{{ 'list.edit' | label }}</a> <a class="sx-link" [routerLink]="['/portal/pages/warehouse/grn', grn.uuid]">{{ 'list.open' | label }}</a></td>
+          </tr></ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="7" class="sf-empty">No goods receipt notes found.</td></tr>
+          <tr><td colspan="7" class="sf-empty">{{ 'grns.empty' | label }}</td></tr>
         </ng-template>
       </p-table>
     </div>

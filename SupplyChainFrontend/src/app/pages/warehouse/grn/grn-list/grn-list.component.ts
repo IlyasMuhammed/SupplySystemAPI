@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -7,15 +7,15 @@ import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputIconModule } from 'primeng/inputicon';
 import { IconFieldModule } from 'primeng/iconfield';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
-import { DropdownModule } from 'primeng/dropdown';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { TableLazyLoadEvent } from 'primeng/table';
 import { WarehouseService, GrnListItemModel, GrnListFilter } from '../../../../services/warehouse.service';
 import { FLOW } from '../../../../shared/flow';
+import type { LabelKey } from '../../../../layout/labels/labels.en';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 @Component({
   selector: 'app-grn-list',
@@ -23,14 +23,15 @@ import { FLOW } from '../../../../shared/flow';
   imports: [
     CommonModule, RouterModule, FormsModule,
     TableModule, ButtonModule, InputTextModule,
-    InputIconModule, IconFieldModule, TagModule,
-    TooltipModule, ToastModule, DropdownModule, ConfirmDialogModule, ...FLOW
+    InputIconModule, IconFieldModule, 
+    ToastModule, ConfirmDialogModule, LabelPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './grn-list.component.html',
   styleUrls: ['./grn-list.component.scss'],
   providers: [MessageService, ConfirmationService]
 })
 export class GrnListComponent implements OnInit {
+  private readonly labels = inject(Labels);
   grns: GrnListItemModel[] = [];
   totalRecords = 0;
   currentPage  = 1;
@@ -42,15 +43,7 @@ export class GrnListComponent implements OnInit {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-  statusOptions = [
-    { label: 'All Statuses',      value: '' },
-    { label: 'Draft',             value: 'DRAFT' },
-    { label: 'Pending QC',        value: 'PENDING_QC' },
-    { label: 'Pending Finance',   value: 'PENDING_FINANCE' },
-    { label: 'Pending Approval',  value: 'PENDING_APPROVAL' },
-    { label: 'Approved',          value: 'APPROVED' },
-    { label: 'Rejected',          value: 'REJECTED' }
-  ];
+  readonly statusOptions = ['', 'DRAFT', 'PENDING_QC', 'PENDING_FINANCE', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'];
 
   constructor(
     private warehouseService: WarehouseService,
@@ -62,6 +55,9 @@ export class GrnListComponent implements OnInit {
   get pendingQcCount():      number { return this.grns.filter(g => g.status === 'PENDING_QC').length; }
   get pendingApprovalCount():number { return this.grns.filter(g => g.status === 'PENDING_FINANCE' || g.status === 'PENDING_APPROVAL').length; }
   get approvedCount():       number { return this.grns.filter(g => g.status === 'APPROVED').length; }
+
+
+  statusKey(code: string): LabelKey { return `grnStatus.${code}` as LabelKey; }
 
   ngOnInit() { this.load(); }
 
@@ -82,7 +78,7 @@ export class GrnListComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load GRNs.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -104,9 +100,10 @@ export class GrnListComponent implements OnInit {
 
   confirmDelete(grn: GrnListItemModel) {
     this.confirmationService.confirm({
-      message: `Delete GRN <strong>${grn.grnNumber}</strong>? This cannot be undone.`,
-      header: 'Delete GRN',
+      message: this.labels.get('list.deleteFor', { name: `<strong>${grn.grnNumber}</strong>` }),
+      header: this.labels.get('grns.deleteTitle'),
       icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.labels.get('list.delete'), rejectLabel: this.labels.get('common.cancel'),
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-text',
       accept: () => this.deleteGrn(grn)
@@ -116,24 +113,12 @@ export class GrnListComponent implements OnInit {
   deleteGrn(grn: GrnListItemModel) {
     this.warehouseService.deleteGrn(grn.uuid).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Deleted', detail: `GRN ${grn.grnNumber} deleted.` });
+        this.messageService.add({ severity: 'success', summary: this.labels.get('list.deleted'), detail: this.labels.get('list.deletedText', { name: grn.grnNumber }) });
         this.load();
       },
       error: (err) => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'Failed to delete GRN.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message || this.labels.get('list.notDeleted') });
       }
     });
-  }
-
-  getStatusSeverity(s: string): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
-    switch (s) {
-      case 'APPROVED':          return 'success';
-      case 'PENDING_QC':        return 'info';
-      case 'PENDING_FINANCE':   return 'warn';
-      case 'PENDING_APPROVAL':  return 'info';
-      case 'REJECTED':          return 'danger';
-      case 'DRAFT':             return 'secondary';
-      default:                  return 'secondary';
-    }
   }
 }
