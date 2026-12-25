@@ -2796,7 +2796,28 @@ export const UR: LabelSet = {
     'grade.low': 'کم سے کم تنخواہ',
     'grade.high': 'زیادہ سے زیادہ تنخواہ',
     'grade.one': 'گریڈ',
-    'grade.wrong': 'زیادہ سے زیادہ تنخواہ کم سے کم سے کم نہیں ہو سکتی۔'
+    'grade.wrong': 'زیادہ سے زیادہ تنخواہ کم سے کم سے کم نہیں ہو سکتی۔',
+
+    // ── Employees ──
+    'staff.Candidate': 'ابھی شامل نہیں ہوئے',
+    'staff.Probation': 'آزمائش پر',
+    'staff.Active': 'کام کر رہے ہیں',
+    'staff.OnNotice': 'جلد جا رہے ہیں',
+    'staff.Suspended': 'معطل',
+    'staff.Terminated': 'چھوڑ گئے',
+    'staff.Archived': 'پرانا ریکارڈ',
+    'emp.sub': 'یہاں کام کرنے والے تمام لوگ۔ شناختی کارڈ نمبر کا کچھ حصہ ہمیشہ چھپا رہتا ہے۔',
+    'emp.empty': 'کوئی ملازم نہیں ملا۔',
+    'emp.find': 'نام، نمبر یا ای میل',
+    'emp.cnicFull': 'پورا شناختی کارڈ نمبر',
+    'emp.dept': 'شعبہ',
+    'emp.branch': 'برانچ',
+    'emp.job': 'عہدہ',
+    'emp.number': 'نمبر',
+    'emp.boss': 'کس کے ماتحت',
+    'emp.joined': 'شامل ہوئے',
+    'emp.cnic': 'شناختی کارڈ',
+    'emp.new': 'نیا ملازم'
 };
 
 /** Urdu, where an industry says it differently. */

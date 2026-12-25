@@ -105,20 +105,22 @@ export const MY_TAX_CERTS: RecordsConfig = {
   actions: [{ id: 'view', label: 'View', icon: 'pi pi-eye', preview: r => `hrm/tax-certificates/${r.uuid}/pdf`, fileName: r => `tax-certificate-${r.taxYear}.pdf` }]
 };
 
+export const STAFF_WORDS: Record<string, string> = { Candidate: 'staff.Candidate', Probation: 'staff.Probation', Active: 'staff.Active', OnNotice: 'staff.OnNotice', Suspended: 'staff.Suspended', Terminated: 'staff.Terminated', Archived: 'staff.Archived' };
+
 export const EMPLOYEES: RecordsConfig = {
-  id: 'employees', crumbs: ['HR', 'Employees'], title: 'Employees', sub: 'Only the people in your HR scope. Identity numbers are always masked here.', listPath: 'hrm/employees', empty: 'No employees found.',
+  id: 'employees', crumbs: ['group.staff', 'menu.employees'], title: 'menu.employees', sub: 'emp.sub', listPath: 'hrm/employees', empty: 'emp.empty', words: STAFF_WORDS,
   bodySearch: { path: 'hrm/employees/search', keys: ['cnic'] },
-  chips: { key: 'status', options: ENUMS.employeeStatus },
+  chips: { key: 'status', options: ENUMS.employeeStatus.map(o => ({ ...o, label: STAFF_WORDS[o.value] ?? o.label })) },
   filters: [
-    { key: 'search', label: 'Search name, number, email', type: 'search' },
-    { key: 'cnic', label: 'Exact CNIC', type: 'search', perm: ['HRM_EMPLOYEE_SENSITIVE_VIEW'] },
-    { key: 'departmentUuid', label: 'Department', type: 'lookup', lookup: 'departments' }, { key: 'branchUuid', label: 'Branch', type: 'lookup', lookup: 'branches' }, { key: 'designationUuid', label: 'Designation', type: 'lookup', lookup: 'designations' }
+    { key: 'search', label: 'emp.find', type: 'search' },
+    { key: 'cnic', label: 'emp.cnicFull', type: 'search', perm: ['HRM_EMPLOYEE_SENSITIVE_VIEW'] },
+    { key: 'departmentUuid', label: 'emp.dept', type: 'lookup', lookup: 'departments' }, { key: 'branchUuid', label: 'emp.branch', type: 'lookup', lookup: 'branches' }, { key: 'designationUuid', label: 'emp.job', type: 'lookup', lookup: 'designations' }
   ],
   columns: [
-    { key: 'employeeNumber', label: 'Number', kind: 'mono', link: r => [`${HRM_ROUTE}/employees`, r.uuid] }, { key: 'fullName', label: 'Name', link: r => [`${HRM_ROUTE}/employees`, r.uuid], sub: r => r.workEmail },
-    { key: 'departmentName', label: 'Department', sub: r => r.designationName }, { key: 'branchName', label: 'Branch' }, { key: 'managerName', label: 'Manager' }, { key: 'joinDate', label: 'Joined', kind: 'date' }, { key: 'cnicMasked', label: 'CNIC', kind: 'mono' }, { key: 'status', label: 'Status', kind: 'pill' }
+    { key: 'fullName', label: 'hr.name', link: r => [`${HRM_ROUTE}/employees`, r.uuid], sub: r => r.workEmail }, { key: 'employeeNumber', label: 'emp.number', kind: 'mono' },
+    { key: 'designationName', label: 'emp.job', sub: r => r.departmentName }, { key: 'branchName', label: 'emp.branch' }, { key: 'managerName', label: 'emp.boss' }, { key: 'joinDate', label: 'emp.joined', kind: 'date' }, { key: 'cnicMasked', label: 'emp.cnic', kind: 'mono' }, { key: 'status', label: 'hr.status', kind: 'pill' }
   ],
-  commands: [{ id: 'new', label: 'New employee', icon: 'pi pi-plus', primary: true, perm: ['HRM_EMPLOYEE_EDIT'], nav: [`${HRM_ROUTE}/employees/new`] }]
+  commands: [{ id: 'new', label: 'emp.new', icon: 'pi pi-plus', primary: true, perm: ['HRM_EMPLOYEE_EDIT'], nav: [`${HRM_ROUTE}/employees/new`] }]
 };
 
 export const STRUCTURES: RecordsConfig = {

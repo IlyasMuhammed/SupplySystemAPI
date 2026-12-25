@@ -2782,7 +2782,28 @@ export const EN = {
     'grade.low': 'Lowest salary',
     'grade.high': 'Highest salary',
     'grade.one': 'Grade',
-    'grade.wrong': 'The highest salary cannot be below the lowest.'
+    'grade.wrong': 'The highest salary cannot be below the lowest.',
+
+    // ── Employees ──
+    'staff.Candidate': 'Not joined yet',
+    'staff.Probation': 'On trial',
+    'staff.Active': 'Working',
+    'staff.OnNotice': 'Leaving soon',
+    'staff.Suspended': 'Suspended',
+    'staff.Terminated': 'Left',
+    'staff.Archived': 'Old record',
+    'emp.sub': 'Everyone who works here. Part of the CNIC number is always hidden.',
+    'emp.empty': 'No employees found.',
+    'emp.find': 'Name, number or email',
+    'emp.cnicFull': 'Full CNIC number',
+    'emp.dept': 'Department',
+    'emp.branch': 'Branch',
+    'emp.job': 'Job title',
+    'emp.number': 'Number',
+    'emp.boss': 'Reports to',
+    'emp.joined': 'Joined',
+    'emp.cnic': 'CNIC',
+    'emp.new': 'New employee'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */
