@@ -2428,7 +2428,40 @@ export const UR: LabelSet = {
     'move.WRITE_OFF': 'ضائع کیا',
     'move.OPENING_STOCK': 'شروع کا اسٹاک',
     'move.IN': 'آیا',
-    'move.OUT': 'گیا'
+    'move.OUT': 'گیا',
+
+    // ── Stock Levels & Value ──
+    'stockRep.find': '{item} یا کوڈ تلاش کریں (F2)',
+    'stockRep.sub': 'شیلف پر کیا ہے، کیا منگوانا ہے، اور اس کی مالیت۔',
+    'stockRep.worthNow': 'اسٹاک کی مالیت',
+    'stockRep.atCost': 'خرید کی قیمت پر',
+    'stockRep.have': 'اسٹاک میں {items}',
+    'stockRep.haveText': 'بیچنے کے لیے موجود',
+    'stockRep.none': 'بیچنے کو کچھ نہیں بچا',
+    'stockRep.noneText': 'منگوائیں یا اسٹاک منتقل کریں',
+    'stockRep.toOrder': 'منگوانے کا وقت',
+    'stockRep.below': 'آپ کی مقرر کردہ کم سے کم حد سے نیچے',
+    'stockRep.belowText': 'آپ کی مقرر کردہ کم سے کم حد سے نیچے',
+    'stockRep.now': 'ابھی اسٹاک میں',
+    'stockRep.lowest': 'کم سے کم حد',
+    'stockRep.short': 'کتنا کم',
+    'stockRep.order': 'منگوائیں',
+    'stockRep.noOrder': 'ابھی کچھ نہیں منگوانا۔',
+    'stockRep.stock': 'موجودہ اسٹاک',
+    'stockRep.shown': '{total} میں سے {n}',
+    'stockRep.onlyNone': 'کچھ نہیں بچا',
+    'stockRep.in': 'اسٹاک میں',
+    'stockRep.kept': 'آرڈر کے لیے رکھا',
+    'stockRep.free': 'بیچنے کے لیے',
+    'stockRep.cost': 'فی عدد لاگت',
+    'stockRep.worth': 'مالیت',
+    'stockRep.empty': 'کوئی {item} نہیں ملی۔',
+    'stockRep.byPlace': 'جگہ کے حساب سے مالیت',
+    'stockRep.byPlaceText': 'ہر دکان یا گودام',
+    'stockRep.place': 'جگہ',
+    'stockRep.items': '{Items}',
+    'stockRep.noStock': 'ابھی کوئی اسٹاک نہیں۔',
+    'stockRep.noPlace': 'جگہ مقرر نہیں'
 };
 
 /** Urdu, where an industry says it differently. */

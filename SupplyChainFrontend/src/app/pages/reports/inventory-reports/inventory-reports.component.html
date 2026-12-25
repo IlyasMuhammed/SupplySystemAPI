@@ -1,126 +1,53 @@
 <p-toast />
-<sf-page [crumbs]="['Reports', 'Inventory reports']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button
-      label="Refresh"
-      icon="pi pi-refresh"
-      [text]="true"
-      (onClick)="load()"
-      [loading]="isLoadingStock || isLoadingReorder || isLoadingVal">
-    </p-button>
-  </div>
-
-  <div class="sf-body">
-  <div class="sf-lr-head">
-    <div>
-      <h1>Inventory reports</h1>
-      <div class="sf-sub">Monitor stock levels, reorder alerts and warehouse valuation</div>
+<sf-page [crumbs]="[('group.reports' | label), ('menu.stockReport' | label)]">
+  <div class="sf-body sx sx2 rp">
+    <div class="sf-lr-head"><div><h1>{{ 'menu.stockReport' | label }}</h1><div class="sf-sub">{{ 'stockRep.sub' | label }}</div></div><div class="sx-act"><p-button [label]="'rep.refresh' | label" icon="pi pi-refresh" [text]="true" (onClick)="load()" [loading]="isLoadingStock || isLoadingReorder || isLoadingVal"></p-button></div></div>
+    <div class="sf-grid sf-tiles"><div class="sf-tile"><span class="l">{{ 'stockRep.worthNow' | label }}</span><span class="v">{{ stockWorth | number:'1.0-0' }}</span><span class="s">{{ 'stockRep.atCost' | label }}</span></div><div class="sf-tile"><span class="l">{{ 'stockRep.have' | label }}</span><span class="v ok">{{ inStock }}</span><span class="s">{{ 'stockRep.haveText' | label }}</span></div><div class="sf-tile"><span class="l">{{ 'stockRep.none' | label }}</span><span class="v er">{{ outOfStock }}</span><span class="s">{{ 'stockRep.noneText' | label }}</span></div><div class="sf-tile"><span class="l">{{ 'stockRep.toOrder' | label }}</span><span class="v wn">{{ reorderAlerts.length }}</span><span class="s">{{ 'stockRep.below' | label }}</span></div></div>
+    <div class="sf-card p0">
+      <div class="sf-ch"><div><h2>{{ 'stockRep.toOrder' | label }}</h2><span class="sf-mu sf-sm">{{ 'stockRep.belowText' | label }}</span></div><p-button label="PDF" icon="pi pi-download" [text]="true" size="small" (onClick)="downloadReorderAlerts()" [disabled]="!reorderAlerts.length"></p-button></div>
+      <p-table [value]="reorderAlerts" [loading]="isLoadingReorder" [paginator]="reorderAlerts.length > 10" [rows]="10" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>{{ 'rep.item' | label }}</th><th>{{ 'rep.code' | label }}</th><th>{{ 'rep.where' | label }}</th><th class="text-right">{{ 'stockRep.now' | label }}</th><th class="text-right">{{ 'stockRep.lowest' | label }}</th><th class="text-right">{{ 'stockRep.short' | label }}</th><th class="text-right">{{ 'stockRep.order' | label }}</th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+            <td><strong>{{ row.productName }}</strong></td>
+            <td><span class="sf-mu">{{ row.sku || '–' }}</span></td>
+            <td>{{ row.warehouseName || '–' }}</td>
+            <td class="text-right sf-num" [class.sx-red]="row.qtyOnHand <= 0">{{ row.qtyOnHand | number:'1.0-2' }}</td>
+            <td class="text-right sf-num">{{ row.reorderPoint | number:'1.0-2' }}</td>
+            <td class="text-right sf-num sx-red"><strong>{{ row.shortfall | number:'1.0-2' }}</strong></td>
+            <td class="text-right sf-num">{{ row.reorderQty | number:'1.0-2' }}</td>
+          </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="sf-empty">{{ 'stockRep.noOrder' | label }}</td></tr></ng-template>
+      </p-table>
     </div>
-  </div>
-
-  <div class="sf-card">
-  <p-tabView>
-    <p-tabPanel header="Stock Levels">
-      <div class="tab-toolbar">
-        <p-button label="Download PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" size="small"
-                  (onClick)="downloadStockLevels()" [disabled]="!stockLevels.length"></p-button>
-      </div>
-      <p-table [value]="stockLevels" [loading]="isLoadingStock" [paginator]="true" [rows]="25"
-               responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-striped">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Product</th>
-            <th>SKU</th>
-            <th>Warehouse</th>
-            <th>On Hand</th>
-            <th>Reserved</th>
-            <th>Available</th>
-            <th>Unit Cost</th>
-            <th>Stock Value</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td>{{ row.productName }}</td>
-            <td class="text-500">{{ row.sku || '–' }}</td>
+    <div class="sf-card p0">
+      <div class="sf-ch"><div><h2>{{ 'stockRep.stock' | label }}</h2><span class="sf-mu sf-sm">{{ 'stockRep.shown' | label: { n: shownStock.length, total: stockLevels.length } }}</span></div><span class="rp-find"><p-iconfield class="sf-search"><p-inputicon styleClass="pi pi-search"></p-inputicon><input pInputText [(ngModel)]="find" smsSearchKey [placeholder]="'stockRep.find' | label" data-testid="find" /></p-iconfield><button type="button" class="sf-chip" [class.on]="!onlyOut" (click)="onlyOut = false">{{ 'rep.all' | label }}</button><button type="button" class="sf-chip" [class.on]="onlyOut" (click)="onlyOut = true" data-testid="only-out">{{ 'stockRep.onlyNone' | label }}</button></span><p-button label="PDF" icon="pi pi-download" [text]="true" size="small" (onClick)="downloadStockLevels()" [disabled]="!stockLevels.length"></p-button></div>
+      <p-table [value]="shownStock" [loading]="isLoadingStock" [paginator]="shownStock.length > 25" [rows]="25" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>{{ 'rep.item' | label }}</th><th>{{ 'rep.code' | label }}</th><th>{{ 'rep.where' | label }}</th><th class="text-right">{{ 'stockRep.in' | label }}</th><th class="text-right">{{ 'stockRep.kept' | label }}</th><th class="text-right">{{ 'stockRep.free' | label }}</th><th class="text-right">{{ 'stockRep.cost' | label }}</th><th class="text-right">{{ 'stockRep.worth' | label }}</th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+            <td><strong>{{ row.productName }}</strong></td>
+            <td><span class="sf-mu">{{ row.sku || '–' }}</span></td>
             <td>{{ row.warehouseName || '–' }}</td>
-            <td>{{ row.qtyOnHand | number:'1.2-2' }}</td>
-            <td>{{ row.qtyReserved | number:'1.2-2' }}</td>
-            <td [class.text-red-500]="row.qtyAvailable <= 0">{{ row.qtyAvailable | number:'1.2-2' }}</td>
-            <td>{{ row.unitCost | number:'1.2-2' }}</td>
-            <td class="font-bold">{{ row.stockValue | number:'1.2-2' }}</td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="8" class="text-center text-500 p-4">No data found</td></tr>
-        </ng-template>
+            <td class="text-right sf-num">{{ row.qtyOnHand | number:'1.0-2' }}</td>
+            <td class="text-right sf-num">{{ row.qtyReserved | number:'1.0-2' }}</td>
+            <td class="text-right sf-num" [class.sx-red]="row.qtyAvailable <= 0"><strong>{{ row.qtyAvailable | number:'1.0-2' }}</strong></td>
+            <td class="text-right sf-num">{{ row.unitCost | number:'1.2-2' }}</td>
+            <td class="text-right sf-num"><strong>{{ row.stockValue | number:'1.2-2' }}</strong></td>
+          </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="8" class="sf-empty">{{ 'stockRep.empty' | label }}</td></tr></ng-template>
       </p-table>
-    </p-tabPanel>
-
-    <p-tabPanel header="Reorder Alerts">
-      <div class="tab-toolbar">
-        <p-button label="Download PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" size="small"
-                  (onClick)="downloadReorderAlerts()" [disabled]="!reorderAlerts.length"></p-button>
-      </div>
-      <p-table [value]="reorderAlerts" [loading]="isLoadingReorder" [paginator]="true" [rows]="25"
-               responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-striped">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Product</th>
-            <th>SKU</th>
-            <th>Warehouse</th>
-            <th>On Hand</th>
-            <th>Reorder Point</th>
-            <th>Reorder Qty</th>
-            <th>Shortfall</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td>{{ row.productName }}</td>
-            <td class="text-500">{{ row.sku || '–' }}</td>
-            <td>{{ row.warehouseName || '–' }}</td>
-            <td [class.text-red-500]="row.qtyOnHand <= 0">{{ row.qtyOnHand | number:'1.2-2' }}</td>
-            <td>{{ row.reorderPoint | number:'1.2-2' }}</td>
-            <td>{{ row.reorderQty | number:'1.2-2' }}</td>
-            <td class="font-bold text-red-500">{{ row.shortfall | number:'1.2-2' }}</td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="7" class="text-center text-500 p-4">No reorder alerts</td></tr>
-        </ng-template>
+    </div>
+    <div class="sf-card p0">
+      <div class="sf-ch"><div><h2>{{ 'stockRep.byPlace' | label }}</h2><span class="sf-mu sf-sm">{{ 'stockRep.byPlaceText' | label }}</span></div><p-button label="PDF" icon="pi pi-download" [text]="true" size="small" (onClick)="downloadValuation()" [disabled]="!valuation.length"></p-button></div>
+      <p-table [value]="valuation" [loading]="isLoadingVal" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>{{ 'stockRep.place' | label }}</th><th class="text-right">{{ 'stockRep.items' | label }}</th><th class="text-right">{{ 'stockRep.in' | label }}</th><th class="text-right">{{ 'stockRep.worth' | label }}</th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+            <td><strong>{{ row.warehouseName || ('stockRep.noPlace' | label) }}</strong></td>
+            <td class="text-right sf-num">{{ row.productCount }}</td>
+            <td class="text-right sf-num">{{ row.totalQty | number:'1.0-2' }}</td>
+            <td class="text-right sf-num"><strong>{{ row.totalValue | number:'1.2-2' }}</strong></td>
+          </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="4" class="sf-empty">{{ 'stockRep.noStock' | label }}</td></tr></ng-template>
       </p-table>
-    </p-tabPanel>
-
-    <p-tabPanel header="Inventory Valuation">
-      <div class="tab-toolbar">
-        <p-button label="Download PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" size="small"
-                  (onClick)="downloadValuation()" [disabled]="!valuation.length"></p-button>
-      </div>
-      <p-table [value]="valuation" [loading]="isLoadingVal"
-               responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-striped">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Warehouse</th>
-            <th>Products</th>
-            <th>Total Qty</th>
-            <th>Total Value</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td>{{ row.warehouseName || 'Unassigned' }}</td>
-            <td>{{ row.productCount }}</td>
-            <td>{{ row.totalQty | number:'1.2-2' }}</td>
-            <td class="font-bold">{{ row.totalValue | number:'1.2-2' }}</td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="4" class="text-center text-500 p-4">No data found</td></tr>
-        </ng-template>
-      </p-table>
-    </p-tabPanel>
-  </p-tabView>
-  </div>
+    </div>
   </div>
 </sf-page>

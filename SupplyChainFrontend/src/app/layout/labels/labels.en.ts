@@ -2414,7 +2414,40 @@ export const EN = {
     'move.WRITE_OFF': 'Thrown away',
     'move.OPENING_STOCK': 'Stock at the start',
     'move.IN': 'In',
-    'move.OUT': 'Out'
+    'move.OUT': 'Out',
+
+    // ── Stock Levels & Value ──
+    'stockRep.find': 'Find {anItem} or code (F2)',
+    'stockRep.sub': 'What is on the shelf, what to order, and what it is worth.',
+    'stockRep.worthNow': 'Stock is worth',
+    'stockRep.atCost': 'at the price you paid',
+    'stockRep.have': '{Items} in stock',
+    'stockRep.haveText': 'with something to sell',
+    'stockRep.none': 'Nothing left to sell',
+    'stockRep.noneText': 'order or move stock',
+    'stockRep.toOrder': 'Time to order',
+    'stockRep.below': 'below the lowest level you set',
+    'stockRep.belowText': 'Below the lowest level you set',
+    'stockRep.now': 'In stock now',
+    'stockRep.lowest': 'Lowest level',
+    'stockRep.short': 'Short by',
+    'stockRep.order': 'Order',
+    'stockRep.noOrder': 'Nothing to order now.',
+    'stockRep.stock': 'Stock now',
+    'stockRep.shown': '{n} of {total}',
+    'stockRep.onlyNone': 'Nothing left',
+    'stockRep.in': 'In stock',
+    'stockRep.kept': 'Kept for orders',
+    'stockRep.free': 'Free to sell',
+    'stockRep.cost': 'Cost each',
+    'stockRep.worth': 'Worth',
+    'stockRep.empty': 'No {item} found.',
+    'stockRep.byPlace': 'Worth by place',
+    'stockRep.byPlaceText': 'Each shop or store',
+    'stockRep.place': 'Place',
+    'stockRep.items': '{Items}',
+    'stockRep.noStock': 'No stock yet.',
+    'stockRep.noPlace': 'No place set'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */
