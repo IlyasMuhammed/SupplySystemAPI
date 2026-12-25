@@ -1,16 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { TextareaModule } from 'primeng/textarea';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
@@ -21,21 +18,23 @@ import { PHARMACY_MODULE } from '../../../../shared/medicine';
 import { SupplierService } from '../../../../services/supplier.service';
 import { FLOW } from '../../../../shared/flow';
 import { DemandService, PoDetailModel } from '../../../../services/demand.service';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
 @Component({
   selector: 'app-sro-create',
   standalone: true,
   imports: [
     CommonModule, RouterModule, FormsModule, ReactiveFormsModule,
-    ButtonModule, InputTextModule, TextareaModule, DropdownModule,
-    InputNumberModule, AutoCompleteModule, ToastModule, TooltipModule,
-    ProgressSpinnerModule, MessageModule, ...FLOW
+    ButtonModule, InputTextModule, DropdownModule,
+    InputNumberModule, AutoCompleteModule, ToastModule, 
+    MessageModule, LabelPipe, ...FLOW
   ],
   templateUrl: './sro-create.component.html',
   styleUrls: ['./sro-create.component.scss'],
   providers: [MessageService]
 })
 export class SroCreateComponent implements OnInit {
+  private readonly labels = inject(Labels);
   readonly Infinity = Infinity;
 
   form!: FormGroup;
@@ -58,23 +57,11 @@ export class SroCreateComponent implements OnInit {
   /** Pharmacy: a line's product and the batches of it on the chosen warehouse's shelf. */
   private shelf = new Map<FormGroup, { isMedicine: boolean; options: { label: string; value: string; batch: ShelfBatch }[] }>();
 
-  sroTypeOptions = [
-    { label: 'Post-Receipt Defect', value: 'POST_RECEIPT_DEFECT' },
-    { label: 'Wrong Item',          value: 'WRONG_ITEM' },
-    { label: 'Overdelivery',        value: 'OVERDELIVERY' }
-  ];
+  private readonly types = computed(() => this.labels.options('backType', ['POST_RECEIPT_DEFECT', 'WRONG_ITEM', 'OVERDELIVERY']));
+  get sroTypeOptions() { return this.types(); }
 
-  returnReasonOptions = [
-    { label: 'Damaged',          value: 'DAMAGED' },
-    { label: 'Defective',        value: 'DEFECTIVE' },
-    { label: 'Wrong Item',       value: 'WRONG_ITEM' },
-    { label: 'Wrong Quantity',   value: 'WRONG_QTY' },
-    { label: 'Short Expiry',     value: 'SHORT_EXPIRY' },
-    { label: 'Spec Mismatch',    value: 'SPEC_MISMATCH' },
-    { label: 'Duplicate',        value: 'DUPLICATE' },
-    { label: 'Quality Failure',  value: 'QUALITY_FAIL' },
-    { label: 'Other',            value: 'OTHER' }
-  ];
+  private readonly reasons = computed(() => this.labels.options('backWhy', ['DAMAGED', 'DEFECTIVE', 'WRONG_ITEM', 'WRONG_QTY', 'SHORT_EXPIRY', 'SPEC_MISMATCH', 'DUPLICATE', 'QUALITY_FAIL', 'OTHER']));
+  get returnReasonOptions() { return this.reasons(); }
 
   constructor(
     private fb: FormBuilder,
@@ -268,12 +255,12 @@ export class SroCreateComponent implements OnInit {
             this.form.get('warehouseUuid')?.disable();
           }
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load GRN details.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('ret.receiptFailed') });
         }
       },
       error: () => {
         this.isLoadingLines = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load GRN details.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('ret.receiptFailed') });
       }
     });
   }
@@ -281,7 +268,7 @@ export class SroCreateComponent implements OnInit {
   populateLinesFromGrn(grn: GrnDetailModel) {
     const receivedLines = grn.lines.filter(l => l.qtyReceived > 0);
     if (!receivedLines.length) {
-      this.messageService.add({ severity: 'warn', summary: 'No Lines', detail: 'This GRN has no received lines.' });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('ret.receiptEmpty') });
       return;
     }
     while (this.linesArray.length) this.linesArray.removeAt(0);
@@ -356,19 +343,19 @@ export class SroCreateComponent implements OnInit {
             this.form.patchValue({ supplierId: res.result.supplierId });
           }
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load PO details.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('ret.orderFailed') });
         }
       },
       error: () => {
         this.isLoadingLines = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load PO details.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('ret.orderFailed') });
       }
     });
   }
 
   populateLinesFromPo(po: PoDetailModel) {
     if (!po.lines.length) {
-      this.messageService.add({ severity: 'warn', summary: 'No Lines', detail: 'This PO has no lines.' });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('ret.orderEmpty') });
       return;
     }
     while (this.linesArray.length) this.linesArray.removeAt(0);
@@ -493,22 +480,22 @@ export class SroCreateComponent implements OnInit {
       next: (res) => {
         this.isSubmitting = false;
         if (res.success) {
-          this.messageService.add({ severity: 'success', summary: 'Created', detail: 'Supplier return order created successfully.' });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('ret.saved') });
           setTimeout(() => {
             this.router.navigate(res.result
               ? ['/portal/pages/warehouse/sro', res.result]
               : ['/portal/pages/warehouse/sro']);
           }, 1200);
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message });
         }
       },
       error: (err) => {
         this.isSubmitting = false;
         const detail = err?.error?.result?.exceptionMessage
           || err?.error?.message
-          || 'Failed to create supplier return order.';
-        this.messageService.add({ severity: 'error', summary: 'Error', detail, life: 8000 });
+          || this.labels.get('list.notSaved');
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail, life: 8000 });
       }
     });
   }

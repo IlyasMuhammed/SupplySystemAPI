@@ -1,144 +1,25 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Warehouse', 'Supplier returns', 'New return order']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Back to supplier returns" icon="pi pi-arrow-left" [text]="true"
-              routerLink="/portal/pages/warehouse/sro"></p-button>
-  </div>
-
-  <!-- Header -->
-  <header class="sf-hdr sf-compact">
-    <div>
-      <h1>New supplier return order</h1>
-      <div class="sf-meta">Select a GRN or PO to auto-populate return lines, or add them manually</div>
-    </div>
-  </header>
-
+<sf-page [crumbs]="[('group.buying' | label), ('rets.title' | label), ('rets.new' | label)]">
   <form [formGroup]="form" (ngSubmit)="submit()" class="form-col">
-    <div class="sf-body">
-
-    <!-- Return Details -->
-    <section class="sf-card">
-      <div class="sf-ch"><h2>Return details</h2></div>
-      <div class="form-grid">
-
-        <div class="form-field">
-          <label>Supplier <span class="req">*</span></label>
-          <p-dropdown [options]="suppliers" formControlName="supplierId"
-                      placeholder="Select supplier" [filter]="true" filterBy="label"
-                      styleClass="w-full" appendTo="body"></p-dropdown>
-          <small class="error" *ngIf="f['supplierId'].touched && f['supplierId'].invalid">
-            Supplier is required.
-          </small>
-        </div>
-
-        <div class="form-field">
-          <label>Return Type <span class="req">*</span></label>
-          <p-dropdown [options]="sroTypeOptions" formControlName="sroType"
-                      styleClass="w-full" appendTo="body"></p-dropdown>
-        </div>
-
-        <div class="form-field">
-          <label>GRN Reference</label>
-          <p-dropdown [options]="grns" formControlName="originalGrnId"
-                      placeholder="Link to a GRN" [filter]="true" filterBy="label"
-                      styleClass="w-full" appendTo="body"
-                      (onChange)="onGrnChange($event.value)"></p-dropdown>
-          <small class="field-hint">Select to auto-fill return lines and warehouse</small>
-        </div>
-
-        <div class="form-field">
-          <label>PO Reference</label>
-          <p-dropdown [options]="pos" formControlName="originalPoId"
-                      placeholder="Link to a PO" [filter]="true" filterBy="label"
-                      styleClass="w-full" appendTo="body"
-                      (onChange)="onPoChange($event.value)"></p-dropdown>
-          <small class="field-hint">Auto-fills lines when no GRN is selected</small>
-        </div>
-
-        <div class="form-field">
-          <label>Source Warehouse <span class="req">*</span></label>
-          <p-dropdown [options]="warehouses" formControlName="warehouseUuid"
-                      placeholder="Select warehouse" [filter]="true" filterBy="label"
-                      styleClass="w-full" appendTo="body"></p-dropdown>
-          <small class="field-hint" *ngIf="!f['warehouseUuid'].disabled">
-            Stock will be deducted from this warehouse on dispatch.
-          </small>
-          <small class="field-hint" *ngIf="f['warehouseUuid'].disabled">
-            Auto-filled from selected GRN.
-          </small>
-          <small class="error" *ngIf="f['warehouseUuid'].touched && f['warehouseUuid'].invalid">
-            Warehouse is required for stock deduction.
-          </small>
-        </div>
-
-        <div class="form-field">
-          <label>Return Reason <span class="req">*</span></label>
-          <p-dropdown [options]="returnReasonOptions" formControlName="returnReason"
-                      styleClass="w-full" appendTo="body"></p-dropdown>
-        </div>
-
-        <div class="form-field full-width">
-          <label>Reason Details</label>
-          <textarea pTextarea formControlName="returnReasonDetail" rows="2" class="w-full"
-                    placeholder="Additional details about the return reason..."></textarea>
-        </div>
-
-        <div class="form-field full-width">
-          <label>Notes</label>
-          <textarea pTextarea formControlName="notes" rows="2" class="w-full"
-                    placeholder="Internal notes..."></textarea>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- Return Lines -->
-    <section class="sf-card">
-      <div class="sf-ch">
-        <h2>Return lines <span class="sf-mu sf-sm">{{ linesArray.length }}</span></h2>
-        <p-button label="Add Line" icon="pi pi-plus" [text]="true" size="small"
-                  type="button" (onClick)="addLine()"></p-button>
-      </div>
-
-      <!-- Auto-populate indicator -->
-      <div class="lines-source-badge" *ngIf="linesSource !== 'manual'">
-        <i class="pi" [ngClass]="linesSource === 'grn' ? 'pi-check-circle' : 'pi-file-edit'"></i>
-        Lines auto-populated from {{ linesSource === 'grn' ? 'GRN' : 'PO' }}.
-        You can edit quantities and reasons below.
-      </div>
-
-      <!-- Lines loading -->
-      <div class="lines-loading" *ngIf="isLoadingLines">
-        <p-progressSpinner strokeWidth="4" styleClass="small-spinner"></p-progressSpinner>
-        <span>Loading items...</span>
-      </div>
-
-      <div formArrayName="lines" *ngIf="!isLoadingLines">
-        <div *ngFor="let line of linesArray.controls; let i = index"
-             [formGroupName]="i" class="line-card">
-
-          <div class="line-header">
-            <div class="line-num">{{ i + 1 }}</div>
-            <span class="line-title">Line {{ i + 1 }}</span>
-            <p-button *ngIf="linesArray.length > 1" icon="pi pi-times"
-                      [text]="true" severity="danger" size="small"
-                      type="button" pTooltip="Remove line" tooltipPosition="left"
-                      (onClick)="removeLine(i)"></p-button>
-          </div>
-
-          <div class="line-body">
-            <div class="form-grid">
-
-              <div class="form-field wide">
-                <label>Product / Item Description <span class="req">*</span></label>
-
-                <!-- Auto-populated from GRN or PO: read-only text -->
-                <input *ngIf="!line.get('typed')?.value"
-                       pInputText formControlName="itemDescription"
-                       class="w-full" [readonly]="true" />
-
-                <!-- Manual line: searchable autocomplete -->
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'ret.title' | label }} </h1><div class="sf-sub">{{ 'ret.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'common.cancel' | label" [text]="true" type="button" routerLink="/portal/pages/warehouse/sro"></p-button><p-button [label]="'ret.save' | label" icon="pi pi-check" [loading]="isSubmitting" [disabled]="form.invalid" type="submit"></p-button></div></div>
+      <section class="sf-card"><div class="sx-form">
+          <label class="w2">{{ 'list.supplier' | label }} *<p-dropdown [options]="suppliers" formControlName="supplierId" [placeholder]="'stock.choose' | label" [filter]="true" filterBy="label" styleClass="w-full" appendTo="body"></p-dropdown><small class="sx-red" *ngIf="f['supplierId'].touched && f['supplierId'].invalid">{{ 'adjust.needed' | label }}</small></label>
+          <label>{{ 'ret.receipt' | label }}<p-dropdown [options]="grns" formControlName="originalGrnId" [placeholder]="'stock.choose' | label" [filter]="true" filterBy="label" styleClass="w-full" appendTo="body" (onChange)="onGrnChange($event.value)"></p-dropdown></label>
+          <label>{{ 'ret.order' | label }}<p-dropdown [options]="pos" formControlName="originalPoId" [placeholder]="'stock.choose' | label" [filter]="true" filterBy="label" styleClass="w-full" appendTo="body" (onChange)="onPoChange($event.value)"></p-dropdown></label>
+          <label>{{ 'ret.from' | label }} *<p-dropdown [options]="warehouses" formControlName="warehouseUuid" [placeholder]="'stock.choose' | label" [filter]="true" filterBy="label" styleClass="w-full" appendTo="body"></p-dropdown><small class="sf-mu" *ngIf="f['warehouseUuid'].disabled">{{ 'ret.fromReceipt' | label }}</small><small class="sx-red" *ngIf="f['warehouseUuid'].touched && f['warehouseUuid'].invalid">{{ 'adjust.needed' | label }}</small></label>
+          <label>{{ 'rets.why' | label }} *<p-dropdown [options]="returnReasonOptions" formControlName="returnReason" styleClass="w-full" appendTo="body"></p-dropdown></label>
+          <label>{{ 'rets.type' | label }} *<p-dropdown [options]="sroTypeOptions" formControlName="sroType" styleClass="w-full" appendTo="body"></p-dropdown></label>
+          <label class="w2">{{ 'ret.wrong' | label }}<input pInputText formControlName="returnReasonDetail" [placeholder]="'ret.wrongHint' | label" /></label>
+          <label>{{ 'receive.notes' | label }}<input pInputText formControlName="notes" [placeholder]="'list.notesOwn' | label" /></label>
+        </div></section>
+      <section class="sf-card p0">
+        <div class="sf-ch"><h2>{{ 'ret.lines' | label }} <span class="sf-pill">{{ linesArray.length }}</span></h2><span class="sf-mu sf-sm" *ngIf="linesSource !== 'manual'"><i class="pi pi-check-circle sx-ok"></i> {{ (linesSource === 'grn' ? 'ret.filledReceipt' : 'ret.filledOrder') | label }}</span></div>
+        <div class="sf-empty" *ngIf="isLoadingLines"><i class="pi pi-spin pi-spinner"></i> {{ 'stock.loading' | label }}</div>
+        <table class="sx-lines sx-ret" formArrayName="lines" *ngIf="!isLoadingLines"><thead><tr><th>{{ 'stock.item' | label }} *</th><th>{{ 'stock.batch' | label }}</th><th class="n">{{ 'ret.many' | label }} *</th><th>{{ 'product.unit' | label }}</th><th>{{ 'rets.why' | label }} *</th><th>{{ 'ret.condition' | label }}</th><th class="n">{{ 'stock.price' | label }}</th><th></th></tr></thead><tbody>
+          <tr *ngFor="let line of linesArray.controls; let i = index" [formGroupName]="i">
+            <td><strong *ngIf="!line.get('typed')?.value">{{ line.get('itemDescription')?.value }}</strong>
                 <p-autoComplete *ngIf="line.get('typed')?.value"
                   [(ngModel)]="lineProductSelections[i]"
                   [ngModelOptions]="{standalone: true}"
@@ -147,7 +28,7 @@
                   (onSelect)="onProductSelected($event.value, i)"
                   (ngModelChange)="onProductInputChange($event, i)"
                   [field]="'name'"
-                  placeholder="Search by name or type a description..."
+                  [placeholder]="'ret.nameHint' | label" appendTo="body"
                   styleClass="w-full"
                   [forceSelection]="false"
                   [dropdown]="false">
@@ -156,88 +37,18 @@
                       <span class="product-name">{{ p.name }}</span>
                     </div>
                   </ng-template>
-                </p-autoComplete>
-
-                <small class="field-hint" *ngIf="line.get('typed')?.value">
-                  {{ pharmacy ? 'Search and pick the product: its stock is taken back when the return is dispatched.' : 'Search catalogue or type a description. Selecting a product auto-fills UOM and cost.' }}
-                </small>
-                <small class="error"
-                       *ngIf="line.get('itemDescription')?.touched && !line.get('itemDescription')?.value">
-                  Description is required.
-                </small>
-              </div>
-
-              <!-- Pharmacy: the batch being returned -->
-              <div class="form-field wide" *ngIf="pharmacy && line.get('grnLineUuid')?.value && line.get('batchNumber')?.value" data-testid="sro-grn-batch">
-                <label>Batch</label>
-                <input pInputText [value]="line.get('batchNumber')?.value" class="w-full" [readonly]="true" />
-                <small class="field-hint">From the goods receipt.</small>
-              </div>
-              <div class="form-field wide" *ngIf="batchesOf(line) as stock" data-testid="sro-batch">
-                <ng-container *ngIf="stock.isMedicine || stock.options.length">
-                  <label>Batch <span class="req" *ngIf="stock.isMedicine">*</span></label>
-                  <p-dropdown [options]="stock.options" formControlName="batchNumber" placeholder="Select the batch being returned"
-                              styleClass="w-full" appendTo="body" (onChange)="onBatchChange(line, $event.value)"></p-dropdown>
-                  <small class="error" *ngIf="!stock.options.length">No stock of this product in the chosen warehouse.</small>
-                </ng-container>
-              </div>
-
-              <div class="form-field">
-                <label>UOM</label>
-                <input pInputText formControlName="unitOfMeasure" class="w-full"
-                       placeholder="e.g. EA, KG, PCS" />
-              </div>
-
-              <div class="form-field">
-                <label>Qty to Return <span class="req">*</span></label>
-                <p-inputNumber formControlName="qtyToReturn" [min]="1" [max]="lineMaxQty[i]"
-                               (onInput)="onQtyInput($event, i)"
-                               styleClass="w-full"></p-inputNumber>
-                <small class="field-hint" *ngIf="linesSource !== 'manual' && lineMaxQty[i] < Infinity">
-                  Max {{ lineMaxQty[i] }} ({{ linesSource === 'grn' ? 'qty received' : 'qty ordered' }})
-                </small>
-                <small class="error" *ngIf="line.get('qtyToReturn')?.errors?.['max']">
-                  Cannot exceed {{ lineMaxQty[i] }}.
-                </small>
-              </div>
-
-              <div class="form-field">
-                <label>Return Reason <span class="req">*</span></label>
-                <p-dropdown [options]="returnReasonOptions" formControlName="returnReason"
-                            styleClass="w-full"></p-dropdown>
-              </div>
-
-              <div class="form-field">
-                <label>Condition</label>
-                <input pInputText formControlName="condition" class="w-full"
-                       placeholder="e.g. Damaged packaging" />
-              </div>
-
-              <div class="form-field">
-                <label>Unit Cost</label>
-                <p-inputNumber formControlName="unitCost" mode="currency" currency="USD"
-                               [minFractionDigits]="2" styleClass="w-full"
-                               [readonly]="linesSource !== 'manual'"></p-inputNumber>
-              </div>
-
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </section>
+                </p-autoComplete><small class="sx-red" *ngIf="line.get('itemDescription')?.touched && !line.get('itemDescription')?.value">{{ 'adjust.needed' | label }}</small></td>
+            <td><span class="sf-mono" *ngIf="pharmacy && line.get('grnLineUuid')?.value && line.get('batchNumber')?.value" data-testid="sro-grn-batch">{{ line.get('batchNumber')?.value }}</span>
+              <span *ngIf="batchesOf(line) as stock" data-testid="sro-batch"><ng-container *ngIf="stock.isMedicine || stock.options.length"><p-dropdown [options]="stock.options" formControlName="batchNumber" [placeholder]="(stock.isMedicine ? 'ret.chooseBatch' : 'stock.choose') | label" styleClass="w-full" appendTo="body" (onChange)="onBatchChange(line, $event.value)"></p-dropdown><small class="sx-red" *ngIf="!stock.options.length">{{ 'ret.noBatch' | label }}</small></ng-container></span></td>
+            <td class="n"><p-inputNumber formControlName="qtyToReturn" [min]="1" [max]="lineMaxQty[i]" (onInput)="onQtyInput($event, i)" styleClass="w-full"></p-inputNumber><small class="sf-mu" *ngIf="linesSource !== 'manual' && lineMaxQty[i] < Infinity">{{ 'ret.of' | label: { n: lineMaxQty[i] } }}</small><small class="sx-red" *ngIf="line.get('qtyToReturn')?.errors?.['max']">{{ 'ret.atMost' | label: { n: lineMaxQty[i] } }}</small></td>
+            <td><input pInputText formControlName="unitOfMeasure" [placeholder]="'unit.PKT' | label" /></td>
+            <td><p-dropdown [options]="returnReasonOptions" formControlName="returnReason" styleClass="w-full" appendTo="body"></p-dropdown></td>
+            <td><input pInputText formControlName="condition" [placeholder]="'ret.conditionHint' | label" /></td>
+            <td class="n"><p-inputNumber formControlName="unitCost" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" styleClass="w-full" [readonly]="linesSource !== 'manual'"></p-inputNumber></td>
+            <td><button *ngIf="linesArray.length > 1" type="button" class="sf-ib" (click)="removeLine(i)" [attr.aria-label]="'list.remove' | label"><i class="pi pi-times"></i></button></td>
+          </tr></tbody></table>
+        <div class="sx-reqfoot"><button class="sx-link2" type="button" (click)="addLine()"><i class="pi pi-plus"></i> {{ 'ret.add' | label }}</button></div>
+      </section>
     </div>
-
-    <!-- Form actions -->
-    <div class="sf-fbar">
-      <span class="sf-mu sf-sm">Stock is deducted from the source warehouse when the return is dispatched.</span>
-      <span class="sf-end">
-        <p-button label="Cancel" [text]="true" severity="secondary" type="button"
-                  routerLink="/portal/pages/warehouse/sro"></p-button>
-        <p-button label="Create Return Order" icon="pi pi-save"
-                  [loading]="isSubmitting" [disabled]="form.invalid" type="submit"></p-button>
-      </span>
-    </div>
-
   </form>
 </sf-page>
