@@ -2588,7 +2588,19 @@ export const EN = {
     'waitFor.Awaiting Approval (Variance)': 'A yes: the amount differs',
     'waitFor.Awaiting Approval (Matched)': 'A yes: all matches',
     'waitFor.Awaiting Approval (Pending)': 'A yes to pay',
-    'wait.part': 'Part of the work'
+    'wait.part': 'Part of the work',
+
+    // ── Receiving Differences ──
+    'came.sub': 'Deliveries where what came is not what you ordered.',
+    'came.ordered': 'Ordered',
+    'came.came': 'Came',
+    'came.accepted': 'Accepted',
+    'came.refused': 'Refused',
+    'came.empty': 'Everything came as ordered in these days.',
+    'came.less': '{n} less',
+    'came.more': '{n} more',
+    'came.same': 'Same',
+    'came.at': 'Received at'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */

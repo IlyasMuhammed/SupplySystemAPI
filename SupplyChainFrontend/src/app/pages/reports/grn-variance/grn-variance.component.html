@@ -1,73 +1,22 @@
 <p-toast />
-<sf-page [crumbs]="['Reports', 'GRN vs PO variance']">
-  <!-- Command bar -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Refresh" icon="pi pi-refresh" [text]="true"
-              (onClick)="load()" [loading]="isLoading"></p-button>
-    <p-button label="Download PDF" icon="pi pi-file-pdf" [text]="true"
-              (onClick)="downloadPdf()" [disabled]="!items.length"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div>
-        <h1>GRN vs PO variance <span class="sf-count">{{ items.length }}</span></h1>
-        <div class="sf-sub">Compare goods received against purchase orders to identify quantity discrepancies</div>
-      </div>
-    </div>
-
-    <!-- Filters -->
-    <div class="sf-filters">
-      <p-calendar [(ngModel)]="dateFrom" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
-                  placeholder="Date from" appendTo="body"></p-calendar>
-      <p-calendar [(ngModel)]="dateTo" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
-                  placeholder="Date to" appendTo="body"></p-calendar>
-      <p-button label="Apply" icon="pi pi-search" (onClick)="load()" [loading]="isLoading"></p-button>
-      <p-button label="Reset" icon="pi pi-times" [text]="true" (onClick)="resetFilters()"></p-button>
-    </div>
-
-    <!-- Table -->
-    <div class="sf-card p0">
-      <p-table [value]="items" [loading]="isLoading" [paginator]="true" [rows]="20"
-               responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-striped">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>GRN #</th>
-            <th>PO #</th>
-            <th>Supplier</th>
-            <th>Received At</th>
-            <th class="text-right">Ordered</th>
-            <th class="text-right">Received</th>
-            <th class="text-right">Accepted</th>
-            <th class="text-right">Rejected</th>
-            <th class="text-right">Variance</th>
-            <th class="text-center">Status</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td class="sf-mono font-bold">{{ row.grnNumber }}</td>
-            <td class="sf-mono">{{ row.poNumber }}</td>
+<sf-page [crumbs]="[('group.reports' | label), ('menu.receivingDifferences' | label)]">
+  <div class="sf-body sx sx2 rp">
+    <div class="sf-lr-head"><div><h1>{{ 'menu.receivingDifferences' | label }} <span class="sf-count">{{ items.length }}</span></h1><div class="sf-sub">{{ 'came.sub' | label }}</div></div><div class="sx-act"><p-button [label]="'rep.refresh' | label" icon="pi pi-refresh" [text]="true" (onClick)="load()" [loading]="isLoading"></p-button><p-button [label]="'rep.pdf' | label" icon="pi pi-download" [outlined]="true" severity="secondary" (onClick)="downloadPdf()" [disabled]="!items.length"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters"><sms-report-dates [(from)]="dateFrom" [(to)]="dateTo" (changed)="load()"></sms-report-dates></div></div>
+    <div class="sf-card p0"><p-table [value]="items" [loading]="isLoading" [paginator]="items.length > 20" [rows]="20" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>{{ 'rep.receipt' | label }}</th><th>{{ 'rep.order' | label }}</th><th>{{ 'rep.supplier' | label }}</th><th class="text-right">{{ 'came.ordered' | label }}</th><th class="text-right">{{ 'came.came' | label }}</th><th class="text-right">{{ 'came.accepted' | label }}</th><th class="text-right">{{ 'came.refused' | label }}</th><th class="text-right">{{ 'rep.difference' | label }}</th><th>{{ 'rep.status' | label }}</th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+            <td><span class="sf-mono"><strong>{{ row.grnNumber }}</strong></span><small class="rp-sub">{{ row.receivedAt | date:'dd MMM yyyy, h:mm a' }}</small></td>
+            <td><span class="sf-mono">{{ row.poNumber }}</span></td>
             <td>{{ row.supplierName }}</td>
-            <td>{{ row.receivedAt | date:'dd-MMM-yyyy, HH:mm' }}</td>
-            <td class="text-right">{{ row.totalOrdered | number:'1.2-2' }}</td>
-            <td class="text-right">{{ row.totalReceived | number:'1.2-2' }}</td>
-            <td class="text-right">{{ row.totalAccepted | number:'1.2-2' }}</td>
-            <td class="text-right" [class.text-red-500]="row.totalRejected > 0">
-              {{ row.totalRejected | number:'1.2-2' }}
-            </td>
-            <td class="text-right font-semibold" [class.text-orange-500]="row.varianceQty !== 0" [class.text-green-600]="row.varianceQty === 0">
-              {{ row.varianceQty | number:'1.2-2' }}
-            </td>
-            <td class="text-center">
-              <p-tag [value]="row.status" [severity]="getStatusSeverity(row.status)"></p-tag>
-            </td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="10" class="sf-empty">No variance data found for the selected period.</td></tr>
-        </ng-template>
-      </p-table>
-    </div>
+            <td class="text-right sf-num">{{ row.totalOrdered | number:'1.0-2' }}</td>
+            <td class="text-right sf-num">{{ row.totalReceived | number:'1.0-2' }}</td>
+            <td class="text-right sf-num">{{ row.totalAccepted | number:'1.0-2' }}</td>
+            <td class="text-right sf-num" [class.sx-red]="row.totalRejected > 0">{{ row.totalRejected | number:'1.0-2' }}</td>
+            <td class="text-right"><span class="sf-pill" [ngClass]="row.varianceQty > 0 ? 'er' : row.varianceQty < 0 ? 'wn' : 'ok'" data-testid="difference">{{ (row.varianceQty > 0 ? 'came.less' : row.varianceQty < 0 ? 'came.more' : 'came.same') | label: { n: abs(row.varianceQty) } }}</span></td>
+            <td><span class="sf-pill" [ngClass]="tone(row.status)">{{ labels.word('grnStatus', row.status) }}</span></td>
+          </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="9" class="sf-empty">{{ 'came.empty' | label }}</td></tr></ng-template>
+      </p-table></div>
   </div>
 </sf-page>

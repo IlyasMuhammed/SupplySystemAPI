@@ -2602,7 +2602,19 @@ export const UR: LabelSet = {
     'waitFor.Awaiting Approval (Variance)': 'منظوری: رقم میں فرق ہے',
     'waitFor.Awaiting Approval (Matched)': 'منظوری: سب ٹھیک ہے',
     'waitFor.Awaiting Approval (Pending)': 'ادائیگی کی منظوری',
-    'wait.part': 'کام کا حصہ'
+    'wait.part': 'کام کا حصہ',
+
+    // ── Receiving Differences ──
+    'came.sub': 'وہ ڈیلیوریاں جن میں آیا ہوا مال آرڈر جیسا نہیں۔',
+    'came.ordered': 'منگوایا',
+    'came.came': 'آیا',
+    'came.accepted': 'قبول کیا',
+    'came.refused': 'انکار کیا',
+    'came.empty': 'ان دنوں میں سب کچھ آرڈر کے مطابق آیا۔',
+    'came.less': '{n} کم',
+    'came.more': '{n} زیادہ',
+    'came.same': 'برابر',
+    'came.at': 'وصولی کا وقت'
 };
 
 /** Urdu, where an industry says it differently. */

@@ -1,26 +1,26 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FLOW } from '../../../shared/flow';
-import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
-import { TagModule } from 'primeng/tag';
-import { CalendarModule } from 'primeng/calendar';
 import { MessageService } from 'primeng/api';
 import { ReportsService, GrnVarianceItem } from '../../../services/reports.service';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import { ReportDatesComponent } from '../../../shared/report-dates/report-dates.component';
+import { toDateOnly } from '../../../shared/date-only';
 import { PdfService } from '../../../services/pdf.service';
 
 @Component({
   selector: 'app-grn-variance',
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, ButtonModule, InputTextModule, ToastModule, TagModule, CalendarModule, ...FLOW],
+  imports: [CommonModule, TableModule, ButtonModule, InputTextModule, ToastModule, ReportDatesComponent, LabelPipe, ...FLOW],
   templateUrl: './grn-variance.component.html',
-  styleUrls: ['./grn-variance.component.scss'],
   providers: [MessageService]
 })
 export class GrnVarianceComponent implements OnInit {
+  readonly labels = inject(Labels);
   items: GrnVarianceItem[] = [];
   isLoading = true;
   dateFrom: Date | null = null;
@@ -39,32 +39,19 @@ export class GrnVarianceComponent implements OnInit {
       next:  r => { this.isLoading = false; this.items = r.success ? r.result : []; },
       error: () => {
         this.isLoading = false;
-        this.msg.add({ severity: 'error', summary: 'Error', detail: 'Failed to load variance data.' });
+        this.msg.add({ severity: 'error', summary: this.labels.get('rep.error'), detail: this.labels.get('rep.loadFailed') });
       }
     });
   }
 
-  resetFilters(): void {
-    this.dateFrom = null;
-    this.dateTo   = null;
-    this.load();
-  }
-
-  getStatusSeverity(status: string): 'success' | 'warn' | 'danger' | 'info' | 'secondary' {
-    switch ((status || '').toLowerCase()) {
-      case 'completed':  return 'success';
-      case 'partial':    return 'warn';
-      case 'rejected':   return 'danger';
-      case 'pending':    return 'info';
-      default:           return 'secondary';
-    }
-  }
+  readonly abs = Math.abs;
+  tone(s: string): string { return s === 'APPROVED' ? 'ok' : s === 'REJECTED' ? 'er' : 'wn'; }
 
   downloadPdf(): void {
     this.pdf.downloadTableReport({
-      title: 'GRN Variance Report',
+      title: 'Receiving Differences',
       fileName: 'grn-variance',
-      columns: ['GRN #', 'PO #', 'Supplier', 'Received At', 'Ordered', 'Received', 'Accepted', 'Rejected', 'Variance', 'Status'],
+      columns: [this.labels.english('rep.receipt'), this.labels.english('rep.order'), this.labels.english('rep.supplier'), this.labels.english('came.at'), this.labels.english('came.ordered'), this.labels.english('came.came'), this.labels.english('came.accepted'), this.labels.english('came.refused'), this.labels.english('rep.difference'), this.labels.english('rep.status')],
       rows: this.items.map(r => [
         r.grnNumber, r.poNumber, r.supplierName,
         new Date(r.receivedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }),
@@ -75,7 +62,8 @@ export class GrnVarianceComponent implements OnInit {
     });
   }
 
+  /** The day picked, not its UTC instant: east of UTC that is the day before. */
   private toIsoDate(d: Date): string {
-    return d.toISOString().split('T')[0];
+    return toDateOnly(d);
   }
 }
