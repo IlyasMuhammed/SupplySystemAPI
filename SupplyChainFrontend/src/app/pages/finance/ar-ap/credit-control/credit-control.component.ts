@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -19,7 +19,9 @@ import {
 } from '../../../../services/ar-ap.service';
 import { AuthService } from '../../../service/auth.service';
 import { FLOW } from '../../../../shared/flow';
-import { addDays, arApError, creditModeHelp, creditStatus, daysBetween, labelOf, money, reasonProblem, riskTone, tempLimitProblem, today } from '../ar-ap.shared';
+import { Say, addDays, arApError, creditModeHelp, creditStatus, daysBetween, labelOf, money, reasonProblem, riskTone, tempLimitProblem, today } from '../ar-ap.shared';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 type Modal = 'hold' | 'release' | 'temp' | 'clearTemp' | 'tier' | 'reset' | null;
 
@@ -69,171 +71,167 @@ export function dunningView(p: PartnerFinancialProfile | null, procedures: Dunni
 @Component({
   selector: 'app-credit-control',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, TableModule,
+  imports: [LabelPipe, SearchKeyDirective, CommonModule, FormsModule, RouterModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, TableModule,
     TextareaModule, ToastModule, ...FLOW],
   providers: [MessageService],
   styleUrls: ['../../gl/gl.scss', '../ar-ap.scss'],
   template: `
 <p-toast></p-toast>
-<sf-page [crumbs]="['Finance', 'Receivables', 'Credit control', exposure?.customerName]">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <ng-container *ngIf="uuid && exposure && canManage">
-      <p-button *ngIf="!exposure.isOnHold" label="Place hold" icon="pi pi-lock" severity="danger" (onClick)="open('hold')" data-testid="place-hold"></p-button>
-      <p-button *ngIf="exposure.isOnHold" label="Release hold" icon="pi pi-lock-open" (onClick)="open('release')" data-testid="release-hold"></p-button>
-      <p-button label="Set temporary limit" icon="pi pi-arrow-up" [text]="true" (onClick)="open('temp')" data-testid="set-temp"></p-button>
-      <p-button *ngIf="tempActive" label="Clear temporary limit" icon="pi pi-times" [text]="true" (onClick)="open('clearTemp')" data-testid="clear-temp"></p-button>
-      <p-button label="Risk tier" icon="pi pi-flag" [text]="true" (onClick)="open('tier')" data-testid="set-tier"></p-button>
-    </ng-container>
-    <p-button *ngIf="uuid && exposure && canResetDunning" label="Reset dunning" icon="pi pi-replay" [text]="true" [disabled]="!dunning?.currentLevel"
-              (onClick)="open('reset')" data-testid="reset-dunning"></p-button>
-    <p-button *ngIf="uuid && exposure" label="View history" icon="pi pi-history" [text]="true" (onClick)="scrollToHistory()" data-testid="view-history"></p-button>
-    <span class="sf-end">
-      <a *ngIf="uuid && exposure && canStatement" class="p-button p-button-text" [routerLink]="[statementRoute]" [queryParams]="{ customer: uuid }" data-testid="statement-link">
-        <i class="pi pi-file"></i>&nbsp;Statement</a>
-      <a *ngIf="uuid" class="p-button p-button-text" [routerLink]="creditRoute" data-testid="back-list"><i class="pi pi-list"></i>&nbsp;All customers</a>
-      <a class="p-button p-button-text" [routerLink]="arRoute" data-testid="back"><i class="pi pi-arrow-left"></i>&nbsp;Back to AR</a>
-    </span>
-  </div>
+<sf-page [crumbs]="[('group.money' | label), ('credit.title' | label), exposure?.customerName]">
 
   <!-- The list -->
-  <div class="sf-body" *ngIf="!uuid">
-    <div class="sf-lr-head"><div><h1>Credit control <span class="sf-count">{{ listTotal }}</span></h1>
-      <div class="sf-sub">Customers with a credit profile or an open balance: limit, exposure and holds</div></div>
-      <div class="sf-filters">
-        <button type="button" class="sf-chip" [class.on]="!onHold && !overLimit" (click)="setFilter(null)" data-testid="chip-all">All</button>
-        <button type="button" class="sf-chip" [class.on]="overLimit" (click)="setFilter('over')" data-testid="chip-over">Over limit</button>
-        <button type="button" class="sf-chip" [class.on]="onHold" (click)="setFilter('hold')" data-testid="chip-hold">On hold</button>
-      </div></div>
+  <div class="sf-body sx sx2" *ngIf="!uuid">
+    <div class="sf-lr-head"><div><h1>{{ 'credit.title' | label }} <span class="sf-count">{{ listTotal }}</span></h1>
+      <div class="sf-sub">{{ 'credit.subtitle' | label }}</div></div><div class="sx-act"><a class="p-button p-button-text" [routerLink]="arRoute" data-testid="back"><i class="pi pi-arrow-left"></i>&nbsp;{{ 'money.goCustomers' | label }}</a></div></div>
 
     <section class="sf-card" *ngIf="canAdmin" data-testid="mode">
       <div class="sf-fields">
-        <div class="sf-fld"><label for="cc-mode">Credit control mode</label>
-          <p-select inputId="cc-mode" [options]="modes" [(ngModel)]="mode" (ngModelChange)="saveMode()" [disabled]="modeSaving" appendTo="body" data-testid="mode-select"></p-select></div>
+        <div class="sf-fld"><label for="cc-mode">{{ 'credit.over' | label }}</label>
+          <p-select inputId="cc-mode" [options]="modeOptions" optionLabel="label" optionValue="value" [(ngModel)]="mode" (ngModelChange)="saveMode()" [disabled]="modeSaving" appendTo="body" data-testid="mode-select"></p-select></div>
         <div class="sf-fld" style="grid-column: span 2"><label>&nbsp;</label><span class="sf-mu sf-sm">{{ modeHelp }}</span></div>
       </div>
     </section>
 
-    <div class="sf-filters">
-      <input pInputText class="sf-search" [(ngModel)]="search" (keyup.enter)="loadList(1)" placeholder="Customer name or code…" data-testid="search" />
+    <div class="sf-card sx-bar"><div class="sf-filters">
+      <input pInputText smsSearchKey class="sf-search" [(ngModel)]="search" (keyup.enter)="loadList(1)" [placeholder]="'credit.search' | label" data-testid="search" />
       <p-select [options]="tierOptions" [(ngModel)]="tierFilter" (ngModelChange)="loadList(1)" optionLabel="label" optionValue="value" appendTo="body" data-testid="tier-filter"></p-select>
-    </div>
+        <button type="button" class="sf-chip" [class.on]="!onHold && !overLimit" (click)="setFilter(null)" data-testid="chip-all">{{ 'list.all' | label }}</button>
+        <button type="button" class="sf-chip" [class.on]="overLimit" (click)="setFilter('over')" data-testid="chip-over">{{ 'credit.overLimit' | label }}</button>
+        <button type="button" class="sf-chip" [class.on]="onHold" (click)="setFilter('hold')" data-testid="chip-hold">{{ 'money.stopped' | label }}</button>
+    </div></div>
     <div class="gl-note er" *ngIf="listError" data-testid="list-error"><i class="pi pi-exclamation-triangle"></i><div>{{ listError }}</div></div>
     <section class="sf-card p0">
       <div class="gl-scroll">
         <p-table [value]="list" [lazy]="true" (onLazyLoad)="onLazy($event)" [loading]="listLoading" [paginator]="true" [rows]="pageSize" [totalRecords]="listTotal"
                  [rowsPerPageOptions]="[25, 50, 100]" dataKey="customerUuid" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '52rem' }" data-testid="list">
-          <ng-template pTemplate="header"><tr><th>Customer</th><th class="gl-num">Limit</th><th class="gl-num">Exposure</th><th class="gl-num">Available</th>
-            <th>Risk</th><th>Status</th></tr></ng-template>
+          <ng-template pTemplate="header"><tr><th>{{ 'list.customer' | label }}</th><th class="gl-num">{{ 'credit.upTo' | label }}</th><th class="gl-num">{{ 'credit.owes' | label }}</th><th class="gl-num">{{ 'credit.canBuy' | label }}</th>
+            <th>{{ 'credit.risk' | label }}</th><th>{{ 'list.status' | label }}</th></tr></ng-template>
           <ng-template pTemplate="body" let-e>
             <tr class="aa-click" (click)="openCustomer(e.customerUuid)" [attr.data-testid]="'row-' + e.customerUuid">
               <td><a [routerLink]="[creditRoute, e.customerUuid]" (click)="$event.stopPropagation()">{{ e.customerName }}</a>
                 <span class="sf-mu sf-sm" *ngIf="e.customerCode"> · {{ e.customerCode }}</span></td>
-              <td class="gl-num">{{ e.effectiveCreditLimit ? amount(e.effectiveCreditLimit) : 'No limit' }}</td>
+              <td class="gl-num">{{ e.effectiveCreditLimit ? amount(e.effectiveCreditLimit) : ('money.noLimit' | label) }}</td>
               <td class="gl-num" [class.aa-bad]="e.isOverLimit">{{ amount(e.totalExposure) }}</td>
               <td class="gl-num">{{ e.availableCredit === null || e.availableCredit === undefined ? '—' : amount(e.availableCredit) }}</td>
-              <td><span class="sf-pill" [ngClass]="tone(e.riskTier)">{{ e.riskTier }}</span></td>
-              <td><span class="sf-pill" [ngClass]="statusOf(e).tone">{{ statusOf(e).label }}</span></td>
+              <td><span class="sf-pill" [ngClass]="tone(e.riskTier)">{{ riskName(e.riskTier) }}</span></td>
+              <td><span class="sf-pill" [ngClass]="statusOf(e).tone">{{ statusName(statusOf(e).label) }}</span></td>
             </tr>
           </ng-template>
-          <ng-template pTemplate="emptymessage"><tr><td colspan="6" class="sf-empty" data-testid="list-empty">No customer matches.</td></tr></ng-template>
+          <ng-template pTemplate="emptymessage"><tr><td colspan="6" class="sf-empty" data-testid="list-empty">{{ 'credit.empty' | label }}</td></tr></ng-template>
         </p-table>
       </div>
     </section>
   </div>
 
-  <div class="sf-body" *ngIf="uuid && (loading || loadError)">
-    <div class="sf-card sf-empty" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
+  <div class="sf-body sx sx2" *ngIf="uuid && (loading || loadError)">
+    <div class="sf-card sf-empty" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> {{ 'stock.loading' | label }}</div>
     <div class="gl-note er" *ngIf="loadError" data-testid="load-error"><i class="pi pi-exclamation-triangle"></i><div>{{ loadError }}</div></div>
   </div>
 
   <ng-container *ngIf="uuid && !loading && exposure as e">
+    <div class="sf-filters sx2" style="padding:12px 20px 0;justify-content:flex-end">
+    <ng-container *ngIf="uuid && exposure && canManage">
+      <p-button *ngIf="!exposure.isOnHold" [label]="'credit.stop' | label" icon="pi pi-lock" severity="danger" (onClick)="open('hold')" data-testid="place-hold"></p-button>
+      <p-button *ngIf="exposure.isOnHold" [label]="'credit.allow' | label" icon="pi pi-lock-open" (onClick)="open('release')" data-testid="release-hold"></p-button>
+      <p-button [label]="'credit.raise' | label" icon="pi pi-arrow-up" [text]="true" (onClick)="open('temp')" data-testid="set-temp"></p-button>
+      <p-button *ngIf="tempActive" [label]="'credit.endRaise' | label" icon="pi pi-times" [text]="true" (onClick)="open('clearTemp')" data-testid="clear-temp"></p-button>
+      <p-button [label]="'credit.risk' | label" icon="pi pi-flag" [text]="true" (onClick)="open('tier')" data-testid="set-tier"></p-button>
+    </ng-container>
+    <p-button *ngIf="uuid && exposure && canResetDunning" [label]="'credit.restart' | label" icon="pi pi-replay" [text]="true" [disabled]="!dunning?.currentLevel"
+              (onClick)="open('reset')" data-testid="reset-dunning"></p-button>
+    <p-button *ngIf="uuid && exposure" [label]="'credit.history' | label" icon="pi pi-history" [text]="true" (onClick)="scrollToHistory()" data-testid="view-history"></p-button>
+    
+      <a *ngIf="uuid && exposure && canStatement" class="p-button p-button-text" [routerLink]="[statementRoute]" [queryParams]="{ customer: uuid }" data-testid="statement-link">
+        <i class="pi pi-file"></i>&nbsp;{{ 'credit.statement' | label }}</a>
+      <a *ngIf="uuid" class="p-button p-button-text" [routerLink]="creditRoute" data-testid="back-list"><i class="pi pi-list"></i>&nbsp;{{ 'credit.allCustomers' | label }}</a>
+      </div>
     <header class="sf-hdr">
       <div class="sf-t"><div>
-        <div class="sf-kicker">Credit control<ng-container *ngIf="e.customerCode"> · {{ e.customerCode }}</ng-container></div>
+        <div class="sf-kicker">{{ 'credit.title' | label }}<ng-container *ngIf="e.customerCode"> · {{ e.customerCode }}</ng-container></div>
         <h1 data-testid="title">{{ e.customerName }}
-          <span class="sf-pill" [ngClass]="status.tone" data-testid="status">{{ status.label }}</span>
-          <span class="sf-pill" [ngClass]="tone(e.riskTier)" data-testid="risk">{{ e.riskTier }} risk</span></h1>
-        <div class="sf-meta" *ngIf="e.isOnHold && profile?.creditHoldReason" data-testid="hold-reason">On hold: {{ profile?.creditHoldReason }}
+          <span class="sf-pill" [ngClass]="status.tone" data-testid="status">{{ statusName(status.label) }}</span>
+          <span class="sf-pill" [ngClass]="tone(e.riskTier)" data-testid="risk">{{ riskName(e.riskTier) }}</span></h1>
+        <div class="sf-meta" *ngIf="e.isOnHold && profile?.creditHoldReason" data-testid="hold-reason">{{ 'credit.stoppedWhy' | label: { reason: profile?.creditHoldReason ?? '' } }}
           <ng-container *ngIf="profile?.creditHoldByName"> · {{ profile?.creditHoldByName }}</ng-container></div>
       </div></div>
       <div class="sf-facts">
-        <div class="sf-kpi"><span class="l">Exposure</span><span class="v sm" data-testid="kpi-exposure">{{ amount(e.totalExposure) }}</span><span class="s">{{ e.baseCurrencyCode || '' }}</span></div>
-        <div class="sf-kpi"><span class="l">Available</span>
-          <span class="v sm" [class.er]="(e.availableCredit ?? 0) < 0" data-testid="kpi-available">{{ e.availableCredit === null || e.availableCredit === undefined ? 'No limit' : amount(e.availableCredit) }}</span></div>
+        <div class="sf-kpi"><span class="l">{{ 'credit.owes' | label }}</span><span class="v sm" data-testid="kpi-exposure">{{ amount(e.totalExposure) }}</span><span class="s">{{ e.baseCurrencyCode || '' }}</span></div>
+        <div class="sf-kpi"><span class="l">{{ 'credit.canBuy' | label }}</span>
+          <span class="v sm" [class.er]="(e.availableCredit ?? 0) < 0" data-testid="kpi-available">{{ e.availableCredit === null || e.availableCredit === undefined ? ('money.noLimit' | label) : amount(e.availableCredit) }}</span></div>
       </div>
     </header>
 
-    <div class="sf-body">
+    <div class="sf-body sx sx2">
       <div class="gl-note" *ngIf="e.creditControlMode === 'Off'" data-testid="mode-off"><i class="pi pi-info-circle"></i>
-        <div>Credit control is switched off for this organization: sale orders are not checked and holds do not block them (D-5).</div></div>
+        <div>{{ 'credit.isOff' | label }}</div></div>
       <div class="gl-note" *ngIf="e.creditControlMode === 'Warn'" data-testid="mode-warn"><i class="pi pi-info-circle"></i>
-        <div>Credit control warns only: a hold blocks new sale orders, an exceeded limit is a warning.</div></div>
+        <div>{{ 'credit.isWarn' | label }}</div></div>
 
       <!-- Task 546 -->
       <section class="sf-card" data-testid="credit">
-        <div class="sf-ch"><h2>Credit</h2></div>
+        <div class="sf-ch"><h2>{{ 'credit.credit' | label }}</h2></div>
         <div class="aa-kv-grid">
-          <div><span class="l">Credit limit</span><span class="v" data-testid="limit">{{ e.creditLimit ? amount(e.creditLimit) : 'No limit' }}</span>
-            <span class="s">from the customer master<ng-container *ngIf="canEditCustomer"> · <a [routerLink]="['/portal/pages/customers', uuid]">change</a></ng-container></span></div>
-          <div><span class="l">Temporary limit</span><span class="v" data-testid="temp">{{ tempActive ? amount(e.temporaryCreditLimit) : '—' }}</span>
-            <span class="s" *ngIf="tempActive">expires {{ e.temporaryCreditExpiry | date:'dd MMM yyyy' }}</span>
-            <span class="s" *ngIf="!tempActive && e.temporaryCreditLimit">expired {{ e.temporaryCreditExpiry | date:'dd MMM yyyy' }}</span></div>
-          <div><span class="l">Effective limit</span><span class="v" data-testid="effective">{{ e.effectiveCreditLimit ? amount(e.effectiveCreditLimit) : 'No limit' }}</span></div>
-          <div><span class="l">Current exposure</span><span class="v" [class.er]="e.isOverLimit" data-testid="exposure">{{ amount(e.totalExposure) }}</span>
-            <span class="s" data-testid="breakdown">Open orders {{ amount(e.openOrdersAmount) }} · Open invoices {{ amount(e.openInvoicesAmount) }}</span></div>
-          <div><span class="l">Available credit</span>
+          <div><span class="l">{{ 'credit.upTo' | label }}</span><span class="v" data-testid="limit">{{ e.creditLimit ? amount(e.creditLimit) : ('money.noLimit' | label) }}</span>
+            <span class="s">{{ 'credit.fromPage' | label }}<ng-container *ngIf="canEditCustomer"> · <a [routerLink]="['/portal/pages/customers', uuid]">{{ 'credit.change' | label }}</a></ng-container></span></div>
+          <div><span class="l">{{ 'credit.raised' | label }}</span><span class="v" data-testid="temp">{{ tempActive ? amount(e.temporaryCreditLimit) : '—' }}</span>
+            <span class="s" *ngIf="tempActive">{{ 'credit.until' | label: { date: (e.temporaryCreditExpiry | date:'dd MMM yyyy')! } }}</span>
+            <span class="s" *ngIf="!tempActive && e.temporaryCreditLimit">{{ 'credit.ended' | label: { date: (e.temporaryCreditExpiry | date:'dd MMM yyyy')! } }}</span></div>
+          <div><span class="l">{{ 'credit.used' | label }}</span><span class="v" data-testid="effective">{{ e.effectiveCreditLimit ? amount(e.effectiveCreditLimit) : ('money.noLimit' | label) }}</span></div>
+          <div><span class="l">{{ 'credit.owes' | label }}</span><span class="v" [class.er]="e.isOverLimit" data-testid="exposure">{{ amount(e.totalExposure) }}</span>
+            <span class="s" data-testid="breakdown">{{ 'credit.parts' | label: { orders: amount(e.openOrdersAmount), invoices: amount(e.openInvoicesAmount) } }}</span></div>
+          <div><span class="l">{{ 'credit.canBuy' | label }}</span>
             <span class="v" [class.er]="(e.availableCredit ?? 0) < 0" [class.ok]="(e.availableCredit ?? -1) >= 0" data-testid="available">
               {{ e.availableCredit === null || e.availableCredit === undefined ? '—' : amount(e.availableCredit) }}</span></div>
-          <div><span class="l">Status</span><span class="v"><span class="sf-pill" [ngClass]="status.tone">{{ status.label }}</span></span></div>
+          <div><span class="l">{{ 'list.status' | label }}</span><span class="v"><span class="sf-pill" [ngClass]="status.tone">{{ statusName(status.label) }}</span></span></div>
         </div>
       </section>
 
       <!-- Task 547 -->
       <section class="sf-card" data-testid="dunning">
-        <div class="sf-ch"><h2>Dunning status</h2><span class="sf-end sf-mu sf-sm" *ngIf="dunning?.procedureCode">{{ dunning?.procedureCode }}</span></div>
+        <div class="sf-ch"><h2>{{ 'money.reminders' | label }}</h2><span class="sf-end sf-mu sf-sm" *ngIf="dunning?.procedureCode">{{ dunning?.procedureCode }}</span></div>
         <div class="aa-kv-grid" *ngIf="dunning as d">
-          <div><span class="l">Current level</span><span class="v" data-testid="dunning-level">{{ d.currentLevel }}<ng-container *ngIf="d.maxLevel"> of {{ d.maxLevel }}</ng-container></span></div>
-          <div><span class="l">Last dunning</span><span class="v">{{ d.lastDunningDate ? (d.lastDunningDate | date:'dd MMM yyyy') : '—' }}</span></div>
-          <div><span class="l">Next dunning</span><span class="v" data-testid="dunning-next">{{ nextDunningText }}</span></div>
-          <div><span class="l">Block sales</span><span class="v" data-testid="dunning-block">{{ blockText }}</span></div>
+          <div><span class="l">{{ 'credit.now' | label }}</span><span class="v" data-testid="dunning-level">{{ d.currentLevel }}<ng-container *ngIf="d.maxLevel"> {{ 'credit.of' | label: { n: d.maxLevel } }}</ng-container></span></div>
+          <div><span class="l">{{ 'credit.last' | label }}</span><span class="v">{{ d.lastDunningDate ? (d.lastDunningDate | date:'dd MMM yyyy') : '—' }}</span></div>
+          <div><span class="l">{{ 'credit.next' | label }}</span><span class="v" data-testid="dunning-next">{{ nextDunningText }}</span></div>
+          <div><span class="l">{{ 'credit.stopSales' | label }}</span><span class="v" data-testid="dunning-block">{{ blockText }}</span></div>
         </div>
-        <div class="sf-empty" *ngIf="!dunning">The dunning status could not be read.</div>
+        <div class="sf-empty" *ngIf="!dunning">{{ 'credit.noReminders' | label }}</div>
       </section>
 
       <!-- Task 549 -->
       <section id="cc-history" class="sf-card p0" data-testid="history">
-        <div class="sf-ch sf-pad"><h2>Credit hold history <span class="sf-count">{{ history.length }}</span></h2></div>
+        <div class="sf-ch sf-pad"><h2>{{ 'credit.changes' | label }} <span class="sf-count">{{ history.length }}</span></h2></div>
         <div class="gl-scroll">
           <table class="aa-table" style="min-width:40rem">
-            <thead><tr><th>Date</th><th>Action</th><th>Reason</th><th class="gl-num">Amount</th><th>By</th></tr></thead>
+            <thead><tr><th>{{ 'invoices.date' | label }}</th><th>{{ 'credit.action' | label }}</th><th>{{ 'list.reason' | label }}</th><th class="gl-num">{{ 'list.amount' | label }}</th><th>{{ 'money.by' | label }}</th></tr></thead>
             <tbody>
               <tr *ngFor="let h of history" [attr.data-testid]="'history-' + h.uuid">
                 <td>{{ h.requestedAt | date:'dd MMM yyyy' }}</td>
                 <td>{{ label(h.action) }}<span class="sf-mu sf-sm" *ngIf="h.newValue"> {{ h.previousValue ? h.previousValue + ' → ' : '→ ' }}{{ h.newValue }}</span>
                   <span class="sf-mu sf-sm sf-mono" *ngIf="h.sourceDocumentNumber"> · {{ h.sourceDocumentNumber }}</span></td>
                 <td>{{ h.reason }}</td>
-                <td class="gl-num">{{ h.amount ? amount(h.amount) : '' }}<span class="sf-mu sf-sm" *ngIf="h.expiryDate"> until {{ h.expiryDate | date:'dd MMM yyyy' }}</span></td>
+                <td class="gl-num">{{ h.amount ? amount(h.amount) : '' }}<span class="sf-mu sf-sm" *ngIf="h.expiryDate"> {{ 'credit.until' | label: { date: (h.expiryDate | date:'dd MMM yyyy')! } }}</span></td>
                 <td>{{ h.requestedByName || '' }}</td>
               </tr>
-              <tr *ngIf="!history.length"><td colspan="5" class="sf-empty" data-testid="history-empty">No holds, releases or limit changes yet.</td></tr>
+              <tr *ngIf="!history.length"><td colspan="5" class="sf-empty" data-testid="history-empty">{{ 'credit.noChanges' | label }}</td></tr>
             </tbody>
           </table>
         </div>
       </section>
 
       <section class="sf-card p0" data-testid="dunning-history">
-        <div class="sf-ch sf-pad"><h2>Dunning history <span class="sf-count">{{ dunningHistory.length }}</span></h2></div>
+        <div class="sf-ch sf-pad"><h2>{{ 'credit.sent' | label }} <span class="sf-count">{{ dunningHistory.length }}</span></h2></div>
         <div class="gl-scroll">
           <table class="aa-table" style="min-width:36rem">
-            <thead><tr><th>When</th><th>Event</th><th>Level</th><th class="gl-num">Amount</th><th>Detail</th><th>Status</th></tr></thead>
+            <thead><tr><th>{{ 'credit.when' | label }}</th><th>{{ 'ledger.what' | label }}</th><th>{{ 'money.reminder' | label }}</th><th class="gl-num">{{ 'list.amount' | label }}</th><th>{{ 'ledger.details' | label }}</th><th>{{ 'list.status' | label }}</th></tr></thead>
             <tbody>
               <tr *ngFor="let d of dunningHistory" data-testid="dunning-event">
                 <td>{{ d.at | date:'dd MMM yyyy' }}<span class="sf-mu sf-sm sf-mono" *ngIf="d.runNumber"> · {{ d.runNumber }}</span></td>
-                <td>{{ d.kind }}</td><td>{{ d.level ?? '' }}</td>
+                <td>{{ label(d.kind) }}</td><td>{{ d.level ?? '' }}</td>
                 <td class="gl-num">{{ d.amount ? amount(d.amount) : '' }}</td>
-                <td>{{ d.detail || '' }}<span class="sf-mu sf-sm" *ngIf="d.byName"> · {{ d.byName }}</span></td><td>{{ d.status || '' }}</td>
+                <td>{{ d.detail || '' }}<span class="sf-mu sf-sm" *ngIf="d.byName"> · {{ d.byName }}</span></td><td>{{ label(d.status) }}</td>
               </tr>
-              <tr *ngIf="!dunningHistory.length"><td colspan="6" class="sf-empty">No dunning notices sent to this customer.</td></tr>
+              <tr *ngIf="!dunningHistory.length"><td colspan="6" class="sf-empty">{{ 'credit.noneSent' | label }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -247,26 +245,29 @@ export function dunningView(p: PartnerFinancialProfile | null, procedures: Dunni
           styleClass="sdlg" data-testid="dialog">
   <div class="aa-dlg-body">
     <ng-container *ngIf="modal === 'temp'">
-      <div class="sf-fld"><label for="cc-amt" class="sf-req">Temporary limit</label>
+      <div class="sf-fld"><label for="cc-amt" class="sf-req">{{ 'credit.raisedAmount' | label }}</label>
         <p-inputNumber inputId="cc-amt" [(ngModel)]="tempAmount" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" styleClass="aa-wide"
                        data-testid="temp-amount"></p-inputNumber></div>
-      <div class="sf-fld"><label for="cc-exp" class="sf-req">Expires on</label>
+      <div class="sf-fld"><label for="cc-exp" class="sf-req">{{ 'credit.endsOn' | label }}</label>
         <input pInputText id="cc-exp" type="date" [(ngModel)]="tempExpiry" [min]="tomorrow" data-testid="temp-expiry" /></div>
     </ng-container>
-    <div class="sf-fld" *ngIf="modal === 'tier'"><label for="cc-tier" class="sf-req">Risk tier</label>
-      <p-select inputId="cc-tier" [options]="tiers" [(ngModel)]="tier" appendTo="body" data-testid="tier"></p-select></div>
-    <div class="sf-fld"><label for="cc-reason" class="sf-req">Reason</label>
+    <div class="sf-fld" *ngIf="modal === 'tier'"><label for="cc-tier" class="sf-req">{{ 'credit.risk' | label }}</label>
+      <p-select inputId="cc-tier" [options]="riskOptions" optionLabel="label" optionValue="value" [(ngModel)]="tier" appendTo="body" data-testid="tier"></p-select></div>
+    <div class="sf-fld"><label for="cc-reason" class="sf-req">{{ 'list.reason' | label }}</label>
       <textarea pTextarea id="cc-reason" rows="3" [(ngModel)]="reason" maxlength="500" data-testid="reason"></textarea></div>
-    <div class="gl-note wn" *ngIf="modal === 'hold'"><i class="pi pi-info-circle"></i><div>While on hold every new sale order for this customer is refused, whatever the limit (BR-CR-003), unless credit control is off.</div></div>
+    <div class="gl-note wn" *ngIf="modal === 'hold'"><i class="pi pi-info-circle"></i><div>{{ 'credit.stopNote' | label }}</div></div>
     <div class="gl-note er" *ngIf="dialogError" data-testid="dialog-error"><i class="pi pi-exclamation-triangle"></i><div>{{ dialogError }}</div></div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="close()"></p-button>
+    <p-button [label]="'common.cancel' | label" [text]="true" severity="secondary" (onClick)="close()"></p-button>
     <p-button [label]="modalAction" [severity]="modal === 'hold' ? 'danger' : undefined" [disabled]="busy" [loading]="busy" (onClick)="submit()" data-testid="submit"></p-button>
   </ng-template>
 </p-dialog>`
 })
 export class CreditControlComponent implements OnInit {
+  private readonly labels = inject(Labels);
+  /** Messages in the reader's language. */
+  private readonly say: Say = (key, values) => this.labels.get(key, values);
   private readonly api = inject(ArApService);
   private readonly auth = inject(AuthService);
   private readonly messages = inject(MessageService);
@@ -276,9 +277,14 @@ export class CreditControlComponent implements OnInit {
   readonly arRoute = AR_ROUTE;
   readonly creditRoute = CREDIT_ROUTE;
   readonly statementRoute = STATEMENT_ROUTE;
-  readonly tiers = RISK_TIERS;
-  readonly modes = CREDIT_CONTROL_MODES;
-  readonly tierOptions = [{ label: 'Any risk', value: null as string | null }, ...RISK_TIERS.map(t => ({ label: `${t} risk`, value: t as string | null }))];
+  private readonly modes = computed(() => this.labels.options('overLimit', CREDIT_CONTROL_MODES));
+  get modeOptions() { return this.modes(); }
+  riskName(t: string | null | undefined): string { return this.labels.word('creditRisk', t); }
+  statusName(l: string): string { return l ? this.labels.get(l === 'On hold' ? 'money.stopped' : l === 'Over limit' ? 'credit.overLimit' : 'credit.ok') : ''; }
+  private readonly risks = computed(() => this.labels.options('creditRisk', RISK_TIERS));
+  get riskOptions() { return this.risks(); }
+  private readonly riskFilter = computed(() => [{ label: this.labels.get('creditRisk.any'), value: null as string | null }, ...this.risks()]);
+  get tierOptions() { return this.riskFilter(); }
   readonly tomorrow = addDays(today(), 1);
 
   uuid = '';
@@ -321,7 +327,7 @@ export class CreditControlComponent implements OnInit {
   get status() { return creditStatus(this.exposure); }
   get dunning(): DunningView | null { return dunningView(this.profile, this.procedures); }
 
-  get modeHelp(): string { return creditModeHelp(this.mode); }
+  get modeHelp(): string { return creditModeHelp(this.mode, this.say); }
 
   get tempActive(): boolean {
     const e = this.exposure;
@@ -332,39 +338,39 @@ export class CreditControlComponent implements OnInit {
   get nextDunningText(): string {
     const d = this.dunning;
     if (!d) return '—';
-    if (d.excluded) return 'Excluded from dunning';
-    if (!d.nextLevel) return d.maxLevel && d.currentLevel >= d.maxLevel ? 'Final level reached' : '—';
-    if (!d.nextDate) return `Level ${d.nextLevel} when overdue`;
+    if (d.excluded) return this.labels.get('credit.noRemind');
+    if (!d.nextLevel) return d.maxLevel && d.currentLevel >= d.maxLevel ? this.labels.get('credit.lastDone') : '—';
+    if (!d.nextDate) return this.labels.get('credit.whenLate', { n: d.nextLevel });
     const days = daysBetween(today(), d.nextDate);
-    return days <= 0 ? `Level ${d.nextLevel} at the next run` : `Level ${d.nextLevel} in ${days} day${days === 1 ? '' : 's'}`;
+    return this.labels.get(days <= 0 ? 'credit.nextTime' : days === 1 ? 'credit.inDay' : 'credit.inDays', { n: d.nextLevel, days });
   }
 
   get blockText(): string {
     const d = this.dunning;
-    if (!d?.blockSalesAtLevel) return 'Never';
-    return d.blockApplies ? `At level ${d.blockSalesAtLevel}` : `At level ${d.blockSalesAtLevel} (not for this customer)`;
+    if (!d?.blockSalesAtLevel) return this.labels.get('money.never');
+    return this.labels.get(d.blockApplies ? 'credit.atN' : 'credit.atNot', { n: d.blockSalesAtLevel });
   }
 
   get modalTitle(): string {
     switch (this.modal) {
-      case 'hold': return 'Place credit hold';
-      case 'release': return 'Release credit hold';
-      case 'temp': return 'Set temporary limit';
-      case 'clearTemp': return 'Clear temporary limit';
-      case 'tier': return 'Change risk tier';
-      case 'reset': return 'Reset dunning level';
+      case 'hold': return this.labels.get('credit.stop');
+      case 'release': return this.labels.get('credit.allow');
+      case 'temp': return this.labels.get('credit.raise');
+      case 'clearTemp': return this.labels.get('credit.endRaise');
+      case 'tier': return this.labels.get('credit.changeRisk');
+      case 'reset': return this.labels.get('credit.restart');
       default: return '';
     }
   }
 
   get modalAction(): string {
     switch (this.modal) {
-      case 'hold': return 'Place hold';
-      case 'release': return 'Release';
-      case 'temp': return 'Set limit';
-      case 'clearTemp': return 'Clear';
-      case 'tier': return 'Save';
-      default: return 'Reset to 0';
+      case 'hold': return this.labels.get('money.stop');
+      case 'release': return this.labels.get('money.allow');
+      case 'temp': return this.labels.get('credit.doRaise');
+      case 'clearTemp': return this.labels.get('credit.doEnd');
+      case 'tier': return this.labels.get('money.save');
+      default: return this.labels.get('credit.doRestart');
     }
   }
 
@@ -397,17 +403,17 @@ export class CreditControlComponent implements OnInit {
     this.listError = '';
     this.api.getExposures({ overLimit: this.overLimit, onHold: this.onHold, riskTier: this.tierFilter, search: this.search, page, pageSize: this.pageSize }).subscribe({
       next: r => { if (seq !== this.listSeq) return; this.listLoading = false; this.list = r.data; this.listTotal = r.totalRecords; },
-      error: err => { if (seq !== this.listSeq) return; this.listLoading = false; this.list = []; this.listTotal = 0; this.listError = arApError(err, 'The customers could not be loaded.'); }
+      error: err => { if (seq !== this.listSeq) return; this.listLoading = false; this.list = []; this.listTotal = 0; this.listError = arApError(err, this.labels.get('list.failed')); }
     });
   }
 
   saveMode(): void {
     this.modeSaving = true;
     this.api.updateSettings({ creditControlMode: this.mode }).subscribe({
-      next: s => { this.modeSaving = false; this.mode = s?.creditControlMode ?? this.mode; this.toast('success', `Credit control is now ${this.mode}.`); },
+      next: s => { this.modeSaving = false; this.mode = s?.creditControlMode ?? this.mode; this.toast('success', this.labels.get('overLimit.saved', { name: this.labels.word('overLimit', this.mode) })); },
       error: err => {
         this.modeSaving = false;
-        this.toast('error', arApError(err, 'The mode could not be saved.'));
+        this.toast('error', arApError(err, this.labels.get('list.notSaved')));
         this.api.getSettings().pipe(catchError(() => of(null))).subscribe(s => { if (s) this.mode = s.creditControlMode; });
       }
     });
@@ -422,7 +428,7 @@ export class CreditControlComponent implements OnInit {
     this.loadError = '';
     this.api.getExposure(this.uuid).subscribe({
       next: e => { this.loading = false; this.exposure = e; this.tier = e.riskTier || 'Medium'; },
-      error: err => { this.loading = false; this.exposure = null; this.loadError = arApError(err, 'The customer\'s credit could not be loaded.'); }
+      error: err => { this.loading = false; this.exposure = null; this.loadError = arApError(err, this.labels.get('list.failed')); }
     });
     this.api.getProfile(this.uuid, 'Customer').pipe(catchError(() => of(null))).subscribe(p => this.profile = p);
     if (!this.procedures.length) this.api.getProcedures().pipe(catchError(() => of([] as DunningProcedure[]))).subscribe(p => this.procedures = p);
@@ -449,19 +455,15 @@ export class CreditControlComponent implements OnInit {
   /** The dialog's refusal before sending, in the contract's words. */
   problem(): string | null {
     const e = this.exposure;
-    if (this.modal === 'temp') return tempLimitProblem(this.tempAmount, this.tempExpiry, this.reason, e?.creditLimit, e?.customerName ?? 'The customer');
-    if (this.modal === 'tier' && this.tier === e?.riskTier) return 'Choose a different tier.';
-    return reasonProblem(this.reason);
+    if (this.modal === 'temp') return tempLimitProblem(this.tempAmount, this.tempExpiry, this.reason, e?.creditLimit, e?.customerName ?? this.labels.get('credit.theCustomer'), undefined, this.say);
+    if (this.modal === 'tier' && this.tier === e?.riskTier) return this.labels.get('credit.sameRisk');
+    return reasonProblem(this.reason, undefined, this.say);
   }
 
   submit(): void {
     this.dialogError = this.problem() ?? '';
     if (this.dialogError) return;
     const reason = this.reason.trim();
-    const done: Record<string, string> = {
-      hold: 'The customer is on credit hold.', release: 'The credit hold is released.', temp: 'The temporary limit is set.',
-      clearTemp: 'The temporary limit is cleared.', tier: 'The risk tier is changed.', reset: 'The dunning level is reset to 0.'
-    };
     const kind = this.modal!;
     const call: Observable<unknown> = kind === 'hold' ? this.api.placeHold(this.uuid, reason)
       : kind === 'release' ? this.api.releaseHold(this.uuid, reason)
@@ -471,13 +473,13 @@ export class CreditControlComponent implements OnInit {
       : this.api.resetDunning(this.uuid, reason, 0);
     this.busy = true;
     call.subscribe({
-      next: () => { this.busy = false; this.modal = null; this.toast('success', done[kind]); this.load(); },
-      error: err => { this.busy = false; this.dialogError = arApError(err, 'The change could not be saved.'); }
+      next: () => { this.busy = false; this.modal = null; this.toast('success', this.labels.get('credit.done')); this.load(); },
+      error: err => { this.busy = false; this.dialogError = arApError(err, this.labels.get('list.notSaved')); }
     });
   }
 
   tone(t: string | null | undefined): string { return riskTone(t); }
-  label(s: string | null | undefined): string { return labelOf(s); }
+  label(s: string | null | undefined): string { const text = this.labels.word('moneyCode', s); return text === s ? labelOf(s) : text; }
   amount(n: number | null | undefined): string { return money(n); }
 
   private toast(severity: 'success' | 'error', detail: string): void {

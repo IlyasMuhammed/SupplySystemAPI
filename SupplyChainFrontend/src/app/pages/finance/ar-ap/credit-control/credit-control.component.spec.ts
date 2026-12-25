@@ -25,17 +25,17 @@ describe('CreditControlComponent (A48 tasks 545–551)', () => {
     const m = await detail(['AR_VIEW']);
     expect(m.text('title')).toContain('Acme Corp');
     expect(m.text('limit')).toContain('100,000.00');
-    expect(m.text('breakdown')).toBe('Open orders 35,000.00 · Open invoices 52,500.00');
+    expect(m.text('breakdown')).toBe('Orders not billed 35,000.00 · Unpaid invoices 52,500.00');
     expect(m.text('exposure')).toContain('87,500.00');
     expect(m.text('available')).toContain('12,500.00');
-    expect(m.text('status')).toBe('Active');
+    expect(m.text('status')).toBe('OK');
   });
 
   it('dunning status from the profile and the procedure: level 2 of 4, next level date, block at 4 (547)', async () => {
     const m = await detail(['AR_VIEW']);
     expect(m.text('dunning-level')).toBe('2 of 4');
     expect(m.c.dunning?.nextDate).toBe('2026-10-24');
-    expect(m.text('dunning-block')).toBe('At level 4');
+    expect(m.text('dunning-block')).toBe('At reminder 4');
     expect(dunningView(profile({ currentDunningLevel: 4 }), [procedure()])?.nextLevel).toBeNull();
     expect(dunningView(profile({ blockSalesAtDunning: false }), [procedure()])?.blockApplies).toBeFalse();
   });
@@ -53,20 +53,20 @@ describe('CreditControlComponent (A48 tasks 545–551)', () => {
 
   it('hold history table (549)', async () => {
     const m = await detail(['AR_VIEW']);
-    expect(m.text('history-h1')).toContain('Hold');
+    expect(m.text('history-h1')).toContain('Stopped');
     expect(m.text('history-h1')).toContain('60+ days overdue');
     expect(m.text('history-h1')).toContain('J. Smith');
     expect(m.text('history-h1')).toContain('No hold → On hold');
     // Dunning history events, newest first.
     expect(m.c.dunningHistory.map(e => e.runNumber)).toEqual(['DUN-0006', 'DUN-0002']);
-    expect(m.text('dunning-history')).toContain('Notice');
+    expect(m.text('dunning-history')).toContain('Reminder');
   });
 
   it('place hold needs a reason, then posts it (550)', async () => {
     const m = await detail(['AR_VIEW', 'CREDIT_MANAGE']);
     m.c.open('hold');
     m.c.submit();
-    expect(m.c.dialogError).toBe('A reason is required.');
+    expect(m.c.dialogError).toBe('Write the reason.');
     expect(m.api.placeHold).not.toHaveBeenCalled();
     m.c.reason = ' 60+ days overdue ';
     m.c.submit();
@@ -82,7 +82,7 @@ describe('CreditControlComponent (A48 tasks 545–551)', () => {
     m.c.tempExpiry = '2099-01-01';
     m.c.reason = 'Large order';
     m.c.submit();
-    expect(m.c.dialogError).toBe('The temporary limit must be above the permanent limit (100,000.00).');
+    expect(m.c.dialogError).toBe('It must be more than the limit they have now (100,000.00).');
     m.c.tempAmount = 120000;
     m.c.submit();
     expect(m.api.setTemporaryLimit).toHaveBeenCalledWith('c1', { amount: 120000, expiryDate: '2099-01-01', reason: 'Large order' });
@@ -108,7 +108,7 @@ describe('CreditControlComponent (A48 tasks 545–551)', () => {
     } });
     m.c.onLazy({ first: 0, rows: 25 });
     m.fixture.detectChanges();
-    expect(m.text('row-c1')).toContain('On hold');
+    expect(m.text('row-c1')).toContain('Stopped');
     expect(m.c.mode).toBe('Warn');
     m.c.setFilter('hold');
     expect(m.api.getExposures).toHaveBeenCalledWith(jasmine.objectContaining({ onHold: true, overLimit: false, page: 1 }));
