@@ -10,7 +10,7 @@ describe('PaymentSchedulesComponent (A48 C10 / C15)', () => {
     const m = await mount(PaymentSchedulesComponent, { perms: ['AP_VIEW'], prepare: api => api.getUpcomingPayments.and.returnValue(of(rows)) });
     expect(m.api.getUpcomingPayments).toHaveBeenCalledWith(m.c.from, m.c.to);
     expect(m.c.rows.map(r => r.uuid)).toEqual(['1', '2']);
-    expect(m.text('sched-1')).toContain('2d late');
+    expect(m.text('sched-1')).toContain('2 days late');
     expect(m.text('sched-2')).toContain('Disputed');
     expect(m.text('totals')).toContain('2,000.00');
     expect(m.q('block-1')).toBeNull();
@@ -24,7 +24,7 @@ describe('PaymentSchedulesComponent (A48 C10 / C15)', () => {
     } });
     m.c.openBlock(m.c.rows[0]);
     m.c.block();
-    expect(m.c.dialogError).toBe('A reason is required.');
+    expect(m.c.dialogError).toBe('Write the reason.');
     m.c.reason = 'Wrong quantity';
     m.c.block();
     expect(m.api.blockSchedule).toHaveBeenCalledWith('1', 'Wrong quantity');
@@ -47,9 +47,9 @@ describe('PaymentSchedulesComponent (A48 C10 / C15)', () => {
     expect(m.api.getCashFlow).toHaveBeenCalledWith(jasmine.any(String), 8);
     expect(m.c.barWidth(50)).toBe(50);
     expect(m.q('week-2026-10-26')).not.toBeNull();
-    expect(m.text('week-2026-11-02')).toContain('25.00 blocked');
+    expect(m.text('week-2026-11-02')).toContain('25.00 stopped');
     expect(m.text('cashflow-total')).toContain('150.00');
-    expect(m.text('cashflow-total')).toContain('30.00 already overdue (2)');
+    expect(m.text('cashflow-total')).toContain('30.00 already late (2)');
     expect(m.text('cashflow-total')).toContain('400.00 later');
   });
 

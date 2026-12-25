@@ -15,7 +15,8 @@ import {
 } from '../../../../services/ar-ap.service';
 import { AuthService } from '../../../service/auth.service';
 import { FLOW } from '../../../../shared/flow';
-import { addDays, arApError, dueText, labelOf, money, reasonProblem, scheduleTone, today } from '../ar-ap.shared';
+import { Say, addDays, arApError, dueText, money, reasonProblem, scheduleTone, today } from '../ar-ap.shared';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
 export type ScheduleView = 'upcoming' | 'discounts' | 'cashflow';
 
@@ -27,59 +28,53 @@ export type ScheduleView = 'upcoming' | 'discounts' | 'cashflow';
 @Component({
   selector: 'app-payment-schedules',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, TextareaModule, ToastModule, ...FLOW],
+  imports: [LabelPipe, CommonModule, FormsModule, RouterModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, TextareaModule, ToastModule, ...FLOW],
   providers: [MessageService],
   styleUrls: ['../../gl/gl.scss', '../ar-ap.scss'],
   template: `
 <p-toast></p-toast>
-<sf-page [crumbs]="['Finance', 'Payables', 'Payment schedules']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <a *ngIf="canPropose" class="p-button" [routerLink]="[runsRoute, 'new']" data-testid="go-run"><i class="pi pi-plus"></i>&nbsp;Create payment run</a>
-    <span class="sf-end">
-      <a class="p-button p-button-text" [routerLink]="apRoute"><i class="pi pi-arrow-left"></i>&nbsp;AP dashboard</a>
-      <p-button label="Refresh" icon="pi pi-refresh" [text]="true" (onClick)="load()" data-testid="refresh"></p-button>
-    </span>
-  </div>
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div><h1>Payment schedules</h1><div class="sf-sub">What falls due, what can be paid early for a discount, and what is held back</div></div>
-      <div class="sf-filters">
-        <button type="button" class="sf-chip" [class.on]="view === 'upcoming'" (click)="setView('upcoming')" data-testid="view-upcoming">Upcoming</button>
-        <button type="button" class="sf-chip" [class.on]="view === 'discounts'" (click)="setView('discounts')" data-testid="view-discounts">Discount opportunities</button>
-        <button type="button" class="sf-chip" [class.on]="view === 'cashflow'" (click)="setView('cashflow')" data-testid="view-cashflow">Cash-flow forecast</button>
-      </div>
-    </div>
+<sf-page [crumbs]="[('group.money' | label), ('schedule.title' | label)]">
+  <div class="sf-body sx sx2">
+    <div class="sf-lr-head"><div><h1>{{ 'schedule.title' | label }}</h1>
+      <div class="sf-sub">{{ 'schedule.subtitle' | label }}</div></div><div class="sx-act">
+      <a *ngIf="canPropose" class="p-button" [routerLink]="[runsRoute, 'new']" data-testid="go-run"><i class="pi pi-plus"></i>&nbsp;{{ 'money.newRun' | label }}</a>
+      <a class="p-button p-button-text" [routerLink]="apRoute"><i class="pi pi-arrow-left"></i>&nbsp;{{ 'money.goSuppliers' | label }}</a>
+      <p-button [label]="'list.refresh' | label" icon="pi pi-refresh" [text]="true" (onClick)="load()" data-testid="refresh"></p-button>
+    </div></div>
 
-    <div class="sf-filters">
+    <div class="sf-card sx-bar"><div class="sf-filters">
+        <button type="button" class="sf-chip" [class.on]="view === 'upcoming'" (click)="setView('upcoming')" data-testid="view-upcoming">{{ 'schedule.toPay' | label }}</button>
+        <button type="button" class="sf-chip" [class.on]="view === 'discounts'" (click)="setView('discounts')" data-testid="view-discounts">{{ 'schedule.early' | label }}</button>
+        <button type="button" class="sf-chip" [class.on]="view === 'cashflow'" (click)="setView('cashflow')" data-testid="view-cashflow">{{ 'schedule.weeks' | label }}</button>
       <ng-container *ngIf="view === 'upcoming'">
-        <label class="sf-mu sf-sm" for="ps-from">From</label><input pInputText id="ps-from" type="date" [(ngModel)]="from" (change)="load()" data-testid="from" />
-        <label class="sf-mu sf-sm" for="ps-to">To</label><input pInputText id="ps-to" type="date" [(ngModel)]="to" (change)="load()" data-testid="to" />
+        <label class="sf-mu sf-sm" for="ps-from">{{ 'invoices.from' | label }}</label><input pInputText id="ps-from" type="date" [(ngModel)]="from" (change)="load()" data-testid="from" />
+        <label class="sf-mu sf-sm" for="ps-to">{{ 'invoices.to' | label }}</label><input pInputText id="ps-to" type="date" [(ngModel)]="to" (change)="load()" data-testid="to" />
       </ng-container>
       <ng-container *ngIf="view === 'discounts'">
-        <label class="sf-mu sf-sm" for="ps-look">Discount date within</label>
-        <p-inputNumber inputId="ps-look" [(ngModel)]="lookAhead" [min]="1" [max]="90" suffix=" days" (onBlur)="load()" data-testid="look-ahead"></p-inputNumber>
+        <label class="sf-mu sf-sm" for="ps-look">{{ 'schedule.within' | label }}</label>
+        <p-inputNumber inputId="ps-look" [(ngModel)]="lookAhead" [min]="1" [max]="90" [suffix]="' ' + ('money.days' | label)" (onBlur)="load()" data-testid="look-ahead"></p-inputNumber>
       </ng-container>
       <ng-container *ngIf="view === 'cashflow'">
-        <label class="sf-mu sf-sm" for="ps-weeks">Weeks</label>
+        <label class="sf-mu sf-sm" for="ps-weeks">{{ 'schedule.howMany' | label }}</label>
         <p-inputNumber inputId="ps-weeks" [(ngModel)]="weeks" [min]="1" [max]="26" (onBlur)="load()" data-testid="weeks"></p-inputNumber>
       </ng-container>
-    </div>
+    </div></div>
 
     <div class="gl-note er" *ngIf="loadError" data-testid="load-error"><i class="pi pi-exclamation-triangle"></i><div>{{ loadError }}</div></div>
-    <div class="sf-card sf-empty" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
+    <div class="sf-card sf-empty" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> {{ 'stock.loading' | label }}</div>
 
     <ng-container *ngIf="!loading && view !== 'cashflow'">
       <div class="sf-grid sf-tiles" data-testid="totals">
-        <div class="sf-tile"><span class="l">Invoices</span><span class="v">{{ rows.length }}</span></div>
-        <div class="sf-tile"><span class="l">Remaining</span><span class="v">{{ amount(totalRemaining) }}</span></div>
-        <div class="sf-tile" *ngIf="view === 'discounts'"><span class="l">Discount available</span><span class="v">{{ amount(totalDiscount) }}</span></div>
-        <div class="sf-tile" *ngIf="view === 'upcoming'"><span class="l">Blocked</span><span class="v">{{ blockedCount }}</span></div>
+        <div class="sf-tile"><span class="l">{{ 'money.invoices' | label }}</span><span class="v">{{ rows.length }}</span></div>
+        <div class="sf-tile"><span class="l">{{ 'invoices.stillToPay' | label }}</span><span class="v">{{ amount(totalRemaining) }}</span></div>
+        <div class="sf-tile" *ngIf="view === 'discounts'"><span class="l">{{ 'schedule.canSave' | label }}</span><span class="v">{{ amount(totalDiscount) }}</span></div>
+        <div class="sf-tile" *ngIf="view === 'upcoming'"><span class="l">{{ 'money.stopped' | label }}</span><span class="v">{{ blockedCount }}</span></div>
       </div>
       <section class="sf-card p0">
         <div class="gl-scroll">
           <table class="aa-table" style="min-width:58rem" data-testid="schedules">
-            <thead><tr><th>Vendor</th><th>Invoice</th><th>Due</th><th class="gl-num">Original</th><th class="gl-num">Remaining</th>
-              <th>Discount</th><th>Priority</th><th>Status</th><th style="width:7rem"></th></tr></thead>
+            <thead><tr><th>{{ 'list.supplier' | label }}</th><th>{{ 'invoices.invoice' | label }}</th><th>{{ 'invoices.due' | label }}</th><th class="gl-num">{{ 'schedule.total' | label }}</th><th class="gl-num">{{ 'invoices.stillToPay' | label }}</th>
+              <th>{{ 'schedule.discount' | label }}</th><th>{{ 'schedule.priority' | label }}</th><th>{{ 'list.status' | label }}</th><th style="width:7rem"></th></tr></thead>
             <tbody>
               <tr *ngFor="let s of rows" [class.aa-blocked]="s.paymentBlock" [attr.data-testid]="'sched-' + s.uuid">
                 <td>{{ s.vendorName }}</td>
@@ -88,18 +83,18 @@ export type ScheduleView = 'upcoming' | 'discounts' | 'cashflow';
                 <td class="sf-nowrap">{{ s.dueDate | date:'dd MMM yyyy' }} <span class="aa-mark late" *ngIf="(s.daysUntilDue ?? 0) < 0">{{ due(s.daysUntilDue) }}</span></td>
                 <td class="gl-num">{{ amount(s.originalAmount) }} <span class="sf-mu sf-sm">{{ s.currencyCode || '' }}</span></td>
                 <td class="gl-num">{{ amount(s.amountRemaining) }}</td>
-                <td><span class="aa-mark disc" *ngIf="s.discountAmount">{{ amount(s.discountAmount) }} by {{ s.discountDate | date:'dd MMM' }}</span></td>
-                <td>{{ s.paymentPriority || '' }}</td>
-                <td><span class="sf-pill" [ngClass]="tone(s.paymentBlock ? 'Blocked' : s.status)">{{ label(s.paymentBlock ? 'Blocked' : s.status) }}</span>
+                <td><span class="aa-mark disc" *ngIf="s.discountAmount">{{ 'schedule.by' | label: { amount: amount(s.discountAmount), date: (s.discountDate | date:'dd MMM')! } }}</span></td>
+                <td>{{ labels.word('priority', s.paymentPriority) }}</td>
+                <td><span class="sf-pill" [ngClass]="tone(s.paymentBlock ? 'Blocked' : s.status)">{{ stateName(s.paymentBlock ? 'Blocked' : s.status) }}</span>
                   <div class="sf-mu sf-sm" *ngIf="s.paymentBlock && s.blockReason">{{ s.blockReason }}</div>
-                  <div class="sf-mu sf-sm" *ngIf="s.reservedByRunNumber" data-testid="in-run">in run {{ s.reservedByRunNumber }}</div>
-                  <div class="sf-mu sf-sm" *ngIf="s.paidInRunNumber">paid in {{ s.paidInRunNumber }}</div></td>
+                  <div class="sf-mu sf-sm" *ngIf="s.reservedByRunNumber" data-testid="in-run">{{ 'schedule.inRun' | label: { number: s.reservedByRunNumber } }}</div>
+                  <div class="sf-mu sf-sm" *ngIf="s.paidInRunNumber">{{ 'schedule.paidIn' | label: { number: s.paidInRunNumber } }}</div></td>
                 <td><ng-container *ngIf="canExecute">
-                  <p-button *ngIf="!s.paymentBlock" label="Block" icon="pi pi-lock" [text]="true" size="small" severity="danger" (onClick)="openBlock(s)" [attr.data-testid]="'block-' + s.uuid"></p-button>
-                  <p-button *ngIf="s.paymentBlock" label="Unblock" icon="pi pi-lock-open" [text]="true" size="small" [disabled]="busy" (onClick)="unblock(s)" [attr.data-testid]="'unblock-' + s.uuid"></p-button>
+                  <p-button *ngIf="!s.paymentBlock" [label]="'money.stop' | label" icon="pi pi-lock" [text]="true" size="small" severity="danger" (onClick)="openBlock(s)" [attr.data-testid]="'block-' + s.uuid"></p-button>
+                  <p-button *ngIf="s.paymentBlock" [label]="'money.allow' | label" icon="pi pi-lock-open" [text]="true" size="small" [disabled]="busy" (onClick)="unblock(s)" [attr.data-testid]="'unblock-' + s.uuid"></p-button>
                 </ng-container></td>
               </tr>
-              <tr *ngIf="!rows.length"><td colspan="9" class="sf-empty" data-testid="empty">{{ view === 'discounts' ? 'No early-payment discount to take in this window.' : 'Nothing falls due in this period.' }}</td></tr>
+              <tr *ngIf="!rows.length"><td colspan="9" class="sf-empty" data-testid="empty">{{ (view === 'discounts' ? 'schedule.noDiscount' : 'schedule.nothing') | label }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -107,36 +102,39 @@ export type ScheduleView = 'upcoming' | 'discounts' | 'cashflow';
     </ng-container>
 
     <section class="sf-card" *ngIf="!loading && view === 'cashflow' && forecast as f" data-testid="cashflow">
-      <div class="sf-ch"><h2>Payables by week</h2><span class="sf-end sf-mu sf-sm" data-testid="cashflow-total">{{ amount(f.totalDue) }} {{ f.baseCurrencyCode || '' }}
-        <ng-container *ngIf="f.overdueAmount"> · {{ amount(f.overdueAmount) }} already overdue ({{ f.overdueCount }})</ng-container>
-        <ng-container *ngIf="f.laterAmount"> · {{ amount(f.laterAmount) }} later</ng-container>
-        <ng-container *ngIf="f.totalDiscountAvailable"> · {{ amount(f.totalDiscountAvailable) }} discount available</ng-container></span></div>
+      <div class="sf-ch"><h2>{{ 'schedule.byWeek' | label }}</h2><span class="sf-end sf-mu sf-sm" data-testid="cashflow-total">{{ amount(f.totalDue) }} {{ f.baseCurrencyCode || '' }}
+        <ng-container *ngIf="f.overdueAmount"> · {{ 'schedule.alreadyLate' | label: { amount: amount(f.overdueAmount), n: f.overdueCount } }}</ng-container>
+        <ng-container *ngIf="f.laterAmount"> · {{ 'schedule.later' | label: { amount: amount(f.laterAmount) } }}</ng-container>
+        <ng-container *ngIf="f.totalDiscountAvailable"> · {{ 'schedule.saved' | label: { amount: amount(f.totalDiscountAvailable) } }}</ng-container></span></div>
       <div class="aa-bars">
         <div class="aa-bar-row" *ngFor="let w of f.weekRows" [attr.data-testid]="'week-' + w.weekStart">
           <span>{{ w.weekStart | date:'dd MMM' }} – {{ w.weekEnd | date:'dd MMM' }}</span>
           <span class="aa-bar-track"><span class="aa-bar" [style.display]="'block'" [style.width.%]="barWidth(w.dueAmount)"></span></span>
-          <span class="gl-num">{{ amount(w.dueAmount) }} <span class="sf-mu sf-sm">({{ w.itemCount }}<ng-container *ngIf="w.blockedAmount">, {{ amount(w.blockedAmount) }} blocked</ng-container>)</span></span>
+          <span class="gl-num">{{ amount(w.dueAmount) }} <span class="sf-mu sf-sm">({{ w.itemCount }}<ng-container *ngIf="w.blockedAmount">, {{ 'schedule.stoppedAmount' | label: { amount: amount(w.blockedAmount) } }}</ng-container>)</span></span>
         </div>
-        <div class="sf-empty" *ngIf="!f.weekRows.length">Nothing falls due in these weeks.</div>
+        <div class="sf-empty" *ngIf="!f.weekRows.length">{{ 'schedule.noWeeks' | label }}</div>
       </div>
     </section>
   </div>
 </sf-page>
 
-<p-dialog [(visible)]="blockOpen" [modal]="true" header="Block payment" [style]="{ width: '28rem', maxWidth: '96vw' }" styleClass="sdlg">
+<p-dialog [(visible)]="blockOpen" [modal]="true" [header]="'schedule.stopTitle' | label" [style]="{ width: '28rem', maxWidth: '96vw' }" styleClass="sdlg">
   <div class="aa-dlg-body">
     <div class="sf-mu" *ngIf="blocking">{{ blocking.invoiceNumber }} · {{ blocking.vendorName }} · {{ amount(blocking.amountRemaining) }}</div>
-    <div class="sf-fld"><label for="ps-reason" class="sf-req">Reason</label><textarea pTextarea id="ps-reason" rows="3" [(ngModel)]="reason" maxlength="200" data-testid="reason"></textarea></div>
+    <div class="sf-fld"><label for="ps-reason" class="sf-req">{{ 'list.reason' | label }}</label><textarea pTextarea id="ps-reason" rows="3" [(ngModel)]="reason" maxlength="200" data-testid="reason"></textarea></div>
     <div class="gl-note er" *ngIf="dialogError" data-testid="dialog-error"><i class="pi pi-exclamation-triangle"></i><div>{{ dialogError }}</div></div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="blockOpen = false"></p-button>
-    <p-button label="Block" severity="danger" [disabled]="busy" [loading]="busy" (onClick)="block()" data-testid="confirm-block"></p-button>
+    <p-button [label]="'common.cancel' | label" [text]="true" severity="secondary" (onClick)="blockOpen = false"></p-button>
+    <p-button [label]="'money.stop' | label" severity="danger" [disabled]="busy" [loading]="busy" (onClick)="block()" data-testid="confirm-block"></p-button>
   </ng-template>
 </p-dialog>`,
   styles: [`.sf-nowrap { white-space: nowrap; }`]
 })
 export class PaymentSchedulesComponent implements OnInit {
+  readonly labels = inject(Labels);
+  /** Messages in the reader's language. */
+  private readonly say: Say = (key, values) => this.labels.get(key, values);
   private readonly api = inject(ArApService);
   private readonly auth = inject(AuthService);
   private readonly messages = inject(MessageService);
@@ -182,7 +180,7 @@ export class PaymentSchedulesComponent implements OnInit {
     const seq = ++this.seq;
     this.loading = true;
     this.loadError = '';
-    const fail = (err: unknown) => { if (seq !== this.seq) return; this.loading = false; this.rows = []; this.forecast = null; this.loadError = arApError(err, 'The schedules could not be loaded.'); };
+    const fail = (err: unknown) => { if (seq !== this.seq) return; this.loading = false; this.rows = []; this.forecast = null; this.loadError = arApError(err, this.labels.get('list.failed')); };
     if (this.view === 'cashflow') {
       this.api.getCashFlow(today(), this.weeks || 8).subscribe({ next: f => { if (seq !== this.seq) return; this.loading = false; this.forecast = f; }, error: fail });
       return;
@@ -200,20 +198,20 @@ export class PaymentSchedulesComponent implements OnInit {
   block(): void {
     const s = this.blocking;
     if (!s) return;
-    this.dialogError = reasonProblem(this.reason) ?? '';
+    this.dialogError = reasonProblem(this.reason, undefined, this.say) ?? '';
     if (this.dialogError) return;
     this.busy = true;
     this.api.blockSchedule(s.uuid, this.reason.trim()).subscribe({
-      next: () => { this.busy = false; this.blockOpen = false; this.toast('success', `${s.invoiceNumber} is blocked from payment runs.`); this.load(); },
-      error: err => { this.busy = false; this.dialogError = arApError(err, 'The payment could not be blocked.'); }
+      next: () => { this.busy = false; this.blockOpen = false; this.toast('success', this.labels.get('schedule.nowStopped', { name: s.invoiceNumber })); this.load(); },
+      error: err => { this.busy = false; this.dialogError = arApError(err, this.labels.get('money.notDone')); }
     });
   }
 
   unblock(s: PaymentSchedule): void {
     this.busy = true;
     this.api.unblockSchedule(s.uuid).subscribe({
-      next: () => { this.busy = false; this.toast('success', `${s.invoiceNumber} can be paid again.`); this.load(); },
-      error: err => { this.busy = false; this.toast('error', arApError(err, 'The payment could not be unblocked.')); }
+      next: () => { this.busy = false; this.toast('success', this.labels.get('schedule.nowAllowed', { name: s.invoiceNumber })); this.load(); },
+      error: err => { this.busy = false; this.toast('error', arApError(err, this.labels.get('money.notDone'))); }
     });
   }
 
@@ -222,9 +220,9 @@ export class PaymentSchedulesComponent implements OnInit {
     return max > 0 ? Math.max(1, Math.round((Number(n || 0) / max) * 100)) : 0;
   }
 
-  due(d: number | null | undefined): string { return dueText(d); }
+  stateName(s: string): string { return this.labels.word('scheduleState', s); }
+  due(d: number | null | undefined): string { return dueText(d, this.say); }
   tone(s: string | null | undefined): string { return scheduleTone(s); }
-  label(s: string | null | undefined): string { return labelOf(s); }
   amount(n: number | null | undefined): string { return money(n); }
 
   private toast(severity: 'success' | 'error', detail: string): void {
