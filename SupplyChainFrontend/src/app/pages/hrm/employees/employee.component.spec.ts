@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 
 import { EmployeeDetailComponent, REVEAL_MS } from './employee-detail.component';
 import { EmployeeNewComponent } from './employee-new.component';
-import { employeeToForm, formToEmployee } from './employee.fields';
+import { HIRE_FIELDS, IDENTITY_FIELDS, PERSONAL_FIELDS, employeeToForm, formToEmployee } from './employee.fields';
 import { ModuleService } from '../../../services/module.service';
 import { drain, mountHrm, Mounted } from '../core/hrm.testing';
 
@@ -51,6 +51,13 @@ describe('EmployeeNewComponent (080)', () => {
     expect(nav).toHaveBeenCalledWith(['/portal/pages/hrm/employees', 'e9']);
   });
 
+  it('every field is on the page once, and what must be filled in is in the first box', async () => {
+    const m = await mountHrm(EmployeeNewComponent, { perms: ['HRM_EMPLOYEE_EDIT'] });
+    const all = [...PERSONAL_FIELDS, ...IDENTITY_FIELDS, ...HIRE_FIELDS].map(f => f.key).sort();
+    expect([...m.c.main, ...m.c.boxes.flatMap(b => b.fields)].map(f => f.key).sort()).toEqual(all);
+    expect(m.c.boxes.flatMap(b => b.fields).filter(f => f.required)).toEqual([]);
+  });
+
   it('shows the duplicate CNIC sentence', async () => {
     const m = await mountHrm(EmployeeNewComponent, { perms: ['HRM_EMPLOYEE_EDIT'] });
     drain(m.http);
@@ -71,7 +78,7 @@ describe('EmployeeDetailComponent (080, 191, 285)', () => {
     click(m, 'reveal');
     m.flush('hrm/employees/e1/sensitive', { cnic: '35202-1234567-3', ntn: '7654321' });
     expect(m.text('cnic')).toBe('35202-1234567-3');
-    expect(m.text('reveal-note')).toContain('logged');
+    expect(m.text('reveal-note')).toContain('written down');
     tick(REVEAL_MS);
     m.detect();
     expect(m.text('cnic')).toBe('*****-*******-3');
@@ -115,7 +122,7 @@ describe('EmployeeDetailComponent (080, 191, 285)', () => {
     m.c.dlgValues['status'] = 'Terminated';
     m.c.dlgValues['effectiveDate'] = null;
     m.c.saveDlg();
-    expect(m.c.dlgError).toBe('Effective is required.');
+    expect(m.c.dlgError).toBe('From which day is required.');
     m.c.dlgValues['effectiveDate'] = '2026-11-30';
     m.c.dlgValues['departureReason'] = 'Resignation';
     m.c.saveDlg();
@@ -137,7 +144,7 @@ describe('EmployeeDetailComponent (080, 191, 285)', () => {
     drain(m.http);
     Object.assign(m.c.dlgValues, { departmentUuid: 'd', designationUuid: 'x', branchUuid: 'b', costSplits: [{ costCenterUuid: 'c', percent: 40 }] });
     m.c.saveDlg();
-    expect(m.c.dlgError).toBe('The cost split must total 100%.');
+    expect(m.c.dlgError).toBe('The shares must be 100% in all.');
   });
 
   it('salary: fills from the structure, drafts, submits, then approve needs its code (191)', async () => {

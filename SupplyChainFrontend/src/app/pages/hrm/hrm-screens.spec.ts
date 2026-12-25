@@ -536,6 +536,6 @@ describe('Performance dashboard (223) and my profile', () => {
   it('no linked employee says what to do', async () => {
     const m = await mountHrm(MyProfileComponent, { perms: ['HRM_SELF_SERVICE'] });
     m.refuse('hrm/employees/me', 404, 'HRM_NO_EMPLOYEE: None.');
-    expect(m.text('no-employee')).toContain('not linked');
+    expect(m.text('no-employee')).toContain('not joined to an employee');
   });
 });

@@ -1,5 +1,6 @@
 import { HrmRecordsComponent, RecordsConfig } from './hrm-records.component';
 import { API, drain, mountHrm, page, until } from './hrm.testing';
+import { textOr } from '../../../layout/labels/labels';
 import { hrmError, hrmErrorAsync, hrmErrorCode, hrmLabel } from './hrm.shared';
 import { cleanBody, formDefaults, formProblem } from './hrm-form.component';
 import * as ATT from '../configs/att.config';
@@ -48,6 +49,19 @@ describe('A49 shared words', () => {
   });
 });
 
+describe('Staff lists in two languages', () => {
+  const isKey = (t: unknown): t is string => typeof t === 'string' && /^[a-z]\w*\.[\w ]+$/i.test(t);
+  it('every label a staff list names is in both lists', () => {
+    for (const cfg of [ORG.BRANCHES, ORG.COST_CENTERS, ORG.DESIGNATIONS, ORG.GRADES, SELF.EMPLOYEES]) {
+      const said = [cfg.title, cfg.sub, cfg.empty, ...cfg.crumbs, cfg.form?.noun, ...Object.values(cfg.words ?? {}), ...cfg.columns.map(c => c.label), ...(cfg.form?.fields ?? []).map(f => f.label), ...(cfg.filters ?? []).map(f => f.label), ...(cfg.commands ?? []).map(c => c.label)].filter(t => t !== undefined);
+      for (const t of said) {
+        expect(isKey(t)).withContext(`${cfg.id}: ${t}`).toBeTrue();
+        for (const lang of ['en', 'ur']) expect(textOr(t!, null, {}, lang)).withContext(`${cfg.id} ${lang}: ${t}`).not.toBe(t!);
+      }
+    }
+  });
+});
+
 describe('HrmRecordsComponent (A49 engine)', () => {
   afterEach(() => { document.querySelectorAll('.p-dialog-mask').forEach(e => e.remove()); });
 
@@ -56,7 +70,7 @@ describe('HrmRecordsComponent (A49 engine)', () => {
     m.flush('hrm/branches', [{ uuid: 'b1', code: 'LHR', name: 'Lahore', isActive: true }]);
     expect(m.text('count')).toBe('1');
     expect(m.text('row-b1')).toContain('Lahore');
-    expect(m.text('row-b1')).toContain('Active');
+    expect(m.text('row-b1')).toContain('In use');
     expect(m.q('new')).toBeNull();
     expect(m.q('edit-b1')).toBeNull();
     expect(m.q('active-b1')).toBeNull();
@@ -75,7 +89,7 @@ describe('HrmRecordsComponent (A49 engine)', () => {
     expect(dialog.querySelector('.sdlg-footer .sdlg-footer-btns')).not.toBeNull();
 
     (m.c as any).saveForm();
-    expect((m.c as any).formError).toBe('Code is required.');
+    expect((m.c as any).formError).toBe('Short code is required.');
     Object.assign((m.c as any).formValues, { code: 'LHR', name: 'Lahore' });
     (m.c as any).saveForm();
     const req = m.expectReq('hrm/branches', 'POST');
