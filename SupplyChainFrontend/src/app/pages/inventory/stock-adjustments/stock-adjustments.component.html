@@ -1,145 +1,29 @@
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
 
-<sf-page [crumbs]="['Inventory', 'Stock adjustments']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Refresh approvals" icon="pi pi-refresh" [text]="true"
-              [loading]="isLoadingPending" (onClick)="loadPendingApprovals()"></p-button>
-  </div>
-
-  <!-- ── Header ──────────────────────────────────────────────────────────── -->
-  <header class="sf-hdr">
-    <div class="sf-t">
-      <div>
-        <div class="sf-kicker">Inventory</div>
-        <h1>Stock Adjustments</h1>
-        <div class="sf-meta">Record inventory increases, decreases, and corrections</div>
-      </div>
-    </div>
-    <div class="sf-facts">
-      <div class="sf-kpi">
-        <span class="l">This Session</span>
-        <span class="v">{{ recentAdjustments.length }}</span>
-      </div>
-      <div class="sf-kpi" *ngIf="pendingApprovals.length > 0">
-        <span class="l">Pending Approval</span>
-        <span class="v wn">{{ pendingApprovals.length }}</span>
-      </div>
-    </div>
-  </header>
-
-  <div class="sf-body stock-adjustments-page">
-  <!-- ── Main Content ────────────────────────────────────────────────────── -->
-  <div class="sf-row main-layout">
-
-    <!-- ── LEFT PANEL: Create Adjustment Form ─────────────────────────────── -->
-    <div class="panel-left">
-      <div class="sf-card form-card">
-        <div class="sf-ch"><h2>New Stock Adjustment</h2></div>
-
-        <div class="form-card-body">
-          <form [formGroup]="adjustmentForm" (ngSubmit)="onSubmit()">
-
-            <!-- Product / Variant -->
-            <div class="dd-field">
-              <label class="dd-label">
-                <i class="pi pi-box"></i> Product <span class="req">*</span>
-              </label>
-              <div class="dd-wrap" [class.dd-invalid]="f['variantId'].invalid && f['variantId'].touched">
-                <app-product-variant-picker
-                  [products]="products"
+<sf-page [crumbs]="[('group.items' | label), ('adjust.title' | label)]">
+  <div class="sf-body sx stock-adjustments-page">
+    <div class="sf-lr-head"><div><h1>{{ 'adjust.title' | label }} </h1><div class="sf-sub">{{ 'adjust.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'list.refresh' | label" icon="pi pi-refresh" [text]="true" [loading]="isLoadingPending" (onClick)="loadPendingApprovals()"></p-button></div></div>
+    <form [formGroup]="adjustmentForm" (ngSubmit)="onSubmit()" class="sf-card sx-adj">
+      <div class="sx-form"><label class="w2">{{ 'stock.item' | label }} *<app-product-variant-picker
+                  [products]="products" [productHint]="'list.pick' | label" [variantHint]="'list.pickVariant' | label"
                   [required]="true"
                   [serverSearch]="productSearch"
                   (selectionChange)="onVariantSelected($event)">
-                </app-product-variant-picker>
-              </div>
-              <small class="dd-error" *ngIf="f['variantId'].invalid && f['variantId'].touched">
-                Product and variant are required.
-              </small>
-            </div>
-
-            <!-- Warehouse -->
-            <div class="dd-field">
-              <label class="dd-label">
-                <i class="pi pi-building"></i> Warehouse <span class="req">*</span>
-              </label>
-              <div class="dd-wrap" [class.dd-invalid]="f['warehouseId'].invalid && f['warehouseId'].touched">
-                <p-dropdown
-                  formControlName="warehouseId"
-                  [options]="warehouseOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Select warehouse..."
-                  styleClass="w-full"
-                  [loading]="isLoadingLookups">
-                </p-dropdown>
-              </div>
-              <small class="dd-error" *ngIf="f['warehouseId'].invalid && f['warehouseId'].touched">
-                Warehouse is required.
-              </small>
-            </div>
-
-            <!-- Available stock for the picked product in the picked warehouse -->
-            <div class="stock-box" *ngIf="selectedVariantSku && f['warehouseId'].value" data-testid="adj-stock">
+                </app-product-variant-picker><small class="sx-red" *ngIf="f['variantId'].invalid && f['variantId'].touched">{{ 'adjust.needed' | label }}</small></label><label>{{ 'list.warehouse' | label }} *<p-dropdown formControlName="warehouseId" [options]="warehouseOptions" optionLabel="label" optionValue="value" [placeholder]="'stock.choose' | label" styleClass="w-full" appendTo="body"></p-dropdown><small class="sx-red" *ngIf="f['warehouseId'].invalid && f['warehouseId'].touched">{{ 'adjust.needed' | label }}</small></label>
+        <label>{{ 'adjust.what' | label }} *<p-dropdown formControlName="adjType" [options]="adjTypeOptions" optionLabel="label" optionValue="value" [placeholder]="'stock.choose' | label" styleClass="w-full" appendTo="body"></p-dropdown><small class="sx-red" *ngIf="f['adjType'].invalid && f['adjType'].touched">{{ 'adjust.needed' | label }}</small></label><label>{{ 'list.reason' | label }} *<p-dropdown formControlName="reason" [options]="reasonOptions" optionLabel="label" optionValue="value" [placeholder]="'stock.choose' | label" styleClass="w-full" appendTo="body"></p-dropdown><small class="sx-red" *ngIf="f['reason'].invalid && f['reason'].touched">{{ 'adjust.needed' | label }}</small></label></div>
+      <div class="stock-box" *ngIf="selectedVariantSku && f['warehouseId'].value" data-testid="adj-stock">
               <i class="pi pi-box"></i>
               <ng-container *ngIf="stock; else stockLoading">
-                <span>Available here: <b data-testid="adj-available">{{ stock.available }}</b></span>
-                <span class="sf-mu">On hand {{ stock.onHand }}<ng-container *ngIf="stock.reserved"> · {{ stock.reserved }} reserved</ng-container></span>
+                <span>{{ 'adjust.free' | label }} <b data-testid="adj-available">{{ stock.available }}</b></span>
+                <span class="sf-mu">{{ 'stock.inStock' | label }} {{ stock.onHand }}<ng-container *ngIf="stock.reserved"> · {{ 'adjust.reserved' | label: { n: stock.reserved } }}</ng-container></span>
               </ng-container>
-              <ng-template #stockLoading><span class="sf-mu">{{ isLoadingStock ? 'Checking stock…' : 'Stock unknown' }}</span></ng-template>
-            </div>
-
-            <!-- Adj Type & Reason row -->
-            <div class="field-row-2">
-              <div class="dd-field">
-                <label class="dd-label">
-                  <i class="pi pi-sliders-h"></i> Adjustment Type <span class="req">*</span>
-                </label>
-                <div class="dd-wrap" [class.dd-invalid]="f['adjType'].invalid && f['adjType'].touched">
-                  <p-dropdown
-                    formControlName="adjType"
-                    [options]="adjTypeOptions"
-                    optionLabel="label"
-                    optionValue="value"
-                    placeholder="Select type..."
-                    styleClass="w-full"
-                    [class.ng-invalid]="f['adjType'].invalid && f['adjType'].touched">
-                  </p-dropdown>
-                </div>
-                <small class="dd-error" *ngIf="f['adjType'].invalid && f['adjType'].touched">Type is required.</small>
-              </div>
-              <div class="dd-field">
-                <label class="dd-label">
-                  <i class="pi pi-tag"></i> Reason <span class="req">*</span>
-                </label>
-                <div class="dd-wrap" [class.dd-invalid]="f['reason'].invalid && f['reason'].touched">
-                  <p-dropdown
-                    formControlName="reason"
-                    [options]="reasonOptions"
-                    optionLabel="label"
-                    optionValue="value"
-                    placeholder="Select reason..."
-                    styleClass="w-full"
-                    [class.ng-invalid]="f['reason'].invalid && f['reason'].touched">
-                  </p-dropdown>
-                </div>
-                <small class="dd-error" *ngIf="f['reason'].invalid && f['reason'].touched">Reason is required.</small>
-              </div>
-            </div>
-
-            <!-- Reference Doc -->
-            <div class="field">
-              <label class="field-label">Reference Document</label>
-              <input pInputText formControlName="referenceDoc"
-                     placeholder="e.g. count sheet #, PO ref..." class="w-full" maxlength="100" />
-            </div>
-
-            <!-- Pharmacy: the batch a medicine is adjusted on -->
-            <div class="field-row-2" *ngIf="isMedicine" data-testid="adj-medicine">
+              <ng-template #stockLoading><span class="sf-mu">{{ (isLoadingStock ? 'adjust.checking' : 'adjust.unknown') | label }}</span></ng-template>
+            </div><div class="sx-form sx-med" *ngIf="isMedicine" data-testid="adj-medicine">
               <div class="field">
                 <label class="field-label">
-                  Batch Number <span class="req">*</span>
-                  <span class="field-hint" *ngIf="f['qtyAdjusted'].value < 0">The batch the stock is taken from</span>
+                  {{ 'stock.batch' | label }} <span class="req">*</span>
+                  <span class="field-hint" *ngIf="f['qtyAdjusted'].value < 0">{{ 'adjust.fromBatch' | label }}</span>
                 </label>
                 <input pInputText formControlName="batchNumber" class="w-full" maxlength="50" data-testid="adj-batch" />
                 <div class="batch-chips" *ngIf="shelfBatches.length" data-testid="adj-batches">
@@ -147,88 +31,26 @@
                 </div>
               </div>
               <div class="field" *ngIf="!(f['qtyAdjusted'].value < 0)">
-                <label class="field-label">Expiry Date <span class="req">*</span></label>
+                <label class="field-label">{{ 'reason.Expiry' | label }} <span class="req">*</span></label>
                 <p-calendar formControlName="expiryDate" dateFormat="dd M yy" [showIcon]="true" styleClass="w-full"
                             appendTo="body" data-testid="adj-expiry"></p-calendar>
               </div>
             </div>
-
-            <!-- Qty Adjusted -->
-            <div class="field">
-              <label class="field-label">
-                {{ removesOnly ? 'Quantity to remove' : 'Qty Adjusted' }} <span class="req">*</span>
-                <span class="field-hint" *ngIf="!removesOnly">Negative = remove stock</span>
-                <span class="field-hint" *ngIf="removesOnly && maxRemovable !== null">Up to {{ maxRemovable }}</span>
-              </label>
-              <p-inputnumber formControlName="qtyAdjusted" placeholder="e.g. 50 or -10"
-                             [showButtons]="true" [min]="-999999" [max]="999999"
-                             styleClass="w-full"
-                             [class.ng-invalid]="f['qtyAdjusted'].invalid && f['qtyAdjusted'].touched">
-              </p-inputnumber>
-              <small class="text-red-500" *ngIf="f['qtyAdjusted'].invalid && f['qtyAdjusted'].touched">
-                <span *ngIf="f['qtyAdjusted'].errors?.['required']">Quantity is required.</span>
-                <span *ngIf="f['qtyAdjusted'].errors?.['nonZero']">Quantity cannot be zero.</span>
-              </small>
-              <small class="text-red-500" *ngIf="qtyProblem" data-testid="adj-qty-problem">{{ qtyProblem }}</small>
-            </div>
-
-            <!-- Unit Cost -->
-            <div class="field">
-              <label class="field-label">
-                Unit Cost (PKR)
-                <span class="field-hint">Value &gt; 50,000 requires approval</span>
-              </label>
-              <p-inputnumber formControlName="unitCost" placeholder="0.00"
-                             mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2"
-                             [min]="0" [max]="9999999" prefix="PKR " styleClass="w-full">
-              </p-inputnumber>
-            </div>
-
-            <!-- Notes -->
-            <div class="field">
-              <label class="field-label">Notes</label>
-              <textarea pTextarea formControlName="notes" rows="2"
-                        placeholder="Additional notes or explanation..."
-                        class="w-full resize-none" maxlength="500"></textarea>
-            </div>
-
-            <!-- Approval Info Box -->
-            <div class="info-alert">
-              <i class="pi pi-info-circle"></i>
-              <p>
-                Adjustments exceeding <strong>100 units</strong> or <strong>PKR 50,000</strong>
-                in value require <strong>Inventory Manager</strong> approval before stock is updated.
-              </p>
-            </div>
-
-            <!-- Submit -->
-            <div class="form-actions">
-              <p-button type="submit" label="Record Adjustment" icon="pi pi-check"
-                        styleClass="w-full" [loading]="isSubmitting"
-                        [disabled]="isLoadingLookups"></p-button>
-            </div>
-
-          </form>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── RIGHT PANEL: Pending Approvals ─────────────────────────────────── -->
-    <div class="panel-right">
-      <div class="sf-card pending-card">
-        <div class="sf-ch">
-          <h2>Pending Approvals
-            <span class="sf-pill wn" *ngIf="pendingApprovals.length > 0">{{ pendingApprovals.length }}</span>
-          </h2>
-        </div>
-
-        <div *ngIf="isLoadingPending" class="pending-loading">
-          <i class="pi pi-spin pi-spinner"></i> Loading...
+      <div class="sx-form"><label>{{ (removesOnly ? 'adjust.remove' : 'adjust.change') | label }} *<p-inputnumber formControlName="qtyAdjusted" [placeholder]="(removesOnly ? 'adjust.removeExample' : 'adjust.changeExample') | label" [min]="-999999" [max]="999999" styleClass="w-full"></p-inputnumber>
+          <small class="sf-mu" *ngIf="removesOnly && maxRemovable !== null">{{ 'adjust.upTo' | label: { n: maxRemovable } }}</small><small class="sx-red" *ngIf="qtyProblem">{{ qtyProblem }}</small><small class="sx-red" *ngIf="f['qtyAdjusted'].invalid && f['qtyAdjusted'].touched">{{ 'adjust.needed' | label }}</small></label>
+        <label>{{ 'stock.price' | label }}<p-inputnumber formControlName="unitCost" placeholder="0.00" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [max]="9999999" styleClass="w-full"></p-inputnumber></label>
+        <label>{{ 'adjust.paper' | label }}<input pInputText formControlName="referenceDoc" [placeholder]="'adjust.paperExample' | label" maxlength="100" /></label>
+        <label class="w2">{{ 'stock.note' | label }}<input pInputText formControlName="notes" [placeholder]="'adjust.notesHint' | label" maxlength="500" /></label></div>
+      <div class="sx-save"><span class="sf-mu sf-sm"><i class="pi pi-info-circle"></i> {{ 'adjust.limit' | label }}</span><p-button type="submit" [label]="'adjust.save' | label" icon="pi pi-check" [loading]="isSubmitting" [disabled]="isLoadingLookups"></p-button></div>
+    </form>
+    <div class="sf-card"><div class="sf-ch"><h2>{{ 'adjust.waiting' | label }} <span class="sf-pill wn" *ngIf="pendingApprovals.length">{{ pendingApprovals.length }}</span></h2></div>
+      <div class="sx-pend">        <div *ngIf="isLoadingPending" class="pending-loading">
+          <i class="pi pi-spin pi-spinner"></i> {{ 'stock.loading' | label }}
         </div>
 
         <div *ngIf="!isLoadingPending && pendingApprovals.length === 0" class="pending-empty">
           <i class="pi pi-check-circle"></i>
-          <p>No adjustments awaiting approval</p>
+          <p>{{ 'adjust.none' | label }}</p>
         </div>
 
         <div class="pending-list" *ngIf="!isLoadingPending && pendingApprovals.length > 0">
@@ -237,36 +59,35 @@
             <div class="pending-item-header">
               <div>
                 <span class="adj-number" *ngIf="adj.adjNumber">{{ adj.adjNumber }}</span>
-                <span class="product-name">{{ adj.productName || 'Unknown Product' }}</span>
+                <span class="product-name">{{ adj.productName || ('adjust.unknownItem' | label) }}</span>
               </div>
-              <p-tag value="Pending" severity="warn"></p-tag>
+              <p-tag [value]="'adjust.wait' | label" severity="warn"></p-tag>
             </div>
 
             <div class="pending-item-meta">
               <span><i class="pi pi-warehouse"></i> {{ adj.warehouseName || '—' }}</span>
-              <span *ngIf="adj.batchNumber"><i class="pi pi-hashtag"></i> Batch {{ adj.batchNumber }}<ng-container *ngIf="adj.expiryDate">, expires {{ adj.expiryDate | date:'d MMM yyyy' }}</ng-container></span>
+              <span *ngIf="adj.batchNumber"><i class="pi pi-hashtag"></i> {{ adj.expiryDate ? ('adjust.batchExpires' | label: { batch: adj.batchNumber, date: (adj.expiryDate | date:'d MMM yyyy')! }) : ('adjust.batch' | label: { batch: adj.batchNumber }) }}</span>
               <span [class]="adj.qtyAdjusted >= 0 ? 'qty-positive' : 'qty-negative'">
                 <i class="pi" [class.pi-arrow-up]="adj.qtyAdjusted >= 0" [class.pi-arrow-down]="adj.qtyAdjusted < 0"></i>
-                {{ adj.qtyAdjusted > 0 ? '+' : '' }}{{ adj.qtyAdjusted }} units
+                <bdi>{{ adj.qtyAdjusted > 0 ? '+' : '' }}{{ adj.qtyAdjusted }}</bdi> {{ 'word.units' | label }}
               </span>
             </div>
 
             <div class="pending-item-reason" *ngIf="adj.adjType || adj.reason">
               <i class="pi pi-tag"></i>
-              {{ adj.adjType }}<span *ngIf="adj.adjType && adj.reason"> — </span>{{ adj.reason }}
+              {{ word('type', adj.adjType) }}<span *ngIf="adj.adjType && adj.reason"> — </span>{{ word('reason', adj.reason) }}
             </div>
 
             <div class="pending-item-actions">
               <p-button
-                label="Approve"
+                [label]="'adjust.approve' | label"
                 icon="pi pi-check"
-                severity="success"
                 size="small"
                 [loading]="isActioning"
                 (onClick)="approveAdjustment(adj.uuid)">
               </p-button>
               <p-button
-                label="Reject"
+                [label]="'adjust.reject' | label"
                 icon="pi pi-times"
                 severity="danger"
                 size="small"
@@ -278,18 +99,8 @@
 
           </div>
         </div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- ── Session History ─────────────────────────────────────────────────── -->
-  <div class="sf-card p0 history-section">
-      <div class="sf-ch">
-        <h2>Recent Adjustments</h2>
-        <span class="sf-mu sf-sm" style="font-style:italic">This session only</span>
-      </div>
-
+</div></div>
+    <div class="sf-card p0"><div class="sf-ch"><h2>{{ 'adjust.now' | label }}</h2><span class="sf-mu sf-sm">{{ 'adjust.since' | label: { n: recentAdjustments.length } }}</span></div>
       <p-table
         [value]="recentAdjustments"
         [tableStyle]="{'min-width': '55rem'}"
@@ -297,12 +108,12 @@
 
         <ng-template pTemplate="header">
           <tr>
-            <th style="width: 25%">Product</th>
-            <th style="width: 20%">Warehouse</th>
-            <th style="width: 12%" class="text-center">Qty Adjusted</th>
-            <th style="width: 14%">Reason</th>
-            <th style="width: 12%">Submitted</th>
-            <th style="width: 12%">Status</th>
+            <th style="width: 25%">{{ 'stock.item' | label }}</th>
+            <th style="width: 20%">{{ 'list.warehouse' | label }}</th>
+            <th style="width: 12%" class="text-center">{{ 'adjust.changeShort' | label }}</th>
+            <th style="width: 14%">{{ 'list.reason' | label }}</th>
+            <th style="width: 12%">{{ 'adjust.time' | label }}</th>
+            <th style="width: 12%">{{ 'list.status' | label }}</th>
             <th style="width: 5%"></th>
           </tr>
         </ng-template>
@@ -317,14 +128,12 @@
               </span>
             </td>
             <td>
-              <span class="reason-text" pTooltip="{{ adj.adjustmentReason }}" [tooltipDisabled]="!adj.adjustmentReason">
-                {{ adj.adjustmentReason ? (adj.adjustmentReason.length > 30 ? (adj.adjustmentReason | slice:0:30) + '...' : adj.adjustmentReason) : '—' }}
-              </span>
+              {{ word('reason', adj.reason) || '—' }}
             </td>
-            <td class="text-secondary text-sm">{{ adj.submittedAt | date:'HH:mm:ss' }}</td>
+            <td class="text-secondary text-sm">{{ adj.createdDate | date:'HH:mm' }}</td>
             <td>
               <p-tag
-                [value]="getStatusLabel(adj.status)"
+                [value]="adj.status | status"
                 [severity]="getStatusSeverity(adj.status)">
               </p-tag>
             </td>
@@ -334,7 +143,7 @@
                 icon="pi pi-ellipsis-v"
                 [text]="true"
                 size="small"
-                pTooltip="Manage"
+                [pTooltip]="'adjust.manage' | label"
                 (onClick)="openRejectDialog(adj.uuid)">
               </p-button>
             </td>
@@ -344,22 +153,18 @@
         <ng-template pTemplate="emptymessage">
           <tr>
             <td colspan="7" class="sf-empty">
-              Submit your first adjustment above.
+              {{ 'adjust.empty' | label }}
             </td>
           </tr>
         </ng-template>
 
       </p-table>
-  </div>
-
+    </div>
   </div>
 </sf-page>
 
-<!-- ══════════════════════════════════════════════════════════════════════════ -->
-<!-- REJECT DIALOG                                                              -->
-<!-- ══════════════════════════════════════════════════════════════════════════ -->
 <p-dialog
-  header="Reject Adjustment"
+  [header]="'adjust.rejectTitle' | label"
   [(visible)]="showRejectDialog"
   [modal]="true"
   [draggable]="false"
@@ -368,27 +173,27 @@
   [contentStyle]="{'padding': '1.25rem'}">
 
   <div class="field">
-    <label class="field-label">Rejection Reason <span class="req">*</span></label>
+    <label class="field-label">{{ 'adjust.rejectWhy' | label }} <span class="req">*</span></label>
     <textarea
       pTextarea
       [(ngModel)]="rejectReason"
       rows="4"
-      placeholder="State the reason for rejecting this adjustment..."
+      [placeholder]="'adjust.rejectHint' | label"
       class="w-full resize-none"
       maxlength="500">
     </textarea>
-    <small class="text-color-secondary">This reason will be recorded against the adjustment.</small>
+    <small class="text-color-secondary">{{ 'adjust.rejectKept' | label }}</small>
   </div>
 
   <ng-template pTemplate="footer">
     <p-button
-      label="Cancel"
+      [label]="'common.cancel' | label"
       severity="secondary"
       [text]="true"
       (onClick)="showRejectDialog = false">
     </p-button>
     <p-button
-      label="Reject Adjustment"
+      [label]="'adjust.rejectTitle' | label"
       severity="danger"
       icon="pi pi-times-circle"
       [disabled]="!rejectReason.trim()"

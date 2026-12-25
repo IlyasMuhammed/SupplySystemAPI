@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
@@ -31,6 +31,9 @@ import {
 } from '../../../services/inventory.service';
 import { ProductVariantPickerComponent, VariantPickerSelection } from '../../../shared/product-variant-picker/product-variant-picker.component';
 import { FLOW } from '../../../shared/flow';
+import type { LabelKey } from '../../../layout/labels/labels.en';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import { StatusPipe } from '../../../layout/labels/status.pipe';
 
 @Component({
   selector: 'app-stock-adjustments',
@@ -54,13 +57,14 @@ import { FLOW } from '../../../shared/flow';
     DividerModule,
     TooltipModule,
     ProductVariantPickerComponent,
-    ...FLOW
+    LabelPipe, StatusPipe, ...FLOW
   ],
   templateUrl: './stock-adjustments.component.html',
   styleUrls: ['./stock-adjustments.component.scss'],
   providers: [MessageService, ConfirmationService]
 })
 export class StockAdjustmentsComponent implements OnInit {
+  private readonly labels = inject(Labels);
 
   // ── Form ──────────────────────────────────────────────────────────────────
   adjustmentForm!: FormGroup;
@@ -98,20 +102,17 @@ export class StockAdjustmentsComponent implements OnInit {
   isLoadingPending = false;
 
   // ── Adj type & reason lookups ──────────────────────────────────────────────
-  adjTypeOptions = [
-    { label: 'Write-off',  value: 'Write-off' },
-    { label: 'Damage',     value: 'Damage' },
-    { label: 'Count',      value: 'Count' },
-    { label: 'Transfer',   value: 'Transfer' }
-  ];
+  private readonly types = computed(() => ['Write-off', 'Damage', 'Count', 'Transfer'].map(value => ({ label: this.word('type', value), value })));
+  get adjTypeOptions(): { label: string; value: string }[] { return this.types(); }
 
-  reasonOptions = [
-    { label: 'Damage',          value: 'Damage' },
-    { label: 'Expiry',          value: 'Expiry' },
-    { label: 'Theft',           value: 'Theft' },
-    { label: 'Count Variance',  value: 'Count Variance' },
-    { label: 'Other',           value: 'Other' }
-  ];
+  private readonly reasons = computed(() => ['Damage', 'Expiry', 'Theft', 'Count Variance', 'Other'].map(value => ({ label: this.word('reason', value), value })));
+  get reasonOptions(): { label: string; value: string }[] { return this.reasons(); }
+
+  /** A type or reason as people say it; the value kept and sent stays the same. One not in the list is shown as it is. */
+  word(kind: 'type' | 'reason', value: string | null | undefined): string {
+    const key = `${kind}.${value}`, text = value ? this.labels.get(key as LabelKey) : '';
+    return text === key ? value! : text;
+  }
 
   // ── Approve / Reject dialogs ───────────────────────────────────────────────
   showRejectDialog = false;
@@ -135,7 +136,6 @@ export class StockAdjustmentsComponent implements OnInit {
     this.initForm();
     this.adjustmentForm.get('adjType')!.valueChanges.subscribe(t => this.onTypeChanged(t));
     this.adjustmentForm.get('warehouseId')!.valueChanges.subscribe(() => this.loadStock());
-    this.adjustmentForm.get('batchNumber')!.valueChanges.subscribe(() => undefined);
     this.loadLookups();
     this.loadPendingApprovals();
   }
@@ -213,8 +213,8 @@ export class StockAdjustmentsComponent implements OnInit {
     if (max === null) return null;
     if (Math.abs(q) > max) {
       return max <= 0
-        ? (this.isMedicine ? 'That batch has nothing on the shelf here.' : 'There is no available stock to remove here.')
-        : `Only ${max} available${this.isMedicine ? ' in that batch' : ''}; enter ${max} or less.`;
+        ? this.labels.get(this.isMedicine ? 'adjust.batchEmpty' : 'adjust.nothing')
+        : this.labels.get(this.isMedicine ? 'adjust.onlyBatch' : 'adjust.only', { n: max });
     }
     return null;
   }
@@ -315,8 +315,8 @@ export class StockAdjustmentsComponent implements OnInit {
         this.isLoadingLookups = false;
         this.messageService.add({
           severity: 'warn',
-          summary: 'Warning',
-          detail: 'Some lookup options failed to load'
+          summary: this.labels.get('list.warning'),
+          detail: this.labels.get('adjust.lookups')
         });
       }
     });
@@ -355,8 +355,8 @@ export class StockAdjustmentsComponent implements OnInit {
         if (!res.success) {
           this.messageService.add({
             severity: 'error',
-            summary: 'Error',
-            detail: res.message || 'Failed to create adjustment'
+            summary: this.labels.get('list.error'),
+            detail: res.message || this.labels.get('list.notSaved')
           });
           return;
         }
@@ -394,14 +394,14 @@ export class StockAdjustmentsComponent implements OnInit {
           this.pendingApprovals.unshift(newEntry);
           this.messageService.add({
             severity: 'warn',
-            summary: 'Pending Approval',
-            detail: `${result.adjNumber ?? 'Adjustment'} submitted — awaiting Inventory Manager approval`
+            summary: this.labels.get('list.saved'),
+            detail: this.labels.get('adjust.sent', { number: result.adjNumber ?? '' })
           });
         } else {
           this.messageService.add({
             severity: 'success',
-            summary: 'Stock Updated',
-            detail: `${result.adjNumber ?? 'Adjustment'} auto-approved and stock updated`
+            summary: this.labels.get('list.saved'),
+            detail: this.labels.get('adjust.done', { number: result.adjNumber ?? '' })
           });
         }
 
@@ -423,8 +423,8 @@ export class StockAdjustmentsComponent implements OnInit {
         this.isSubmitting = false;
         this.messageService.add({
           severity: 'error',
-          summary: 'Error',
-          detail: err.error?.message || 'Failed to create adjustment'
+          summary: this.labels.get('list.error'),
+          detail: err.error?.message || this.labels.get('list.notSaved')
         });
       }
     });
@@ -433,9 +433,10 @@ export class StockAdjustmentsComponent implements OnInit {
   // ── Approve ────────────────────────────────────────────────────────────────
   approveAdjustment(uuid: string): void {
     this.confirmationService.confirm({
-      message: 'Are you sure you want to approve this stock adjustment? The stock levels will be updated immediately.',
-      header: 'Confirm Approval',
+      message: this.labels.get('adjust.approveText'),
+      header: this.labels.get('adjust.approveTitle'),
       icon: 'pi pi-check-circle',
+      acceptLabel: this.labels.get('adjust.approve'), rejectLabel: this.labels.get('common.cancel'),
       acceptButtonStyleClass: 'p-button-success',
       rejectButtonStyleClass: 'p-button-text',
       accept: () => {
@@ -448,14 +449,14 @@ export class StockAdjustmentsComponent implements OnInit {
               this._updateRecentStatus(uuid, 'APPROVED');
               this.messageService.add({
                 severity: 'success',
-                summary: 'Approved',
-                detail: 'Adjustment approved and stock updated'
+                summary: this.labels.get('list.done'),
+                detail: this.labels.get('adjust.approved')
               });
             } else {
               this.messageService.add({
                 severity: 'error',
-                summary: 'Error',
-                detail: res.message || 'Approval failed'
+                summary: this.labels.get('list.error'),
+                detail: res.message || this.labels.get('adjust.approveFailed')
               });
             }
           },
@@ -463,8 +464,8 @@ export class StockAdjustmentsComponent implements OnInit {
             this.isActioning = false;
             this.messageService.add({
               severity: 'error',
-              summary: 'Error',
-              detail: err.error?.message || 'Approval failed'
+              summary: this.labels.get('list.error'),
+              detail: err.error?.message || this.labels.get('adjust.approveFailed')
             });
           }
         });
@@ -494,14 +495,14 @@ export class StockAdjustmentsComponent implements OnInit {
           this.showRejectDialog = false;
           this.messageService.add({
             severity: 'info',
-            summary: 'Rejected',
-            detail: 'Adjustment has been rejected'
+            summary: this.labels.get('list.done'),
+            detail: this.labels.get('adjust.rejected')
           });
         } else {
           this.messageService.add({
             severity: 'error',
-            summary: 'Error',
-            detail: res.message || 'Rejection failed'
+            summary: this.labels.get('list.error'),
+            detail: res.message || this.labels.get('adjust.rejectFailed')
           });
         }
       },
@@ -509,8 +510,8 @@ export class StockAdjustmentsComponent implements OnInit {
         this.isActioning = false;
         this.messageService.add({
           severity: 'error',
-          summary: 'Error',
-          detail: err.error?.message || 'Rejection failed'
+          summary: this.labels.get('list.error'),
+          detail: err.error?.message || this.labels.get('adjust.rejectFailed')
         });
       }
     });
@@ -524,17 +525,6 @@ export class StockAdjustmentsComponent implements OnInit {
       case 'APPROVED':         return 'success';
       case 'REJECTED':         return 'danger';
       default:                 return 'secondary';
-    }
-  }
-
-  // ── Status label helper ────────────────────────────────────────────────────
-  getStatusLabel(status: string): string {
-    switch (status) {
-      case 'PENDING_APPROVAL': return 'Pending';
-      case 'AUTO_APPROVED':    return 'Auto-Approved';
-      case 'APPROVED':         return 'Approved';
-      case 'REJECTED':         return 'Rejected';
-      default:                 return status;
     }
   }
 
