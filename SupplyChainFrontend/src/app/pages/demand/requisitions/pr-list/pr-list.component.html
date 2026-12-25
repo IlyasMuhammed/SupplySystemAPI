@@ -1,96 +1,38 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Procurement', 'Purchase requisitions']">
-  <!-- ── Command bar ─────────────────────────────────────────────────────────────────── -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="New requisition" icon="pi pi-plus"
-              routerLink="/portal/pages/demand/requisitions/create"></p-button>
-    <span class="sf-sep"></span>
-    <p-button icon="pi pi-refresh" label="Reset filters" [text]="true" (onClick)="resetFilters()"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <!-- Title + quick status filters -->
-    <div class="sf-lr-head">
-      <div>
-        <h1>Purchase requisitions <span class="sf-count">{{ totalRecords }}</span></h1>
-        <div class="sf-sub">Requests to buy, raised by departments, on their way to a purchase order</div>
-      </div>
-      <div class="sf-filters">
-        <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s.value"
-                (click)="selectedStatus = s.value; onFilterChange()" [attr.data-testid]="'status-chip-' + (s.value || 'ALL')">
-          {{ s.value ? s.label : 'All' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- KPI tiles -->
-    <div class="sf-grid sf-tiles">
-      <div class="sf-tile"><span class="l">Total PRs</span><span class="v">{{ totalRecords }}</span><span class="s">matching the filters</span></div>
-      <div class="sf-tile"><span class="l">Drafts</span><span class="v">{{ draftCount }}</span><span class="s">this page</span></div>
-      <div class="sf-tile"><span class="l">Approved</span><span class="v ok">{{ approvedCount }}</span><span class="s">this page</span></div>
-      <div class="sf-tile"><span class="l">Converted</span><span class="v in">{{ convertedCount }}</span><span class="s">this page</span></div>
-    </div>
-
-    <!-- Search + department -->
-    <div class="sf-filters">
-      <p-iconfield class="sf-search">
-        <p-inputicon styleClass="pi pi-search" />
-        <input pInputText type="text" [(ngModel)]="searchText" (ngModelChange)="onSearchChange()"
-               placeholder="Search by number, title..." />
-      </p-iconfield>
-
-      <p-dropdown [options]="departmentOptions" [(ngModel)]="selectedDepartment"
-                  optionLabel="label" optionValue="value"
-                  placeholder="All Departments" (onChange)="onFilterChange()"
-                  styleClass="filter-dropdown" appendTo="body">
-      </p-dropdown>
-    </div>
+<sf-page [crumbs]="[('group.buying' | label), ('reqs.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'reqs.title' | label }} <span class="sf-count">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'reqs.subtitle' | label: { draft: draftCount, approved: approvedCount, ordered: convertedCount } }}</div></div><div class="sx-act"><p-button [label]="'reqs.new' | label" icon="pi pi-plus" routerLink="/portal/pages/demand/requisitions/create"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters">
+      <p-iconfield class="sf-search"><p-inputicon styleClass="pi pi-search"></p-inputicon><input pInputText smsSearchKey type="text" [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" [placeholder]="'reqs.search' | label" /></p-iconfield>
+      <p-dropdown [options]="departmentOptions" [(ngModel)]="selectedDepartment" optionLabel="label" optionValue="value" (onChange)="onFilterChange()" appendTo="body"></p-dropdown>
+      <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s" (click)="selectedStatus = s; onFilterChange()" [attr.data-testid]="'status-chip-' + (s || 'ALL')">{{ s ? (statusKey(s) | label) : ('list.all' | label) }}</button>
+      <button type="button" class="sx-link" (click)="resetFilters()">{{ 'list.clear' | label }}</button></div></div>
 
     <!-- Table -->
     <div class="sf-card p0">
       <p-table [value]="prs" [loading]="isLoading" [tableStyle]="{'min-width': '55rem'}"
                [rows]="pageSize" [paginator]="true" [lazy]="true" [totalRecords]="totalRecords"
                [rowsPerPageOptions]="[10, 20, 50]" [showCurrentPageReport]="true"
-               currentPageReportTemplate="Showing {first} to {last} of {totalRecords} requisitions"
+               [currentPageReportTemplate]="'list.range' | label"
                (onPage)="onPageChange($event)">
 
         <ng-template pTemplate="header">
-          <tr>
-            <th>PR Number</th>
-            <th>Title</th>
-            <th>Department</th>
-            <th>Status</th>
-            <th>Requested Date</th>
-            <th class="text-right">Estimated Total</th>
-            <th>Created</th>
-            <th style="width:5rem"></th>
-          </tr>
+          <tr><th>{{ 'reqs.request' | label }}</th><th>{{ 'reqs.whatFor' | label }}</th><th>{{ 'reqs.department' | label }}</th><th>{{ 'reqs.askedOn' | label }}</th><th>{{ 'reqs.created' | label }}</th><th class="text-right">{{ 'reqs.estimated' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr>
         </ng-template>
 
-        <ng-template pTemplate="body" let-pr>
-          <tr>
-            <td><a class="sf-mono" [routerLink]="['/portal/pages/demand/requisitions', pr.uuid]"><strong>{{ pr.prNumber }}</strong></a></td>
-            <td class="font-semibold">{{ pr.prTitle }}</td>
-            <td>{{ pr.department || '—' }}</td>
-            <td>
-              <p-tag [value]="getStatusLabel(pr.status)" [severity]="getStatusSeverity(pr.status)"></p-tag>
-            </td>
-            <td>{{ pr.requestedDate | date:'dd MMM yyyy' }}</td>
-            <td class="text-right sf-num">{{ pr.estimatedTotal | number:'1.2-2' }}</td>
-            <td class="sf-mu">{{ pr.createdDate | date:'dd MMM yyyy' }}</td>
-            <td class="text-center">
-              <p-button icon="pi pi-eye" size="small" [text]="true" severity="secondary" pTooltip="View Details"
-                        [routerLink]="['/portal/pages/demand/requisitions', pr.uuid]"></p-button>
-            </td>
-          </tr>
-        </ng-template>
+        <ng-template pTemplate="body" let-pr><tr>
+            <td><a class="sf-mono" [routerLink]="['/portal/pages/demand/requisitions', pr.uuid]"><strong>{{ pr.prNumber }}</strong></a></td><td><strong>{{ pr.prTitle }}</strong></td><td>{{ departmentName(pr.department) }}</td><td>{{ pr.requestedDate | date:'dd MMM yyyy' }}</td><td>{{ pr.createdDate | date:'dd MMM yyyy' }}</td>
+            <td class="text-right sf-num"><strong>{{ pr.estimatedTotal | number:'1.2-2' }}</strong></td>
+            <td><span class="sf-pill" [ngClass]="pr.status === 'APPROVED' || pr.status === 'FULLY_CONVERTED' ? 'ok' : pr.status === 'REJECTED' || pr.status === 'CANCELLED' ? 'er' : pr.status === 'DRAFT' ? '' : 'wn'">{{ statusKey(pr.status) | label }}</span></td>
+            <td class="text-right"><a class="sx-link" [routerLink]="['/portal/pages/demand/requisitions', pr.uuid]">{{ 'list.open' | label }}</a></td>
+          </tr></ng-template>
 
         <ng-template pTemplate="emptymessage">
           <tr>
             <td colspan="8" class="sf-empty">
-              No requisitions found.
-              <a routerLink="/portal/pages/demand/requisitions/create">Create the first one.</a>
+              {{ 'reqs.empty' | label }}
+              <a routerLink="/portal/pages/demand/requisitions/create">{{ 'reqs.addFirst' | label }}</a>
             </td>
           </tr>
         </ng-template>

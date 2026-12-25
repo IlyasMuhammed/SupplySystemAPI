@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -7,14 +7,18 @@ import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputIconModule } from 'primeng/inputicon';
 import { IconFieldModule } from 'primeng/iconfield';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
 import { MessageService } from 'primeng/api';
 import { TableLazyLoadEvent } from 'primeng/table';
 import { DemandService, PrListItemModel, PrListFilter } from '../../../../services/demand.service';
 import { FLOW } from '../../../../shared/flow';
+import type { LabelKey } from '../../../../layout/labels/labels.en';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
+
+/** What a requisition's department can be; the value is what is saved. */
+export const DEPARTMENTS = ['Administration', 'Finance', 'Human Resources', 'Information Technology', 'Legal', 'Logistics', 'Management', 'Operations', 'Procurement', 'Sales', 'Warehouse'];
 
 @Component({
   selector: 'app-pr-list',
@@ -22,15 +26,16 @@ import { FLOW } from '../../../../shared/flow';
   imports: [
     CommonModule, RouterModule, FormsModule,
     TableModule, ButtonModule, InputTextModule,
-    InputIconModule, IconFieldModule, TagModule,
-    TooltipModule, ToastModule, DropdownModule,
-    ...FLOW
+    InputIconModule, IconFieldModule, 
+    ToastModule, DropdownModule,
+    LabelPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './pr-list.component.html',
   styleUrls: ['./pr-list.component.scss'],
   providers: [MessageService]
 })
 export class PrListComponent implements OnInit {
+  private readonly labels = inject(Labels);
   prs: PrListItemModel[] = [];
   totalRecords = 0;
   currentPage = 1;
@@ -43,37 +48,23 @@ export class PrListComponent implements OnInit {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-  statusOptions = [
-    { label: 'All Statuses',          value: '' },
-    { label: 'Draft',                 value: 'DRAFT' },
-    { label: 'Submitted',             value: 'SUBMITTED' },
-    { label: 'Approved',              value: 'APPROVED' },
-    { label: 'Rejected',              value: 'REJECTED' },
-    { label: 'Partially Converted',   value: 'PARTIALLY_CONVERTED' },
-    { label: 'Fully Converted',       value: 'FULLY_CONVERTED' },
-    { label: 'Cancelled',             value: 'CANCELLED' }
-  ];
+  readonly statusOptions = ['', 'DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'PARTIALLY_CONVERTED', 'FULLY_CONVERTED', 'CANCELLED'];
 
-  departmentOptions = [
-    { label: 'All Departments',        value: '' },
-    { label: 'Administration',         value: 'Administration' },
-    { label: 'Finance',                value: 'Finance' },
-    { label: 'Human Resources',        value: 'Human Resources' },
-    { label: 'Information Technology', value: 'Information Technology' },
-    { label: 'Legal',                  value: 'Legal' },
-    { label: 'Logistics',              value: 'Logistics' },
-    { label: 'Management',             value: 'Management' },
-    { label: 'Operations',             value: 'Operations' },
-    { label: 'Procurement',            value: 'Procurement' },
-    { label: 'Sales',                  value: 'Sales' },
-    { label: 'Warehouse',              value: 'Warehouse' }
-  ];
+  private readonly departments = computed(() => [{ label: this.labels.get('department.all'), value: '' }, ...DEPARTMENTS.map(value => ({ label: this.departmentName(value), value }))]);
+  get departmentOptions() { return this.departments(); }
+  /** The department in the reader's words; one that is not on the list is shown as it was typed. */
+  departmentName(value: string | null | undefined): string {
+    const key = `department.${value}` as LabelKey, text = this.labels.get(key);
+    return !value ? '—' : text === key ? value : text;
+  }
 
   constructor(private demandService: DemandService, private messageService: MessageService) {}
 
   get draftCount(): number  { return this.prs.filter(p => p.status === 'DRAFT').length; }
   get approvedCount(): number { return this.prs.filter(p => p.status === 'APPROVED').length; }
   get convertedCount(): number { return this.prs.filter(p => p.status === 'FULLY_CONVERTED').length; }
+
+  statusKey(code: string): LabelKey { return `reqStatus.${code}` as LabelKey; }
 
   ngOnInit() { this.load(); }
 
@@ -98,7 +89,7 @@ export class PrListComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load requisitions' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -119,22 +110,5 @@ export class PrListComponent implements OnInit {
   resetFilters() {
     this.searchText = ''; this.selectedStatus = ''; this.selectedDepartment = '';
     this.currentPage = 1; this.load();
-  }
-
-  getStatusSeverity(status: string): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
-    switch (status) {
-      case 'APPROVED':           return 'success';
-      case 'FULLY_CONVERTED':    return 'success';
-      case 'SUBMITTED':          return 'info';
-      case 'PARTIALLY_CONVERTED':return 'warn';
-      case 'DRAFT':              return 'secondary';
-      case 'REJECTED':           return 'danger';
-      case 'CANCELLED':          return 'danger';
-      default:                   return 'secondary';
-    }
-  }
-
-  getStatusLabel(status: string): string {
-    return this.statusOptions.find(o => o.value === status)?.label ?? status;
   }
 }
