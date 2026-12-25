@@ -1,7 +1,9 @@
 import { EN, EN_BY_INDUSTRY } from './labels.en';
 import { MENU_FEATURES } from '../industry/menu-features';
-import { LANGUAGES, Language, findLabel, labelText } from './labels';
+import { LANGUAGES, Labels, Language, findLabel, labelText } from './labels';
 import { UR, UR_BY_INDUSTRY } from './labels.ur';
+import { TestBed } from '@angular/core/testing';
+import { TenantService } from '../../pages/service/tenant.service';
 
 describe('Labels', () => {
   it('uses the business\'s own words in one shared sentence', () => {
@@ -36,5 +38,16 @@ describe('Labels', () => {
     const known = new Set(Object.keys(EN));
     for (const list of Object.values(EN_BY_INDUSTRY)) expect(Object.keys(list).filter((k) => !known.has(k) && !/^(menu|group)\./.test(k))).toEqual([]);
     expect(findLabel('menu.paySupplier', 'pharmacy')).toBeUndefined();
+  });
+
+  it('shows a code in the reader\'s words, and one it does not know as it came', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: TenantService, useValue: { tenant: () => null } }] });
+    const labels = TestBed.inject(Labels);
+    labels.language.set('ur');
+    expect(labels.word('payWay', 'CASH')).toBe('نقد');
+    labels.language.set('en');
+    expect(labels.word('payWay', 'BARTER')).toBe('BARTER');
+    expect(labels.word('payWay', null)).toBe('');
+    expect(labels.options('payWay', ['CASH'], 'payWay.any')).toEqual([{ label: 'Any way', value: '' }, { label: 'Cash', value: 'CASH' }]);
   });
 });

@@ -593,3 +593,15 @@ html[lang='ur'] .sx {
     .sx-reqfoot p-checkbox { margin-right: 8px; }
     .sx-reqfoot { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 18px; }
 }
+.sx {
+    .sx-wrap { max-width: 20rem; }
+    .sf-filters .sx-date input { width: 105px; }
+    td.sx-ok, td.sx-warn { font-size: inherit; }
+    .sx-fixed { min-height: 40px; display: flex; align-items: center; }
+    .sx-ret { th:first-child { width: 24%; } th:nth-child(2) { width: 15%; } th:nth-child(3), th:nth-child(4) { width: 8%; } td { vertical-align: top; } td:last-child { width: 44px; } td > strong { display: block; padding-top: 9px; } td > .sf-mono { display: block; padding-top: 10px; } .p-inputnumber, .p-autocomplete, .p-autocomplete-input { width: 100%; } }
+    .sx-pay { th:first-child { width: 20%; } td:last-child { width: 90px; } th:nth-child(5) { width: 170px; } .on td { background: var(--sms-primary-soft); } .p-inputnumber { width: 100%; } }
+    .sx-adv { display: flex; align-items: center; gap: 12px; }
+    .sx-how { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .88rem; }
+    .sx-form { .p-inputnumber, .p-autocomplete-input { width: 100%; } p-autocomplete, .p-autocomplete { width: 100% !important; } }
+    .sx-ret p-autocomplete, .sx-ret .p-autocomplete { width: 100% !important; }
+}

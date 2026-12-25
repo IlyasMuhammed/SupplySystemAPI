@@ -70,6 +70,17 @@ export class Labels {
     }
 
     get(key: LabelKey, values?: LabelValues): string { return labelText(key, this.industry(), values, this.language()); }
+
+    /** A code the server sends, in the reader's words: word('payWay', 'CASH'). One with no label is shown as it came. */
+    word(kind: string, code: string | null | undefined): string {
+        const key = `${kind}.${code}` as LabelKey, text = code ? this.get(key) : '';
+        return text === key ? code! : text;
+    }
+
+    /** The choices of a dropdown, with the one that means no choice first when it has a label. */
+    options(kind: string, codes: readonly string[], none?: LabelKey): { label: string; value: string }[] {
+        return [...(none ? [{ label: this.get(none), value: '' }] : []), ...codes.map(value => ({ label: this.word(kind, value), value }))];
+    }
 }
 
 /** {{ 'receive.title' | label }}, or with values {{ 'receive.ordered' | label: { n: 40 } }}. Not pure: the business and language are known only later. */
