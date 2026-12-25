@@ -1,66 +1,21 @@
 <p-toast />
-<sf-page [crumbs]="['Reports', 'Supplier performance']">
-  <!-- Command bar -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Refresh" icon="pi pi-refresh" [text]="true"
-              (onClick)="load()" [loading]="isLoading"></p-button>
-    <p-button label="Download PDF" icon="pi pi-file-pdf" [text]="true"
-              (onClick)="downloadPdf()" [disabled]="!items.length"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div>
-        <h1>Supplier performance <span class="sf-count">{{ items.length }}</span></h1>
-        <div class="sf-sub">Evaluate supplier reliability, on-time delivery rates and quality scores</div>
-      </div>
-    </div>
-
-    <!-- Filters -->
-    <div class="sf-filters">
-      <p-calendar [(ngModel)]="dateFrom" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
-                  placeholder="Date from" appendTo="body"></p-calendar>
-      <p-calendar [(ngModel)]="dateTo" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true"
-                  placeholder="Date to" appendTo="body"></p-calendar>
-      <p-button label="Apply" icon="pi pi-search" (onClick)="load()" [loading]="isLoading"></p-button>
-      <p-button label="Reset" icon="pi pi-times" [text]="true" (onClick)="resetFilters()"></p-button>
-    </div>
-
-    <!-- Table -->
-    <div class="sf-card p0">
-      <p-table [value]="items" [loading]="isLoading" [paginator]="true" [rows]="20"
-               responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-striped">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Supplier</th>
-            <th class="text-right">POs</th>
-            <th class="text-right">Total Spend</th>
-            <th class="text-right">On-Time %</th>
-            <th class="text-right">Quality Score</th>
-            <th class="text-right">GRNs</th>
-            <th class="text-right">Rejected GRNs</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td class="font-semibold">{{ row.supplierName }}</td>
-            <td class="text-right">{{ row.poCount }}</td>
-            <td class="text-right font-semibold">{{ row.totalSpend | number:'1.2-2' }}</td>
-            <td class="text-right"
-                [class.text-green-600]="row.onTimeDeliveryRate >= 90"
-                [class.text-orange-500]="row.onTimeDeliveryRate < 90 && row.onTimeDeliveryRate >= 70"
-                [class.text-red-500]="row.onTimeDeliveryRate < 70">
-              {{ row.onTimeDeliveryRate | number:'1.1-1' }}%
-            </td>
-            <td class="text-right">{{ row.qualityScore | number:'1.1-1' }}%</td>
-            <td class="text-right">{{ row.grnCount }}</td>
-            <td class="text-right" [class.text-red-500]="row.rejectedGrnCount > 0">{{ row.rejectedGrnCount }}</td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="7" class="sf-empty">No supplier performance data found.</td></tr>
-        </ng-template>
-      </p-table>
-    </div>
+<sf-page [crumbs]="[('group.reports' | label), ('menu.supplierPerformance' | label)]">
+  <div class="sf-body sx sx2 rp">
+    <div class="sf-lr-head"><div><h1>{{ 'menu.supplierPerformance' | label }} <span class="sf-count">{{ items.length }}</span></h1><div class="sf-sub">{{ 'perf.sub' | label }}</div></div><div class="sx-act"><p-button [label]="'rep.refresh' | label" icon="pi pi-refresh" [text]="true" (onClick)="load()" [loading]="isLoading"></p-button><p-button [label]="'rep.pdf' | label" icon="pi pi-download" [outlined]="true" severity="secondary" (onClick)="downloadPdf()" [disabled]="!items.length"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters"><sms-report-dates [(from)]="dateFrom" [(to)]="dateTo" (changed)="load()"></sms-report-dates></div></div>
+    <div class="sf-card p0"><p-table [value]="items" [loading]="isLoading" [paginator]="items.length > 20" [rows]="20" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>{{ 'rep.supplier' | label }}</th><th class="text-right">{{ 'rep.orders' | label }}</th><th class="text-right">{{ 'perf.spent' | label }}</th><th class="text-right">{{ 'perf.onTime' | label }}</th><th class="text-right">{{ 'perf.good' | label }}</th><th class="text-right">{{ 'perf.deliveries' | label }}</th><th class="text-right">{{ 'perf.refused' | label }}</th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+            <td><strong>{{ row.supplierName }}</strong></td>
+            <td class="text-right sf-num">{{ row.poCount }}</td>
+            <td class="text-right sf-num">{{ row.totalSpend | number:'1.2-2' }}</td>
+            <td class="text-right sf-num" [class.sx-ok]="row.onTimeDeliveryRate >= 90" [class.sx-warn]="row.onTimeDeliveryRate < 90 && row.onTimeDeliveryRate >= 70" [class.sx-red]="row.onTimeDeliveryRate < 70"><strong>{{ row.onTimeDeliveryRate | number:'1.0-1' }}%</strong><span class="rp-bar" [class.ok]="row.onTimeDeliveryRate >= 90" [class.er]="row.onTimeDeliveryRate < 70"><i [style.width.%]="row.onTimeDeliveryRate"></i></span></td>
+            <td class="text-right sf-num">{{ row.qualityScore | number:'1.0-1' }}%<span class="rp-bar ok"><i [style.width.%]="row.qualityScore"></i></span></td>
+            <td class="text-right sf-num">{{ row.grnCount }}</td>
+            <td class="text-right sf-num" [class.sx-red]="row.rejectedGrnCount > 0">{{ row.rejectedGrnCount }}</td>
+          </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="sf-empty">{{ 'perf.empty' | label }}</td></tr></ng-template>
+      </p-table></div>
+    <p class="sf-mu sf-sm">{{ 'perf.how' | label }}</p>
   </div>
 </sf-page>

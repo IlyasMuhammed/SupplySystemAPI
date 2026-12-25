@@ -2566,7 +2566,17 @@ export const UR: LabelSet = {
     'buyRep.bySupplierText': 'ڈرافٹ اور منسوخ آرڈر شامل نہیں',
     'buyRep.last': 'آخری آرڈر {date}',
     'buyRep.noSpend': 'ان دنوں میں کوئی خرچ نہیں۔',
-    'buyRep.lastOrder': 'آخری آرڈر'
+    'buyRep.lastOrder': 'آخری آرڈر',
+
+    // ── Supplier Performance ──
+    'perf.sub': 'کون صحیح {items} وقت پر لاتا ہے۔',
+    'perf.spent': 'آپ نے خرچ کیا',
+    'perf.onTime': 'وقت پر آیا',
+    'perf.good': 'پہنچنے پر ٹھیک',
+    'perf.deliveries': 'ڈیلیوریاں',
+    'perf.refused': 'لینے سے انکار',
+    'perf.empty': 'ان دنوں میں کسی سپلائر نے کچھ نہیں پہنچایا۔',
+    'perf.how': 'وقت پر آیا: آرڈر پر لکھی تاریخ تک ملا۔ پہنچنے پر ٹھیک: جو آیا اس میں سے کتنا آپ نے قبول کیا۔'
 };
 
 /** Urdu, where an industry says it differently. */

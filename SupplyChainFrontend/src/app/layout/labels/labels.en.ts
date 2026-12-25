@@ -2552,7 +2552,17 @@ export const EN = {
     'buyRep.bySupplierText': 'Drafts and cancelled orders are not counted',
     'buyRep.last': 'Last order {date}',
     'buyRep.noSpend': 'No spending in these days.',
-    'buyRep.lastOrder': 'Last order'
+    'buyRep.lastOrder': 'Last order',
+
+    // ── Supplier Performance ──
+    'perf.sub': 'Who brings the right {items} on time.',
+    'perf.spent': 'You spent',
+    'perf.onTime': 'Came on time',
+    'perf.good': 'Good on arrival',
+    'perf.deliveries': 'Deliveries',
+    'perf.refused': 'Deliveries refused',
+    'perf.empty': 'No supplier has delivered in these days.',
+    'perf.how': 'Came on time: received by the day on the order. Good on arrival: how much of what came you accepted.'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */
