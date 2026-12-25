@@ -1,200 +1,25 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Inventory', 'Reorder alerts']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button
-      label="Refresh"
-      icon="pi pi-refresh"
-      [text]="true"
-      [loading]="isLoading"
-      (onClick)="loadAlerts()">
-    </p-button>
-  </div>
-
-  <div class="sf-body reorder-alerts-page">
-  <div class="sf-lr-head">
-    <div>
-      <h1>Reorder alerts <span class="sf-count">{{ alerts.length }}</span></h1>
-      <div class="sf-sub">Products at or below their reorder point — action required</div>
-    </div>
-  </div>
-
-  <!-- ── Stats Row (click to filter) ─────────────────────────────────────── -->
-  <div class="sf-grid sf-tiles">
-
-    <button type="button" class="sf-tile sf-click stat-card" [class.on]="urgencyFilter === 'all'"
-            (click)="setUrgencyFilter('all')">
-      <span class="l">Total Alerts</span>
-      <span class="v">{{ alerts.length }}</span>
-    </button>
-
-    <button type="button" class="sf-tile sf-click stat-card" [class.on]="urgencyFilter === 'critical'"
-            [disabled]="criticalCount === 0" (click)="setUrgencyFilter('critical')">
-      <span class="l">Out of Stock</span>
-      <span class="v er">{{ criticalCount }}</span>
-    </button>
-
-    <button type="button" class="sf-tile sf-click stat-card" [class.on]="urgencyFilter === 'low'"
-            [disabled]="lowCount === 0" (click)="setUrgencyFilter('low')">
-      <span class="l">Low Stock</span>
-      <span class="v wn">{{ lowCount }}</span>
-    </button>
-
-  </div>
-
-  <!-- ── Toolbar: Search ─────────────────────────────────────────────────── -->
-  <div class="sf-filters">
-    <div class="search-wrapper sf-search">
-      <i class="pi pi-search search-icon"></i>
-      <input
-        pInputText
-        type="text"
-        [(ngModel)]="searchText"
-        (ngModelChange)="onSearchChange()"
-        placeholder="Search by product, SKU, category or warehouse..."
-        class="search-input" />
-      <button
-        *ngIf="searchText"
-        type="button"
-        class="search-clear"
-        (click)="searchText = ''"
-        pTooltip="Clear search">
-        <i class="pi pi-times"></i>
-      </button>
-    </div>
-    <span class="result-count sf-mu sf-sm" *ngIf="!isLoading">
-      Showing <strong>{{ filteredAlerts.length }}</strong> of {{ alerts.length }}
-    </span>
-  </div>
-
-  <!-- ── Loading State ───────────────────────────────────────────────────── -->
-  <div *ngIf="isLoading" class="sf-card sf-empty">
-    <i class="pi pi-spin pi-spinner"></i>
-    <p>Loading reorder alerts…</p>
-  </div>
-
-  <!-- ── Empty / All Clear State ────────────────────────────────────────── -->
-  <div *ngIf="!isLoading && alerts.length === 0" class="sf-card all-clear-state">
-    <div class="state-icon-circle success"><i class="pi pi-check-circle"></i></div>
-    <h3>All products are adequately stocked</h3>
-    <p>No products are at or below their reorder point. Great job keeping inventory healthy.</p>
-  </div>
-
-  <!-- ── No Search Results ───────────────────────────────────────────────── -->
-  <div *ngIf="!isLoading && alerts.length > 0 && filteredAlerts.length === 0" class="sf-card no-results-state">
-    <div class="state-icon-circle neutral"><i class="pi pi-search"></i></div>
-    <h3>No matching alerts</h3>
-    <p>Nothing matches "<strong>{{ searchText }}</strong>"{{ urgencyFilter !== 'all' ? ' in this filter' : '' }}.</p>
-    <div class="state-actions">
-      <p-button *ngIf="searchText" label="Clear Search" [text]="true" (onClick)="searchText = ''"></p-button>
-      <p-button *ngIf="urgencyFilter !== 'all'" label="Clear Filter" [text]="true" (onClick)="setUrgencyFilter('all')"></p-button>
-    </div>
-  </div>
-
-  <!-- ── Alert Cards Grid ────────────────────────────────────────────────── -->
-  <div *ngIf="!isLoading && filteredAlerts.length > 0" class="alerts-grid">
-
-    <div *ngFor="let alert of filteredAlerts"
-         class="sf-card p0 alert-card"
-         [class.urgency-critical]="getUrgencyLevel(alert) === 'critical'"
-         [class.urgency-low]="getUrgencyLevel(alert) === 'low'"
-         [class.urgency-normal]="getUrgencyLevel(alert) === 'normal'">
-
-      <div class="alert-card-body">
-
-        <!-- Header row: SKU + urgency tag -->
-        <div class="alert-header">
-          <span class="sku-chip">{{ alert.variantSku }}</span>
-          <p-tag [value]="getUrgencyLabel(alert)" [severity]="getUrgencySeverity(alert)"></p-tag>
-        </div>
-
-        <!-- Product name -->
-        <h4 class="product-name" [pTooltip]="alert.productName">{{ alert.productName }}</h4>
-        <p class="variant-name" *ngIf="alert.variantName && alert.variantName !== alert.productName">
-          {{ alert.variantName }}
-        </p>
-
-        <!-- Category + Warehouse -->
-        <div class="meta-row">
-          <span class="meta-chip" *ngIf="alert.categoryName">
-            <i class="pi pi-tag"></i>{{ alert.categoryName }}
-          </span>
-          <span class="meta-chip">
-            <i class="pi pi-building"></i>{{ alert.warehouseName }}
-          </span>
-        </div>
-
-        <!-- Stock level gauge -->
-        <div class="gauge-block">
-          <div class="gauge-labels">
-            <span>Available vs. reorder point</span>
-            <span class="gauge-pct">{{ stockGaugePct(alert) }}%</span>
-          </div>
-          <div class="gauge-track">
-            <div class="gauge-fill" [style.width.%]="stockGaugePct(alert)"></div>
-          </div>
-        </div>
-
-        <!-- Stock metrics -->
-        <div class="metrics-row">
-          <div class="metric">
-            <span class="metric-label">On Hand</span>
-            <span class="metric-value" [class.text-danger]="alert.qtyOnHand <= 0">{{ alert.qtyOnHand }}</span>
-          </div>
-          <div class="metric">
-            <span class="metric-label">Available</span>
-            <span class="metric-value"
-                  [class.text-danger]="alert.qtyAvailable <= 0"
-                  [class.text-warning]="alert.qtyAvailable > 0 && alert.qtyAvailable <= alert.reorderPoint * 0.5">
-              {{ alert.qtyAvailable }}
-            </span>
-          </div>
-          <div class="metric">
-            <span class="metric-label">Reorder At</span>
-            <span class="metric-value text-info">{{ alert.reorderPoint }}</span>
-          </div>
-        </div>
-
-        <!-- Suggested reorder quantity -->
-        <div class="reorder-suggestion" *ngIf="alert.reorderQty">
-          <i class="pi pi-arrow-up-right"></i>
-          Suggested reorder: <strong>{{ alert.reorderQty }} units</strong>
-        </div>
-
-        <!-- Action buttons -->
-        <div class="alert-actions">
-          <p-button
-            label="Place Order"
-            icon="pi pi-shopping-cart"
-            size="small"
-            severity="success"
-            pTooltip="Create a Purchase Requisition for this product"
-            (onClick)="placeOrder(alert)">
-          </p-button>
-          <p-button
-            label="Adjust Stock"
-            icon="pi pi-plus"
-            size="small"
-            severity="secondary"
-            [outlined]="true"
-            (onClick)="openAdjustmentDialog(alert)">
-          </p-button>
-          <p-button
-            icon="pi pi-external-link"
-            size="small"
-            severity="secondary"
-            [text]="true"
-            pTooltip="View Product"
-            tooltipPosition="top"
-            (onClick)="viewProduct(alert.productId)">
-          </p-button>
-        </div>
-
-      </div>
-    </div>
-
-  </div>
-
+<sf-page [crumbs]="[('group.items' | label), ('low.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'low.title' | label }} <span class="sf-count">{{ alerts.length }}</span></h1><div class="sf-sub">{{ 'low.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'list.refresh' | label" icon="pi pi-refresh" [text]="true" [loading]="isLoading" (onClick)="loadAlerts()"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters">
+      <span class="sf-search"><input pInputText smsSearchKey style="width:100%" [(ngModel)]="searchText" [placeholder]="'low.search' | label" /></span>
+      <button type="button" class="sf-chip" [class.on]="urgencyFilter === 'all'" (click)="urgencyFilter = 'all'">{{ 'low.all' | label: { n: alerts.length } }}</button>
+      <button type="button" class="sf-chip" [class.on]="urgencyFilter === 'critical'" (click)="setUrgencyFilter('critical')">{{ 'low.outCount' | label: { n: criticalCount } }}</button>
+      <button type="button" class="sf-chip" [class.on]="urgencyFilter === 'low'" (click)="setUrgencyFilter('low')">{{ 'low.veryLowCount' | label: { n: lowCount } }}</button></div></div>
+    <div class="sf-card p0"><p-table [value]="filteredAlerts" [loading]="isLoading" [tableStyle]="{ 'min-width': '62rem' }">
+      <ng-template pTemplate="header"><tr><th>{{ 'stock.item' | label }}</th><th>{{ 'stock.category' | label }}</th><th>{{ 'list.warehouse' | label }}</th><th class="text-right">{{ 'stock.inStock' | label }}</th><th class="text-right">{{ 'low.free' | label }}</th><th class="text-right">{{ 'stock.reorder' | label }}</th><th class="text-right">{{ 'low.orderQty' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr></ng-template>
+      <ng-template pTemplate="body" let-a><tr>
+        <td><a href="javascript:void(0)" (click)="viewProduct(a.productId)"><strong>{{ a.productName }}</strong></a><div class="sf-mu sf-sm">{{ a.variantName }} · <span class="sf-mono">{{ a.variantSku }}</span></div></td>
+        <td>{{ a.categoryName || '—' }}</td><td>{{ a.warehouseName }}</td><td class="text-right" [class.sx-red]="a.qtyOnHand <= 0">{{ a.qtyOnHand }}</td>
+        <td class="text-right" [class.sx-red]="a.qtyAvailable <= 0"><strong>{{ a.qtyAvailable }}</strong><div class="sx-gauge"><i [style.width.%]="stockGaugePct(a)"></i></div></td>
+        <td class="text-right">{{ a.reorderPoint }}</td><td class="text-right">{{ a.reorderQty || '—' }}</td>
+        <td><span class="sf-pill" [ngClass]="getUrgencyLevel(a) === 'critical' ? 'er' : getUrgencyLevel(a) === 'low' ? 'wn' : ''">{{ (getUrgencyLevel(a) === 'critical' ? 'low.out' : getUrgencyLevel(a) === 'low' ? 'low.veryLow' : 'low.low') | label }}</span></td>
+        <td class="text-right"><button type="button" class="sx-link" (click)="openAdjustmentDialog(a)">{{ 'low.correct' | label }}</button> <p-button [label]="'low.order' | label" size="small" (onClick)="placeOrder(a)"></p-button></td>
+      </tr></ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td colspan="9" class="sf-empty">{{ (alerts.length ? 'list.noMatch' : 'low.empty') | label }}</td></tr></ng-template>
+    </p-table></div>
   </div>
 </sf-page>
 
@@ -202,7 +27,7 @@
 <!-- CREATE ADJUSTMENT DIALOG                                                   -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <p-dialog
-  header="Create Stock Adjustment"
+  [header]="'low.correct' | label"
   [(visible)]="showAdjustmentDialog"
   [modal]="true"
   [draggable]="false"
@@ -212,21 +37,21 @@
 
   <div *ngIf="selectedAlert" class="dialog-alert-info">
     <div class="dialog-alert-row">
-      <span class="dialog-alert-label">Product</span>
+      <span class="dialog-alert-label">{{ 'stock.item' | label }}</span>
       <span class="dialog-alert-value font-semibold">{{ selectedAlert.productName }}</span>
     </div>
     <div class="dialog-alert-row">
-      <span class="dialog-alert-label">Warehouse</span>
+      <span class="dialog-alert-label">{{ 'list.warehouse' | label }}</span>
       <span class="dialog-alert-value">{{ selectedAlert.warehouseName }}</span>
     </div>
     <div class="dialog-alert-row">
-      <span class="dialog-alert-label">Qty Available</span>
+      <span class="dialog-alert-label">{{ 'low.free' | label }}</span>
       <span class="dialog-alert-value" [class.text-danger]="selectedAlert.qtyAvailable <= 0">
         {{ selectedAlert.qtyAvailable }}
       </span>
     </div>
     <div class="dialog-alert-row">
-      <span class="dialog-alert-label">Reorder Point</span>
+      <span class="dialog-alert-label">{{ 'stock.reorder' | label }}</span>
       <span class="dialog-alert-value text-info">{{ selectedAlert.reorderPoint }}</span>
     </div>
   </div>
@@ -236,9 +61,9 @@
     <!-- Qty to Add -->
     <div class="field">
       <label class="field-label">
-        Qty to Add <span class="req">*</span>
+        {{ 'low.toAdd' | label }} <span class="req">*</span>
         <span class="field-hint" *ngIf="selectedAlert?.reorderQty">
-          Suggested: {{ selectedAlert?.reorderQty }}
+          {{ 'low.suggested' | label: { n: selectedAlert?.reorderQty ?? 0 } }}
         </span>
       </label>
       <p-inputnumber
@@ -249,14 +74,14 @@
         [class.ng-invalid]="f['qtyAdjusted'].invalid && f['qtyAdjusted'].touched">
       </p-inputnumber>
       <small class="text-red-500" *ngIf="f['qtyAdjusted'].invalid && f['qtyAdjusted'].touched">
-        <span *ngIf="f['qtyAdjusted'].errors?.['required']">Quantity is required.</span>
-        <span *ngIf="f['qtyAdjusted'].errors?.['min']">Quantity must be at least 1.</span>
+        <span *ngIf="f['qtyAdjusted'].errors?.['required']">{{ 'low.needQty' | label }}</span>
+        <span *ngIf="f['qtyAdjusted'].errors?.['min']">{{ 'low.minQty' | label }}</span>
       </small>
     </div>
 
     <!-- Unit Cost -->
     <div class="field">
-      <label class="field-label">Unit Cost (PKR) <span class="field-hint">Optional</span></label>
+      <label class="field-label">{{ 'stock.price' | label }} <span class="field-hint">{{ 'list.optional' | label }}</span></label>
       <p-inputnumber
         formControlName="unitCost"
         placeholder="0.00"
@@ -271,13 +96,13 @@
 
     <!-- Reason -->
     <div class="field">
-      <label class="field-label">Adjustment Reason</label>
+      <label class="field-label">{{ 'list.reason' | label }}</label>
       <textarea
         pTextarea
         formControlName="adjustmentReason"
         rows="3"
         class="w-full resize-none"
-        placeholder="Reason for the stock adjustment...">
+        [placeholder]="'low.reasonHint' | label">
       </textarea>
     </div>
 
@@ -285,13 +110,13 @@
 
   <ng-template pTemplate="footer">
     <p-button
-      label="Cancel"
+      [label]="'common.cancel' | label"
       severity="secondary"
       [text]="true"
       (onClick)="showAdjustmentDialog = false">
     </p-button>
     <p-button
-      label="Record Adjustment"
+      [label]="'low.record' | label"
       icon="pi pi-check"
       [loading]="isSavingAdjustment"
       (onClick)="saveAdjustment()">

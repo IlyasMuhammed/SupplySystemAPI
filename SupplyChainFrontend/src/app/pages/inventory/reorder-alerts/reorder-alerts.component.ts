@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
@@ -21,6 +21,8 @@ import {
   CreateAdjustmentRequest
 } from '../../../services/inventory.service';
 import { FLOW } from '../../../shared/flow';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../shared/directives/search-key.directive';
 
 export type UrgencyLevel = 'critical' | 'low' | 'normal';
 
@@ -42,21 +44,20 @@ export type UrgencyLevel = 'critical' | 'low' | 'normal';
     DialogModule,
     CardModule,
     TooltipModule,
-    ...FLOW
+    LabelPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './reorder-alerts.component.html',
   styleUrls: ['./reorder-alerts.component.scss'],
   providers: [MessageService]
 })
 export class ReorderAlertsComponent implements OnInit {
+  private readonly labels = inject(Labels);
 
   // ── Alerts data ────────────────────────────────────────────────────────────
   alerts: ReorderAlertModel[] = [];
   isLoading = true;
   searchText = '';
   urgencyFilter: 'all' | UrgencyLevel = 'all';
-
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   // ── Adjustment dialog ──────────────────────────────────────────────────────
   showAdjustmentDialog = false;
@@ -111,8 +112,8 @@ export class ReorderAlertsComponent implements OnInit {
         this.isLoading = false;
         this.messageService.add({
           severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load reorder alerts'
+          summary: this.labels.get('list.error'),
+          detail: this.labels.get('list.failed')
         });
       }
     });
@@ -155,35 +156,11 @@ export class ReorderAlertsComponent implements OnInit {
     return Math.max(0, Math.min(100, Math.round((alert.qtyAvailable / alert.reorderPoint) * 100)));
   }
 
-  // ── Search with debounce ───────────────────────────────────────────────────
-  onSearchChange(): void {
-    if (this.searchTimer) { clearTimeout(this.searchTimer); }
-    this.searchTimer = setTimeout(() => {
-      // filteredAlerts is a getter — no action needed; binding auto-updates
-    }, 300);
-  }
-
   // ── Urgency classification ─────────────────────────────────────────────────
   getUrgencyLevel(alert: ReorderAlertModel): UrgencyLevel {
     if (alert.qtyAvailable <= 0)                                 return 'critical';
     if (alert.qtyAvailable <= alert.reorderPoint * 0.5)          return 'low';
     return 'normal';
-  }
-
-  getUrgencyLabel(alert: ReorderAlertModel): string {
-    switch (this.getUrgencyLevel(alert)) {
-      case 'critical': return 'Out of Stock';
-      case 'low':      return 'Low Stock';
-      default:         return 'Below Reorder';
-    }
-  }
-
-  getUrgencySeverity(alert: ReorderAlertModel): 'danger' | 'warn' | 'info' {
-    switch (this.getUrgencyLevel(alert)) {
-      case 'critical': return 'danger';
-      case 'low':      return 'warn';
-      default:         return 'info';
-    }
   }
 
   // ── Open create-adjustment dialog ──────────────────────────────────────────
@@ -195,7 +172,7 @@ export class ReorderAlertsComponent implements OnInit {
       warehouseId:      alert.warehouseId,
       qtyAdjusted:      suggestedQty > 0 ? suggestedQty : alert.reorderPoint,
       unitCost:         null,
-      adjustmentReason: `Reorder triggered for ${alert.productName}`
+      adjustmentReason: this.labels.get('low.for', { name: alert.productName })
     });
     this.adjustmentForm.markAsUntouched();
     this.showAdjustmentDialog = true;
@@ -226,12 +203,12 @@ export class ReorderAlertsComponent implements OnInit {
         if (res.success) {
           const status = res.result?.status ?? '';
           const detail = status === 'PENDING_APPROVAL'
-            ? 'Adjustment submitted and awaiting approval'
-            : 'Stock adjusted — reloading alerts…';
+            ? this.labels.get('low.waiting')
+            : this.labels.get('low.adjusted');
 
           this.messageService.add({
             severity: status === 'PENDING_APPROVAL' ? 'warn' : 'success',
-            summary: status === 'PENDING_APPROVAL' ? 'Pending Approval' : 'Adjustment Recorded',
+            summary: this.labels.get('list.saved'),
             detail
           });
 
@@ -240,8 +217,8 @@ export class ReorderAlertsComponent implements OnInit {
         } else {
           this.messageService.add({
             severity: 'error',
-            summary: 'Error',
-            detail: res.message || 'Failed to create adjustment'
+            summary: this.labels.get('list.error'),
+            detail: res.message || this.labels.get('list.notSaved')
           });
         }
       },
@@ -249,8 +226,8 @@ export class ReorderAlertsComponent implements OnInit {
         this.isSavingAdjustment = false;
         this.messageService.add({
           severity: 'error',
-          summary: 'Error',
-          detail: err.error?.message || 'Failed to create adjustment'
+          summary: this.labels.get('list.error'),
+          detail: err.error?.message || this.labels.get('list.notSaved')
         });
       }
     });
