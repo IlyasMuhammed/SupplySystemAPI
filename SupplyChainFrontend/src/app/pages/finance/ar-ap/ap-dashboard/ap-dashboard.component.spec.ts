@@ -15,13 +15,13 @@ describe('ApDashboardComponent (A48 tasks 556–559)', () => {
       api.getPendingMatches.and.returnValue(page([], 4));
     } });
     expect(m.text('kpi-total')).toContain('183,200.00');
-    expect(m.text('kpi-total')).toContain('3 vendors');
-    expect(m.text('kpi-overdue')).toContain('1 vendors');
+    expect(m.text('kpi-total')).toContain('3 suppliers');
+    expect(m.text('kpi-overdue')).toContain('1 suppliers');
     expect(m.text('kpi-dpo')).toContain('42 days');
     expect(m.text('kpi-week')).toContain('34,700.00');
     expect(m.text('go-matching')).toContain('(4)');
     expect(m.api.getPendingMatches).toHaveBeenCalledWith({ pageSize: 1 });
-    expect(m.text('kpi-week')).toContain('1,230.00 discount available');
+    expect(m.text('kpi-week')).toContain('1,230.00 can be saved by paying early');
     expect(m.text('aging-row-v1')).toContain('Supplier A');
   });
 
