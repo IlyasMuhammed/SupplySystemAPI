@@ -39,13 +39,13 @@ describe('CustomerStatementComponent (A48 tasks 552–553)', () => {
     m.c.openEmail();
     m.c.emailTo = 'not-an-email';
     m.c.sendEmail();
-    expect(m.c.emailError).toContain('valid email');
+    expect(m.c.emailError).toContain('not valid');
     m.c.emailTo = '';
     m.c.emailMessage = ' Please settle by month end. ';
     m.c.sendEmail();
     expect(m.api.emailCustomerStatement).toHaveBeenCalledWith('c1', jasmine.objectContaining({ fromDate: m.c.from }),
       { emailTo: null, subject: null, message: 'Please settle by month end.' });
-    expect(m.toast).toHaveBeenCalledWith(jasmine.objectContaining({ detail: 'The statement was sent to ar@acme.test.' }));
+    expect(m.toast).toHaveBeenCalledWith(jasmine.objectContaining({ detail: 'The statement is sent to ar@acme.test.' }));
   });
 
   it('REV: one address only; a failed send (409) stays in the dialog with the sender\'s error', async () => {
@@ -56,7 +56,7 @@ describe('CustomerStatementComponent (A48 tasks 552–553)', () => {
     m.c.openEmail();
     m.c.emailTo = 'a@x.test, b@x.test';
     m.c.sendEmail();
-    expect(m.c.emailError).toBe('Give one email address.');
+    expect(m.c.emailError).toBe('Write one email address only.');
     expect(m.api.emailCustomerStatement).not.toHaveBeenCalled();
     m.c.emailTo = 'a@x.test';
     m.c.sendEmail();
@@ -83,8 +83,8 @@ describe('CustomerStatementComponent (A48 tasks 552–553)', () => {
     m.c.runBatch();
     m.fixture.detectChanges();
     expect(m.api.batchStatements).toHaveBeenCalledWith({ from: m.c.from, to: m.c.to, type: 'Activity', minimumBalance: 1000, sendEmail: true });
-    expect(m.text('batch-result')).toContain('7 considered · 5 generated · 4 emailed · 1 skipped · 1 without an email');
-    expect(m.text('batch')).toContain('No Email');
+    expect(m.text('batch-result')).toContain('7 checked · 5 made · 4 emailed · 1 left out · 1 without an email');
+    expect(m.text('batch')).toContain('No email');
     expect(m.q('generate')).toBeNull();
   });
 
@@ -92,6 +92,6 @@ describe('CustomerStatementComponent (A48 tasks 552–553)', () => {
     const m = await mount(CustomerStatementComponent, { perms: ['AR_VIEW'] });
     m.c.generate();
     expect(m.c.formError).toBe('Choose the customer.');
-    expect(statementPeriodProblem('2026-10-01', '2026-09-01')).toBe('The period must start on or before its end.');
+    expect(statementPeriodProblem('2026-10-01', '2026-09-01')).toBe('The first date must be before the second.');
   });
 });

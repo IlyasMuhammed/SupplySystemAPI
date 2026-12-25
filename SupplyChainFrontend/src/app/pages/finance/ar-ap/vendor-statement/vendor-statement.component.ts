@@ -17,6 +17,7 @@ import {
 } from '../../../../services/ar-ap.service';
 import { BusinessPartnerModel, BusinessPartnerService } from '../../../../services/business-partner.service';
 import { saveDownload } from '../../../../services/import.service';
+import { Labels } from '../../../../layout/labels/labels';
 import { AuthService } from '../../../service/auth.service';
 import { FLOW } from '../../../../shared/flow';
 import { STATEMENT_TYPES, statementPeriodProblem } from '../customer-statement/customer-statement.component';
@@ -133,7 +134,8 @@ export class VendorStatementComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly apRoute = AP_ROUTE;
-  readonly types = STATEMENT_TYPES;
+  private readonly words = inject(Labels);
+  readonly types = STATEMENT_TYPES.map(t => ({ label: this.words.get(t.key), value: t.value }));
 
   uuid = '';
   vendor: BusinessPartnerModel | { uuid: string; companyName: string } | string | null = null;
