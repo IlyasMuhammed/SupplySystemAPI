@@ -71,6 +71,9 @@ export class Labels {
 
     get(key: LabelKey, values?: LabelValues): string { return labelText(key, this.industry(), values, this.language()); }
 
+    /** The English words, whatever the reader's language: the PDFs made here have no Urdu letters. */
+    english(key: LabelKey, values?: LabelValues): string { return labelText(key, this.industry(), values); }
+
     /** A code the server sends, in the reader's words: word('payWay', 'CASH'). One with no label is shown as it came. */
     word(kind: string, code: string | null | undefined): string {
         const key = `${kind}.${code}` as LabelKey, text = code ? this.get(key) : '';
