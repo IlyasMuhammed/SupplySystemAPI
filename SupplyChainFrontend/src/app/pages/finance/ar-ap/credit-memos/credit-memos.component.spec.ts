@@ -34,7 +34,7 @@ describe('CreditMemosComponent (A48 C7 / contract §4)', () => {
     m.c.select(m.c.credits[0]);
     m.c.rows[0].amount = 600;
     m.c.apply();
-    expect(m.c.applyError).toBe('Invoice SI-i1 has only 300.00 open.');
+    expect(m.c.applyError).toBe('SI-i1 has only 300.00 still to pay.');
     m.c.fillOldest();
     expect(m.c.rows.map(r => r.amount)).toEqual([300, 200]);
     m.c.apply();
@@ -46,7 +46,7 @@ describe('CreditMemosComponent (A48 C7 / contract §4)', () => {
     const m = await setup(['AR_VIEW', 'AR_CREDIT_MEMO'], api => api.createCreditMemo.and.returnValue(of(memo())));
     m.c.openNew();
     m.c.create();
-    expect(m.c.formError).toBe('A reason is required.');
+    expect(m.c.formError).toBe('Write the reason.');
     m.c.reason = 'Damaged goods';
     m.c.lines = [{ description: 'Two broken units', amount: 500 }];
     m.c.originalUuid = 'i1';
