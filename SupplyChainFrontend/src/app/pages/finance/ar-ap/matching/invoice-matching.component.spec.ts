@@ -112,9 +112,9 @@ describe('MatchingListComponent (A48 task 576)', () => {
     m.c.onLazy({ first: 0, rows: 25 });
     m.fixture.detectChanges();
     expect(m.text('match-i1')).toContain('INV-0089');
-    expect(m.text('match-i1')).toContain('Partial match');
+    expect(m.text('match-i1')).toContain('Close, not the same');
     expect(m.text('match-i1')).toContain('7,980.00');
-    expect(m.text('match-i2')).toContain('Overridden');
+    expect(m.text('match-i2')).toContain('Accepted anyway');
     m.c.setResult('Mismatch');
     expect(m.api.getPendingMatches).toHaveBeenCalledWith({ result: 'Mismatch', search: '', page: 1, pageSize: 25 });
     m.c.search = 'PO-0234';
