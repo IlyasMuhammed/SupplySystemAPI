@@ -38,7 +38,7 @@
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 
 <!-- ── Create Warehouse Dialog ──────────────────────────────────────────── -->
-<p-dialog header="New warehouse" [(visible)]="showCreateDialog" [modal]="true"
+<p-dialog [header]="'places.new' | label" [(visible)]="showCreateDialog" [modal]="true"
           [draggable]="false" [resizable]="false" [style]="{'width': '600px'}"
           [contentStyle]="{'padding': '1.5rem'}">
 
@@ -46,84 +46,84 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
       <div class="field">
-        <label class="field-label">Code <span class="req">*</span></label>
-        <input pInputText formControlName="code" class="w-full" placeholder="e.g. WH-01"
+        <label class="field-label">{{ 'list.code' | label }} <span class="req">*</span></label>
+        <input pInputText formControlName="code" class="w-full" [placeholder]="'place.codeExample' | label"
                [class.ng-invalid]="cf['code'].invalid && cf['code'].touched"
                 />
         <small class="text-red-500" *ngIf="cf['code'].invalid && cf['code'].touched">
-          Code is required (max 20 chars).
+          {{ 'place.needCode' | label }}
         </small>
       </div>
 
       <div class="field">
-        <label class="field-label">Name <span class="req">*</span></label>
+        <label class="field-label">{{ 'list.name' | label }} <span class="req">*</span></label>
         <input pInputText formControlName="name" class="w-full"
-               placeholder="e.g. Main shop"
+               [placeholder]="'place.nameExample' | label"
                [class.ng-invalid]="cf['name'].invalid && cf['name'].touched" />
         <small class="text-red-500" *ngIf="cf['name'].invalid && cf['name'].touched">
-          Name is required (min 2 characters).
+          {{ 'place.needName' | label }}
         </small>
       </div>
 
       <div class="field md:col-span-2">
-        <label class="field-label">Address</label>
-        <input pInputText formControlName="address" class="w-full" placeholder="Street and area" />
+        <label class="field-label">{{ 'places.address' | label }}</label>
+        <input pInputText formControlName="address" class="w-full" [placeholder]="'place.addressHint' | label" />
       </div>
 
       <div class="field">
-        <label class="field-label">Country</label>
+        <label class="field-label">{{ 'place.country' | label }}</label>
         <p-dropdown [options]="countryOptions" formControlName="country"
                     optionLabel="label" optionValue="value"
-                    placeholder="Select country" [filter]="true" filterBy="label"
+                    [placeholder]="'place.pickCountry' | label" [filter]="true" filterBy="label"
                     [showClear]="true" styleClass="w-full" appendTo="body"
                     (onChange)="onCreateCountryChange()"></p-dropdown>
       </div>
 
       <div class="field">
-        <label class="field-label">City</label>
+        <label class="field-label">{{ 'places.city' | label }}</label>
         <p-dropdown [options]="createCityOptions" formControlName="city"
                     optionLabel="label" optionValue="value"
-                    placeholder="Select city" [filter]="true" filterBy="label"
+                    [placeholder]="'place.pickCity' | label" [filter]="true" filterBy="label"
                     [showClear]="true" styleClass="w-full" appendTo="body"
                     [loading]="isCreateCitiesLoading"></p-dropdown>
       </div>
 
       <div class="field">
-        <label class="field-label">Person in charge</label>
-        <input pInputText formControlName="contactName" class="w-full" placeholder="Name" />
+        <label class="field-label">{{ 'place.person' | label }}</label>
+        <input pInputText formControlName="contactName" class="w-full" [placeholder]="'list.name' | label" />
       </div>
 
       <div class="field">
-        <label class="field-label">Phone</label>
+        <label class="field-label">{{ 'places.phone' | label }}</label>
         <input pInputText formControlName="contactPhone" class="w-full"
                placeholder="+92 300 0000000" />
       </div>
 
-      <button type="button" class="sx-link2 md:col-span-2" (click)="more = !more"><i class="pi" [ngClass]="more ? 'pi-chevron-down' : 'pi-chevron-right'"></i> {{ more ? 'Hide the map location' : 'Add the map location (optional)' }}</button>
+      <button type="button" class="sx-link2 md:col-span-2" (click)="more = !more"><i class="pi" [ngClass]="more ? 'pi-chevron-down' : 'pi-chevron-right'"></i> {{ (more ? 'place.hideMap' : 'place.showMap') | label }}</button>
       <div class="field md:col-span-2 location-section" *ngIf="more">
         <div class="location-section-header">
-          <span><i class="pi pi-map-marker"></i> Location (optional)</span>
+          <span><i class="pi pi-map-marker"></i> {{ 'place.location' | label }}</span>
           <button type="button" class="map-picker-btn" (click)="openMapPicker('create')">
-            <i class="pi pi-map"></i> Pick on Map
+            <i class="pi pi-map"></i> {{ 'place.pickMap' | label }}
           </button>
         </div>
         <div class="location-fields">
           <div class="field">
-            <label class="field-label">Latitude</label>
+            <label class="field-label">{{ 'place.lat' | label }}</label>
             <input pInputText formControlName="latitude" type="number" step="0.000001"
                    class="w-full" placeholder="e.g. 33.6844"
                    (change)="onLatLngChange(createForm)" />
           </div>
           <div class="field">
-            <label class="field-label">Longitude</label>
+            <label class="field-label">{{ 'place.lng' | label }}</label>
             <input pInputText formControlName="longitude" type="number" step="0.000001"
                    class="w-full" placeholder="e.g. 73.0479"
                    (change)="onLatLngChange(createForm)" />
           </div>
           <div class="field full-location">
-            <label class="field-label">Google Maps URL</label>
+            <label class="field-label">{{ 'place.mapLink' | label }}</label>
             <input pInputText formControlName="googleMapsUrl" class="w-full"
-                   placeholder="Auto-generated or paste a URL" />
+                   [placeholder]="'place.mapLinkHint' | label" />
           </div>
         </div>
       </div>
@@ -133,16 +133,16 @@
 
   <ng-template pTemplate="footer">
     <div class="dialog-footer">
-      <p-button label="Cancel" severity="secondary" [text]="true"
+      <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true"
                 (onClick)="showCreateDialog = false"></p-button>
-      <p-button label="Save warehouse" icon="pi pi-check" [loading]="isCreating"
+      <p-button [label]="'place.save' | label" icon="pi pi-check" [loading]="isCreating"
                 (onClick)="saveWarehouse()"></p-button>
     </div>
   </ng-template>
 </p-dialog>
 
 <!-- ── Edit Warehouse Dialog ─────────────────────────────────────────────── -->
-<p-dialog header="Edit Warehouse" [(visible)]="showEditDialog" [modal]="true"
+<p-dialog [header]="'places.edit' | label" [(visible)]="showEditDialog" [modal]="true"
           [draggable]="false" [resizable]="false" [style]="{'width': '600px'}"
           [contentStyle]="{'padding': '1.5rem'}">
 
@@ -150,80 +150,80 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
       <div class="field">
-        <label class="field-label">Warehouse Code</label>
+        <label class="field-label">{{ 'list.code' | label }}</label>
         <input pInputText formControlName="code" class="w-full" [readonly]="true"
                style="opacity:0.6;cursor:not-allowed" />
-        <small style="color:var(--sms-text-faint);font-size:.78rem;">Code cannot be changed after creation.</small>
+        <small style="color:var(--sms-text-faint);font-size:.78rem;">{{ 'list.codeFixed' | label }}</small>
       </div>
 
       <div class="field">
-        <label class="field-label">Warehouse Name <span class="req">*</span></label>
+        <label class="field-label">{{ 'list.name' | label }} <span class="req">*</span></label>
         <input pInputText formControlName="name" class="w-full"
-               placeholder="e.g. Main Distribution Center"
+               [placeholder]="'place.nameExample' | label"
                [class.ng-invalid]="ef['name'].invalid && ef['name'].touched" />
         <small class="text-red-500" *ngIf="ef['name'].invalid && ef['name'].touched">
-          Name is required (min 2 characters).
+          {{ 'place.needName' | label }}
         </small>
       </div>
 
       <div class="field md:col-span-2">
-        <label class="field-label">Address</label>
-        <input pInputText formControlName="address" class="w-full" placeholder="Street address" />
+        <label class="field-label">{{ 'places.address' | label }}</label>
+        <input pInputText formControlName="address" class="w-full" [placeholder]="'place.addressHint' | label" />
       </div>
 
       <div class="field">
-        <label class="field-label">Country</label>
+        <label class="field-label">{{ 'place.country' | label }}</label>
         <p-dropdown [options]="countryOptions" formControlName="country"
                     optionLabel="label" optionValue="value"
-                    placeholder="Select country" [filter]="true" filterBy="label"
+                    [placeholder]="'place.pickCountry' | label" [filter]="true" filterBy="label"
                     [showClear]="true" styleClass="w-full" appendTo="body"
                     (onChange)="onEditCountryChange()"></p-dropdown>
       </div>
 
       <div class="field">
-        <label class="field-label">City</label>
+        <label class="field-label">{{ 'places.city' | label }}</label>
         <p-dropdown [options]="editCityOptions" formControlName="city"
                     optionLabel="label" optionValue="value"
-                    placeholder="Select city" [filter]="true" filterBy="label"
+                    [placeholder]="'place.pickCity' | label" [filter]="true" filterBy="label"
                     [showClear]="true" styleClass="w-full" appendTo="body"
                     [loading]="isEditCitiesLoading"></p-dropdown>
       </div>
 
       <div class="field">
-        <label class="field-label">Contact Name</label>
-        <input pInputText formControlName="contactName" class="w-full" placeholder="Manager name" />
+        <label class="field-label">{{ 'place.person' | label }}</label>
+        <input pInputText formControlName="contactName" class="w-full" [placeholder]="'list.name' | label" />
       </div>
 
       <div class="field">
-        <label class="field-label">Contact Phone</label>
+        <label class="field-label">{{ 'places.phone' | label }}</label>
         <input pInputText formControlName="contactPhone" class="w-full"
                placeholder="+92 300 0000000" />
       </div>
 
       <div class="field md:col-span-2 location-section">
         <div class="location-section-header">
-          <span><i class="pi pi-map-marker"></i> Location (optional)</span>
+          <span><i class="pi pi-map-marker"></i> {{ 'place.location' | label }}</span>
           <button type="button" class="map-picker-btn" (click)="openMapPicker('edit')">
-            <i class="pi pi-map"></i> Pick on Map
+            <i class="pi pi-map"></i> {{ 'place.pickMap' | label }}
           </button>
         </div>
         <div class="location-fields">
           <div class="field">
-            <label class="field-label">Latitude</label>
+            <label class="field-label">{{ 'place.lat' | label }}</label>
             <input pInputText formControlName="latitude" type="number" step="0.000001"
                    class="w-full" placeholder="e.g. 33.6844"
                    (change)="onLatLngChange(editForm)" />
           </div>
           <div class="field">
-            <label class="field-label">Longitude</label>
+            <label class="field-label">{{ 'place.lng' | label }}</label>
             <input pInputText formControlName="longitude" type="number" step="0.000001"
                    class="w-full" placeholder="e.g. 73.0479"
                    (change)="onLatLngChange(editForm)" />
           </div>
           <div class="field full-location">
-            <label class="field-label">Google Maps URL</label>
+            <label class="field-label">{{ 'place.mapLink' | label }}</label>
             <input pInputText formControlName="googleMapsUrl" class="w-full"
-                   placeholder="Auto-generated or paste a URL" />
+                   [placeholder]="'place.mapLinkHint' | label" />
           </div>
         </div>
       </div>
@@ -231,7 +231,7 @@
       <div class="field md:col-span-2" style="flex-direction:row;align-items:center;gap:.5rem;">
         <p-checkbox formControlName="isActive" [binary]="true" inputId="editIsActive"></p-checkbox>
         <label for="editIsActive" style="cursor:pointer;font-size:.875rem;font-weight:500;color:var(--sms-text);">
-          Active
+          {{ 'list.active' | label }}
         </label>
       </div>
 
@@ -240,22 +240,21 @@
 
   <ng-template pTemplate="footer">
     <div class="dialog-footer">
-      <p-button label="Cancel" severity="secondary" [text]="true"
+      <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true"
                 (onClick)="showEditDialog = false"></p-button>
-      <p-button label="Save Changes" icon="pi pi-check" [loading]="isSaving"
+      <p-button [label]="'list.save' | label" icon="pi pi-check" [loading]="isSaving"
                 (onClick)="saveEdit()"></p-button>
     </div>
   </ng-template>
 </p-dialog>
 
 <!-- ── Map Picker Dialog ─────────────────────────────────────────────────── -->
-<p-dialog header="Pick Location on Map" [(visible)]="showMapPicker" [modal]="true"
+<p-dialog [header]="'place.mapTitle' | label" [(visible)]="showMapPicker" [modal]="true"
           [draggable]="false" [resizable]="false" [style]="{'width': '640px'}">
 
   <div class="map-picker-body">
     <p class="map-picker-hint">
-      Search by area name, or enter coordinates manually, or use <strong>Use My Location</strong>.
-      The map preview updates when both fields are filled.
+      {{ 'place.mapHint' | label }}
     </p>
 
     <!-- ── Area search ─────────────────────────────────────────────────── -->
@@ -264,14 +263,14 @@
         <span class="p-input-icon-left map-search-field">
           <i class="pi pi-search"></i>
           <input pInputText [(ngModel)]="locationQuery"
-                 class="w-full" placeholder="Search area, city or address…"
+                 class="w-full" [placeholder]="'place.searchArea' | label"
                  (keydown.enter)="searchLocation()" />
         </span>
         <button type="button" class="use-location-btn"
                 [disabled]="isSearchingLocation || !locationQuery.trim()"
                 (click)="searchLocation()">
           <i [class]="isSearchingLocation ? 'pi pi-spin pi-spinner' : 'pi pi-search'"></i>
-          {{ isSearchingLocation ? 'Searching…' : 'Search' }}
+          {{ (isSearchingLocation ? 'place.searching' : 'place.search') | label }}
         </button>
       </div>
       <div class="map-search-results" *ngIf="showLocationResults">
@@ -281,28 +280,28 @@
           <span>{{ r.display_name }}</span>
         </div>
         <div *ngIf="locationResults.length === 0" class="map-search-no-results">
-          No results found. Try a different name or enter coordinates manually.
+          {{ 'place.notFound' | label }}
         </div>
       </div>
     </div>
 
-    <div class="map-search-divider"><span>or enter coordinates manually</span></div>
+    <div class="map-search-divider"><span>{{ 'place.orType' | label }}</span></div>
 
     <div class="map-coord-row">
       <div class="field">
-        <label class="field-label">Latitude</label>
+        <label class="field-label">{{ 'place.lat' | label }}</label>
         <input pInputText [(ngModel)]="mapPickerLat" type="number" step="0.000001"
                class="w-full" placeholder="e.g. 33.6844"
                (change)="refreshMapPreview()" />
       </div>
       <div class="field">
-        <label class="field-label">Longitude</label>
+        <label class="field-label">{{ 'place.lng' | label }}</label>
         <input pInputText [(ngModel)]="mapPickerLng" type="number" step="0.000001"
                class="w-full" placeholder="e.g. 73.0479"
                (change)="refreshMapPreview()" />
       </div>
       <button type="button" class="use-location-btn" (click)="useMyLocation()">
-        <i class="pi pi-crosshairs"></i> Use My Location
+        <i class="pi pi-crosshairs"></i> {{ 'place.mine' | label }}
       </button>
     </div>
 
@@ -312,15 +311,15 @@
     </div>
     <div class="map-preview-placeholder" *ngIf="!mapPickerEmbedUrl">
       <i class="pi pi-map"></i>
-      <p>Enter coordinates above to preview the location.</p>
+      <p>{{ 'place.mapEmpty' | label }}</p>
     </div>
   </div>
 
   <ng-template pTemplate="footer">
     <div class="dialog-footer">
-      <p-button label="Cancel" severity="secondary" [text]="true"
+      <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true"
                 (onClick)="showMapPicker = false"></p-button>
-      <p-button label="Apply Coordinates" icon="pi pi-check"
+      <p-button [label]="'place.useThis' | label" icon="pi pi-check"
                 (onClick)="applyMapCoords()"></p-button>
     </div>
   </ng-template>

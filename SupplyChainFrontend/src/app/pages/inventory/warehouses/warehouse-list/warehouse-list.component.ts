@@ -45,6 +45,7 @@ export class WarehouseListComponent implements OnInit {
   private readonly labels = inject(Labels);
   warehouses: WarehouseModel[] = [];
   isLoading = true;
+  /** The map part of the new warehouse form, closed until asked for. */
   more = false;
 
   countryOptions:     { label: string; value: string }[] = [];
@@ -235,6 +236,7 @@ export class WarehouseListComponent implements OnInit {
     this.createForm.reset();
     this.createForm.get('city')!.disable();
     this.createCityOptions = [];
+    this.more = false;
     this.showCreateDialog = true;
   }
 
