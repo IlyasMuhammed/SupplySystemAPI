@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CatalogImportHistoryRow, CatalogPreviewPage, CatalogPreviewProduct, ProductCatalogService, TenantCatalogCategory } from '../../../services/product-catalog.service';
 import { ModuleService } from '../../../services/module.service';
+import { TenantService } from '../../service/tenant.service';
 import { AuthService } from '../../service/auth.service';
 import { CatalogBrowserComponent, importBatches } from './catalog-browser.component';
 import { CatalogImportDialogComponent } from './catalog-import-dialog.component';
@@ -46,6 +47,7 @@ describe('A51 catalog (organization screens)', () => {
         provideNoopAnimations(), provideRouter([]),
         { provide: ProductCatalogService, useValue: api },
         { provide: AuthService, useValue: { hasPermission: (p: string) => permissions.has(p) } },
+        { provide: TenantService, useValue: { tenant: () => null } },
         { provide: ModuleService, useValue: { isEnabled: () => inventoryOn } }
       ]
     });
@@ -149,7 +151,7 @@ describe('A51 catalog (organization screens)', () => {
 
     it('shows progress per category and marks a fully imported one', () => {
       const el: HTMLElement = create().nativeElement;
-      expect(el.querySelector('[data-testid="progress-OFF"]')?.textContent).toContain('0 of 3 imported');
+      expect(el.querySelector('[data-testid="progress-OFF"]')?.textContent).toBe('0');
       expect(el.querySelector('[data-testid="full-ELEC"]')).not.toBeNull();
       expect(el.querySelector('[data-testid="full-OFF"]')).toBeNull();
     });

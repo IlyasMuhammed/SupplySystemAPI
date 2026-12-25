@@ -12,6 +12,7 @@ import {
 } from '../../../services/product-catalog.service';
 import { onboardingError } from '../../onboarding/onboarding.shared';
 import { medicineSummary } from '../../../shared/medicine';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
 
 const PAGE_SIZE = 100;
 /** A large import can skip thousands of products; only the first ones are listed. */
@@ -24,7 +25,7 @@ const SKIPPED_SHOWN = 100;
 @Component({
   selector: 'app-catalog-import-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule, DialogModule, InputTextModule, PaginatorModule],
+  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule, DialogModule, InputTextModule, PaginatorModule, LabelPipe],
   styleUrls: ['../../onboarding/onboarding.scss'],
   template: `
 <p-dialog [visible]="!!category" (visibleChange)="onVisible($event)" [modal]="true" [header]="category?.categoryName ?? ''"
@@ -34,47 +35,47 @@ const SKIPPED_SHOWN = 100;
 
     <ng-container *ngIf="result; else choose">
       <div class="ob-note ok" data-testid="import-result"><i class="pi pi-check-circle"></i>
-        <div>{{ result.imported | number }} imported, {{ result.skipped | number }} skipped.</div></div>
+        <div>{{ 'catalog.result' | label: { n: (result.imported | number)!, skipped: (result.skipped | number)! } }}</div></div>
       <ul *ngIf="result.skippedItems.length" data-testid="import-skipped">
         <li *ngFor="let s of skippedShown">{{ s.name }}: <span class="ob-mu">{{ s.reason }}</span></li>
         <li class="ob-mu" *ngIf="result.skippedItems.length > skippedShown.length" data-testid="import-skipped-more">
-          and {{ result.skippedItems.length - skippedShown.length | number }} more</li>
+          {{ 'stock.andMore' | label: { n: (result.skippedItems.length - skippedShown.length | number)! } }}</li>
       </ul>
     </ng-container>
 
     <ng-template #choose>
       <input pInputText style="width:100%;margin-bottom:.5rem" *ngIf="categoryTotal || search" [ngModel]="search" (ngModelChange)="onSearch($event)"
-             placeholder="Search name, code or generic name" aria-label="Search products" data-testid="import-search" />
+             [placeholder]="'catalog.search' | label" [attr.aria-label]="'catalog.search' | label" data-testid="import-search" />
       <div class="ob-row" style="margin-bottom:.5rem" *ngIf="categoryTotal">
         <ng-container *ngIf="canImport">
           <p-checkbox [binary]="true" [ngModel]="allSelected" (ngModelChange)="toggleAll($event)" [disabled]="loading || !selectable.length"
                       inputId="cat-all" data-testid="select-all"></p-checkbox>
-          <label for="cat-all">Select this page</label>
-          <span class="ob-sm" data-testid="selected-count" *ngIf="selected.size">{{ selected.size | number }} selected</span>
-          <p-button *ngIf="selected.size" label="Clear" [text]="true" size="small" (onClick)="clearSelection()" data-testid="clear-selection"></p-button>
+          <label for="cat-all">{{ 'catalog.pickPage' | label }}</label>
+          <span class="ob-sm" data-testid="selected-count" *ngIf="selected.size">{{ 'catalog.picked' | label: { n: (selected.size | number)! } }}</span>
+          <p-button *ngIf="selected.size" [label]="'catalog.clear' | label" [text]="true" size="small" (onClick)="clearSelection()" data-testid="clear-selection"></p-button>
         </ng-container>
         <span class="ob-grow"></span>
-        <span class="ob-mu ob-sm" data-testid="import-counts"><ng-container *ngIf="search">{{ total | number }} match · </ng-container>{{ importedTotal | number }} of {{ categoryTotal | number }} already imported</span>
+        <span class="ob-mu ob-sm" data-testid="import-counts"><ng-container *ngIf="search">{{ 'catalog.match' | label: { n: (total | number)! } }} · </ng-container>{{ 'catalog.counts' | label: { n: (importedTotal | number)!, total: (categoryTotal | number)! } }}</span>
       </div>
-      <div class="sf-empty" *ngIf="loading" data-testid="import-loading"><i class="pi pi-spin pi-spinner"></i> Loading products…</div>
+      <div class="sf-empty" *ngIf="loading" data-testid="import-loading"><i class="pi pi-spin pi-spinner"></i> {{ 'stock.loading' | label }}</div>
       <ng-container *ngIf="!loading && products.length">
         <div class="ob-note wn" *ngIf="pricesSkipped" data-testid="price-note"><i class="pi pi-info-circle"></i>
-          <div>The catalog's prices are in a different currency from yours, so they are not copied. Set your own prices after importing.</div></div>
+          <div>{{ 'catalog.otherMoney' | label }}</div></div>
         <div class="ob-scroll" style="max-height:24rem;overflow-y:auto">
           <table class="ob-matrix" style="width:100%;min-width:34rem">
-            <thead><tr><th></th><th style="text-align:left">Product</th><th style="text-align:left">Code</th><th style="text-align:left">Unit</th>
-              <th class="ob-num">Suggested price</th></tr></thead>
+            <thead><tr><th></th><th style="text-align:left">{{ 'stock.item' | label }}</th><th style="text-align:left">{{ 'list.code' | label }}</th><th style="text-align:left">{{ 'product.unit' | label }}</th>
+              <th class="ob-num">{{ 'catalog.price' | label }}</th></tr></thead>
             <tbody>
               <tr *ngFor="let p of products" [attr.data-testid]="'product-' + p.code" [style.opacity]="p.alreadyImported ? .55 : 1">
                 <td class="c">
-                  <i class="pi pi-check" *ngIf="p.alreadyImported" title="Already imported" [attr.data-testid]="'imported-' + p.code"></i>
+                  <i class="pi pi-check" *ngIf="p.alreadyImported" [title]="'catalog.already' | label" [attr.data-testid]="'imported-' + p.code"></i>
                   <p-checkbox *ngIf="!p.alreadyImported && canImport" [binary]="true" [ngModel]="selected.has(p.catalogProductId)"
                               (ngModelChange)="toggle(p, $event)" [disabled]="p.nameInUse" [ariaLabel]="p.name"
                               [attr.data-testid]="'pick-' + p.code"></p-checkbox>
                 </td>
                 <td>{{ p.name }}<div class="ob-mu ob-sm" *ngIf="p.brand">{{ p.brand }}</div>
                   <div class="ob-mu ob-sm" *ngIf="summary(p.medicine)" [attr.data-testid]="'med-' + p.code">{{ summary(p.medicine) }}</div>
-                  <div class="ob-mu ob-sm" *ngIf="p.nameInUse" [attr.data-testid]="'name-used-' + p.code">You already have a product with this name.</div></td>
+                  <div class="ob-mu ob-sm" *ngIf="p.nameInUse" [attr.data-testid]="'name-used-' + p.code">{{ 'catalog.sameName' | label }}</div></td>
                 <td class="sf-mono">{{ p.code }}</td>
                 <td>{{ p.uomCode }}</td>
                 <td class="ob-num">{{ p.suggestedSalePrice == null ? '-' : (p.currencyCode + ' ' + (p.suggestedSalePrice | number:'1.2-2')) }}</td>
@@ -84,32 +85,33 @@ const SKIPPED_SHOWN = 100;
         </div>
       </ng-container>
       <div class="sf-empty" *ngIf="!loading && !error && !products.length" data-testid="import-empty">
-        {{ categoryTotal ? 'No products match your search.' : 'This category has no products.' }}</div>
+        {{ (categoryTotal ? 'list.noMatch' : 'catalog.noneHere') | label }}</div>
       <p-paginator *ngIf="total > pageSize" [rows]="pageSize" [first]="(page - 1) * pageSize" [totalRecords]="total" [showCurrentPageReport]="true"
-                   currentPageReportTemplate="{first} - {last} of {totalRecords}" (onPageChange)="onPage($event)" data-testid="import-pages"></p-paginator>
+                   [currentPageReportTemplate]="'list.range' | label" (onPageChange)="onPage($event)" data-testid="import-pages"></p-paginator>
       <p class="ob-mu ob-sm" *ngIf="canImport && tooManyForAll" data-testid="import-all-limit">
-        Too many to import in one go. Select the ones you need, or ask your platform administrator to sync the whole category to you.</p>
+        {{ 'catalog.tooMany' | label }}</p>
       <p class="ob-mu ob-sm" *ngIf="canImport && search && remaining && !tooManyForAll" data-testid="import-all-note">
-        "Import whole category" takes every product not yet imported, not only the search results.</p>
+        {{ 'catalog.wholeNote' | label }}</p>
     </ng-template>
   </div>
 
   <ng-template pTemplate="footer">
     <ng-container *ngIf="result; else actions">
-      <p-button [label]="doneLabel" (onClick)="finish()" data-testid="done"></p-button>
+      <p-button [label]="doneLabel || ('list.done' | label)" (onClick)="finish()" data-testid="done"></p-button>
     </ng-container>
     <ng-template #actions>
-      <p-button [label]="skipLabel" [text]="true" [disabled]="importing" (onClick)="close()" data-testid="skip-import"></p-button>
-      <p-button *ngIf="canImport" [label]="'Import whole category (' + (remaining | number) + ')'" [outlined]="true" [disabled]="!remaining || tooManyForAll || importing"
+      <p-button [label]="skipLabel || ('catalog.skip' | label)" [text]="true" [disabled]="importing" (onClick)="close()" data-testid="skip-import"></p-button>
+      <p-button *ngIf="canImport" [label]="'catalog.whole' | label: { n: (remaining | number)! }" [outlined]="true" [disabled]="!remaining || tooManyForAll || importing"
                 [loading]="importing" (onClick)="runImport(null)"
                 data-testid="import-all"></p-button>
-      <p-button *ngIf="canImport" [label]="'Import selected (' + selected.size + ')'" icon="pi pi-download" [disabled]="!selected.size"
+      <p-button *ngIf="canImport" [label]="'catalog.selected' | label: { n: selected.size }" icon="pi pi-download" [disabled]="!selected.size"
                 [loading]="importing" (onClick)="runImport(selectedIds)" data-testid="import-selected"></p-button>
     </ng-template>
   </ng-template>
 </p-dialog>`
 })
 export class CatalogImportDialogComponent implements OnDestroy {
+  private readonly labels = inject(Labels);
   private readonly api = inject(ProductCatalogService);
   readonly summary = medicineSummary;
 
@@ -122,8 +124,8 @@ export class CatalogImportDialogComponent implements OnDestroy {
 
   @Input() canImport = true;
 
-  @Input() skipLabel = "Skip, I'll add my own";
-  @Input() doneLabel = 'Done';
+  @Input() skipLabel = '';
+  @Input() doneLabel = '';
 
   /** Something was imported, so counts shown outside are stale. */
   @Output() imported = new EventEmitter<CatalogImportResult>();
@@ -182,7 +184,7 @@ export class CatalogImportDialogComponent implements OnDestroy {
         this.categoryTotal = r?.result?.categoryTotal ?? 0;
         this.importedTotal = r?.result?.importedTotal ?? 0;
       },
-      error: err => { this.loading = false; this.error = onboardingError(err, 'The products could not be loaded.'); }
+      error: err => { this.loading = false; this.error = onboardingError(err, this.labels.get('catalog.itemsFailed')); }
     });
   }
 
@@ -230,7 +232,7 @@ export class CatalogImportDialogComponent implements OnDestroy {
         this.result = r?.result ?? null;
         if (this.result) this.imported.emit(this.result);
       },
-      error: err => { this.importing = false; this.error = onboardingError(err, 'The products could not be imported.'); }
+      error: err => { this.importing = false; this.error = onboardingError(err, this.labels.get('catalog.importFailed')); }
     });
   }
 

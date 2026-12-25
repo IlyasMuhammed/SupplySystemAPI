@@ -14,6 +14,7 @@ import { AuthService } from '../../service/auth.service';
 import { FLOW } from '../../../shared/flow';
 import { onboardingError } from '../../onboarding/onboarding.shared';
 import { CatalogImportDialogComponent } from './catalog-import-dialog.component';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
 
 /** The history endpoint sends no more rows than this. */
 export const HISTORY_LIMIT = 1000;
@@ -40,72 +41,51 @@ export function importBatches(rows: CatalogImportHistoryRow[]): ImportBatch[] {
 @Component({
   selector: 'app-catalog-browser',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, ProgressBarModule, ToastModule, ToggleSwitchModule, ...FLOW, CatalogImportDialogComponent],
+  imports: [CommonModule, FormsModule, ButtonModule, ProgressBarModule, ToastModule, ToggleSwitchModule, LabelPipe, ...FLOW, CatalogImportDialogComponent],
   providers: [MessageService],
   styleUrls: ['../../onboarding/onboarding.scss'],
   template: `
 <p-toast></p-toast>
-<sf-page [crumbs]="['Inventory', 'Products', 'Standard catalog']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="My products" icon="pi pi-box" [text]="true" (onClick)="toProducts()" data-testid="to-products"></p-button>
-    <span class="sf-end"><p-button label="Refresh" icon="pi pi-refresh" [text]="true" [loading]="loading" (onClick)="load()"></p-button></span>
-  </div>
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div><h1>Standard product catalog</h1>
-        <div class="sf-sub">Copy ready-made products into your inventory. A copy is yours: edit it as you like.</div></div>
-      <div class="sf-filters">
-        <button type="button" class="sf-chip" [class.on]="tab === 'catalog'" (click)="tab = 'catalog'" data-testid="tab-catalog">Catalog</button>
-        <button type="button" class="sf-chip" [class.on]="tab === 'history'" (click)="showHistory()" data-testid="tab-history">Import history</button>
-      </div>
-    </div>
+<sf-page [crumbs]="[('group.items' | label), ('catalog.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'catalog.title' | label }} </h1><div class="sf-sub">{{ 'catalog.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'list.refresh' | label" icon="pi pi-refresh" [text]="true" [loading]="loading" (onClick)="load()"></p-button><p-button [label]="'items.title' | label" icon="pi pi-list" [outlined]="true" (onClick)="toProducts()"></p-button></div></div>
+    <div class="sf-filters"><button type="button" class="sf-chip" [class.on]="tab === 'catalog'" (click)="tab = 'catalog'" data-testid="tab-catalog">{{ 'catalog.tab' | label }}</button>
+      <button type="button" class="sf-chip" [class.on]="tab === 'history'" (click)="showHistory()" data-testid="tab-history">{{ 'catalog.history' | label }}</button></div>
 
     <div class="ob-note er" *ngIf="error" data-testid="error"><i class="pi pi-exclamation-triangle"></i>
-      <div class="grow">{{ error }}</div><p-button label="Retry" size="small" [text]="true" (onClick)="load()"></p-button></div>
+      <div class="grow">{{ error }}</div><p-button [label]="'list.tryAgain' | label" size="small" [text]="true" (onClick)="load()"></p-button></div>
 
     <ng-container *ngIf="tab === 'catalog'">
-      <div class="sf-card sf-empty" *ngIf="loading && !categories.length"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
+      <div class="sf-card sf-empty" *ngIf="loading && !categories.length"><i class="pi pi-spin pi-spinner"></i> {{ 'stock.loading' | label }}</div>
       <div class="sf-card sf-empty" *ngIf="!loading && !error && !categories.length" data-testid="empty">
-        There are no standard products for your industry yet.</div>
+        {{ 'catalog.empty' | label }}</div>
 
-      <div class="ob-cards">
-        <section class="sf-card" *ngFor="let c of categories" [attr.data-testid]="'category-' + c.categoryCode">
-          <div class="sf-ch">
-            <h2><i class="pi pi-angle-right ob-mu" *ngIf="c.depth" [attr.data-testid]="'child-' + c.categoryCode"></i> {{ c.categoryName }}</h2>
-            <span class="sf-pill ok" *ngIf="isComplete(c)" [attr.data-testid]="'full-' + c.categoryCode">Fully imported</span>
-          </div>
-          <p class="ob-mu ob-sm" *ngIf="c.depth">In {{ parentName(c) }}</p>
-          <p class="ob-mu ob-sm">{{ c.description || ((c.productCount | number) + ' products') }}</p>
-          <p class="ob-sm" [attr.data-testid]="'progress-' + c.categoryCode">{{ c.importedCount | number }} of {{ c.productCount | number }} imported</p>
-          <p-progressbar [value]="percent(c)" [showValue]="false" [style]="{ height: '6px' }"></p-progressbar>
-          <div class="ob-row" style="margin-top:.75rem">
-            <p-button [label]="canImport && !isComplete(c) ? 'Import' : 'View'" size="small" [outlined]="!canImport || isComplete(c)"
-                      (onClick)="open = c" [attr.data-testid]="'open-' + c.categoryCode"></p-button>
-          </div>
-        </section>
-      </div>
+      <div class="sf-card p0" *ngIf="categories.length"><table class="sx-lines sx-cat"><thead><tr><th>{{ 'stock.category' | label }}</th><th>{{ 'list.about' | label }}</th><th class="n">{{ 'order.items' | label }}</th><th class="n">{{ 'catalog.yours' | label }}</th><th style="width:170px"></th><th></th></tr></thead><tbody>
+        <tr *ngFor="let c of categories" [attr.data-testid]="'category-' + c.categoryCode"><td [style.padding-left.px]="18 + (c.depth || 0) * 22"><strong>{{ c.categoryName }}</strong><div class="sf-mu sf-sm" *ngIf="c.depth">{{ 'catalog.inside' | label: { name: parentName(c) } }}</div></td><td>{{ c.description || '—' }}</td>
+          <td class="n">{{ c.productCount | number }}</td><td class="n" [attr.data-testid]="'progress-' + c.categoryCode">{{ c.importedCount | number }}</td><td><p-progressbar [value]="percent(c)" [showValue]="false" [style]="{ height: '6px' }"></p-progressbar></td>
+          <td class="n" style="width:150px"><span class="sf-pill ok" *ngIf="isComplete(c)" [attr.data-testid]="'full-' + c.categoryCode">{{ 'catalog.allImported' | label }}</span> <p-button [label]="(canImport && !isComplete(c) ? 'catalog.import' : 'catalog.view') | label" [attr.data-testid]="'open-' + c.categoryCode" size="small" [outlined]="!canImport || isComplete(c)" (onClick)="open = c"></p-button></td></tr>
+      </tbody></table></div>
 
       <section class="sf-card" *ngIf="shareSuggestions !== null" data-testid="share">
         <div class="ob-row">
           <p-toggleswitch [ngModel]="shareSuggestions" (ngModelChange)="saveSharing($event)" [disabled]="!canChangeSharing || savingShare"
                           inputId="cat-share" data-testid="share-toggle"></p-toggleswitch>
-          <label for="cat-share">Suggest our new products for the standard catalog</label>
+          <label for="cat-share">{{ 'catalog.share' | label }}</label>
         </div>
-        <p class="ob-mu ob-sm">When on, the name, code, description, unit, barcode and brand of a product you add are sent to the platform
-          for review, and may then be offered to other organizations. Prices, stock and suppliers are never sent. Off unless you turn it on.</p>
-        <p class="ob-mu ob-sm" *ngIf="!canChangeSharing">Only an organization administrator can change this.</p>
+        <p class="ob-mu ob-sm">{{ 'catalog.shareText' | label }}</p>
+        <p class="ob-mu ob-sm" *ngIf="!canChangeSharing">{{ 'catalog.shareAdmin' | label }}</p>
       </section>
     </ng-container>
 
     <ng-container *ngIf="tab === 'history'">
-      <div class="sf-card sf-empty" *ngIf="historyLoading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
-      <div class="sf-card sf-empty" *ngIf="!historyLoading && !batches.length" data-testid="history-empty">Nothing imported yet.</div>
+      <div class="sf-card sf-empty" *ngIf="historyLoading"><i class="pi pi-spin pi-spinner"></i> {{ 'stock.loading' | label }}</div>
+      <div class="sf-card sf-empty" *ngIf="!historyLoading && !batches.length" data-testid="history-empty">{{ 'catalog.noHistory' | label }}</div>
       <p class="ob-mu ob-sm" *ngIf="!historyLoading && historyCapped" data-testid="history-capped">
-        Only the latest {{ historyLimit | number }} imported products are listed, so the oldest import shown may be incomplete.</p>
+        {{ 'catalog.capped' | label: { n: (historyLimit | number)! } }}</p>
       <div class="sf-card p0 ob-scroll" *ngIf="!historyLoading && batches.length">
         <table class="ob-matrix" style="width:100%;min-width:40rem">
-          <thead><tr><th style="text-align:left">Date</th><th style="text-align:left">Category</th><th style="text-align:left">Products imported</th>
-            <th style="text-align:left">Imported by</th></tr></thead>
+          <thead><tr><th style="text-align:left">{{ 'catalog.date' | label }}</th><th style="text-align:left">{{ 'stock.category' | label }}</th><th style="text-align:left">{{ 'catalog.importedItems' | label }}</th>
+            <th style="text-align:left">{{ 'catalog.by' | label }}</th></tr></thead>
           <tbody>
             <tr *ngFor="let b of batches" data-testid="batch">
               <td>{{ utc(b.at) | date:'d MMM y, HH:mm' }}</td>
@@ -121,10 +101,11 @@ export function importBatches(rows: CatalogImportHistoryRow[]): ImportBatch[] {
   </div>
 </sf-page>
 
-<app-catalog-import-dialog [category]="open" [canImport]="canImport" doneLabel="Go to my products"
+<app-catalog-import-dialog [category]="open" [canImport]="canImport" [doneLabel]="'catalog.goToItems' | label"
                            (imported)="load()" (closed)="onClosed($event)"></app-catalog-import-dialog>`
 })
 export class CatalogBrowserComponent implements OnInit {
+  private readonly labels = inject(Labels);
   private readonly api = inject(ProductCatalogService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -160,7 +141,7 @@ export class CatalogBrowserComponent implements OnInit {
     this.error = '';
     this.api.categories().subscribe({
       next: r => { this.loading = false; this.categories = inTreeOrder(r?.result ?? []); },
-      error: err => { this.loading = false; this.error = onboardingError(err, 'The catalog could not be loaded.'); }
+      error: err => { this.loading = false; this.error = onboardingError(err, this.labels.get('catalog.failed')); }
     });
   }
 
@@ -182,14 +163,14 @@ export class CatalogBrowserComponent implements OnInit {
         this.batches = importBatches(r?.result ?? []);
         this.historyCapped = (r?.result?.length ?? 0) >= HISTORY_LIMIT;
       },
-      error: err => { this.historyLoading = false; this.error = onboardingError(err, 'The import history could not be loaded.'); }
+      error: err => { this.historyLoading = false; this.error = onboardingError(err, this.labels.get('catalog.historyFailed')); }
     });
   }
 
   names(b: ImportBatch): string {
     const shown = b.products.slice(0, NAMES_SHOWN).map(p => p.productName).join(', ');
     const more = b.products.length - NAMES_SHOWN;
-    return more > 0 ? `${shown} and ${more} more` : shown;
+    return more > 0 ? this.labels.get('catalog.andMore', { names: shown, n: more }) : shown;
   }
 
   onClosed(e: { done: boolean }): void {
@@ -207,12 +188,12 @@ export class CatalogBrowserComponent implements OnInit {
       next: r => {
         this.savingShare = false;
         this.shareSuggestions = !!r?.result?.shareSuggestions;
-        this.messages.add({ severity: 'success', summary: 'Saved', detail: on ? 'New products will be suggested.' : 'New products will stay private.' });
+        this.messages.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get(on ? 'catalog.shareOn' : 'catalog.shareOff') });
       },
       error: err => {
         this.savingShare = false;
         this.shareSuggestions = !on;
-        this.messages.add({ severity: 'error', summary: 'Not saved', detail: onboardingError(err, 'The setting could not be saved.') });
+        this.messages.add({ severity: 'error', summary: this.labels.get('stock.notSaved'), detail: onboardingError(err, this.labels.get('list.notSaved')) });
       }
     });
   }
