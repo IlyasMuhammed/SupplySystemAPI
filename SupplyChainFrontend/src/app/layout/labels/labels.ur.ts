@@ -2750,7 +2750,32 @@ export const UR: LabelSet = {
     'branch.empty': 'ابھی کوئی برانچ نہیں۔ پہلی شامل کریں۔',
     'branch.address': 'پتہ',
     'branch.one': 'برانچ',
-    'branch.city': 'شہر'
+    'branch.city': 'شہر',
+
+    // ── Departments ──
+    'dept.parent': 'کس شعبے کے نیچے',
+    'dept.head': 'شعبے کا سربراہ',
+    'dept.branch': 'برانچ',
+    'dept.cost': 'خرچ کہاں گنا جاتا ہے',
+    'dept.move': 'منتقل کریں',
+    'dept.new': 'شعبہ شامل کریں',
+    'dept.moveTitle': 'شعبہ منتقل کریں',
+    'dept.headIs': 'سربراہ: {name}',
+    'dept.costIn': 'خرچ {code} میں',
+    'dept.sub': 'آپ کی دکان کی ٹیمیں۔',
+    'dept.how': 'ایک ٹیم کو دوسری کے نیچے رکھنے کے لیے اسے وہاں کھینچیں یا “منتقل کریں” دبائیں۔',
+    'dept.drop': 'سب سے اوپر رکھنے کے لیے یہاں چھوڑیں',
+    'dept.empty': 'ابھی کوئی شعبہ نہیں۔',
+    'dept.noLoad': 'شعبے نہیں کھل سکے۔',
+    'dept.moved': '{name} منتقل ہو گیا۔',
+    'dept.noMove': 'شعبہ منتقل نہیں ہو سکا۔',
+    'dept.top': 'سب سے اوپر، کسی کے نیچے نہیں',
+    'dept.saved': 'شعبہ محفوظ ہو گیا۔',
+    'dept.noSave': 'شعبہ محفوظ نہیں ہو سکا۔',
+    'dept.edit': 'شعبہ بدلیں',
+    'dept.person': '1 شخص',
+    'dept.people': '{n} لوگ',
+    'dept.under': 'کس کے نیچے رکھیں'
 };
 
 /** Urdu, where an industry says it differently. */

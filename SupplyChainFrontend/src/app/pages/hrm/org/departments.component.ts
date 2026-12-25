@@ -4,6 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
 import { FLOW } from '../../../shared/flow';
 import { AuthService } from '../../service/auth.service';
 import { HrmApi } from '../core/hrm.api';
@@ -22,15 +23,15 @@ export function subtreeOf(n: DeptNode): Set<string> {
 }
 
 const FIELDS: Field[] = [
-  { key: 'code', label: 'Code', required: true, maxLength: 20 }, { key: 'name', label: 'Name', required: true, maxLength: 100 },
-  { key: 'parentUuid', label: 'Parent', type: 'lookup', lookup: 'departments' }, { key: 'headEmployeeUuid', label: 'Head', type: 'lookup', lookup: 'employees' },
-  { key: 'branchUuid', label: 'Branch', type: 'lookup', lookup: 'branches' }, { key: 'costCenterUuid', label: 'Cost center', type: 'lookup', lookup: 'costCenters' }
+  { key: 'code', label: 'hr.code', required: true, maxLength: 20 }, { key: 'name', label: 'hr.name', required: true, maxLength: 100 },
+  { key: 'parentUuid', label: 'dept.parent', type: 'lookup', lookup: 'departments' }, { key: 'headEmployeeUuid', label: 'dept.head', type: 'lookup', lookup: 'employees' },
+  { key: 'branchUuid', label: 'dept.branch', type: 'lookup', lookup: 'branches' }, { key: 'costCenterUuid', label: 'dept.cost', type: 'lookup', lookup: 'costCenters' }
 ];
 
 @Component({
   selector: 'hrm-dept-branch',
   standalone: true,
-  imports: [CommonModule, ButtonModule],
+  imports: [CommonModule, ButtonModule, LabelPipe],
   styleUrls: ['../core/hrm.scss'],
   template: `
 <ul class="hrm-tree" [attr.role]="root ? 'tree' : 'group'">
@@ -39,12 +40,12 @@ const FIELDS: Field[] = [
          (dragstart)="host.dragStart($event, n)" (dragover)="host.dragOver($event, n)" (dragleave)="host.dropTarget = null" (drop)="host.drop($event, n)" (dragend)="host.dragEnd()">
       <i *ngIf="host.canManage" class="pi pi-bars grip" aria-hidden="true"></i>
       <span class="name">{{ n.name }}</span><span class="sf-mono sf-mu sf-sm">{{ n.code }}</span>
-      <span class="sf-pill" *ngIf="!n.isActive">Inactive</span>
-      <span class="sf-mu sf-sm">{{ n.employeeCount }} people<ng-container *ngIf="n.headEmployeeName"> · head {{ n.headEmployeeName }}</ng-container><ng-container *ngIf="n.costCenterCode"> · {{ n.costCenterCode }}</ng-container></span>
+      <span class="sf-pill" *ngIf="!n.isActive">{{ 'hr.notInUse' | label }}</span>
+      <span class="st-facts"><span>{{ (n.employeeCount === 1 ? 'dept.person' : 'dept.people') | label: { n: n.employeeCount } }}</span><span *ngIf="n.headEmployeeName">{{ 'dept.headIs' | label: { name: n.headEmployeeName } }}</span><span *ngIf="n.costCenterCode">{{ 'dept.costIn' | label: { code: n.costCenterCode } }}</span></span>
       <span class="end" *ngIf="host.canManage">
-        <p-button label="Move" icon="pi pi-arrows-alt" [text]="true" size="small" (onClick)="host.openMove(n)" [attr.data-testid]="'move-' + n.uuid"></p-button>
-        <p-button label="Edit" icon="pi pi-pencil" [text]="true" size="small" (onClick)="host.openEdit(n)" [attr.data-testid]="'edit-' + n.uuid"></p-button>
-        <p-button [label]="n.isActive ? 'Deactivate' : 'Activate'" [icon]="n.isActive ? 'pi pi-ban' : 'pi pi-check'" [text]="true" size="small" [severity]="n.isActive ? 'danger' : undefined" (onClick)="host.toggleActive(n)" [attr.data-testid]="'active-' + n.uuid"></p-button>
+        <p-button [label]="'dept.move' | label" [text]="true" size="small" (onClick)="host.openMove(n)" [attr.data-testid]="'move-' + n.uuid"></p-button>
+        <p-button [label]="'hr.editBtn' | label" [text]="true" size="small" (onClick)="host.openEdit(n)" [attr.data-testid]="'edit-' + n.uuid"></p-button>
+        <p-button [label]="(n.isActive ? 'hr.stop' : 'hr.again') | label" [text]="true" size="small" [severity]="n.isActive ? 'secondary' : undefined" (onClick)="host.toggleActive(n)" [attr.data-testid]="'active-' + n.uuid"></p-button>
       </span>
     </div>
     <hrm-dept-branch *ngIf="n.children?.length" [nodes]="n.children" [host]="host"></hrm-dept-branch>
@@ -64,37 +65,31 @@ export class DeptBranchComponent {
 @Component({
   selector: 'app-hrm-departments',
   standalone: true,
-  imports: [CommonModule, ButtonModule, ToastModule, DeptBranchComponent, HrmDialogComponent, HrmFormComponent, ...FLOW],
+  imports: [CommonModule, ButtonModule, ToastModule, DeptBranchComponent, HrmDialogComponent, HrmFormComponent, LabelPipe, ...FLOW],
   providers: [MessageService, HrmLookups],
   styleUrls: ['../../finance/gl/gl.scss', '../core/hrm.scss'],
   template: `
 <p-toast></p-toast>
-<sf-page [crumbs]="['HR', 'Organization', 'Departments']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="canManage" label="New department" icon="pi pi-plus" (onClick)="openNew()" data-testid="new"></p-button>
-    <span class="sf-end">
-      <button type="button" class="sf-chip" [class.on]="includeInactive" (click)="includeInactive = !includeInactive; load()" data-testid="inactive">Show inactive</button>
-      <p-button label="Refresh" icon="pi pi-refresh" [text]="true" (onClick)="load()"></p-button>
-    </span>
-  </div>
-  <div class="sf-body">
-    <div class="sf-lr-head"><div><h1>Departments <span class="sf-count">{{ count }}</span></h1>
-      <div class="sf-sub" *ngIf="canManage">Drag a department onto another to move it under it, or use Move.</div></div></div>
+<sf-page [crumbs]="[('group.staff' | label), ('menu.departments' | label)]">
+  <div class="sf-body sx sx2 st">
+    <div class="sf-lr-head"><div><h1>{{ 'menu.departments' | label }} <span class="sf-count">{{ count }}</span></h1>
+      <div class="sf-sub">{{ 'dept.sub' | label }}<ng-container *ngIf="canManage"> {{ 'dept.how' | label }}</ng-container></div></div>
+      <div class="sx-act"><button type="button" class="sf-chip" [class.on]="includeInactive" (click)="includeInactive = !includeInactive; load()" data-testid="inactive">{{ 'hr.showOld' | label }}</button><p-button [label]="'hr.refresh' | label" icon="pi pi-refresh" [text]="true" (onClick)="load()"></p-button><p-button *ngIf="canManage" [label]="'dept.new' | label" icon="pi pi-plus" (onClick)="openNew()" data-testid="new"></p-button></div></div>
     <div class="gl-note er" *ngIf="error" role="alert" data-testid="load-error"><i class="pi pi-exclamation-triangle"></i><div>{{ error }}</div></div>
     <div class="sf-card">
-      <div class="sf-empty" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
-      <div *ngIf="dragging" class="hrm-node" [class.drop]="dropTarget === 'root'" (dragover)="dragOverRoot($event)" (dragleave)="dropTarget = null" (drop)="dropRoot($event)" data-testid="drop-root"><i class="pi pi-arrow-up"></i> Drop here to make it top level</div>
+      <div class="sf-empty" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> {{ 'hr.loading' | label }}</div>
+      <div *ngIf="dragging" class="hrm-node" [class.drop]="dropTarget === 'root'" (dragover)="dragOverRoot($event)" (dragleave)="dropTarget = null" (drop)="dropRoot($event)" data-testid="drop-root"><i class="pi pi-arrow-up"></i> {{ 'dept.drop' | label }}</div>
       <hrm-dept-branch *ngIf="!loading && tree.length" [nodes]="tree" [host]="this" [root]="true"></hrm-dept-branch>
-      <div class="sf-empty" *ngIf="!loading && !tree.length && !error" data-testid="empty">No departments yet.</div>
+      <div class="sf-empty" *ngIf="!loading && !tree.length && !error" data-testid="empty">{{ 'dept.empty' | label }}</div>
     </div>
   </div>
 </sf-page>
 
-<hrm-dialog [(visible)]="formOpen" [title]="editing ? 'Edit department' : 'New department'" [subtitle]="editing?.code ?? null" [icon]="editing ? 'pi-pencil' : 'pi-plus'" [busy]="busy" [error]="dialogError" (save)="saveForm()">
+<hrm-dialog [(visible)]="formOpen" [title]="(editing ? 'dept.edit' : 'dept.new') | label" [subtitle]="editing?.code ?? null" [icon]="editing ? 'pi-pencil' : 'pi-plus'" [busy]="busy" [error]="dialogError" (save)="saveForm()">
   <hrm-form *ngIf="formOpen" [fields]="fields" [values]="values" [editing]="!!editing" [lookups]="lookups" idPrefix="dept"></hrm-form>
 </hrm-dialog>
 
-<hrm-dialog [(visible)]="moveOpen" title="Move department" [subtitle]="moving?.name ?? null" icon="pi-arrows-alt" saveLabel="Move" [busy]="busy" [error]="dialogError" (save)="saveMove()">
+<hrm-dialog [(visible)]="moveOpen" [title]="'dept.moveTitle' | label" [subtitle]="moving?.name ?? null" icon="pi-arrows-alt" [saveLabel]="'dept.move' | label" [busy]="busy" [error]="dialogError" (save)="saveMove()">
   <hrm-form *ngIf="moveOpen" [fields]="moveFields" [values]="moveValues" idPrefix="mv"></hrm-form>
 </hrm-dialog>`
 })
@@ -104,6 +99,7 @@ export class DepartmentsComponent implements OnInit {
   private readonly messages = inject(MessageService);
   readonly lookups = inject(HrmLookups);
 
+  private readonly labels = inject(Labels);
   readonly fields = FIELDS;
   tree: DeptNode[] = [];
   count = 0;
@@ -136,7 +132,7 @@ export class DepartmentsComponent implements OnInit {
     this.error = '';
     this.api.get<DeptNode[]>('hrm/departments/tree', { includeInactive: this.includeInactive || undefined }).subscribe({
       next: t => { this.loading = false; this.tree = t ?? []; this.count = this.flat(this.tree).length; },
-      error: err => { this.loading = false; this.tree = []; this.error = hrmError(err, 'The departments could not be loaded.'); }
+      error: err => { this.loading = false; this.tree = []; this.error = hrmError(err, this.labels.get('dept.noLoad')); }
     });
   }
 
@@ -186,11 +182,11 @@ export class DepartmentsComponent implements OnInit {
 
   private move(n: DeptNode, parent: string | null, done?: () => void): void {
     this.api.put(`hrm/departments/${n.uuid}`, this.bodyOf(n, parent)).subscribe({
-      next: () => { done?.(); this.messages.add({ severity: 'success', summary: 'Moved', detail: `${n.name} is moved.`, life: 3000 }); this.load(); },
+      next: () => { done?.(); this.messages.add({ severity: 'success', summary: this.labels.get('hr.done'), detail: this.labels.get('dept.moved', { name: n.name }), life: 3000 }); this.load(); },
       error: err => {
         this.busy = false;
-        const msg = hrmError(err, 'The department could not be moved.');
-        if (this.moveOpen) this.dialogError = msg; else this.messages.add({ severity: 'error', summary: 'Not moved', detail: msg, life: 8000 });
+        const msg = hrmError(err, this.labels.get('dept.noMove'));
+        if (this.moveOpen) this.dialogError = msg; else this.messages.add({ severity: 'error', summary: this.labels.get('hr.notDone'), detail: msg, life: 8000 });
       }
     });
   }
@@ -200,12 +196,12 @@ export class DepartmentsComponent implements OnInit {
   /** Task 077 — the non-drag way: only places it can legally go, indented so the shape of the tree stays readable. */
   moveOptions(n: DeptNode): Opt[] {
     const barred = subtreeOf(n);
-    return [{ label: 'Top level', value: '' }, ...this.flat(this.tree).filter(x => !barred.has(x.n.uuid)).map(x => ({ label: `${'  '.repeat(x.depth)}${x.n.name} (${x.n.code})`, value: x.n.uuid }))];
+    return [{ label: this.labels.get('dept.top'), value: '' }, ...this.flat(this.tree).filter(x => !barred.has(x.n.uuid)).map(x => ({ label: `${'  '.repeat(x.depth)}${x.n.name} (${x.n.code})`, value: x.n.uuid }))];
   }
 
   openMove(n: DeptNode): void {
     this.moving = n;
-    this.moveFields = [{ key: 'parent', label: 'New parent', type: 'select', required: false, options: this.moveOptions(n) }];
+    this.moveFields = [{ key: 'parent', label: 'dept.under', type: 'select', required: false, options: this.moveOptions(n) }];
     this.moveValues = { parent: n.parentUuid ?? '' };
     this.dialogError = '';
     this.moveOpen = true;
@@ -226,20 +222,20 @@ export class DepartmentsComponent implements OnInit {
   openEdit(n: DeptNode): void { this.editing = n; this.values = { ...formDefaults(FIELDS), ...this.bodyOf(n, n.parentUuid) }; this.open(); }
 
   saveForm(): void {
-    this.dialogError = formProblem(FIELDS, this.values) ?? '';
+    this.dialogError = formProblem(FIELDS, this.values, (t, v) => this.labels.text(t, v)) ?? '';
     if (this.dialogError) return;
     const body = cleanBody(FIELDS, this.values);
     this.busy = true;
     (this.editing ? this.api.put(`hrm/departments/${this.editing.uuid}`, body) : this.api.post('hrm/departments', body)).subscribe({
-      next: () => { this.busy = false; this.formOpen = false; this.lookups.reset(); this.messages.add({ severity: 'success', summary: 'Saved', detail: 'The department is saved.', life: 3000 }); this.load(); },
-      error: err => { this.busy = false; this.dialogError = hrmError(err, 'The department could not be saved.'); }
+      next: () => { this.busy = false; this.formOpen = false; this.lookups.reset(); this.messages.add({ severity: 'success', summary: this.labels.get('hr.done'), detail: this.labels.get('dept.saved'), life: 3000 }); this.load(); },
+      error: err => { this.busy = false; this.dialogError = hrmError(err, this.labels.get('dept.noSave')); }
     });
   }
 
   toggleActive(n: DeptNode): void {
     this.api.patch(`hrm/departments/${n.uuid}/active`, { isActive: !n.isActive }).subscribe({
       next: () => { this.lookups.reset(); this.load(); },
-      error: err => this.messages.add({ severity: 'error', summary: 'Not changed', detail: hrmError(err, 'The change was refused.'), life: 8000 })
+      error: err => this.messages.add({ severity: 'error', summary: this.labels.get('hr.notDone'), detail: hrmError(err, this.labels.get('hr.noChange')), life: 8000 })
     });
   }
 }

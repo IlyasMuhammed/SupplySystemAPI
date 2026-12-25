@@ -2736,7 +2736,32 @@ export const EN = {
     'branch.empty': 'No branches yet. Add the first one.',
     'branch.address': 'Address',
     'branch.one': 'Branch',
-    'branch.city': 'City'
+    'branch.city': 'City',
+
+    // ── Departments ──
+    'dept.parent': 'Under which department',
+    'dept.head': 'Head of the department',
+    'dept.branch': 'Branch',
+    'dept.cost': 'Costs are counted in',
+    'dept.move': 'Move',
+    'dept.new': 'New department',
+    'dept.moveTitle': 'Move department',
+    'dept.headIs': 'Head: {name}',
+    'dept.costIn': 'Cost counted in {code}',
+    'dept.sub': 'The teams in your shop.',
+    'dept.how': 'To put one team under another, drag it there or press Move.',
+    'dept.drop': 'Drop here to put it at the top',
+    'dept.empty': 'No departments yet.',
+    'dept.noLoad': 'The departments could not be loaded.',
+    'dept.moved': '{name} is moved.',
+    'dept.noMove': 'The department could not be moved.',
+    'dept.top': 'At the top, under none',
+    'dept.saved': 'The department is saved.',
+    'dept.noSave': 'The department could not be saved.',
+    'dept.edit': 'Edit department',
+    'dept.person': '1 person',
+    'dept.people': '{n} people',
+    'dept.under': 'Put it under'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */
