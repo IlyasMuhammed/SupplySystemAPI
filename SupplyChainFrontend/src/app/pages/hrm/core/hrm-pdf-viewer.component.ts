@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 
 import { saveDownload } from '../../../services/import.service';
 import { HrmApi } from './hrm.api';
+import { LabelPipe } from '../../../layout/labels/labels';
 import { HrmDialogComponent } from './hrm-dialog.component';
 import { hrmErrorAsync } from './hrm.shared';
 
@@ -18,14 +19,14 @@ import { hrmErrorAsync } from './hrm.shared';
 @Component({
   selector: 'hrm-pdf-viewer',
   standalone: true,
-  imports: [CommonModule, ButtonModule, HrmDialogComponent],
+  imports: [CommonModule, ButtonModule, HrmDialogComponent, LabelPipe],
   styleUrls: ['./hrm.scss', '../../finance/gl/gl.scss'],
   template: `
 <hrm-dialog [visible]="visible" (visibleChange)="visibleChange.emit($event)" [title]="fileName" icon="pi-file-pdf" [saveLabel]="null" width="60rem" [error]="error">
-  <div class="sf-empty" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
+  <div class="sf-empty" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> {{ 'hr.loading' | label }}</div>
   <ng-container *ngIf="url">
     <iframe class="hrm-viewer" [src]="url" [title]="fileName" data-testid="pdf-frame"></iframe>
-    <p-button label="Download" icon="pi pi-download" [text]="true" (onClick)="download()" data-testid="pdf-download"></p-button>
+    <p-button [label]="'hr.download' | label" icon="pi pi-download" [text]="true" (onClick)="download()" data-testid="pdf-download"></p-button>
   </ng-container>
 </hrm-dialog>`
 })
