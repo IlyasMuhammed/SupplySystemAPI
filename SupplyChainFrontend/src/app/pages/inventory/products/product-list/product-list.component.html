@@ -1,92 +1,24 @@
 <p-toast></p-toast>
 <p-confirmDialog></p-confirmDialog>
 
-<sf-page [crumbs]="['Inventory', 'Products']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button
-      label="Add Product"
-      icon="pi pi-plus"
-      (onClick)="createProduct()">
-    </p-button>
-    <p-button
-      *ngIf="canImportFromCatalog"
-      label="Import from Catalog"
-      icon="pi pi-download"
-      [text]="true"
-      (onClick)="openCatalog()"
-      data-testid="import-from-catalog">
-    </p-button>
-    <p-button
-      *ngIf="canImportFromExcel"
-      label="Import from Excel"
-      icon="pi pi-upload"
-      [text]="true"
-      (onClick)="openExcelImport()"
-      data-testid="import-from-excel">
-    </p-button>
-    <p-button
-      *ngIf="canImportFromExcel"
-      label="Download template"
-      icon="pi pi-file-excel"
-      [text]="true"
-      [loading]="templateDownloading"
-      (onClick)="downloadTemplate()"
-      data-testid="download-product-template">
-    </p-button>
-    <span class="sf-sep"></span>
-    <p-button
-      label="Reset filters"
-      icon="pi pi-refresh"
-      [text]="true"
-      (onClick)="resetFilters()">
-    </p-button>
-  </div>
-
-  <div class="sf-body product-list-page">
-  <!-- Title + quick status filters -->
-  <div class="sf-lr-head">
-    <div>
-      <h1>Product catalog <span class="sf-count">{{ totalRecords }}</span></h1>
-      <div class="sf-sub">Manage your inventory products and catalog</div>
-    </div>
-    <div class="sf-filters">
-      <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s.value"
-              (click)="selectedStatus = s.value; onFilterChange()" [attr.data-testid]="'status-chip-' + (s.value || 'ALL')">
-        {{ s.value ? s.label : 'All' }}
-      </button>
-      <button type="button" class="sf-chip" [class.on]="toReviewOnly" [attr.aria-pressed]="toReviewOnly"
-              (click)="toReviewOnly = !toReviewOnly; onFilterChange()" data-testid="to-review-chip">To review</button>
-    </div>
-  </div>
-
-  <!-- Stats Row -->
-  <div class="sf-grid sf-tiles">
-    <div class="sf-tile">
-      <span class="l">Total Products</span>
-      <span class="v">{{ totalRecords }}</span>
-    </div>
-    <div class="sf-tile">
-      <span class="l">Active</span>
-      <span class="v ok">{{ activeCount }}</span>
-      <span class="s">this page</span>
-    </div>
-    <div class="sf-tile">
-      <span class="l">Inactive</span>
-      <span class="v">{{ inactiveCount }}</span>
-      <span class="s">this page</span>
-    </div>
-  </div>
-
+<sf-page [crumbs]="[('group.items' | label), ('items.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'items.title' | label }} <span class="sf-count">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'items.subtitle' | label: { active: activeCount, inactive: inactiveCount } }}</div></div><div class="sx-act">
+      <p-button *ngIf="canImportFromCatalog" [label]="'items.catalog' | label" icon="pi pi-download" [text]="true" (onClick)="openCatalog()" data-testid="import-from-catalog"></p-button>
+      <p-button *ngIf="canImportFromExcel" [label]="'items.excel' | label" icon="pi pi-upload" [text]="true" (onClick)="openExcelImport()" data-testid="import-from-excel"></p-button>
+      <p-button *ngIf="canImportFromExcel" [label]="'items.template' | label" icon="pi pi-file-excel" [text]="true" [loading]="templateDownloading" (onClick)="downloadTemplate()" data-testid="download-product-template"></p-button>
+      <p-button [label]="'items.new' | label" icon="pi pi-plus" (onClick)="createProduct()"></p-button></div></div>
+  <div class="sf-card sx-bar">
   <!-- Filter Bar -->
   <div class="sf-filters">
       <p-iconfield class="sf-search">
         <p-inputicon styleClass="pi pi-search" />
         <input
           pInputText
-          type="text"
+          type="text" smsSearchKey
           [(ngModel)]="searchText"
           (ngModelChange)="onSearchChange()"
-          placeholder="Search by name, brand..."
+          [placeholder]="'items.search' | label"
           class="w-full" />
       </p-iconfield>
 
@@ -95,7 +27,7 @@
         [(ngModel)]="selectedCategory"
         optionLabel="label"
         optionValue="value"
-        placeholder="All Categories"
+        [placeholder]="'stock.allCategories' | label"
         (onChange)="onFilterChange()"
         styleClass="filter-dropdown" appendTo="body">
       </p-dropdown>
@@ -107,15 +39,17 @@
         [(ngModel)]="selectedRouteCategory"
         optionLabel="label"
         optionValue="value"
-        placeholder="All Routes"
+        [placeholder]="'items.allRoutes' | label"
         (onChange)="onFilterChange()"
-        pTooltip="Products with at least one active variant on a route of this kind"
+        [pTooltip]="'items.routesHint' | label"
         tooltipPosition="top"
         styleClass="filter-dropdown" appendTo="body"
         data-testid="route-category-filter">
       </p-dropdown>
-  </div>
-
+      <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s.value" (click)="selectedStatus = s.value; onFilterChange()" [attr.data-testid]="'status-chip-' + (s.value || 'ALL')">{{ (s.value === 'ACTIVE' ? 'status.ACTIVE' : s.value ? 'status.INACTIVE' : 'list.all') | label }}</button>
+      <button type="button" class="sf-chip" [class.on]="toReviewOnly" [attr.aria-pressed]="toReviewOnly" (click)="toReviewOnly = !toReviewOnly; onFilterChange()" data-testid="to-review-chip">{{ 'items.toComplete' | label }}</button>
+      <button type="button" class="sx-link" (click)="resetFilters()">{{ 'list.clear' | label }}</button>
+  </div></div>
   <!-- Products Table -->
   <div class="sf-card p0">
     <p-table
@@ -128,100 +62,29 @@
       [totalRecords]="totalRecords"
       [rowsPerPageOptions]="[10, 20, 50]"
       [showCurrentPageReport]="true"
-      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} products"
+      [currentPageReportTemplate]="'list.range' | label"
       (onPage)="onPageChange($event)"
       styleClass="p-datatable-sm">
 
-      <ng-template pTemplate="header">
-        <tr>
-          <th style="width: 56px"></th>
-          <th>Name</th>
-          <th style="width: 130px">SKU</th>
-          <th>Category</th>
-          <th style="width: 110px; text-align: center">Variants</th>
-          <th style="width: 100px">UOM</th>
-          <th style="width: 120px">Unit Cost</th>
-          <th style="width: 100px">Status</th>
-          <th style="width: 140px; text-align: center">Actions</th>
-        </tr>
-      </ng-template>
-
-      <ng-template pTemplate="body" let-product>
-        <tr class="product-row">
-          <td>
-            <img *ngIf="product.imageUrl" [src]="resolveImageUrl(product.imageUrl)"
-                 alt="" class="product-list-thumb" />
-            <div *ngIf="!product.imageUrl" class="product-list-thumb-placeholder">
-              <i class="pi pi-image"></i>
-            </div>
-          </td>
-          <td>
-            <a class="product-name" href="javascript:void(0)" (click)="viewProduct(product.id)">{{ product.name }}</a> <app-demo-badge entityType="Product" [entityRef]="product.uuid"></app-demo-badge>
-            <span *ngIf="product.isCatalogImport" class="sf-pill vi" data-testid="catalog-badge">Catalog</span>
-            <span *ngIf="product.needsReview" class="sf-pill wn" data-testid="review-badge">To review</span>
-            <span *ngIf="product.suggestedToCatalog" class="sf-pill" data-testid="suggested-badge">Suggested</span>
-            <span *ngIf="product.brand" class="product-brand">{{ product.brand }}</span>
-          </td>
-          <td>
-            <span class="sf-mono">{{ product.sku || '—' }}</span>
-          </td>
-          <td>
-            <span *ngIf="product.categoryName; else noCat">{{ product.categoryName }}</span>
-            <ng-template #noCat><span class="text-secondary">—</span></ng-template>
-          </td>
-          <td style="text-align: center">
-            <span class="variant-count-badge" pTooltip="{{ product.variantCount }} variant(s)">{{ product.variantCount }}</span>
-          </td>
-          <td>
-            <span *ngIf="product.uomCode; else noUom" class="uom-badge">{{ product.uomCode }}</span>
-            <ng-template #noUom><span class="text-secondary">—</span></ng-template>
-          </td>
-          <td class="cost-cell">
-            <span *ngIf="product.defaultVariantPurchasePrice != null; else noCost">
-              {{ product.defaultVariantPurchasePrice | number:'1.2-2' }}
-            </span>
-            <ng-template #noCost><span class="text-secondary">—</span></ng-template>
-          </td>
-          <td>
-            <p-tag
-              [value]="product.status"
-              [severity]="getStatusSeverity(product.status)">
-            </p-tag>
-          </td>
-          <td class="actions-cell">
-            <p-button
-              icon="pi pi-eye"
-              size="small"
-              severity="secondary"
-              [text]="true"
-              pTooltip="View Product"
-              tooltipPosition="top"
-              (onClick)="viewProduct(product.id)"
-              styleClass="action-btn">
-            </p-button>
-            <p-button
-              *ngIf="product.status === 'ACTIVE'"
-              icon="pi pi-ban"
-              size="small"
-              severity="danger"
-              [text]="true"
-              pTooltip="Deactivate"
-              tooltipPosition="top"
-              (onClick)="confirmDeactivate(product)"
-              styleClass="action-btn">
-            </p-button>
-          </td>
-        </tr>
-      </ng-template>
+      <ng-template pTemplate="header"><tr><th style="width:52px"></th><th>{{ 'stock.item' | label }}</th><th>{{ 'stock.brand' | label }}</th><th>{{ 'stock.category' | label }}</th><th class="text-right">{{ 'items.variants' | label }}</th><th>{{ 'product.unit' | label }}</th><th class="text-right">{{ 'stock.price' | label }}</th><th>SKU</th><th>{{ 'list.status' | label }}</th><th></th></tr></ng-template>
+      <ng-template pTemplate="body" let-product><tr>
+        <td><img *ngIf="product.imageUrl" [src]="resolveImageUrl(product.imageUrl)" alt="" class="product-list-thumb" /><div *ngIf="!product.imageUrl" class="product-list-thumb-placeholder"><i class="pi pi-image"></i></div></td>
+        <td><a href="javascript:void(0)" (click)="viewProduct(product.id)"><strong>{{ product.name }}</strong></a> <app-demo-badge entityType="Product" [entityRef]="product.uuid"></app-demo-badge>
+          <span *ngIf="product.needsReview" class="sf-pill wn" data-testid="review-badge">{{ 'items.toComplete' | label }}</span> <span *ngIf="product.isCatalogImport" class="sf-pill vi" data-testid="catalog-badge">{{ 'items.fromCatalog' | label }}</span> <span *ngIf="product.suggestedToCatalog" class="sf-pill" data-testid="suggested-badge">{{ 'items.suggested' | label }}</span></td>
+        <td>{{ product.brand || '—' }}</td><td>{{ product.categoryName || '—' }}</td><td class="text-right">{{ product.variantCount }}</td><td>{{ unit(product.uomCode) }}</td>
+        <td class="text-right"><strong *ngIf="product.defaultVariantPurchasePrice != null">{{ product.defaultVariantPurchasePrice | number:'1.2-2' }}</strong><span *ngIf="product.defaultVariantPurchasePrice == null">—</span></td>
+        <td><span class="sf-mono">{{ product.sku || '—' }}</span></td>
+        <td><span class="sf-pill" [class.ok]="product.status === 'ACTIVE'">{{ product.status | status }}</span></td>
+        <td class="text-right"><button *ngIf="product.status === 'ACTIVE'" type="button" class="sx-link sx-red" (click)="confirmDeactivate(product)">{{ 'list.makeInactive' | label }}</button> <button type="button" class="sx-link" (click)="viewProduct(product.id)">{{ 'list.open' | label }}</button></td>
+      </tr></ng-template>
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="9" class="empty-state">
+          <td colspan="10" class="empty-state">
             <i class="pi pi-inbox empty-icon"></i>
-            <p class="empty-title">No products found.</p>
-            <p class="empty-subtitle">Try adjusting your filters or add a new product.</p>
+            <p class="empty-subtitle">{{ 'items.empty' | label }}</p>
             <p-button
-              label="Add Product"
+              [label]="'items.new' | label"
               icon="pi pi-plus"
               size="small"
               (onClick)="createProduct()">
@@ -232,7 +95,7 @@
 
       <ng-template pTemplate="loadingbody">
         <tr *ngFor="let i of [1,2,3,4,5]">
-          <td colspan="9"><div class="skeleton-row"></div></td>
+          <td colspan="10"><div class="skeleton-row"></div></td>
         </tr>
       </ng-template>
 

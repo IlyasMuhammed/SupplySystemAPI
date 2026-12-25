@@ -34,7 +34,7 @@ describe('ProductListComponent — route category filter (A34-PA-10)', () => {
         { provide: InventoryService, useValue: inventory },
         { provide: AttachmentService, useValue: { resolveUrl: (u: string) => u } },
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
-        { provide: TenantService, useValue: { hasFeature: (c: string) => features.includes(c) } },
+        { provide: TenantService, useValue: { hasFeature: (c: string) => features.includes(c), tenant: () => null } },
         { provide: AuthService, useValue: { hasPermission: (c: string) => perms.includes(c) } },
         { provide: ImportService, useValue: importApi }
       ]

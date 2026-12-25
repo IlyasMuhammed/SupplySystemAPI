@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
@@ -27,24 +26,29 @@ import { FLOW } from '../../../../shared/flow';
 type RouteCategoryFilter = 'STOCK' | 'MANUFACTURE';
 
 import { DemoBadgeComponent } from '../../../../shared/components/demo-badge/demo-badge.component';
+import type { LabelKey } from '../../../../layout/labels/labels.en';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { StatusPipe } from '../../../../layout/labels/status.pipe';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 @Component({
   selector: 'app-product-list',
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    ButtonModule, TableModule, TagModule, ToastModule,
+    ButtonModule, TableModule, ToastModule,
     DropdownModule, InputTextModule, ConfirmDialogModule,
     TooltipModule, InputIconModule, IconFieldModule,
-    DemoBadgeComponent, ...FLOW
+    DemoBadgeComponent, LabelPipe, StatusPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './product-list.component.html',
   styleUrls: ['./product-list.component.scss'],
   providers: [MessageService, ConfirmationService]
 })
 export class ProductListComponent implements OnInit {
+  private readonly labels = inject(Labels);
   products: ProductListItemModel[] = [];
-  categories: { label: string; value: number | null }[] = [{ label: 'All Categories', value: null }];
+  categories: { label: string; value: number | null }[] = [];
   totalRecords = 0;
   currentPage = 1;
   pageSize = 20;
@@ -81,7 +85,7 @@ export class ProductListComponent implements OnInit {
       next: res => { this.templateDownloading = false; saveDownload(res, 'product-import-template.xlsx'); },
       error: () => {
         this.templateDownloading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'The template could not be downloaded.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('items.templateFailed') });
       }
     });
   }
@@ -95,19 +99,15 @@ export class ProductListComponent implements OnInit {
   /** MANUFACTURE only for organizations with MODULE_MANUFACTURING (D-9). */
   get routeCategoryOptions(): { label: string; value: RouteCategoryFilter | null }[] {
     const options: { label: string; value: RouteCategoryFilter | null }[] = [
-      { label: 'All Routes', value: null }, { label: 'Stock routes', value: 'STOCK' }
+      { label: this.labels.get('items.allRoutes'), value: null }, { label: this.labels.get('items.stockRoutes'), value: 'STOCK' }
     ];
-    if (this.tenantService.hasFeature('MODULE_MANUFACTURING')) options.push({ label: 'Manufacture routes', value: 'MANUFACTURE' });
+    if (this.tenantService.hasFeature('MODULE_MANUFACTURING')) options.push({ label: this.labels.get('items.makeRoutes'), value: 'MANUFACTURE' });
     return options;
   }
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-  statusOptions = [
-    { label: 'All Statuses', value: '' },
-    { label: 'Active',       value: 'ACTIVE' },
-    { label: 'Inactive',     value: 'INACTIVE' }
-  ];
+  readonly statusOptions = [{ value: '' }, { value: 'ACTIVE' }, { value: 'INACTIVE' }];
 
   get activeCount(): number {
     return this.products.filter(p => p.status === 'ACTIVE').length;
@@ -144,11 +144,11 @@ export class ProductListComponent implements OnInit {
           const catOptions = res.result
             .filter(c => c.isActive)
             .map(c => ({ label: c.name, value: c.id as number | null }));
-          this.categories = [{ label: 'All Categories', value: null }, ...catOptions];
+          this.categories = [{ label: this.labels.get('stock.allCategories'), value: null }, ...catOptions];
         }
       },
       error: () => {
-        this.messageService.add({ severity: 'warn', summary: 'Warning', detail: 'Could not load categories' });
+        this.messageService.add({ severity: 'warn', summary: this.labels.get('list.warning'), detail: this.labels.get('items.noCategories') });
       }
     });
   }
@@ -178,7 +178,7 @@ export class ProductListComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load products' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -212,33 +212,32 @@ export class ProductListComponent implements OnInit {
     this.loadProducts();
   }
 
-  getStatusSeverity(status: string): 'success' | 'danger' | 'warn' | 'secondary' | 'info' {
-    switch (status) {
-      case 'ACTIVE':   return 'success';
-      case 'INACTIVE': return 'secondary';
-      default:         return 'info';
-    }
+  /** The unit in plain words; one we have no word for keeps its code. */
+  unit(code: string | null | undefined): string {
+    const key = `unit.${code}` as LabelKey, text = code ? this.labels.get(key) : '—';
+    return text === key ? code! : text;
   }
 
   confirmDeactivate(product: ProductListItemModel): void {
     this.confirmationService.confirm({
-      message: `Are you sure you want to deactivate <strong>${product.name}</strong>? This product will no longer be available for orders.`,
-      header: 'Confirm Deactivation',
+      message: this.labels.get('items.inactiveText', { name: `<strong>${product.name}</strong>` }),
+      header: this.labels.get('items.inactiveTitle'),
       icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.labels.get('list.makeInactive'), rejectLabel: this.labels.get('common.cancel'),
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-text',
       accept: () => {
         this.inventoryService.deleteProduct(product.id).subscribe({
           next: (res) => {
             if (res.success) {
-              this.messageService.add({ severity: 'success', summary: 'Deactivated', detail: `${product.name} has been deactivated` });
+              this.messageService.add({ severity: 'success', summary: this.labels.get('list.done'), detail: this.labels.get('list.nowInactive', { name: product.name }) });
               this.loadProducts();
             } else {
-              this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Deactivation failed' });
+              this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notInactive') });
             }
           },
           error: (err) => {
-            this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to deactivate product' });
+            this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('list.notInactive') });
           }
         });
       }
