@@ -1,221 +1,46 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Procurement', 'Purchase requisitions', 'New requisition']">
-
-  <header class="sf-hdr sf-compact">
-    <h1>New purchase requisition</h1>
-    <span class="sf-mu">Fill in the details below and add line items</span>
-  </header>
-
+<sf-page [crumbs]="[('group.buying' | label), ('reqs.title' | label), ('req.title' | label)]">
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="sf-form">
-    <div class="sf-body">
-
-      <!-- ── General information ─────────────────────────────────────────── -->
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'req.title' | label }} </h1><div class="sf-sub">{{ 'req.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'common.cancel' | label" [text]="true" type="button" routerLink="/portal/pages/demand/requisitions"></p-button><p-button [label]="'req.save' | label" icon="pi pi-check" type="submit" [loading]="isSubmitting"></p-button></div></div>
       <section class="sf-card">
-        <div class="sf-ch">
-          <h2>General information</h2>
-          <span class="sf-mu sf-sm">Title, department, priority, budget, and justification</span>
+        <div class="sx-form">
+          <label class="w2">{{ 'req.whatFor' | label }} *<input pInputText formControlName="prTitle" [placeholder]="'req.whatForHint' | label" maxlength="150" /><small class="sx-red" *ngIf="isInvalid('prTitle')">{{ 'req.needWhatFor' | label }}</small></label>
+          <label>{{ 'req.date' | label }} *<p-calendar formControlName="requestedDate" dateFormat="dd/mm/yy" [minDate]="minDate" [showIcon]="true" styleClass="w-full" appendTo="body"></p-calendar><small class="sx-red" *ngIf="isInvalid('requestedDate')">{{ 'adjust.needed' | label }}</small></label>
+          <label>{{ 'req.urgent' | label }}<p-dropdown formControlName="priority" [options]="priorityOptions" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body"></p-dropdown></label>
+          <label>{{ 'req.deliverTo' | label }}<p-dropdown formControlName="warehouseUuid" [options]="warehouseOptions" optionLabel="label" optionValue="value" [placeholder]="'stock.choose' | label" styleClass="w-full" appendTo="body"></p-dropdown></label>
+          <label>{{ 'reqs.department' | label }}<p-dropdown formControlName="department" [options]="departmentOptions" optionLabel="label" optionValue="value" [placeholder]="'stock.choose' | label" styleClass="w-full" appendTo="body"></p-dropdown></label>
+          <label>{{ 'req.type' | label }}<p-dropdown formControlName="prType" [options]="prTypeOptions" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body"></p-dropdown></label>
+          <label class="w2">{{ 'req.why' | label }}<input pInputText formControlName="justification" [placeholder]="'req.whyHint' | label" maxlength="1000" /></label>
+          <label>{{ 'stock.note' | label }}<input pInputText formControlName="notes" maxlength="500" /></label>
         </div>
-
-        <div class="sf-fields">
-
-          <!-- Title — full width -->
-          <div class="sf-fld full">
-            <label>Requisition Title <span class="required">*</span></label>
-            <input pInputText formControlName="prTitle" placeholder="e.g. Office Supplies Q3"
-                   [class.p-invalid]="isInvalid('prTitle')" class="w-full" maxlength="150" />
-            <small class="p-error" *ngIf="isInvalid('prTitle')">Title is required (min 3 chars)</small>
-          </div>
-
-          <!-- Department | Requested Date -->
-          <div class="sf-fld">
-            <label>Department</label>
-            <p-dropdown formControlName="department" [options]="departmentOptions"
-                        optionLabel="label" optionValue="value"
-                        placeholder="Select department"
-                        styleClass="w-full"></p-dropdown>
-          </div>
-          <div class="sf-fld">
-            <label>Requested Date <span class="required">*</span></label>
-            <p-calendar formControlName="requestedDate" dateFormat="dd/mm/yy" [minDate]="minDate"
-                        [showIcon]="true" placeholder="Select date"
-                        [class.p-invalid]="isInvalid('requestedDate')"
-                        styleClass="w-full" appendTo="body"></p-calendar>
-            <small class="p-error" *ngIf="isInvalid('requestedDate')">Date is required</small>
-          </div>
-
-          <!-- Priority | PR Type -->
-          <div class="sf-fld">
-            <label>Priority</label>
-            <p-dropdown formControlName="priority" [options]="priorityOptions"
-                        optionLabel="label" optionValue="value" styleClass="w-full"></p-dropdown>
-          </div>
-          <div class="sf-fld">
-            <label>PR Type</label>
-            <p-dropdown formControlName="prType" [options]="prTypeOptions"
-                        optionLabel="label" optionValue="value" styleClass="w-full"></p-dropdown>
-          </div>
-
-          <!-- Delivery Warehouse | Requires Quotation -->
-          <div class="sf-fld">
-            <label>Delivery Warehouse <span class="hint">(optional)</span></label>
-            <p-dropdown formControlName="warehouseUuid" [options]="warehouseOptions"
-                        optionLabel="label" optionValue="value"
-                        placeholder="Select delivery warehouse" styleClass="w-full"></p-dropdown>
-          </div>
-
-          <div class="sf-fld">
-            <label>&nbsp;</label>
-            <div class="gi-toggle">
-              <p-checkbox formControlName="requiresQuotation" [binary]="true" inputId="reqQuot"></p-checkbox>
-              <label for="reqQuot" style="cursor:pointer;margin:0;">
-                Requires Quotation
-                <span class="gi-toggle-hint">Formal RFQ needed before PO conversion</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Justification | Notes -->
-          <div class="sf-fld">
-            <label>Justification</label>
-            <textarea pTextarea formControlName="justification" rows="3"
-                      placeholder="Why is this purchase needed?" class="w-full" maxlength="1000"></textarea>
-          </div>
-          <div class="sf-fld">
-            <label>Notes</label>
-            <textarea pTextarea formControlName="notes" rows="3"
-                      placeholder="Any additional notes…" class="w-full" maxlength="500"></textarea>
-          </div>
-
-          <!-- Attachments — single line -->
-          <div class="sf-fld full">
-            <app-attachment-list interfaceCode="PR" [documentId]="prUuid" label="Attachments" [inline]="true"></app-attachment-list>
-          </div>
-
-        </div>
+        <div class="sx-reqfoot"><span><p-checkbox formControlName="requiresQuotation" [binary]="true" inputId="reqQuot"></p-checkbox> <label for="reqQuot">{{ 'req.askQuote' | label }}</label></span>
+          <app-attachment-list interfaceCode="PR" [documentId]="prUuid" [label]="'req.files' | label" [addLabel]="'req.addFile' | label" [inline]="true"></app-attachment-list></div>
       </section>
-
-      <!-- ── Lines ───────────────────────────────────────────────────────── -->
-      <section class="sf-card">
-        <div class="sf-ch">
-          <h2>Line items <span class="sf-pill">{{ lines.length }}</span></h2>
-          <span class="sf-mu sf-sm">Estimated total <strong class="sf-num">{{ estimatedTotal | number:'1.2-2' }}</strong></span>
-        </div>
-
-        <div formArrayName="lines">
-          <div *ngFor="let line of lines.controls; let i = index" [formGroupName]="i" class="line-card">
-
-            <!-- Card header -->
-            <div class="line-header">
-              <div class="line-num">{{ i + 1 }}</div>
-              <span class="line-title">Line {{ i + 1 }}</span>
-              <span *ngIf="line.get('sourcePrLineUuid')?.value" class="sf-pill in">
-                <i class="pi pi-link"></i> From PR
-              </span>
-              <p-button icon="pi pi-times" severity="danger" [text]="true" size="small"
-                        type="button" (onClick)="removeLine(i)"
-                        [disabled]="lines.length === 1" pTooltip="Remove line" tooltipPosition="left"></p-button>
-            </div>
-
-            <!-- Card body -->
-            <div class="line-body">
-              <div class="sf-fields line-grid">
-
-                <!-- Product → Variant (PV-004 two-level picker) | Quantity -->
-                <div class="sf-fld">
-                  <label>Product</label>
-                  <app-product-variant-picker
-                    [products]="products"
-                    [serverSearch]="productSearch"
-                    [productUuid]="line.get('productUuid')?.value"
-                    [variantUuid]="line.get('variantUuid')?.value"
-                    (selectionChange)="onLineVariantSelected(i, $event)">
-                  </app-product-variant-picker>
-                </div>
-                <div class="sf-fld">
-                  <label>Quantity <span class="required">*</span></label>
-                  <p-inputNumber formControlName="quantity" [minFractionDigits]="0" [maxFractionDigits]="4"
-                                 [min]="0.0001" [max]="999999" [maxlength]="12" [class.p-invalid]="lineIsInvalid(i,'quantity')"
-                                 styleClass="w-full"></p-inputNumber>
-                  <small class="p-error" *ngIf="lineIsInvalid(i,'quantity')">Must be between 0 and 999,999</small>
-                </div>
-
-                <!-- Description | Specification -->
-                <div class="sf-fld">
-                  <label>Item Description <span class="required">*</span></label>
-                  <input pInputText formControlName="itemDescription"
-                         placeholder="Item description…"
-                         [class.p-invalid]="lineIsInvalid(i,'itemDescription')" class="w-full" maxlength="200" />
-                  <small class="p-error" *ngIf="lineIsInvalid(i,'itemDescription')">Required</small>
-                </div>
-                <div class="sf-fld">
-                  <label>Specification</label>
-                  <input pInputText formControlName="specification"
-                         placeholder="Technical specs or details…"
-                         class="w-full" maxlength="300" />
-                </div>
-
-                <!-- UoM | Est. Unit Price -->
-                <div class="sf-fld">
-                  <label>Unit of Measure</label>
-                  <p-dropdown formControlName="unitOfMeasure" [options]="uomOptions"
-                              optionLabel="label" optionValue="value" styleClass="w-full"></p-dropdown>
-                </div>
-                <div class="sf-fld">
-                  <label>Est. Unit Price</label>
-                  <p-inputNumber formControlName="estimatedUnitPrice" mode="decimal"
-                                 [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [max]="9999999"
-                                 styleClass="w-full"></p-inputNumber>
-                </div>
-
-                <!-- Required Date | Notes -->
-                <div class="sf-fld">
-                  <label>Required Date</label>
-                  <p-calendar formControlName="requiredDate" dateFormat="dd/mm/yy" [minDate]="minDate"
-                              [showIcon]="true" placeholder="When is this needed?"
-                              styleClass="w-full" appendTo="body"></p-calendar>
-                </div>
-                <div class="sf-fld">
-                  <label>Line Notes</label>
-                  <input pInputText formControlName="lineNotes"
-                         placeholder="Special instructions…"
-                         class="w-full" maxlength="500" />
-                </div>
-                <div class="sf-fld">
-                  <label>Budget Code</label>
-                  <input pInputText formControlName="budgetCode" placeholder="e.g. CAPEX-2025"
-                         class="w-full" maxlength="30" />
-                </div>
-
-                <!-- Requires Quotation -->
-                <div class="sf-fld full line-inspection-toggle">
-                  <p-checkbox formControlName="requiresQuotation" [binary]="true" [inputId]="'lineQuot-' + i"></p-checkbox>
-                  <label [for]="'lineQuot-' + i">Requires quotation before PO conversion</label>
-                </div>
-
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Add line -->
-        <button class="add-line-btn" type="button" (click)="addLine()">
-          <i class="pi pi-plus"></i> Add Line Item
-        </button>
+      <section class="sf-card p0">
+        <div class="sf-ch"><h2>{{ 'order.items' | label }} <span class="sf-pill">{{ lines.length }}</span></h2></div>
+        <table class="sx-lines sx-req" formArrayName="lines"><thead><tr><th>{{ 'stock.item' | label }}</th><th>{{ 'req.description' | label }} *</th><th class="n">{{ 'req.quantity' | label }} *</th><th>{{ 'product.unit' | label }}</th><th class="n">{{ 'req.about' | label }}</th><th>{{ 'req.neededBy' | label }}</th><th class="n">{{ 'req.amount' | label }}</th><th></th></tr></thead>
+          <tbody *ngFor="let line of lines.controls; let i = index" [formGroupName]="i">
+            <tr>
+              <td><app-product-variant-picker [productHint]="'list.pick' | label" [variantHint]="'list.pickVariant' | label" [products]="products" [serverSearch]="productSearch" [productUuid]="line.get('productUuid')?.value" [variantUuid]="line.get('variantUuid')?.value" [announcePreset]="true" (selectionChange)="onLineVariantSelected(i, $event)"></app-product-variant-picker><span *ngIf="line.get('sourcePrLineUuid')?.value" class="sf-pill in">{{ 'req.fromReq' | label }}</span></td>
+              <td><input pInputText formControlName="itemDescription" [placeholder]="'req.filled' | label" maxlength="200" /><small class="sx-red" *ngIf="lineIsInvalid(i,'itemDescription')">{{ 'adjust.needed' | label }}</small></td>
+              <td class="n"><p-inputNumber formControlName="quantity" [minFractionDigits]="0" [maxFractionDigits]="4" [min]="0.0001" [max]="999999" [maxlength]="12" styleClass="w-full"></p-inputNumber><small class="sx-red" *ngIf="lineIsInvalid(i,'quantity')">{{ 'req.badQuantity' | label }}</small></td>
+              <td><p-dropdown formControlName="unitOfMeasure" [options]="uomOptions" optionLabel="label" optionValue="value" [placeholder]="'—'" styleClass="w-full" appendTo="body"></p-dropdown></td>
+              <td class="n"><p-inputNumber formControlName="estimatedUnitPrice" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="2" [min]="0" [max]="9999999" styleClass="w-full"></p-inputNumber></td>
+              <td><p-calendar formControlName="requiredDate" dateFormat="dd/mm/yy" [minDate]="minDate" [placeholder]="'req.anyDay' | label" styleClass="w-full" appendTo="body"></p-calendar></td>
+              <td class="n"><strong>{{ (line.value.quantity ?? 0) * (line.value.estimatedUnitPrice ?? 0) | number:'1.2-2' }}</strong></td>
+              <td><button type="button" class="sx-link" (click)="open[i] = !open[i]">{{ (open[i] ? 'list.lessRow' : 'list.moreRow') | label }}</button> <button type="button" class="sf-ib" (click)="removeLine(i)" [disabled]="lines.length === 1" [attr.aria-label]="'list.remove' | label"><i class="pi pi-times"></i></button></td>
+            </tr>
+            <tr *ngIf="open[i]" class="sx-morerow"><td colspan="8"><div class="sx-form">
+              <label class="w2">{{ 'req.spec' | label }}<input pInputText formControlName="specification" [placeholder]="'req.specHint' | label" maxlength="300" /></label>
+              <label>{{ 'stock.note' | label }}<input pInputText formControlName="lineNotes" maxlength="500" /></label>
+              <label>{{ 'req.budget' | label }}<input pInputText formControlName="budgetCode" [placeholder]="'req.budgetHint' | label" maxlength="30" /></label>
+              <label class="sx-chk"><span><p-checkbox formControlName="requiresQuotation" [binary]="true" [inputId]="'lineQuot-' + i"></p-checkbox> {{ 'req.needsQuote' | label }}</span></label>
+            </div></td></tr>
+          </tbody></table>
+        <div class="sx-reqfoot"><button class="sx-link2" type="button" (click)="addLine()"><i class="pi pi-plus"></i> {{ 'req.another' | label }}</button><span>{{ 'reqs.estimated' | label }} <strong class="sx-total">{{ estimatedTotal | number:'1.2-2' }}</strong></span></div>
       </section>
     </div>
-
-    <!-- ── Actions ─────────────────────────────────────────────────────── -->
-    <div class="sf-fbar">
-      <span class="sf-mu sf-sm">Fields marked <span class="required">*</span> are required.</span>
-      <span class="sf-end">
-        <p-button label="Cancel" severity="secondary" [text]="true" type="button"
-                  routerLink="/portal/pages/demand/requisitions"></p-button>
-        <p-button label="Create Requisition" icon="pi pi-check" type="submit"
-                  [loading]="isSubmitting"></p-button>
-      </span>
-    </div>
-
   </form>
 </sf-page>

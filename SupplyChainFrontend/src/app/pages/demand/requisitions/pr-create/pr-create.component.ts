@@ -1,44 +1,46 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
-import { TextareaModule } from 'primeng/textarea';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DropdownModule } from 'primeng/dropdown';
 import { CalendarModule } from 'primeng/calendar';
-import { DividerModule } from 'primeng/divider';
 import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
 import { DemandService, CreatePrRequest } from '../../../../services/demand.service';
 import { InventoryService, ProductListItemModel } from '../../../../services/inventory.service';
 import { AttachmentListComponent } from '../../../../shared/attachment-list/attachment-list.component';
 import { ProductVariantPickerComponent, VariantPickerSelection } from '../../../../shared/product-variant-picker/product-variant-picker.component';
+import { DEPARTMENTS } from '../pr-list/pr-list.component';
 import { FLOW } from '../../../../shared/flow';
+import type { LabelKey } from '../../../../layout/labels/labels.en';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
 @Component({
   selector: 'app-pr-create',
   standalone: true,
   imports: [
     CommonModule, RouterModule, ReactiveFormsModule,
-    ButtonModule, CardModule, InputTextModule, TextareaModule,
+    ButtonModule, InputTextModule, 
     InputNumberModule, CheckboxModule, DropdownModule,
-    CalendarModule, DividerModule, ToastModule, TooltipModule, AttachmentListComponent,
+    CalendarModule, ToastModule, AttachmentListComponent,
     ProductVariantPickerComponent,
-    ...FLOW
+    LabelPipe, ...FLOW
   ],
   templateUrl: './pr-create.component.html',
   styleUrls: ['./pr-create.component.scss'],
   providers: [MessageService]
 })
 export class PrCreateComponent implements OnInit {
+  private readonly labels = inject(Labels);
   form!: FormGroup;
   isSubmitting = false;
   minDate = new Date();
+  /** Lines whose extra details are open. */
+  open: boolean[] = [];
 
   // Generated once per page load so attachments uploaded before save can be linked to the
   // eventual PR (which is created with this same UUID on submit).
@@ -54,44 +56,19 @@ export class PrCreateComponent implements OnInit {
   private prefillQty: number | null = null;
   private prefillProductName: string | null = null;
 
-  priorityOptions = [
-    { label: 'Low',    value: 'LOW' },
-    { label: 'Medium', value: 'MEDIUM' },
-    { label: 'High',   value: 'HIGH' },
-    { label: 'Urgent', value: 'URGENT' }
-  ];
+  private readonly priorities = computed(() => ['LOW', 'MEDIUM', 'HIGH', 'URGENT'].map(value => ({ label: this.word('urgency', value), value })));
+  get priorityOptions() { return this.priorities(); }
 
-  prTypeOptions = [
-    { label: 'Standard',    value: 'STANDARD' },
-    { label: 'Emergency',   value: 'EMERGENCY' },
-    { label: 'Blanket',     value: 'BLANKET' },
-    { label: 'Capital',     value: 'CAPITAL' }
-  ];
+  private readonly types = computed(() => ['STANDARD', 'EMERGENCY', 'BLANKET', 'CAPITAL'].map(value => ({ label: this.word('reqType', value), value })));
+  get prTypeOptions() { return this.types(); }
 
-  departmentOptions = [
-    { label: 'Administration',       value: 'Administration' },
-    { label: 'Finance',              value: 'Finance' },
-    { label: 'Human Resources',      value: 'Human Resources' },
-    { label: 'Information Technology', value: 'Information Technology' },
-    { label: 'Legal',                value: 'Legal' },
-    { label: 'Logistics',            value: 'Logistics' },
-    { label: 'Management',           value: 'Management' },
-    { label: 'Operations',           value: 'Operations' },
-    { label: 'Procurement',          value: 'Procurement' },
-    { label: 'Sales',                value: 'Sales' },
-    { label: 'Warehouse',            value: 'Warehouse' },
-  ];
+  private readonly departments = computed(() => DEPARTMENTS.map(value => ({ label: this.word('department', value), value })));
+  get departmentOptions() { return this.departments(); }
 
-  uomOptions = [
-    { label: 'Each (EA)',    value: 'EA'   },
-    { label: 'Kilogram (KG)', value: 'KG'  },
-    { label: 'Litre (LTR)',  value: 'LTR'  },
-    { label: 'Box (BOX)',    value: 'BOX'  },
-    { label: 'Set (SET)',    value: 'SET'  },
-    { label: 'Meter (MTR)',  value: 'MTR'  },
-    { label: 'Packet (PKT)', value: 'PKT'  },
-    { label: 'Pair (PAIR)',  value: 'PAIR' }
-  ];
+  private readonly units = computed(() => ['EA', 'KG', 'LTR', 'BOX', 'SET', 'MTR', 'PKT', 'PAIR'].map(value => ({ label: this.word('unit', value), value })));
+  get uomOptions() { return this.units(); }
+
+  private word(kind: 'urgency' | 'reqType' | 'unit' | 'department', value: string): string { return this.labels.get(`${kind}.${value}` as LabelKey); }
 
   constructor(
     private fb: FormBuilder,
@@ -111,7 +88,7 @@ export class PrCreateComponent implements OnInit {
       this.prefillQty         = p['qty'] ? Number(p['qty']) : null;
       this.prefillProductName = p['productName'] ?? null;
       if (this.prefillProductName) {
-        this.form.patchValue({ prTitle: `Reorder: ${this.prefillProductName}` });
+        this.form.patchValue({ prTitle: this.labels.get('req.reorder', { name: this.prefillProductName }) });
       }
     }
     this.loadProducts();
@@ -123,7 +100,7 @@ export class PrCreateComponent implements OnInit {
       next: res => {
         const data = res?.result ?? [];
         this.warehouseOptions = [
-          { label: '— None —', value: '' },
+          { label: this.labels.get('req.none'), value: '' },
           ...data.map(w => ({ label: w.name, value: w.uuid }))
         ];
       },
@@ -214,7 +191,7 @@ export class PrCreateComponent implements OnInit {
   }
 
   addLine()         { this.lines.push(this.newLine()); }
-  removeLine(i: number) { if (this.lines.length > 1) this.lines.removeAt(i); }
+  removeLine(i: number) { if (this.lines.length > 1) { this.lines.removeAt(i); this.open.splice(i, 1); } }
 
   get estimatedTotal(): number {
     return this.lines.controls.reduce((sum, c) => {
@@ -261,13 +238,13 @@ export class PrCreateComponent implements OnInit {
       next: (res) => {
         this.isSubmitting = false;
         if (res.success) {
-          this.messageService.add({ severity: 'success', summary: 'Created', detail: 'Requisition created successfully.' });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('list.savedText', { name: v.prTitle }) });
           setTimeout(() => this.router.navigate(['/portal/pages/demand/requisitions', res.result]), 1200);
         }
       },
       error: () => {
         this.isSubmitting = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create requisition.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.notSaved') });
       }
     });
   }
