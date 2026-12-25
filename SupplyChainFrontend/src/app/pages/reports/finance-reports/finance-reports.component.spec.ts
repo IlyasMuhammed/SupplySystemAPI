@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
+import { TenantService } from '../../service/tenant.service';
 
 import { FinanceReportsComponent } from './finance-reports.component';
 import { ReportsService } from '../../../services/reports.service';
@@ -32,6 +33,7 @@ describe('FinanceReportsComponent — invoice ageing', () => {
       imports: [FinanceReportsComponent],
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(),
+        { provide: TenantService, useValue: { tenant: () => null } },
         { provide: ReportsService, useValue: reports },
         { provide: PdfService, useValue: pdf }
       ]
@@ -48,7 +50,7 @@ describe('FinanceReportsComponent — invoice ageing', () => {
   it('says why the ageing list is empty: only approved invoices are payable', async () => {
     await setup();
 
-    expect(text()).toContain(`No ageing invoices. ${ONLY_APPROVED_INVOICES_PAYABLE}`);
+    expect(text()).toContain(`No invoice is waiting to be paid. ${ONLY_APPROVED_INVOICES_PAYABLE}`);
   });
 
   it('says above the list that only approved invoices are aged', async () => {
@@ -86,9 +88,9 @@ describe('FinanceReportsComponent — invoice ageing', () => {
   it('shows the invoice total and, beside it, what is still owed', async () => {
     await setup([PART_PAID]);
 
-    const headers = Array.from(fixture.nativeElement.querySelectorAll('th') as NodeListOf<HTMLElement>).map(h => h.textContent?.trim());
+    const headers = Array.from(fixture.nativeElement.querySelector('p-table').querySelectorAll('th') as NodeListOf<HTMLElement>).map(h => h.textContent?.trim());
     expect(headers).toContain('Invoice total');
-    expect(headers).toContain('Outstanding');
+    expect(headers).toContain('Left to pay');
     expect(headers).not.toContain('Amount');
     expect(fixture.nativeElement.querySelector('[data-testid="aging-total"]')?.textContent?.trim()).toBe('1,170.00');
     expect(fixture.nativeElement.querySelector('[data-testid="aging-outstanding"]')?.textContent?.trim()).toBe('670.00');
@@ -98,8 +100,8 @@ describe('FinanceReportsComponent — invoice ageing', () => {
     await setup([PART_PAID], [{ bucket: '0-30', count: 1, totalAmount: 670 }]);
 
     const card = fixture.nativeElement.querySelector('.summary-card') as HTMLElement | null;
-    expect(card?.textContent).toContain('670.00');
-    expect(card?.textContent).toContain('still owed');
+    expect(card?.textContent).toContain('670');
+    expect(card?.textContent).toContain('1 invoice to pay');
   });
 
   it('puts what is still owed on the ageing PDF, totalled', async () => {
@@ -108,10 +110,16 @@ describe('FinanceReportsComponent — invoice ageing', () => {
     fixture.componentInstance.downloadAgingPdf();
 
     const cfg = pdf.downloadTableReport.calls.mostRecent().args[0];
-    const outstandingCol = cfg.columns.indexOf('Outstanding');
+    const outstandingCol = cfg.columns.indexOf('Left to pay');
     expect(cfg.columns).toContain('Invoice total');
     expect(outstandingCol).toBeGreaterThan(-1);
     expect(cfg.rows.map(r => r[outstandingCol])).toEqual(['670.00', '500.00']);
     expect(cfg.totalsRow?.[outstandingCol]).toBe('1170.00');
+  });
+
+  it('names the group an invoice is in by how late it is', async () => {
+    await setup();
+    const c = fixture.componentInstance;
+    expect(['Current', '31–60 days', '90+ days'].map(b => c.late(b))).toEqual(['Not due yet', '31–60 days late', 'More than 90 days late']);
   });
 });

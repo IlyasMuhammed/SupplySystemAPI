@@ -152,7 +152,7 @@ describe('SAP alignment consistency (round 2, E): only approved supplier invoice
       fixture.detectChanges();
       const table = (fixture.nativeElement as HTMLElement).querySelector('p-table') as HTMLElement;
 
-      expect(text(table)).withContext('ageing table header').toContain('Outstanding');
+      expect(text(table)).withContext('ageing table header').toContain('Left to pay');
       expect(text(table)).withContext('ageing row').toContain('670.00');
     });
 
