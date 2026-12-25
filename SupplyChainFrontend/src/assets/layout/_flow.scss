@@ -605,3 +605,28 @@ html[lang='ur'] .sx {
     .sx-form { .p-inputnumber, .p-autocomplete-input { width: 100%; } p-autocomplete, .p-autocomplete { width: 100% !important; } }
     .sx-ret p-autocomplete, .sx-ret .p-autocomplete { width: 100% !important; }
 }
+
+/* The rest of Money: the buttons beside the title may wrap, and the dates of a card sit in one row. */
+.sx2 {
+    .sx-act { flex-wrap: wrap; justify-content: flex-end; a.p-button { white-space: nowrap; } }
+    .sf-lr-head { align-items: flex-start; h1 { white-space: nowrap; } }
+    .aa-toolbar { align-items: flex-end; }
+    .sf-ch h2 { margin-right: auto; }
+    .sf-hdr { gap: 24px; sf-stages { flex: 1; min-width: 26rem; } }
+    .aa-table td { vertical-align: middle; }
+    .sf-fld { p-autocomplete, .p-autocomplete, .p-autocomplete-input { width: 100% !important; } }
+    .sx-exp { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+    .sf-filters > .sf-search { max-width: 22rem; }
+    .sf-tile .v { font-size: 1.55rem; }
+    .sx-form p-select, .sx-form .p-select, .sx-form p-calendar, .sx-form .p-datepicker { width: 100%; }
+    .sx-inv { th:first-child { width: 34px; } th:nth-child(2) { width: 34%; } td:last-child { width: 44px; } .p-inputnumber { width: 100%; } }
+    .sx-sumbox { display: flex; justify-content: flex-end; gap: 34px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--sms-border); }
+}
+/* The boxes of a pop-up stay inside it, and a week's amount has room for what is stopped. */
+.aa-dlg-body { p-inputnumber, .p-inputnumber, .p-inputnumber-input, p-autocomplete, .p-autocomplete, .p-autocomplete-input, p-select, .p-select { width: 100% !important; min-width: 0; } }
+.sx2 .aa-bars .aa-bar-row { grid-template-columns: 8rem minmax(0, 1fr) 15rem !important; .gl-num { text-align: right; } }
+/* Urdu with a number first still reads from the right. */
+html[lang='ur'] {
+    .aa-table th, .aa-table td, .sx2 .sf-end, .sf-hdr .sf-kicker, .gl-note div, .aa-mark, .p-confirmdialog-message { unicode-bidi: plaintext; }
+    .sx2 .sf-tile span, .aa-kv-grid span, .sx2 .sf-pad { unicode-bidi: plaintext; text-align: left; }
+}

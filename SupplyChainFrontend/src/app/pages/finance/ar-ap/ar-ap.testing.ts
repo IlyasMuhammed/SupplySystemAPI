@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { BusinessPartnerService } from '../../../services/business-partner.service';
+import { TenantService } from '../../service/tenant.service';
 import { AuthService } from '../../service/auth.service';
 import { fakeAuth as glFakeAuth } from '../gl/gl.testing';
 import {
@@ -211,7 +212,8 @@ export async function mount<T>(type: Type<T>, opts: {
   const query = convertToParamMap(opts.query ?? {});
   await TestBed.resetTestingModule().configureTestingModule({
     imports: [type],
-    providers: [provideNoopAnimations(), provideRouter([]), { provide: ArApService, useValue: api }, { provide: BusinessPartnerService, useValue: partners },
+    providers: [provideNoopAnimations(), provideRouter([]), { provide: TenantService, useValue: { tenant: () => null } },
+        { provide: ArApService, useValue: api }, { provide: BusinessPartnerService, useValue: partners },
       { provide: AuthService, useValue: glFakeAuth(opts.perms ?? []) },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: params, queryParamMap: query }, paramMap: of(params), queryParamMap: of(query) } }]
   }).compileComponents();

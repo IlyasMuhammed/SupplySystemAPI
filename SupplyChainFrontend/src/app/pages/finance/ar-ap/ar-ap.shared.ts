@@ -2,6 +2,9 @@ import {
   AgingBasis, AgingReport, CreditCheckResult, CreditExposure, DunningLevel, DunningProcedureSave, EarlyPaymentTermSave, PaymentRunDetail, PaymentRunItem,
   PaymentRunVendorGroup, ToleranceRuleSave
 } from '../../../services/ar-ap.service';
+import { labelText } from '../../../layout/labels/labels';
+import type { LabelValues } from '../../../layout/labels/labels';
+import type { LabelKey } from '../../../layout/labels/labels.en';
 import { toDateOnly } from '../../../shared/date-only';
 import { formatCode } from '../../../shared/format-code';
 import { glError, money, round2 } from '../gl/gl.shared';
@@ -10,6 +13,10 @@ import { glError, money, round2 } from '../gl/gl.shared';
 // first so the user sees them before a round trip), and run arithmetic. Server: SMS.Modules.Finance — keep in step.
 
 export { money, round2 };
+
+/** Says a message. The screens pass their own, so that it comes in the reader's language; without one it is English. */
+export type Say = (key: LabelKey, values?: LabelValues) => string;
+export const inEnglish: Say = (key, values) => labelText(key, null, values);
 
 /** The server's own words when it sent some, else a plain fallback. */
 export function arApError(err: unknown, fallback: string): string {
@@ -79,10 +86,10 @@ export function parseBuckets(text: string): number[] | null {
 }
 
 /** BR-AG-006 / contract §5 — at least 2 boundaries (3 buckets), whole positive days, ascending. */
-export function bucketsProblem(bounds: number[] | null): string | null {
-  if (!bounds || bounds.length < 2) return 'At least 3 buckets are needed (2 boundaries).';
-  if (bounds.some(b => !Number.isInteger(b) || b <= 0)) return 'Bucket boundaries must be positive and ascending.';
-  for (let i = 1; i < bounds.length; i++) if (bounds[i] <= bounds[i - 1]) return 'Bucket boundaries must be positive and ascending.';
+export function bucketsProblem(bounds: number[] | null, say: Say = inEnglish): string | null {
+  if (!bounds || bounds.length < 2) return say('money.needColumns');
+  if (bounds.some(b => !Number.isInteger(b) || b <= 0)) return say('money.badColumns');
+  for (let i = 1; i < bounds.length; i++) if (bounds[i] <= bounds[i - 1]) return say('money.badColumns');
   return null;
 }
 
@@ -219,10 +226,8 @@ export function creditStatus(e: Pick<CreditExposure, 'isOnHold' | 'isOverLimit'>
 }
 
 /** §1.4 / D-5 — what each credit control mode does to a sale-order confirm. */
-export function creditModeHelp(mode: string | null | undefined): string {
-  return mode === 'Block' ? 'Sale orders over the limit or for a customer on hold are refused; CREDIT_OVERRIDE with a reason confirms them anyway.'
-    : mode === 'Warn' ? 'A hold blocks sale orders; an exceeded limit is a warning only.'
-    : 'Sale orders are not checked; holds and limits are recorded only.';
+export function creditModeHelp(mode: string | null | undefined, say: Say = inEnglish): string {
+  return say(mode === 'Block' ? 'overLimit.helpBlock' : mode === 'Warn' ? 'overLimit.helpWarn' : 'overLimit.helpOff');
 }
 
 export interface CreditBlock { message: string; check: CreditCheckResult | null; }
@@ -254,21 +259,21 @@ export function creditWarningOf(res: { message?: string | null; result?: { credi
 export const MAX_REASON_LENGTH = 500;
 
 /** Contract §2 "A reason is required." (§6 / §8 pass their own text). */
-export function reasonProblem(reason: string | null | undefined, missing = 'A reason is required.'): string | null {
+export function reasonProblem(reason: string | null | undefined, missing?: string, say: Say = inEnglish): string | null {
   const r = (reason ?? '').trim();
-  if (!r) return missing;
-  if (r.length > MAX_REASON_LENGTH) return `The reason can be at most ${MAX_REASON_LENGTH} characters.`;
+  if (!r) return missing ?? say('money.needReason');
+  if (r.length > MAX_REASON_LENGTH) return say('money.longReason', { n: MAX_REASON_LENGTH });
   return null;
 }
 
 /** Contract §2 — temporary limit: > 0, above a permanent limit that must exist, expiring after today, with a reason. */
 export function tempLimitProblem(amount: number | null | undefined, expiry: string | null | undefined, reason: string | null | undefined,
-                                 permanent: number | null | undefined, customerName: string, on = today()): string | null {
-  if (amount === null || amount === undefined || !(amount > 0)) return 'The temporary limit must be greater than zero.';
-  if (!permanent || permanent <= 0) return `${customerName} has no permanent credit limit; set one on the customer before granting a temporary one.`;
-  if (amount <= permanent) return `The temporary limit must be above the permanent limit (${money(permanent)}).`;
-  if (!expiry || expiry.slice(0, 10) <= on) return 'The expiry date must be after today.';
-  return reasonProblem(reason);
+                                 permanent: number | null | undefined, customerName: string, on = today(), say: Say = inEnglish): string | null {
+  if (amount === null || amount === undefined || !(amount > 0)) return say('credit.needRaise');
+  if (!permanent || permanent <= 0) return say('credit.noBase', { name: customerName });
+  if (amount <= permanent) return say('credit.tooLow', { amount: money(permanent) });
+  if (!expiry || expiry.slice(0, 10) <= on) return say('credit.badEnd');
+  return reasonProblem(reason, undefined, say);
 }
 
 // ── Dunning (BR-DN-*) ─────────────────────────────────────────────────────────
@@ -287,33 +292,33 @@ export function blankLevel(n: number): DunningLevel {
 }
 
 /** The first thing the server would refuse about a procedure; null when it would accept it. */
-export function procedureProblem(d: DunningProcedureSave): string | null {
+export function procedureProblem(d: DunningProcedureSave, say: Say = inEnglish): string | null {
   const code = (d.code ?? '').trim();
-  if (!code) return 'Enter the procedure code.';
-  if (code.length > 20) return 'The code can be at most 20 characters.';
-  if (!/^[A-Za-z0-9_-]+$/.test(code)) return 'The code may contain only letters, digits, - and _.';
+  if (!code) return say('list.needCode');
+  if (code.length > 20) return say('rule.longCode');
+  if (!/^[A-Za-z0-9_-]+$/.test(code)) return say('rule.badCode');
   const name = (d.name ?? '').trim();
-  if (!name) return 'Enter the procedure name.';
-  if (name.length > 100) return 'The name can be at most 100 characters.';
-  if (!Number.isInteger(d.graceDays) || d.graceDays < 0) return 'Grace days must be a whole number, 0 or more.';
-  if (d.minimumAmount === null || d.minimumAmount === undefined || d.minimumAmount < 0) return 'The minimum amount must be 0 or more.';
+  if (!name) return say('list.needName');
+  if (name.length > 100) return say('rule.longName');
+  if (!Number.isInteger(d.graceDays) || d.graceDays < 0) return say('rule.badWait');
+  if (d.minimumAmount === null || d.minimumAmount === undefined || d.minimumAmount < 0) return say('rule.badLeast');
   const levels = d.levels ?? [];
-  if (!levels.length) return 'Add at least one level.';
-  if (levels.length > MAX_DUNNING_LEVELS) return `At most ${MAX_DUNNING_LEVELS} levels.`;
+  if (!levels.length) return say('rule.needOne');
+  if (levels.length > MAX_DUNNING_LEVELS) return say('rule.tooMany', { n: MAX_DUNNING_LEVELS });
   for (let i = 0; i < levels.length; i++) {
     const l = levels[i];
     const n = i + 1;
-    if (l.levelNumber !== n) return `Dunning levels must be numbered 1 to ${levels.length} without gaps.`;
+    if (l.levelNumber !== n) return say('rule.gaps', { n: levels.length });
     if (!Number.isInteger(l.daysAfterPrevious) || l.daysAfterPrevious < (n === 1 ? 0 : 1)) {
-      return n === 1 ? 'Level 1: days after the due date must be a whole number, 0 or more.' : `Level ${n}: days after the previous level must be at least 1.`;
+      return n === 1 ? say('rule.badFirst') : say('rule.badDays', { n });
     }
-    if (!(l.subjectTemplate ?? '').trim()) return `Level ${n}: enter the subject.`;
-    if ((l.subjectTemplate ?? '').length > 200) return `Level ${n}: the subject can be at most 200 characters.`;
-    if (!(l.bodyTemplate ?? '').trim()) return `Level ${n}: enter the message.`;
-    if (l.chargeAmount !== null && l.chargeAmount !== undefined && l.chargeAmount < 0) return `Level ${n}: the charge cannot be negative.`;
+    if (!(l.subjectTemplate ?? '').trim()) return say('rule.needSubject', { n });
+    if ((l.subjectTemplate ?? '').length > 200) return say('rule.longSubject', { n });
+    if (!(l.bodyTemplate ?? '').trim()) return say('rule.needMessage', { n });
+    if (l.chargeAmount !== null && l.chargeAmount !== undefined && l.chargeAmount < 0) return say('rule.badCharge', { n });
   }
   if (d.blockSalesAtLevel !== null && d.blockSalesAtLevel !== undefined && (d.blockSalesAtLevel < 1 || d.blockSalesAtLevel > levels.length)) {
-    return `Block sales at level must be between 1 and ${levels.length}, or never.`;
+    return say('rule.badStop', { n: levels.length });
   }
   return null;
 }
@@ -325,32 +330,32 @@ export function renumber(levels: DunningLevel[]): DunningLevel[] {
 
 // ── Tolerance rules / early-payment terms ─────────────────────────────────────
 
-export function toleranceProblem(d: ToleranceRuleSave): string | null {
+export function toleranceProblem(d: ToleranceRuleSave, say: Say = inEnglish): string | null {
   const name = (d.name ?? '').trim();
-  if (!name) return 'Enter the rule name.';
-  if (name.length > 100) return 'The name can be at most 100 characters.';
+  if (!name) return say('list.needName');
+  if (name.length > 100) return say('rule.longName');
   const all = [d.priceTolerancePercent, d.priceToleranceAmount, d.quantityTolerancePercent, d.totalTolerancePercent, d.totalToleranceAmount];
-  if (all.some(v => v === null || v === undefined || !isFinite(v) || v < 0)) return 'Tolerances cannot be negative.';
-  if ([d.priceTolerancePercent, d.quantityTolerancePercent, d.totalTolerancePercent].some(v => v > 100)) return 'A percentage cannot exceed 100.';
+  if (all.some(v => v === null || v === undefined || !isFinite(v) || v < 0)) return say('moneySet.negative');
+  if ([d.priceTolerancePercent, d.quantityTolerancePercent, d.totalTolerancePercent].some(v => v > 100)) return say('moneySet.over100');
   return null;
 }
 
 /** BR-EP-004 — discount days < net days; "2/10 Net 30". */
-export function termProblem(d: EarlyPaymentTermSave): string | null {
+export function termProblem(d: EarlyPaymentTermSave, say: Say = inEnglish): string | null {
   const code = (d.code ?? '').trim();
-  if (!code) return 'Enter the code.';
-  if (code.length > 20) return 'The code can be at most 20 characters.';
-  if (!(d.name ?? '').trim()) return 'Enter the name.';
-  if (d.discountPercent === null || d.discountPercent === undefined || !(d.discountPercent > 0) || d.discountPercent >= 100) return 'The discount percent must be greater than 0 and less than 100.';
-  if (!Number.isInteger(d.discountDays) || d.discountDays < 0) return 'Discount days must be a whole number, 0 or more.';
-  if (!Number.isInteger(d.netDays) || d.netDays < 1) return 'Net days must be a whole number, 1 or more.';
-  if (d.discountDays >= d.netDays) return 'Discount days must be fewer than net days.';
+  if (!code) return say('list.needCode');
+  if (code.length > 20) return say('rule.longCode');
+  if (!(d.name ?? '').trim()) return say('list.needName');
+  if (d.discountPercent === null || d.discountPercent === undefined || !(d.discountPercent > 0) || d.discountPercent >= 100) return say('moneySet.badDiscount');
+  if (!Number.isInteger(d.discountDays) || d.discountDays < 0) return say('moneySet.badWithin');
+  if (!Number.isInteger(d.netDays) || d.netDays < 1) return say('moneySet.badNet');
+  if (d.discountDays >= d.netDays) return say('moneySet.badOrder');
   return null;
 }
 
-/** "2/10 Net 30". */
-export function termShort(t: { discountPercent: number; discountDays: number; netDays: number }): string {
-  return `${round2(t.discountPercent)}/${t.discountDays} Net ${t.netDays}`;
+/** "2% off if paid in 10 days, otherwise 30". */
+export function termShort(t: { discountPercent: number; discountDays: number; netDays: number }, say: Say = inEnglish): string {
+  return say('moneySet.termText', { percent: round2(t.discountPercent), days: t.discountDays, net: t.netDays });
 }
 
 // ── Payment runs (BR-PR-*) ────────────────────────────────────────────────────
@@ -416,12 +421,12 @@ export function runProgress(r: PaymentRunDetail | null | undefined): { done: num
   return { done: paid + failed, paid, failed, total: groups.length };
 }
 
-/** "3d late" / "due in 2d" / "due today". */
-export function dueText(daysUntilDue: number | null | undefined): string {
+/** "3 days late" / "due in 2 days" / "due today". */
+export function dueText(daysUntilDue: number | null | undefined, say: Say = inEnglish): string {
   if (daysUntilDue === null || daysUntilDue === undefined) return '';
-  if (daysUntilDue < 0) return `${-daysUntilDue}d late`;
-  if (daysUntilDue === 0) return 'due today';
-  return `due in ${daysUntilDue}d`;
+  if (daysUntilDue < 0) return daysUntilDue === -1 ? say('money.dayLate') : say('money.daysLate', { n: -daysUntilDue });
+  if (daysUntilDue === 0) return say('money.dueToday');
+  return daysUntilDue === 1 ? say('money.dueInOne') : say('money.dueIn', { n: daysUntilDue });
 }
 
 /** Proposal criteria: a payment date not in the past and a due-date cutoff. */
@@ -437,25 +442,25 @@ export function criteriaProblem(paymentDate: string | null | undefined, cutoff: 
 export interface ApplyRow { invoiceUuid: string; invoiceNumber: string; open: number; amount: number | null; }
 
 /** The rows to send (amount > 0) and the first problem (§4 texts where the server has one). */
-export function applicationProblem(rows: ApplyRow[], remaining: number, noteNumber: string): string | null {
+export function applicationProblem(rows: ApplyRow[], remaining: number, noteNumber: string, say: Say = inEnglish): string | null {
   const used = rows.filter(r => r.amount && r.amount > 0);
-  if (!used.length) return 'Enter an amount against at least one invoice.';
+  if (!used.length) return say('memo.needAmount');
   for (const r of rows) {
-    if (r.amount !== null && r.amount !== undefined && r.amount < 0) return `Invoice ${r.invoiceNumber}: the amount cannot be negative.`;
-    if ((r.amount ?? 0) > round2(r.open) + 0.001) return `Invoice ${r.invoiceNumber} has only ${money(r.open)} open.`;
+    if (r.amount !== null && r.amount !== undefined && r.amount < 0) return say('memo.negative', { name: r.invoiceNumber });
+    if ((r.amount ?? 0) > round2(r.open) + 0.001) return say('memo.tooMuch', { name: r.invoiceNumber, amount: money(r.open) });
   }
   const total = round2(used.reduce((s, r) => s + Number(r.amount), 0));
-  if (total > round2(remaining) + 0.001) return `${noteNumber} has only ${money(remaining)} left to apply.`;
+  if (total > round2(remaining) + 0.001) return say('memo.onlyLeft', { name: noteNumber, amount: money(remaining) });
   return null;
 }
 
 /** §4 — a memo: a reason and at least one line, each with a description and an amount > 0. */
-export function creditMemoProblem(reason: string, lines: { description: string; amount: number | null }[]): string | null {
-  if (!reason.trim()) return 'A reason is required.';
-  if (!lines.length) return 'Add at least one line.';
+export function creditMemoProblem(reason: string, lines: { description: string; amount: number | null }[], say: Say = inEnglish): string | null {
+  if (!reason.trim()) return say('money.needReason');
+  if (!lines.length) return say('memo.needLine');
   for (let i = 0; i < lines.length; i++) {
-    if (!(lines[i].description ?? '').trim()) return `Line ${i + 1}: enter the description.`;
-    if (!(Number(lines[i].amount) > 0)) return `Line ${i + 1}: the amount must be greater than zero.`;
+    if (!(lines[i].description ?? '').trim()) return say('memo.needAbout', { n: i + 1 });
+    if (!(Number(lines[i].amount) > 0)) return say('memo.needLineAmount', { n: i + 1 });
   }
   return null;
 }

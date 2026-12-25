@@ -4,8 +4,8 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
-  th, td { padding: 0.45rem 0.6rem; border-top: 1px solid var(--sms-border-soft); text-align: left; vertical-align: top; }
-  th { color: var(--sms-text-muted); font-weight: 600; font-size: 0.78rem; white-space: nowrap; }
+  th, td { padding: 0.62rem 0.85rem; border-top: 1px solid var(--sms-border-soft); text-align: left; vertical-align: top; }
+  th { color: var(--sms-text-muted); font-weight: 600; font-size: 0.82rem; white-space: nowrap; background: var(--sms-surface-2); }
   th.gl-num, td.gl-num { text-align: right; }
   tfoot td, tr.aa-total td { font-weight: 600; background: var(--sms-surface-2); }
   tr.aa-sub td { background: var(--sms-surface-2); font-size: 0.82rem; }

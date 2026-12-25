@@ -19,10 +19,10 @@ describe('A48 ar-ap.shared', () => {
     expect(bucketLabels([30, 60, 90, 120])).toEqual(['Current', '1-30', '31-60', '61-90', '91-120', '120+']);
     expect(parseBuckets('30, 60 90')).toEqual([30, 60, 90]);
     expect(parseBuckets('30, x')).toBeNull();
-    expect(bucketsProblem([30])).toBe('At least 3 buckets are needed (2 boundaries).');
-    expect(bucketsProblem(null)).toBe('At least 3 buckets are needed (2 boundaries).');
-    expect(bucketsProblem([60, 30])).toBe('Bucket boundaries must be positive and ascending.');
-    expect(bucketsProblem([0, 30])).toBe('Bucket boundaries must be positive and ascending.');
+    expect(bucketsProblem([30])).toBe('Write at least two numbers, like 30, 60.');
+    expect(bucketsProblem(null)).toBe('Write at least two numbers, like 30, 60.');
+    expect(bucketsProblem([60, 30])).toBe('Write whole numbers from small to big, like 30, 60, 90.');
+    expect(bucketsProblem([0, 30])).toBe('Write whole numbers from small to big, like 30, 60, 90.');
     expect(bucketsProblem([30, 60])).toBeNull();
     expect(reportLabels(aging({ bucketLabels: [] }))).toEqual(['Current', '1-30', '31-60', '61-90', '91-120', '120+']);
   });
@@ -54,14 +54,14 @@ describe('A48 ar-ap.shared', () => {
     expect(effectiveLimit(null, null, null)).toBeNull();
     expect(creditStatus({ isOnHold: true, isOverLimit: true }).label).toBe('On hold');
     expect(creditStatus({ isOnHold: false, isOverLimit: true }).label).toBe('Over limit');
-    expect(reasonProblem('  ')).toBe('A reason is required.');
+    expect(reasonProblem('  ')).toBe('Write the reason.');
     expect(reasonProblem('', 'An override needs a reason.')).toBe('An override needs a reason.');
-    expect(tempLimitProblem(0, '2026-12-01', 'x', 100, 'Acme', '2026-10-25')).toBe('The temporary limit must be greater than zero.');
+    expect(tempLimitProblem(0, '2026-12-01', 'x', 100, 'Acme', '2026-10-25')).toBe('Enter the new limit, above zero.');
     expect(tempLimitProblem(200, '2026-12-01', 'x', 0, 'Acme', '2026-10-25'))
-      .toBe('Acme has no permanent credit limit; set one on the customer before granting a temporary one.');
-    expect(tempLimitProblem(100, '2026-12-01', 'x', 100, 'Acme', '2026-10-25')).toBe('The temporary limit must be above the permanent limit (100.00).');
-    expect(tempLimitProblem(200, '2026-10-25', 'x', 100, 'Acme', '2026-10-25')).toBe('The expiry date must be after today.');
-    expect(tempLimitProblem(200, '2026-12-01', '', 100, 'Acme', '2026-10-25')).toBe('A reason is required.');
+      .toBe('Acme has no credit limit. Set one on the customer’s page first.');
+    expect(tempLimitProblem(100, '2026-12-01', 'x', 100, 'Acme', '2026-10-25')).toBe('It must be more than the limit they have now (100.00).');
+    expect(tempLimitProblem(200, '2026-10-25', 'x', 100, 'Acme', '2026-10-25')).toBe('Choose a day after today.');
+    expect(tempLimitProblem(200, '2026-12-01', '', 100, 'Acme', '2026-10-25')).toBe('Write the reason.');
     expect(tempLimitProblem(200, '2026-12-01', 'Large order', 100, 'Acme', '2026-10-25')).toBeNull();
   });
 
@@ -69,10 +69,10 @@ describe('A48 ar-ap.shared', () => {
     const d: DunningProcedureSave = { code: 'STD', name: 'Standard', isDefault: true, isActive: true, graceDays: 5, minimumAmount: 0, blockSalesAtLevel: 2,
       levels: [blankLevel(1), blankLevel(2)] };
     expect(procedureProblem(d)).toBeNull();
-    expect(procedureProblem({ ...d, code: 'a b' })).toContain('letters, digits');
-    expect(procedureProblem({ ...d, levels: [blankLevel(1), blankLevel(3)] })).toBe('Dunning levels must be numbered 1 to 2 without gaps.');
-    expect(procedureProblem({ ...d, blockSalesAtLevel: 3 })).toContain('between 1 and 2');
-    expect(procedureProblem({ ...d, levels: [] })).toBe('Add at least one level.');
+    expect(procedureProblem({ ...d, code: 'a b' })).toContain('English letters, numbers');
+    expect(procedureProblem({ ...d, levels: [blankLevel(1), blankLevel(3)] })).toBe('The reminders must be numbered 1 to 2 without gaps.');
+    expect(procedureProblem({ ...d, blockSalesAtLevel: 3 })).toContain('from 1 to 2');
+    expect(procedureProblem({ ...d, levels: [] })).toBe('Add at least one reminder.');
     expect(procedureProblem({ ...d, levels: [blankLevel(1), { ...blankLevel(2), daysAfterPrevious: 0 }] })).toContain('at least 1');
     expect(renumber([blankLevel(3), blankLevel(5)]).map(l => l.levelNumber)).toEqual([1, 2]);
   });
@@ -81,13 +81,13 @@ describe('A48 ar-ap.shared', () => {
     const t = { name: 'X', vendorUuid: null, priceTolerancePercent: 2, priceToleranceAmount: 0, quantityTolerancePercent: 0, totalTolerancePercent: 0,
       totalToleranceAmount: 0, autoApproveWithin: false, isDefault: false, isActive: true };
     expect(toleranceProblem(t)).toBeNull();
-    expect(toleranceProblem({ ...t, priceToleranceAmount: -1 })).toBe('Tolerances cannot be negative.');
-    expect(toleranceProblem({ ...t, quantityTolerancePercent: 101 })).toBe('A percentage cannot exceed 100.');
+    expect(toleranceProblem({ ...t, priceToleranceAmount: -1 })).toBe('These cannot be negative.');
+    expect(toleranceProblem({ ...t, quantityTolerancePercent: 101 })).toBe('A percentage cannot be more than 100.');
     const e = { code: '2-10', name: '2/10 Net 30', discountPercent: 2, discountDays: 10, netDays: 30, isActive: true };
     expect(termProblem(e)).toBeNull();
-    expect(termProblem({ ...e, discountDays: 30 })).toBe('Discount days must be fewer than net days.');
-    expect(termProblem({ ...e, discountPercent: 0 })).toBe('The discount percent must be greater than 0 and less than 100.');
-    expect(termShort(e)).toBe('2/10 Net 30');
+    expect(termProblem({ ...e, discountDays: 30 })).toBe('The discount days must be fewer than the other days.');
+    expect(termProblem({ ...e, discountPercent: 0 })).toBe('The discount must be more than 0 and less than 100.');
+    expect(termShort(e)).toBe('2% off if paid in 10 days, otherwise 30');
   });
 
   it('payment run arithmetic: removed and blocked items do not count (BR-PR-002/003)', () => {
@@ -107,7 +107,8 @@ describe('A48 ar-ap.shared', () => {
     expect(runEditable('Approved')).toBeFalse();
     expect(runCancellable('Approved')).toBeTrue();
     expect(runCancellable('Completed')).toBeFalse();
-    expect(dueText(-3)).toBe('3d late');
+    expect(dueText(-3)).toBe('3 days late');
+    expect(dueText(-1, (key) => key)).withContext('the screen’s own words').toBe('money.dayLate');
     expect(dueText(0)).toBe('due today');
     expect(criteriaProblem('2026-10-01', '2026-10-31', '2026-10-25')).toBe('The payment date cannot be before today.');
     expect(criteriaProblem('2026-10-28', '', '2026-10-25')).toBe('Choose the due-date cutoff.');
@@ -131,12 +132,12 @@ describe('A48 ar-ap.shared', () => {
   it('memo application and creation checks (contract §4 texts)', () => {
     const rows = [{ invoiceUuid: 'a', invoiceNumber: 'SI-1', open: 100, amount: 60 }, { invoiceUuid: 'b', invoiceNumber: 'SI-2', open: 50, amount: 50 }];
     expect(applicationProblem(rows, 200, 'SCN-1')).toBeNull();
-    expect(applicationProblem(rows, 100, 'SCN-1')).toBe('SCN-1 has only 100.00 left to apply.');
-    expect(applicationProblem([{ ...rows[0], amount: 120 }], 500, 'SCN-1')).toBe('Invoice SI-1 has only 100.00 open.');
-    expect(applicationProblem([{ ...rows[0], amount: null }], 500, 'SCN-1')).toBe('Enter an amount against at least one invoice.');
-    expect(creditMemoProblem('', [{ description: 'x', amount: 1 }])).toBe('A reason is required.');
-    expect(creditMemoProblem('Return', [{ description: '', amount: 1 }])).toBe('Line 1: enter the description.');
-    expect(creditMemoProblem('Return', [{ description: 'x', amount: 0 }])).toBe('Line 1: the amount must be greater than zero.');
+    expect(applicationProblem(rows, 100, 'SCN-1')).toBe('SCN-1 has only 100.00 left.');
+    expect(applicationProblem([{ ...rows[0], amount: 120 }], 500, 'SCN-1')).toBe('SI-1 has only 100.00 still to pay.');
+    expect(applicationProblem([{ ...rows[0], amount: null }], 500, 'SCN-1')).toBe('Write how much to use on at least one invoice.');
+    expect(creditMemoProblem('', [{ description: 'x', amount: 1 }])).toBe('Write the reason.');
+    expect(creditMemoProblem('Return', [{ description: '', amount: 1 }])).toBe('Line 1: write what it is for.');
+    expect(creditMemoProblem('Return', [{ description: 'x', amount: 0 }])).toBe('Line 1: write the amount, above zero.');
     expect(creditMemoProblem('Return', [{ description: 'x', amount: 5 }])).toBeNull();
   });
 

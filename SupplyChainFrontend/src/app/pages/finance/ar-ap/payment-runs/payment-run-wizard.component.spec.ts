@@ -47,7 +47,7 @@ describe('PaymentRunWizardComponent (A48 tasks 560–567)', () => {
     expect(m.text('t-discount')).toBe('102.00');
     expect(m.text('group-v1')).toContain('Supplier A');
     expect(m.q('disc-a2')).not.toBeNull();
-    expect(m.text('late-b1')).toContain('3d late');
+    expect(m.text('late-b1')).toContain('3 days late');
     expect(m.text('blocked')).toContain('Supplier C');
     expect(m.text('blocked')).toContain('Disputed');
   });
