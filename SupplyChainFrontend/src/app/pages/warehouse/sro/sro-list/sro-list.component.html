@@ -1,35 +1,13 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Warehouse', 'Supplier returns']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="New return order" icon="pi pi-plus"
-              routerLink="/portal/pages/warehouse/sro/create"></p-button>
-    <span class="sf-sep"></span>
-    <p-button label="Reset filters" icon="pi pi-refresh" [text]="true" (onClick)="resetFilters()"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div>
-        <h1>Supplier return orders <span class="sf-count">{{ totalRecords }}</span></h1>
-        <div class="sf-sub">Manage returns, credits, replacements, and debit notes</div>
-      </div>
-    </div>
-
-    <!-- Filters -->
-    <div class="sf-filters">
-      <p-iconfield class="sf-search">
-        <p-inputicon styleClass="pi pi-search"></p-inputicon>
-        <input pInputText placeholder="SRO#, supplier, GRN#..."
-               [(ngModel)]="filter.search" (ngModelChange)="onSearchChange()" />
-      </p-iconfield>
-      <p-dropdown [options]="statusOptions" [(ngModel)]="filter.status"
-                  (ngModelChange)="onFilterChange()" placeholder="All Statuses"
-                  appendTo="body" styleClass="filter-dropdown"></p-dropdown>
-      <p-dropdown [options]="typeOptions" [(ngModel)]="filter.sroType"
-                  (ngModelChange)="onFilterChange()" placeholder="All Types"
-                  appendTo="body" styleClass="filter-dropdown"></p-dropdown>
-    </div>
+<sf-page [crumbs]="[('group.buying' | label), ('rets.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'rets.title' | label }} <span class="sf-count">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'rets.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'rets.new' | label" icon="pi pi-plus" routerLink="/portal/pages/warehouse/sro/create"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters">
+      <p-iconfield class="sf-search"><p-inputicon styleClass="pi pi-search"></p-inputicon><input pInputText smsSearchKey type="text" [(ngModel)]="filter.search" (ngModelChange)="onSearchChange()" [placeholder]="'rets.search' | label" /></p-iconfield>
+      <p-dropdown [options]="statusOptions" [(ngModel)]="filter.status" (ngModelChange)="onFilterChange()" appendTo="body" styleClass="filter-dropdown" [placeholder]="'rets.allStatuses' | label"></p-dropdown>
+      <p-dropdown [options]="typeOptions" [(ngModel)]="filter.sroType" (ngModelChange)="onFilterChange()" appendTo="body" styleClass="filter-dropdown" [placeholder]="'rets.allTypes' | label"></p-dropdown>
+      <button type="button" class="sx-link" (click)="resetFilters()">{{ 'list.clear' | label }}</button></div></div>
 
     <!-- Table -->
     <div class="sf-card p0">
@@ -37,45 +15,17 @@
                [totalRecords]="totalRecords" [rows]="pageSize"
                (onLazyLoad)="onPageChange($event)"
                [paginator]="true" [rowsPerPageOptions]="[10,20,50]"
-               [tableStyle]="{'min-width':'85rem'}">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>SRO</th>
-            <th>Type</th>
-            <th>Supplier</th>
-            <th>GRN</th>
-            <th>Products returned</th>
-            <th>Status</th>
-            <th>Return reason</th>
-            <th>Created</th>
-            <th class="text-center" style="width:5rem"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-sro>
-          <tr>
-            <td><a class="sf-mono" [routerLink]="['/portal/pages/warehouse/sro', sro.uuid]"><strong>{{ sro.sroNumber }}</strong></a></td>
-            <td><p-tag [value]="getSroTypeLabel(sro.sroType)" [severity]="getSroTypeSeverity(sro.sroType)"></p-tag></td>
-            <td>{{ sro.supplierName }}</td>
-            <td class="sf-mono">{{ sro.originalGrnNumber || '—' }}</td>
-            <td>
-              <span *ngIf="sro.products" class="sf-sm">{{ sro.products }}</span>
-              <span *ngIf="!sro.products" class="sf-mu sf-sm">—</span>
-            </td>
-            <td><p-tag [value]="getStatusLabel(sro.status)" [severity]="getStatusSeverity(sro.status)"></p-tag></td>
-            <td>
-              <span [pTooltip]="sro.returnReasonDetail" tooltipPosition="top">{{ getReasonLabel(sro.returnReason) }}</span>
-            </td>
-            <td>{{ sro.createdDate | date:'dd MMM yyyy' }}</td>
-            <td class="text-center">
-              <p-button icon="pi pi-eye" [text]="true" severity="secondary" size="small"
-                        pTooltip="View SRO"
-                        [routerLink]="['/portal/pages/warehouse/sro', sro.uuid]"></p-button>
-            </td>
-          </tr>
-        </ng-template>
+               [tableStyle]="{'min-width':'66rem'}">
+        <ng-template pTemplate="header"><tr><th>{{ 'rets.return' | label }}</th><th>{{ 'list.supplier' | label }}</th><th>{{ 'rets.what' | label }}</th><th>{{ 'rets.why' | label }}</th><th>{{ 'rets.type' | label }}</th><th>{{ 'rets.receipt' | label }}</th><th>{{ 'rets.madeOn' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-sro><tr>
+            <td><a class="sf-mono" [routerLink]="['/portal/pages/warehouse/sro', sro.uuid]"><strong>{{ sro.sroNumber }}</strong></a></td><td><strong>{{ sro.supplierName }}</strong></td>
+            <td class="sx-wrap">{{ sro.products || '—' }}</td><td>{{ labels.word('backWhy', sro.returnReason) }}<div class="sf-mu sf-sm" *ngIf="sro.returnReasonDetail">{{ sro.returnReasonDetail }}</div></td>
+            <td>{{ labels.word('backType', sro.sroType) }}</td><td class="sf-mono">{{ sro.originalGrnNumber || '—' }}</td><td>{{ sro.createdDate | date:'dd MMM yyyy' }}</td>
+            <td><span class="sf-pill" [ngClass]="tone(sro.status)">{{ labels.word('backStatus', sro.status) }}</span></td><td class="text-right"><a class="sx-link" [routerLink]="['/portal/pages/warehouse/sro', sro.uuid]">{{ 'list.open' | label }}</a></td>
+          </tr></ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="9" class="sf-empty">No supplier return orders found</td>
+            <td colspan="9" class="sf-empty">{{ 'rets.empty' | label }}</td>
           </tr>
         </ng-template>
       </p-table>

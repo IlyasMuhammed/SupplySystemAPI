@@ -1,11 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
@@ -15,21 +13,24 @@ import { MessageService } from 'primeng/api';
 import { TableLazyLoadEvent } from 'primeng/table';
 import { WarehouseService, SroListItemModel, SroListFilter } from '../../../../services/warehouse.service';
 import { FLOW } from '../../../../shared/flow';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 @Component({
   selector: 'app-sro-list',
   standalone: true,
   imports: [
     CommonModule, RouterModule, FormsModule,
-    TableModule, ButtonModule, TagModule,
-    TooltipModule, ToastModule, DropdownModule,
-    InputTextModule, InputIconModule, IconFieldModule, ...FLOW
+    TableModule, ButtonModule, 
+    ToastModule, DropdownModule,
+    InputTextModule, InputIconModule, IconFieldModule, LabelPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './sro-list.component.html',
   styleUrls: ['./sro-list.component.scss'],
   providers: [MessageService]
 })
 export class SroListComponent implements OnInit {
+  readonly labels = inject(Labels);
   sros: SroListItemModel[] = [];
   totalRecords = 0;
   currentPage  = 1;
@@ -40,27 +41,11 @@ export class SroListComponent implements OnInit {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-  statusOptions = [
-    { label: 'All Statuses',            value: '' },
-    { label: 'Draft',                   value: 'DRAFT' },
-    { label: 'Approved',                value: 'APPROVED' },
-    { label: 'Rejected',                value: 'REJECTED' },
-    { label: 'Dispatched',              value: 'DISPATCHED' },
-    { label: 'Supplier Received',       value: 'SUPPLIER_RECEIVED' },
-    { label: 'Awaiting Replacement',    value: 'AWAITING_REPLACEMENT' },
-    { label: 'Resolved (Credit)',       value: 'RESOLVED_CREDIT' },
-    { label: 'Resolved (Replacement)',  value: 'RESOLVED_REPLACEMENT' },
-    { label: 'Resolved (Debit)',        value: 'RESOLVED_DEBIT' },
-    { label: 'Escalated',               value: 'ESCALATED' }
-  ];
+  private readonly statuses = computed(() => this.labels.options('backStatus', ['DRAFT', 'APPROVED', 'REJECTED', 'DISPATCHED', 'SUPPLIER_RECEIVED', 'AWAITING_REPLACEMENT', 'RESOLVED_CREDIT', 'RESOLVED_REPLACEMENT', 'RESOLVED_DEBIT', 'ESCALATED'], 'rets.allStatuses'));
+  get statusOptions() { return this.statuses(); }
 
-  typeOptions = [
-    { label: 'All Types',           value: '' },
-    { label: 'GRN Rejection',       value: 'GRN_REJECTION' },
-    { label: 'Post-Receipt Defect', value: 'POST_RECEIPT_DEFECT' },
-    { label: 'Wrong Item',          value: 'WRONG_ITEM' },
-    { label: 'Overdelivery',        value: 'OVERDELIVERY' }
-  ];
+  private readonly types = computed(() => this.labels.options('backType', ['GRN_REJECTION', 'POST_RECEIPT_DEFECT', 'WRONG_ITEM', 'OVERDELIVERY'], 'rets.allTypes'));
+  get typeOptions() { return this.types(); }
 
   constructor(
     private warehouseService: WarehouseService,
@@ -90,7 +75,7 @@ export class SroListComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load supplier return orders.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -114,70 +99,13 @@ export class SroListComponent implements OnInit {
     this.load();
   }
 
-  getStatusSeverity(s: string): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
-    switch (s) {
-      case 'APPROVED':             return 'success';
-      case 'DISPATCHED':           return 'info';
-      case 'SUPPLIER_RECEIVED':    return 'info';
-      case 'AWAITING_REPLACEMENT': return 'warn';
-      case 'RESOLVED_CREDIT':
-      case 'RESOLVED_REPLACEMENT':
-      case 'RESOLVED_DEBIT':       return 'success';
-      case 'REJECTED':
-      case 'ESCALATED':            return 'danger';
-      case 'DRAFT':                return 'secondary';
-      default:                     return 'secondary';
-    }
+
+  /** The colour of a status: done, waiting, or needs somebody. */
+  tone(s: string): string {
+    return s.startsWith('RESOLVED') || s === 'APPROVED' ? 'ok' : s === 'REJECTED' || s === 'ESCALATED' ? 'er' : s === 'DRAFT' ? '' : 'wn';
   }
 
-  getStatusLabel(s: string): string {
-    const map: Record<string, string> = {
-      DRAFT:                'Draft',
-      APPROVED:             'Approved',
-      REJECTED:             'Rejected',
-      DISPATCHED:           'Dispatched',
-      SUPPLIER_RECEIVED:    'Supplier Received',
-      AWAITING_REPLACEMENT: 'Awaiting Replacement',
-      RESOLVED_CREDIT:      'Resolved (Credit)',
-      RESOLVED_REPLACEMENT: 'Resolved (Replacement)',
-      RESOLVED_DEBIT:       'Resolved (Debit)',
-      ESCALATED:            'Escalated'
-    };
-    return map[s] ?? s;
-  }
 
-  getSroTypeLabel(t: string): string {
-    const map: Record<string, string> = {
-      GRN_REJECTION:       'GRN Rejection',
-      POST_RECEIPT_DEFECT: 'Post-Receipt Defect',
-      WRONG_ITEM:          'Wrong Item',
-      OVERDELIVERY:        'Overdelivery'
-    };
-    return map[t] ?? t;
-  }
 
-  getSroTypeSeverity(t: string): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
-    switch (t) {
-      case 'GRN_REJECTION':       return 'danger';
-      case 'POST_RECEIPT_DEFECT': return 'warn';
-      case 'WRONG_ITEM':          return 'info';
-      case 'OVERDELIVERY':        return 'secondary';
-      default:                    return 'secondary';
-    }
-  }
 
-  getReasonLabel(r: string): string {
-    const map: Record<string, string> = {
-      DAMAGED:      'Damaged',
-      DEFECTIVE:    'Defective',
-      WRONG_ITEM:   'Wrong Item',
-      WRONG_QTY:    'Wrong Quantity',
-      SHORT_EXPIRY: 'Short Expiry',
-      SPEC_MISMATCH:'Spec Mismatch',
-      DUPLICATE:    'Duplicate',
-      QUALITY_FAIL: 'Quality Failure',
-      OTHER:        'Other'
-    };
-    return map[r] ?? r;
-  }
 }
