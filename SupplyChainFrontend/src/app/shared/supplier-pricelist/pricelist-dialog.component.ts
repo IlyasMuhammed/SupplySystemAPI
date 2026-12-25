@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -19,6 +19,8 @@ import {
 } from '../../services/supplier-pricelist.service';
 import { DocCurrencyPicker } from '../doc-currency/doc-currency-picker';
 import { fromDateOnly, toDateOnly } from '../date-only';
+import type { LabelKey } from '../../layout/labels/labels.en';
+import { LabelPipe, Labels } from '../../layout/labels/labels';
 
 export interface PricelistVariantOption { uuid: string; variantName: string; sku?: string; }
 
@@ -32,120 +34,120 @@ export interface PricelistVariantOption { uuid: string; variantName: string; sku
   selector: 'app-pricelist-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonModule, CalendarModule, DialogModule, DropdownModule, InputNumberModule, InputTextModule,
-    TextareaModule, ToggleSwitchModule],
+    TextareaModule, ToggleSwitchModule, LabelPipe],
   template: `
 <p-dialog [visible]="visible" (visibleChange)="close($event)" [modal]="true" [draggable]="false" [style]="{ width: '46rem' }"
-          [breakpoints]="{ '900px': '96vw' }" [header]="item ? 'Edit price' : 'Add price'" data-testid="pricelist-dialog">
+          [breakpoints]="{ '900px': '96vw' }" [header]="(item ? 'prices.edit' : 'prices.add') | label" data-testid="pricelist-dialog">
   <ng-container *ngIf="visible">
     <div class="sf-pill er pd-error" *ngIf="error" role="alert" data-testid="pricelist-error">{{ error }}</div>
 
     <div class="sf-fields">
       <div class="sf-fld" *ngIf="!fixedProductUuid">
-        <label for="pd-product" class="sf-req">Product</label>
+        <label for="pd-product" class="sf-req">{{ 'stock.item' | label }}</label>
         <p-dropdown inputId="pd-product" [options]="productOptions" [(ngModel)]="f.productUuid" optionLabel="label" optionValue="value"
-                    [filter]="true" filterBy="label" appendTo="body" styleClass="w-full" placeholder="Select product"
+                    [filter]="true" filterBy="label" appendTo="body" styleClass="w-full" [placeholder]="'prices.pickItem' | label"
                     (onChange)="touch('productUuid')" data-testid="pd-product"></p-dropdown>
-        <small class="pd-err" *ngIf="show('productUuid')">{{ errors.productUuid }}</small>
+        <small class="pd-err" *ngIf="show('productUuid')">{{ why['productUuid'] | label }}</small>
       </div>
       <div class="sf-fld" *ngIf="fixedProductUuid">
-        <label>Product</label>
+        <label>{{ 'stock.item' | label }}</label>
         <span class="v" data-testid="pd-product-fixed">{{ fixedProductName || '—' }}</span>
       </div>
 
       <div class="sf-fld" *ngIf="variants.length">
-        <label for="pd-variant">Variant</label>
+        <label for="pd-variant">{{ 'prices.variant' | label }}</label>
         <p-dropdown inputId="pd-variant" [options]="variantOptions" [(ngModel)]="f.variantUuid" optionLabel="label" optionValue="value"
-                    [showClear]="true" placeholder="All variants" appendTo="body" styleClass="w-full" data-testid="pd-variant"></p-dropdown>
+                    [showClear]="true" [placeholder]="'prices.allVariants' | label" appendTo="body" styleClass="w-full" data-testid="pd-variant"></p-dropdown>
       </div>
 
       <div class="sf-fld" *ngIf="!fixedSupplierUuid">
-        <label for="pd-supplier" class="sf-req">Vendor</label>
+        <label for="pd-supplier" class="sf-req">{{ 'list.supplier' | label }}</label>
         <p-dropdown inputId="pd-supplier" [options]="supplierOptions" [(ngModel)]="f.supplierUuid" optionLabel="label" optionValue="value"
-                    [filter]="true" filterBy="label" appendTo="body" styleClass="w-full" placeholder="Select vendor"
+                    [filter]="true" filterBy="label" appendTo="body" styleClass="w-full" [placeholder]="'prices.pickSupplier' | label"
                     (onChange)="touch('supplierUuid'); onSupplierPicked($event.value)" data-testid="pd-supplier"></p-dropdown>
-        <small class="pd-err" *ngIf="show('supplierUuid')">{{ errors.supplierUuid }}</small>
+        <small class="pd-err" *ngIf="show('supplierUuid')">{{ why['supplierUuid'] | label }}</small>
       </div>
       <div class="sf-fld" *ngIf="fixedSupplierUuid">
-        <label>Vendor</label>
+        <label>{{ 'list.supplier' | label }}</label>
         <span class="v" data-testid="pd-supplier-fixed">{{ fixedSupplierName || '—' }}</span>
       </div>
 
       <div class="sf-fld">
-        <label for="pd-code">Vendor product code</label>
+        <label for="pd-code">{{ 'prices.theirCode' | label }}</label>
         <input pInputText id="pd-code" [(ngModel)]="f.vendorProductCode" maxlength="100" data-testid="pd-code" />
       </div>
       <div class="sf-fld">
-        <label for="pd-vname">Vendor product name</label>
+        <label for="pd-vname">{{ 'prices.theirName' | label }}</label>
         <input pInputText id="pd-vname" [(ngModel)]="f.vendorProductName" maxlength="200" data-testid="pd-vname" />
       </div>
 
       <div class="sf-fld">
-        <label for="pd-minqty" class="sf-req">Min quantity</label>
+        <label for="pd-minqty" class="sf-req">{{ 'prices.atLeast' | label }}</label>
         <p-inputnumber inputId="pd-minqty" [(ngModel)]="f.minQuantity" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="4" [min]="0"
                        styleClass="w-full" (onBlur)="touch('minQuantity')" data-testid="pd-minqty"></p-inputnumber>
-        <small class="pd-err" *ngIf="show('minQuantity')">{{ errors.minQuantity }}</small>
+        <small class="pd-err" *ngIf="show('minQuantity')">{{ why['minQuantity'] | label }}</small>
       </div>
       <div class="sf-fld">
-        <label for="pd-price" class="sf-req">Unit price</label>
+        <label for="pd-price" class="sf-req">{{ 'prices.price' | label }}</label>
         <p-inputnumber inputId="pd-price" [(ngModel)]="f.unitPrice" mode="decimal" [minFractionDigits]="2" [maxFractionDigits]="4" [min]="0"
                        styleClass="w-full" (onBlur)="touch('unitPrice')" data-testid="pd-price"></p-inputnumber>
-        <small class="pd-err" *ngIf="show('unitPrice')" data-testid="pd-price-error">{{ errors.unitPrice }}</small>
+        <small class="pd-err" *ngIf="show('unitPrice')" data-testid="pd-price-error">{{ why['unitPrice'] | label }}</small>
       </div>
       <div class="sf-fld">
-        <label for="pd-currency" class="sf-req">Currency</label>
+        <label for="pd-currency" class="sf-req">{{ 'supplier.currency' | label }}</label>
         <p-dropdown inputId="pd-currency" [options]="currencyOptions" [(ngModel)]="f.currencyId" optionLabel="label" optionValue="value"
-                    appendTo="body" styleClass="w-full" placeholder="Select currency" (onChange)="touch('currencyId'); currencyPickedByHand = true" data-testid="pd-currency"></p-dropdown>
-        <small class="pd-err" *ngIf="show('currencyId')">{{ errors.currencyId }}</small>
+                    appendTo="body" styleClass="w-full" [placeholder]="'supplier.pickCurrency' | label" (onChange)="touch('currencyId'); currencyPickedByHand = true" data-testid="pd-currency"></p-dropdown>
+        <small class="pd-err" *ngIf="show('currencyId')">{{ why['currencyId'] | label }}</small>
       </div>
       <div class="sf-fld">
-        <label for="pd-basis">Pricing date basis</label>
+        <label for="pd-basis">{{ 'prices.checkedOn' | label }}</label>
         <p-dropdown inputId="pd-basis" [options]="basisOptions" [(ngModel)]="f.pricingDateBasis" optionLabel="label" optionValue="value"
                     appendTo="body" styleClass="w-full" data-testid="pd-basis"></p-dropdown>
       </div>
 
       <div class="sf-fld">
-        <label for="pd-from" class="sf-req">Valid from</label>
+        <label for="pd-from" class="sf-req">{{ 'prices.from' | label }}</label>
         <p-calendar inputId="pd-from" [(ngModel)]="f.validFrom" dateFormat="dd M yy" [showIcon]="true" [showButtonBar]="true"
                     todayButtonStyleClass="" clearButtonStyleClass="" appendTo="body" styleClass="w-full"
                     (onSelect)="touch('validFrom'); touch('validTo')" data-testid="pd-from"></p-calendar>
-        <small class="pd-err" *ngIf="show('validFrom')">{{ errors.validFrom }}</small>
+        <small class="pd-err" *ngIf="show('validFrom')">{{ why['validFrom'] | label }}</small>
       </div>
       <div class="sf-fld">
-        <label for="pd-to" class="sf-req">Valid to</label>
+        <label for="pd-to" class="sf-req">{{ 'prices.until' | label }}</label>
         <p-calendar inputId="pd-to" [(ngModel)]="f.validTo" dateFormat="dd M yy" [showIcon]="true" [showButtonBar]="true"
                     todayButtonStyleClass="" clearButtonStyleClass="" appendTo="body" styleClass="w-full"
                     (onSelect)="touch('validTo')" data-testid="pd-to"></p-calendar>
-        <small class="pd-err" *ngIf="show('validTo')" data-testid="pd-to-error">{{ errors.validTo }}</small>
+        <small class="pd-err" *ngIf="show('validTo')" data-testid="pd-to-error">{{ why['validTo'] | label }}</small>
       </div>
 
       <div class="sf-fld">
-        <label for="pd-lead">Lead time (days)</label>
+        <label for="pd-lead">{{ 'supplier.lead' | label }}</label>
         <p-inputnumber inputId="pd-lead" [(ngModel)]="f.leadTimeDays" [useGrouping]="false" [min]="0" [max]="9999" styleClass="w-full"
                        (onBlur)="touch('leadTimeDays')" data-testid="pd-lead"></p-inputnumber>
-        <small class="pd-err" *ngIf="show('leadTimeDays')">{{ errors.leadTimeDays }}</small>
+        <small class="pd-err" *ngIf="show('leadTimeDays')">{{ why['leadTimeDays'] | label }}</small>
       </div>
       <div class="sf-fld">
-        <label for="pd-priority">Priority</label>
+        <label for="pd-priority">{{ 'prices.use' | label }}</label>
         <p-inputnumber inputId="pd-priority" [(ngModel)]="f.priority" [useGrouping]="false" [min]="0" [max]="9999" styleClass="w-full"
                        (onBlur)="touch('priority')" data-testid="pd-priority"></p-inputnumber>
-        <small class="sf-mu sf-sm">Lower number wins.</small>
-        <small class="pd-err" *ngIf="show('priority')">{{ errors.priority }}</small>
+        <small class="sf-mu sf-sm">{{ 'prices.lowest' | label }}</small>
+        <small class="pd-err" *ngIf="show('priority')">{{ why['priority'] | label }}</small>
       </div>
 
       <div class="sf-fld span-2">
-        <label for="pd-notes">Notes</label>
+        <label for="pd-notes">{{ 'stock.note' | label }}</label>
         <textarea pTextarea id="pd-notes" [(ngModel)]="f.notes" rows="2" maxlength="1000" data-testid="pd-notes"></textarea>
       </div>
 
       <div class="sf-fld pd-active">
-        <label for="pd-active">Active</label>
+        <label for="pd-active">{{ 'prices.active' | label }}</label>
         <p-toggleswitch inputId="pd-active" [(ngModel)]="f.isActive" data-testid="pd-active"></p-toggleswitch>
       </div>
     </div>
   </ng-container>
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="close(false)"></p-button>
-    <p-button [label]="item ? 'Save' : 'Add price'" icon="pi pi-check" [loading]="saving" (onClick)="save()" data-testid="pricelist-save"></p-button>
+    <p-button [label]="'common.cancel' | label" [text]="true" severity="secondary" (onClick)="close(false)"></p-button>
+    <p-button [label]="'prices.save' | label" icon="pi pi-check" [loading]="saving" (onClick)="save()" data-testid="pricelist-save"></p-button>
   </ng-template>
 </p-dialog>`,
   styles: [`
@@ -157,6 +159,7 @@ export interface PricelistVariantOption { uuid: string; variantName: string; sku
   `]
 })
 export class PricelistDialogComponent implements OnChanges {
+  private readonly labels = inject(Labels);
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   /** null = a new price. */
@@ -173,7 +176,13 @@ export class PricelistDialogComponent implements OnChanges {
   /** A stale row (409) while editing: the host should reload. */
   @Output() conflict = new EventEmitter<void>();
 
-  readonly basisOptions = PRICING_DATE_BASIS_OPTIONS;
+  private readonly basis = computed(() => PRICING_DATE_BASIS_OPTIONS.map(o => ({ ...o, label: this.labels.get(o.value === 1 ? 'prices.deliveryDate' : 'prices.orderDate') })));
+  get basisOptions() { return this.basis(); }
+  /** What to do about each box that is not right. */
+  readonly why: Record<string, LabelKey> = {
+    productUuid: 'prices.needItem', supplierUuid: 'prices.needSupplier', minQuantity: 'prices.badQuantity', unitPrice: 'prices.badPrice', currencyId: 'prices.needCurrency',
+    validFrom: 'prices.needFrom', validTo: 'prices.badUntil', leadTimeDays: 'prices.badLead', priority: 'prices.badUse'
+  };
   productOptions: { label: string; value: string }[] = [];
   supplierOptions: { label: string; value: string }[] = [];
 
@@ -311,7 +320,7 @@ export class PricelistDialogComponent implements OnChanges {
     this.error = null;
     this.submitted = true;
     this.revalidate();
-    if (Object.keys(this.errors).length) { this.error = 'Fix the highlighted fields before saving.'; return; }
+    if (Object.keys(this.errors).length) { this.error = this.labels.get('prices.fix'); return; }
     const req = this.toRequest();
     this.saving = true;
     (this.item ? this.api.update(this.item.uuid, req) : this.api.create(req)).subscribe({
@@ -319,10 +328,10 @@ export class PricelistDialogComponent implements OnChanges {
       error: err => {
         this.saving = false;
         if (err?.status === 409 && this.item) {
-          this.error = err?.error?.message || 'This price was changed by someone else. Close the dialog to reload the latest values, then try again.';
+          this.error = err?.error?.message || this.labels.get('prices.changed');
           this.conflict.emit();
         } else {
-          this.error = err?.error?.message || 'The price could not be saved.';
+          this.error = err?.error?.message || this.labels.get('list.notSaved');
         }
       }
     });

@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -9,13 +9,15 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { InventoryService } from '../../services/inventory.service';
 import { SupplierService } from '../../services/supplier.service';
 import { PricelistItem, PricelistSaveResult, SupplierPricelistService, sortPricelist } from '../../services/supplier-pricelist.service';
+import { daysUntil } from '../date-only';
 import { PricelistDialogComponent, PricelistVariantOption } from './pricelist-dialog.component';
+import { LabelPipe, Labels } from '../../layout/labels/labels';
+import { SearchKeyDirective } from '../../shared/directives/search-key.directive';
 
 /**
  * A45 §4 C4 — the vendor-price grid, reused by the Product "Purchase" tab (product fixed), the Supplier "Products" tab
@@ -27,26 +29,26 @@ import { PricelistDialogComponent, PricelistVariantOption } from './pricelist-di
   selector: 'app-pricelist-grid',
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonModule, ConfirmDialogModule, DropdownModule, IconFieldModule, InputIconModule, InputTextModule,
-    TableModule, ToastModule, TooltipModule, PricelistDialogComponent],
+    TableModule, ToastModule, PricelistDialogComponent, LabelPipe, SearchKeyDirective],
   providers: [MessageService, ConfirmationService],
   template: `
 <p-toast key="pricelist"></p-toast>
 <p-confirmDialog key="pricelist" [style]="{ width: '26rem' }"></p-confirmDialog>
 
-<div class="pg-head">
+<div class="pg-head" [class.sf-card]="showFilters" [class.pg-card]="showFilters">
   <div *ngIf="title"><h3 class="pg-title">{{ title }}</h3></div>
   <div class="sf-filters pg-filters">
     <p-iconfield class="sf-search" *ngIf="showFilters">
       <p-inputicon styleClass="pi pi-search"></p-inputicon>
-      <input pInputText type="text" [(ngModel)]="search" (ngModelChange)="onSearchChange()" placeholder="Search product, vendor, vendor code" data-testid="pg-search" />
+      <input pInputText smsSearchKey type="text" [(ngModel)]="search" (ngModelChange)="onSearchChange()" [placeholder]="'prices.search' | label" data-testid="pg-search" />
     </p-iconfield>
     <p-dropdown *ngIf="showFilters && !productUuid" [options]="productOptions" [(ngModel)]="filterProduct" optionLabel="label" optionValue="value"
-                [filter]="true" filterBy="label" [showClear]="true" placeholder="All products" (onChange)="reload()" appendTo="body" data-testid="pg-filter-product"></p-dropdown>
+                [filter]="true" filterBy="label" [showClear]="true" [placeholder]="'prices.allItems' | label" (onChange)="reload()" appendTo="body" data-testid="pg-filter-product"></p-dropdown>
     <p-dropdown *ngIf="showFilters && !supplierUuid" [options]="supplierOptions" [(ngModel)]="filterSupplier" optionLabel="label" optionValue="value"
-                [filter]="true" filterBy="label" [showClear]="true" placeholder="All vendors" (onChange)="reload()" appendTo="body" data-testid="pg-filter-supplier"></p-dropdown>
-    <button type="button" class="sf-chip" [class.on]="activeOnly" (click)="toggleActive()" data-testid="pg-active-only">Active only</button>
+                [filter]="true" filterBy="label" [showClear]="true" [placeholder]="'list.allSuppliers' | label" (onChange)="reload()" appendTo="body" data-testid="pg-filter-supplier"></p-dropdown>
+    <button type="button" class="sf-chip" [class.on]="activeOnly" (click)="toggleActive()" data-testid="pg-active-only">{{ 'prices.inUseOnly' | label }}</button>
   </div>
-  <p-button *ngIf="canEdit" label="Add price" icon="pi pi-plus" size="small" (onClick)="openAdd()" data-testid="pg-add"></p-button>
+  <p-button *ngIf="canEdit" [label]="'prices.add' | label" icon="pi pi-plus" (onClick)="openAdd()" data-testid="pg-add"></p-button>
 </div>
 
 <div class="sf-card p0">
@@ -55,16 +57,16 @@ import { PricelistDialogComponent, PricelistVariantOption } from './pricelist-di
            [tableStyle]="{ 'min-width': '62rem' }" data-testid="pricelist-table">
     <ng-template pTemplate="header">
       <tr>
-        <th *ngIf="!productUuid">Product</th>
-        <th *ngIf="!supplierUuid">Vendor</th>
-        <th class="text-right">Min qty</th>
-        <th class="text-right">Price</th>
-        <th>Currency</th>
-        <th>Valid period</th>
-        <th>Date basis</th>
-        <th class="text-right">Priority</th>
-        <th>Active</th>
-        <th style="width:6rem" *ngIf="canEdit"></th>
+        <th *ngIf="!productUuid">{{ 'stock.item' | label }}</th>
+        <th *ngIf="!supplierUuid">{{ 'list.supplier' | label }}</th>
+        <th class="text-right">{{ 'prices.price' | label }}</th>
+        <th class="text-right">{{ 'prices.atLeast' | label }}</th>
+        <th>{{ 'prices.from' | label }}</th>
+        <th>{{ 'prices.until' | label }}</th>
+        <th>{{ 'prices.checkedOn' | label }}</th>
+        <th class="text-right">{{ 'prices.use' | label }}</th>
+        <th>{{ 'list.status' | label }}</th>
+        <th *ngIf="canEdit"></th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-r>
@@ -73,31 +75,31 @@ import { PricelistDialogComponent, PricelistVariantOption } from './pricelist-di
           <div class="sf-mu sf-sm"><span class="sf-mono" *ngIf="r.productSku">{{ r.productSku }}</span><span *ngIf="r.variantName"> · {{ r.variantName }}</span></div></td>
         <td *ngIf="!supplierUuid"><strong>{{ r.supplierName }}</strong>
           <div class="sf-mu sf-sm" *ngIf="r.vendorProductCode || r.vendorProductName"><span class="sf-mono">{{ r.vendorProductCode }}</span> {{ r.vendorProductName }}</div></td>
+        <td class="text-right sf-num"><strong>{{ r.unitPrice | number:'1.2-4' }}</strong><span class="sf-mu">&nbsp;{{ r.currencyCode }}</span></td>
         <td class="text-right sf-num">{{ r.minQuantity | number:'1.0-4' }}</td>
-        <td class="text-right sf-num"><strong>{{ r.unitPrice | number:'1.2-4' }}</strong></td>
-        <td>{{ r.currencyCode }}</td>
-        <td>{{ r.validFrom | date:'dd MMM yyyy' }} – {{ r.validTo | date:'dd MMM yyyy' }}</td>
-        <td>{{ r.pricingDateBasisLabel || (r.pricingDateBasis === 1 ? 'Delivery Date' : 'Order Date') }}</td>
+        <td>{{ r.validFrom | date:'dd MMM yyyy' }}</td>
+        <td>{{ r.validTo | date:'dd MMM yyyy' }}<div *ngIf="r.isActive && ended(r)" class="sx-red sf-sm">{{ 'prices.ended' | label }}</div></td>
+        <td>{{ (r.pricingDateBasis === 1 ? 'prices.deliveryDate' : 'prices.orderDate') | label }}</td>
         <td class="text-right sf-num">{{ r.priority }}</td>
-        <td><span class="sf-pill" [ngClass]="r.isActive ? 'ok' : 'in'">{{ r.isActive ? 'Active' : 'Inactive' }}</span></td>
+        <td><span class="sf-pill" [ngClass]="r.isActive ? 'ok' : ''">{{ (r.isActive ? 'prices.inUse' : 'prices.notInUse') | label }}</span></td>
         <td class="text-right" *ngIf="canEdit">
-          <p-button icon="pi pi-pencil" size="small" [text]="true" severity="secondary" pTooltip="Edit" (onClick)="openEdit(r)" [attr.data-testid]="'pl-edit-' + r.uuid"></p-button>
-          <p-button *ngIf="r.isActive" icon="pi pi-ban" size="small" [text]="true" severity="danger" pTooltip="Deactivate" (onClick)="confirmDeactivate(r)" [attr.data-testid]="'pl-deactivate-' + r.uuid"></p-button>
+          <button *ngIf="r.isActive" type="button" class="sx-link sx-red" (click)="confirmDeactivate(r)" [attr.data-testid]="'pl-deactivate-' + r.uuid">{{ 'prices.stop' | label }}</button> <button type="button" class="sx-link" (click)="openEdit(r)" [attr.data-testid]="'pl-edit-' + r.uuid">{{ 'list.edit' | label }}</button>
         </td>
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage">
-      <tr><td [attr.colspan]="colspan" class="sf-empty">No vendor prices yet.<ng-container *ngIf="canEdit"> Use "Add price" to create one.</ng-container></td></tr>
+      <tr><td [attr.colspan]="colspan" class="sf-empty">{{ 'prices.empty' | label }}<ng-container *ngIf="canEdit"> {{ 'prices.emptyAdd' | label }}</ng-container></td></tr>
     </ng-template>
   </p-table>
 </div>
-<div class="sf-mu sf-sm pg-info" data-testid="pg-info"><i class="pi pi-info-circle"></i> Prices are resolved by priority. When several records match, the lowest priority number wins.</div>
+<div class="sf-mu sf-sm pg-info" data-testid="pg-info"><i class="pi pi-info-circle"></i> {{ 'prices.hint' | label }}</div>
 
 <app-pricelist-dialog [(visible)]="dialogVisible" [item]="editing" [fixedProductUuid]="productUuid" [fixedProductName]="productName"
                       [fixedSupplierUuid]="supplierUuid" [fixedSupplierName]="supplierName" [variants]="variants"
                       (saved)="onSaved($event)" (conflict)="reload()"></app-pricelist-dialog>`,
   styles: [`
     .pg-head { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .6rem; }
+    .pg-card { flex-direction: row; padding: 12px 18px; }
     .pg-title { margin: 0; font-size: 1rem; }
     .pg-filters { flex: 1; }
     .pg-off { opacity: .6; }
@@ -105,6 +107,7 @@ import { PricelistDialogComponent, PricelistVariantOption } from './pricelist-di
   `]
 })
 export class PricelistGridComponent implements OnInit, OnChanges, OnDestroy {
+  private readonly labels = inject(Labels);
   /** Fix the product (Product tab). */
   @Input() productUuid: string | null = null;
   @Input() productName: string | null = null;
@@ -143,6 +146,9 @@ export class PricelistGridComponent implements OnInit, OnChanges, OnDestroy {
     private inventory: InventoryService,
     private suppliers: SupplierService
   ) {}
+
+  /** Its last day has passed, so it is no longer used. */
+  ended(r: PricelistItem): boolean { return !!r.validTo && daysUntil(r.validTo) < 0; }
 
   get colspan(): number { return 7 + (this.productUuid ? 0 : 1) + (this.supplierUuid ? 0 : 1) + (this.canEdit ? 1 : 0); }
 
@@ -187,7 +193,7 @@ export class PricelistGridComponent implements OnInit, OnChanges, OnDestroy {
       next: r => { this.loading = false; this.rows = sortPricelist(r.items); this.total = r.total; },
       error: err => {
         this.loading = false; this.rows = []; this.total = 0;
-        this.messages.add({ key: 'pricelist', severity: 'error', summary: 'Error', detail: err?.error?.message || 'The vendor prices could not be loaded.' });
+        this.messages.add({ key: 'pricelist', severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message || this.labels.get('list.failed') });
       }
     });
   }
@@ -212,10 +218,10 @@ export class PricelistGridComponent implements OnInit, OnChanges, OnDestroy {
   openEdit(r: PricelistItem): void { this.editing = r; this.dialogVisible = true; }
 
   onSaved(result: PricelistSaveResult): void {
-    this.messages.add({ key: 'pricelist', severity: 'success', summary: 'Saved', detail: 'The vendor price was saved.' });
+    this.messages.add({ key: 'pricelist', severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('prices.saved') });
     // C6 / BR-11: an overlap warns, the save stands
     if (result?.overlapWarning) {
-      this.messages.add({ key: 'pricelist', severity: 'warn', summary: 'Overlapping price', detail: result.overlapWarning, life: 10000 });
+      this.messages.add({ key: 'pricelist', severity: 'warn', summary: this.labels.get('prices.overlap'), detail: result.overlapWarning, life: 10000 });
     }
     this.reload(false);
   }
@@ -223,11 +229,11 @@ export class PricelistGridComponent implements OnInit, OnChanges, OnDestroy {
   confirmDeactivate(r: PricelistItem): void {
     this.confirm.confirm({
       key: 'pricelist',
-      header: 'Deactivate price',
-      message: 'Deactivate this price record?',
+      header: this.labels.get('prices.stopTitle'),
+      message: this.labels.get('prices.stopText'),
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Deactivate',
-      rejectLabel: 'Cancel',
+      acceptLabel: this.labels.get('prices.stop'),
+      rejectLabel: this.labels.get('common.cancel'),
       acceptButtonProps: { severity: 'danger' },
       accept: () => this.deactivate(r)
     });
@@ -236,10 +242,10 @@ export class PricelistGridComponent implements OnInit, OnChanges, OnDestroy {
   deactivate(r: PricelistItem): void {
     this.api.deactivate(r.uuid).subscribe({
       next: () => {
-        this.messages.add({ key: 'pricelist', severity: 'success', summary: 'Deactivated', detail: 'The price record is now inactive.' });
+        this.messages.add({ key: 'pricelist', severity: 'success', summary: this.labels.get('list.done'), detail: this.labels.get('prices.stopped') });
         this.reload(false);
       },
-      error: err => this.messages.add({ key: 'pricelist', severity: 'error', summary: 'Error', detail: err?.error?.message || 'The price could not be deactivated.' })
+      error: err => this.messages.add({ key: 'pricelist', severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message || this.labels.get('list.notInactive') })
     });
   }
 }

@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { PricelistDialogComponent } from './pricelist-dialog.component';
 import { InventoryService } from '../../services/inventory.service';
 import { MoneyService } from '../../services/money.service';
+import { TenantService } from '../../pages/service/tenant.service';
 import { SupplierService } from '../../services/supplier.service';
 import { PricelistItem, SupplierPricelistService } from '../../services/supplier-pricelist.service';
 
@@ -43,6 +44,7 @@ describe('PricelistDialogComponent (A45 C4/C6)', () => {
       providers: [
         provideNoopAnimations(),
         { provide: SupplierPricelistService, useValue: api },
+        { provide: TenantService, useValue: { tenant: () => null } },
         { provide: InventoryService, useValue: inventory },
         { provide: SupplierService, useValue: suppliers },
         { provide: MoneyService, useValue: money }

@@ -6,6 +6,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { PricelistGridComponent } from './pricelist-grid.component';
 import { InventoryService } from '../../services/inventory.service';
 import { MoneyService } from '../../services/money.service';
+import { TenantService } from '../../pages/service/tenant.service';
 import { SupplierService } from '../../services/supplier.service';
 import { PricelistItem, SupplierPricelistService } from '../../services/supplier-pricelist.service';
 
@@ -36,6 +37,7 @@ describe('PricelistGridComponent (A45 C4/C6)', () => {
       providers: [
         provideNoopAnimations(),
         { provide: SupplierPricelistService, useValue: api },
+        { provide: TenantService, useValue: { tenant: () => null } },
         { provide: InventoryService, useValue: inventory },
         { provide: SupplierService, useValue: suppliers },
         { provide: MoneyService, useValue: money }
@@ -60,24 +62,31 @@ describe('PricelistGridComponent (A45 C4/C6)', () => {
     const filter = api.list.calls.mostRecent().args[0]!;
     expect(filter.productUuid).toBe('p-1');
     expect(filter.activeOnly).toBeTrue();
-    expect(headers()).toContain('Vendor');
-    expect(headers()).not.toContain('Product');
-    expect(headers()).toEqual(jasmine.arrayContaining(['Min qty', 'Price', 'Currency', 'Valid period', 'Date basis', 'Priority', 'Active']));
+    expect(headers()).toContain('Supplier');
+    expect(headers()).not.toContain('Item');
+    expect(headers()).toEqual(jasmine.arrayContaining(['When you buy at least', 'Price', 'Valid from', 'Valid until', 'Checked on', 'Order of use', 'Status']));
   });
 
   it('loads filtered by supplier and hides the Vendor column', async () => {
     await setup({ supplierUuid: 's-1', supplierName: 'Acme' });
     expect(api.list.calls.mostRecent().args[0]!.supplierUuid).toBe('s-1');
-    expect(headers()).toContain('Product');
-    expect(headers()).not.toContain('Vendor');
+    expect(headers()).toContain('Item');
+    expect(headers()).not.toContain('Supplier');
   });
 
   it('shows both columns on the standalone page, with filters', async () => {
     await setup({ showFilters: true });
-    expect(headers()).toContain('Product');
-    expect(headers()).toContain('Vendor');
+    expect(headers()).toContain('Item');
+    expect(headers()).toContain('Supplier');
     expect(el.querySelector('[data-testid="pg-search"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="pg-filter-product"]')).not.toBeNull();
+  });
+
+  it('says a price has ended only after its last day', async () => {
+    await setup();
+    const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    expect(cmp.ended(row({ validTo: day(-1) }))).toBeTrue();
+    expect(cmp.ended(row({ validTo: day(0) }))).toBeFalse();
   });
 
   it('sorts by priority then valid-from descending', async () => {
@@ -91,7 +100,7 @@ describe('PricelistGridComponent (A45 C4/C6)', () => {
 
   it('shows the resolution hint', async () => {
     await setup();
-    expect(el.querySelector('[data-testid="pg-info"]')?.textContent).toContain('lowest priority number wins');
+    expect(el.querySelector('[data-testid="pg-info"]')?.textContent).toContain('lowest “Order of use” number is taken');
   });
 
   it('hides add / edit / deactivate without the write permission', async () => {
@@ -134,7 +143,7 @@ describe('PricelistGridComponent (A45 C4/C6)', () => {
     let asked: any;
     confirmation.requireConfirmation$.subscribe(c => asked = c);
     cmp.confirmDeactivate(row());
-    expect(asked.message).toBe('Deactivate this price record?');
+    expect(asked.message).toContain('will not be filled in on new orders');
     expect(api.deactivate).not.toHaveBeenCalled();
     const before = api.list.calls.count();
     asked.accept();
