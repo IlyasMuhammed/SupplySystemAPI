@@ -33,7 +33,7 @@ describe('SupplierPaymentListComponent', () => {
   }
 
   function recordPayment(): HTMLElement | null {
-    return fixture.nativeElement.querySelector('p-button[label="Record Payment"]');
+    return fixture.nativeElement.querySelector('[data-testid="record-payment"]');
   }
 
   it('offers Record Payment to a PAYMENT_PROCESS holder (the create route and POST need it)', async () => {

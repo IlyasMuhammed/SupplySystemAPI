@@ -1444,6 +1444,16 @@ export const EN = {
     'payOut.needAmount': 'Enter how much you pay.',
     'payOut.tooMuch': '{name}: this is more than is still to pay on it.',
 
+    // ── Supplier payments ──
+    'paysOut.title': 'Supplier payments',
+    'paysOut.subtitle': 'Money you paid to suppliers',
+    'paysOut.older': 'Older payments',
+    'paysOut.payment': 'Payment',
+    'paysOut.bills': 'Bills',
+    'paysOut.files': 'Files',
+    'paysOut.advance': 'Advance',
+    'paysOut.empty': 'No payments found.',
+
     'audit.title': 'Check before stock',
     'audit.on': 'Goods wait for an audit and approval before they enter stock',
     'audit.off': 'Goods enter stock as soon as they are received',

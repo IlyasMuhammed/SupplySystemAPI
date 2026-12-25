@@ -1458,6 +1458,16 @@ export const UR: LabelSet = {
     'payOut.needAmount': 'کتنا دے رہے ہیں لکھیں۔',
     'payOut.tooMuch': '{name}: یہ باقی رقم سے زیادہ ہے۔',
 
+    // ── Supplier payments ──
+    'paysOut.title': 'سپلائر کی ادائیگیاں',
+    'paysOut.subtitle': 'جو رقم آپ نے سپلائرز کو دی',
+    'paysOut.older': 'پرانی ادائیگیاں',
+    'paysOut.payment': 'ادائیگی',
+    'paysOut.bills': 'بل',
+    'paysOut.files': 'فائلیں',
+    'paysOut.advance': 'ایڈوانس',
+    'paysOut.empty': 'کوئی ادائیگی نہیں ملی۔',
+
     'audit.title': 'اسٹاک سے پہلے جانچ',
     'audit.on': 'مال اسٹاک میں جانے سے پہلے جانچ اور منظوری کا انتظار کرتا ہے',
     'audit.off': 'مال وصول ہوتے ہی اسٹاک میں چلا جاتا ہے',

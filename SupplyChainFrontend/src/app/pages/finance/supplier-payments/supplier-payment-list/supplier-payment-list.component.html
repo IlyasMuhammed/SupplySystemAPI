@@ -1,41 +1,14 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Finance', 'Supplier payments']">
-  <!-- ── Command bar ─────────────────────────────────────────────────────────────────── -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="canRecordPayment" label="Record Payment" icon="pi pi-plus"
-              routerLink="/portal/pages/finance/payments/create"></p-button>
-    <!-- The pre-multi-invoice payment history: read-only, moved here out of the menu. -->
-    <p-button label="Legacy payment history" icon="pi pi-history" [text]="true"
-              routerLink="/portal/pages/finance/payments-legacy" data-testid="legacy-payments-link"></p-button>
-    <span class="sf-sep"></span>
-    <p-button icon="pi pi-refresh" label="Reset filters" [text]="true" (onClick)="resetFilters()"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <!-- Title + quick status filters -->
-    <div class="sf-lr-head">
-      <div>
-        <h1>Supplier payments <span class="sf-count">{{ totalRecords }}</span></h1>
-        <div class="sf-sub">Multi-invoice supplier payments — allocate, approve, and post to the ledger</div>
-      </div>
-      <div class="sf-filters">
-        <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s.value"
-                (click)="selectedStatus = s.value; onFilterChange()" [attr.data-testid]="'status-chip-' + (s.value || 'ALL')">
-          {{ s.value ? s.label : 'All' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- Method + dates -->
-    <div class="sf-filters">
-      <p-dropdown [options]="methodOptions" [(ngModel)]="selectedMethod"
-                  (ngModelChange)="onFilterChange()" placeholder="Method" styleClass="filter-dropdown" appendTo="body"></p-dropdown>
-      <p-calendar [(ngModel)]="dateFrom" placeholder="From" dateFormat="dd/mm/yy"
-                  (ngModelChange)="onFilterChange()" [showIcon]="true" appendTo="body"></p-calendar>
-      <p-calendar [(ngModel)]="dateTo" placeholder="To" dateFormat="dd/mm/yy"
-                  (ngModelChange)="onFilterChange()" [showIcon]="true" appendTo="body"></p-calendar>
-    </div>
+<sf-page [crumbs]="[('group.money' | label), ('paysOut.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'paysOut.title' | label }} <span class="sf-count">{{ totalRecords }}</span></h1><div class="sf-sub">{{ 'paysOut.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'paysOut.older' | label" icon="pi pi-history" [text]="true" routerLink="/portal/pages/finance/payments-legacy" data-testid="legacy-payments-link"></p-button><p-button *ngIf="canRecordPayment" [label]="'payOut.title' | label" data-testid="record-payment" icon="pi pi-plus" routerLink="/portal/pages/finance/payments/create"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters">
+      <p-calendar [(ngModel)]="dateFrom" (ngModelChange)="onFilterChange()" [placeholder]="'invoices.from' | label" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" styleClass="sx-date" appendTo="body"></p-calendar>
+      <p-calendar [(ngModel)]="dateTo" (ngModelChange)="onFilterChange()" [placeholder]="'invoices.to' | label" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" styleClass="sx-date" appendTo="body"></p-calendar>
+      <p-dropdown [options]="methodOptions" [(ngModel)]="selectedMethod" (ngModelChange)="onFilterChange()" appendTo="body" styleClass="filter-dropdown"></p-dropdown>
+      <button *ngFor="let s of statusOptions" type="button" class="sf-chip" [class.on]="selectedStatus === s" (click)="selectedStatus = s; onFilterChange()" [attr.data-testid]="'status-chip-' + (s || 'ALL')">{{ s ? labels.word('payStatus', s) : ('list.all' | label) }}</button>
+      <button type="button" class="sx-link" (click)="resetFilters()">{{ 'list.clear' | label }}</button></div></div>
 
     <!-- Table -->
     <div class="sf-card p0">
@@ -44,43 +17,16 @@
                (onLazyLoad)="onPageChange($event)"
                [paginator]="true" [rowsPerPageOptions]="[10,20,50]"
                [tableStyle]="{'min-width':'56rem'}">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Payment</th>
-            <th>Supplier</th>
-            <th>Payment date</th>
-            <th class="text-right">Amount</th>
-            <th>Method</th>
-            <th>Lines</th>
-            <th class="text-center">Attachments</th>
-            <th>Status</th>
-            <th class="text-center" style="width:5rem"></th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-p>
-          <tr>
-            <td><a class="sf-mono" [routerLink]="['/portal/pages/finance/payments', p.uuid]"><strong>{{ p.paymentNumber }}</strong></a></td>
-            <td>{{ p.supplierName }}</td>
-            <td>{{ p.paymentDate | date:'dd MMM yyyy' }}</td>
-            <td class="text-right">{{ p.totalAmount | number:'1.2-2' }}<span *ngIf="p.currencyCode" class="sf-mu"> {{ p.currencyCode }}</span><div *ngIf="p.amountBase != null && p.currencyCode" class="sf-mu sf-sm" data-testid="list-base-total">{{ p.amountBase | number:'1.2-2' }} (base)</div></td>
-            <td>{{ p.paymentMethod }}</td>
-            <td>{{ p.lineCount }}</td>
-            <td class="text-center">
-              <span class="sf-pill in" *ngIf="p.attachmentCount" pTooltip="Attachments">
-                <i class="pi pi-paperclip"></i> {{ p.attachmentCount }}
-              </span>
-              <span class="sf-mu" *ngIf="!p.attachmentCount">—</span>
-            </td>
-            <td><p-tag [value]="p.status" [severity]="getStatusSeverity(p.status)"></p-tag></td>
-            <td class="text-center">
-              <p-button icon="pi pi-eye" [text]="true" severity="secondary" size="small"
-                        pTooltip="View"
-                        [routerLink]="['/portal/pages/finance/payments', p.uuid]"></p-button>
-            </td>
-          </tr>
-        </ng-template>
+        <ng-template pTemplate="header"><tr><th>{{ 'paysOut.payment' | label }}</th><th>{{ 'list.supplier' | label }}</th><th>{{ 'payOut.on' | label }}</th><th class="text-right">{{ 'list.amount' | label }}</th><th>{{ 'list.how' | label }}</th><th class="text-right">{{ 'paysOut.bills' | label }}</th><th>{{ 'paysOut.files' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr></ng-template>
+        <ng-template pTemplate="body" let-p><tr>
+            <td><a class="sf-mono" [routerLink]="['/portal/pages/finance/payments', p.uuid]"><strong>{{ p.paymentNumber }}</strong></a></td><td><strong>{{ p.supplierName }}</strong></td><td>{{ p.paymentDate | date:'dd MMM yyyy' }}</td>
+            <td class="text-right sf-num"><strong>{{ p.totalAmount | number:'1.2-2' }}</strong><span *ngIf="p.currencyCode" class="sf-mu"> {{ p.currencyCode }}</span><div *ngIf="p.amountBase != null && p.currencyCode" class="sf-mu sf-sm" data-testid="list-base-total">{{ 'pos.inYours' | label: { amount: (p.amountBase | number:'1.2-2')! } }}</div></td>
+            <td>{{ labels.word('payWay', p.paymentMethod) }}</td><td class="text-right">{{ p.lineCount || ('paysOut.advance' | label) }}</td><td><span *ngIf="p.attachmentCount"><i class="pi pi-paperclip"></i> {{ p.attachmentCount }}</span><span *ngIf="!p.attachmentCount">—</span></td>
+            <td><span class="sf-pill" [ngClass]="p.status === 'POSTED' ? 'ok' : p.status === 'BOUNCED' || p.status === 'CANCELLED' ? 'er' : p.status === 'APPROVED' ? 'wn' : ''">{{ labels.word('payStatus', p.status) }}</span></td>
+            <td class="text-right"><a class="sx-link" [routerLink]="['/portal/pages/finance/payments', p.uuid]">{{ 'list.open' | label }}</a></td>
+          </tr></ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="9" class="sf-empty">No payments found.</td></tr>
+          <tr><td colspan="9" class="sf-empty">{{ 'paysOut.empty' | label }}</td></tr>
         </ng-template>
       </p-table>
     </div>
