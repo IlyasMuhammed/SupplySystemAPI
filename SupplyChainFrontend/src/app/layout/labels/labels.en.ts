@@ -2768,7 +2768,13 @@ export const EN = {
     'cost.empty': 'No cost centers yet.',
     'cost.here': 'Salaries are counted here',
     'cost.one': 'Cost center',
-    'cost.parent': 'Part of'
+    'cost.parent': 'Part of',
+
+    // ── Designations ──
+    'job.sub': 'Job titles, like Pharmacist or Cashier.',
+    'job.empty': 'No job titles yet.',
+    'job.level': 'Level',
+    'job.one': 'Job title'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */

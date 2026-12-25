@@ -2782,7 +2782,13 @@ export const UR: LabelSet = {
     'cost.empty': 'ابھی کوئی کاسٹ سینٹر نہیں۔',
     'cost.here': 'تنخواہیں یہاں گنی جاتی ہیں',
     'cost.one': 'کاسٹ سینٹر',
-    'cost.parent': 'کس کا حصہ'
+    'cost.parent': 'کس کا حصہ',
+
+    // ── Designations ──
+    'job.sub': 'عہدے، جیسے فارماسسٹ یا کیشیئر۔',
+    'job.empty': 'ابھی کوئی عہدہ نہیں۔',
+    'job.level': 'درجہ',
+    'job.one': 'عہدہ'
 };
 
 /** Urdu, where an industry says it differently. */

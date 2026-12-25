@@ -37,14 +37,15 @@ export const COST_CENTERS: RecordsConfig = {
 };
 
 export const DESIGNATIONS: RecordsConfig = {
-  id: 'designations', crumbs: ['HR', 'Organization', 'Designations'], title: 'Designations', sub: 'Job titles, ranked by level.',
-  listPath: 'hrm/designations', empty: 'No designations yet.',
+  id: 'designations', crumbs: ['group.staff', 'menu.designations'], title: 'menu.designations', sub: 'job.sub',
+  words,
+  listPath: 'hrm/designations', empty: 'job.empty',
   columns: [
-    { key: 'code', label: 'Code', kind: 'mono' }, { key: 'name', label: 'Name' }, { key: 'level', label: 'Level', kind: 'num' },
-    { key: 'isActive', label: 'Status', kind: 'pill', value: r => r.isActive ? 'Active' : 'Inactive' }
+    { key: 'name', label: 'hr.name' }, { key: 'code', label: 'hr.code', kind: 'mono' }, { key: 'level', label: 'job.level', kind: 'num' },
+    { key: 'isActive', label: 'hr.status', kind: 'pill', value: r => r.isActive ? 'Active' : 'Inactive' }
   ],
-  form: { noun: 'Designation', createPerm: MANAGE, editPerm: MANAGE, fields: [
-    code, name, { key: 'level', label: 'Level', type: 'number', required: true, min: 0, step: 1, def: 1 }
+  form: { noun: 'job.one', createPerm: MANAGE, editPerm: MANAGE, fields: [
+    code, name, { key: 'level', label: 'job.level', type: 'number', required: true, min: 0, step: 1, def: 1 }
   ], toBody: v => ({ code: v['code'], name: v['name'], level: v['level'] }) },
   active: { perm: MANAGE }
 };
