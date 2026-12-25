@@ -20,6 +20,10 @@ export const LANGUAGES: Record<string, Language> = {
 };
 
 export type LabelValues = Record<string, string | number>;
+
+/** An English name or a date inside Urdu words keeps its own order: "01 Mar 2024", not "Mar 2024 01". */
+const apart = (value: string) => /[A-Za-z]/.test(value) ? `\u2068${value}\u2069` : value;
+
 const WORD = 'word.';
 
 /** The label, or undefined when no list has it. */
@@ -36,12 +40,17 @@ export function labelText(key: LabelKey, industry: string | null, values: LabelV
     // A menu name no list has is the feature's generic one.
     const text = findLabel(key, industry, language, languages) ?? (key.startsWith('menu.') ? MENU_FEATURES[key.slice(5) as MenuFeature]?.name : undefined) ?? key;
     return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
-        if (name in values) return String(values[name]);
+        if (name in values) return language === 'en' ? String(values[name]) : apart(String(values[name]));
         const lower = name[0].toLowerCase() + name.slice(1);
         const word = findLabel(`${WORD}${lower}` as LabelKey, industry, language, languages);
         if (word === undefined) return whole;
         return lower === name ? word : word[0].toUpperCase() + word.slice(1);
     });
+}
+
+/** The label's words, or the text as it is when no list has it. */
+export function textOr(textOrKey: string, industry: string | null = null, values: LabelValues = {}, language = 'en'): string {
+    return labelText(textOrKey as LabelKey, industry, values, language);
 }
 
 const SAVED = 'scm.language';
@@ -74,6 +83,19 @@ export class Labels {
     /** The English words, whatever the reader's language: the PDFs made here have no Urdu letters. */
     english(key: LabelKey, values?: LabelValues): string { return labelText(key, this.industry(), values); }
 
+    /** A label's words, or the text itself when it is no label: a page made of data may still hold plain words. */
+    text(textOrKey: string, values?: LabelValues): string { return textOr(textOrKey, this.industry(), values, this.language()); }
+
+    /** A dropdown's choices with their labels in the reader's words. The same list for the same choices, or the dropdown would start again. */
+    choices<T extends { label: string; value: unknown }>(list: readonly T[]): T[] {
+        const at = `${this.language()}|${this.industry()}`, hit = this.said.get(list);
+        if (hit?.at === at) return hit.out as T[];
+        const out = list.map(o => ({ ...o, label: this.text(o.label) }));
+        this.said.set(list, { at, out });
+        return out;
+    }
+    private readonly said = new WeakMap<object, { at: string; out: unknown[] }>();
+
     /** A code the server sends, in the reader's words: word('payWay', 'CASH'). One with no label is shown as it came. */
     word(kind: string, code: string | null | undefined): string {
         const key = `${kind}.${code}` as LabelKey, text = code ? this.get(key) : '';
@@ -91,4 +113,11 @@ export class Labels {
 export class LabelPipe implements PipeTransform {
     private readonly labels = inject(Labels);
     transform(key: LabelKey, values?: LabelValues): string { return this.labels.get(key, values); }
+}
+
+/** {{ field.label | say }}: a label's words, or the text itself when it is no label. */
+@Pipe({ name: 'say', standalone: true, pure: false })
+export class TextPipe implements PipeTransform {
+    private readonly labels = inject(Labels);
+    transform(textOrKey: string | null | undefined, values?: LabelValues): string { return textOrKey ? this.labels.text(textOrKey, values) : ''; }
 }

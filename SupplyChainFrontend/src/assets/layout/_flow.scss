@@ -652,3 +652,18 @@ html[lang='ur'] {
 }
 @media (max-width: 900px) { .rp .rp-split, .rp .rp-two { grid-template-columns: minmax(0, 1fr); } }
 html[lang='ur'] .rp { small.rp-sub, .sf-sm, .rp-list strong, .rp-list small, .panel-note, p, td, .rp-one span { unicode-bidi: plaintext; } .rp-list button, p, .sf-sm, .panel-note, .rp-one span, td:not(.text-right):not(.n) { text-align: left; } }
+
+/* Staff. */
+.sf-body.sx.st {
+    .hrm-actions { flex-wrap: nowrap; }
+    select.sf-search { height: 40px; padding: 0 10px; border: 1px solid var(--sms-border); border-radius: 8px; background: var(--sms-surface); color: var(--sms-text); font: inherit; }
+    .hrm-table { th, td { padding: .68rem .8rem; } th { font-size: .82rem; } td { vertical-align: middle; } .st-main { font-weight: 600; } .hrm-acts { white-space: nowrap; width: 1%; } }
+    .sf-filters .sf-search { width: 260px; flex: 0 1 260px; }
+    .hrm-node { border-bottom: 1px solid var(--sms-border-soft); .name { font-size: 1rem; } .st-facts { display: flex; gap: 18px; color: var(--sms-text-muted); font-size: .86rem; margin-left: 10px; } }
+    .st-two { align-items: start; gap: 16px; }
+    .sf-kv { grid-template-columns: 11rem minmax(0, 1fr); }
+    .sf-ch > div { margin-right: auto; } .sf-ch h2 { margin: 0; }
+    .st-more { padding: 0; > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 18px; border: 0; background: none; font: inherit; color: var(--sms-text); text-align: left; cursor: pointer; .pi { font-size: .8rem; color: var(--sms-text-muted); } } hrm-form { padding: 0 18px 18px; } }
+}
+@media (max-width: 900px) { .st .st-two { grid-template-columns: minmax(0, 1fr); } }
+html[lang='ur'] .st { .sf-kv > span, .hrm-table td:not(.gl-num), .sf-sub, .sf-sm, .st-facts span, .st-more span, .sf-fld label { unicode-bidi: plaintext; text-align: left; } }

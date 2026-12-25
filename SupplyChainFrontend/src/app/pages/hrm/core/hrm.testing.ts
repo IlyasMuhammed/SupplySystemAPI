@@ -7,6 +7,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { environment } from '../../../../environments/environment';
+import { TenantService } from '../../service/tenant.service';
 import { AuthService } from '../../service/auth.service';
 
 export const API = `${environment.apiUrl}/`;
@@ -31,7 +32,7 @@ export async function mountHrm<T>(type: Type<T>, opts: { perms?: string[]; param
   const auth = { hasPermission: (c: string) => perms.includes(c), hasAnyPermission: (...c: string[]) => c.some(x => perms.includes(x)), isAuthenticated: () => true };
   await TestBed.resetTestingModule().configureTestingModule({
     imports: [type],
-    providers: [provideNoopAnimations(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: auth }, ...((opts.providers ?? []) as any[]),
+    providers: [provideNoopAnimations(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: auth }, { provide: TenantService, useValue: { tenant: () => null } }, ...((opts.providers ?? []) as any[]),
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(opts.params ?? {}), queryParamMap: convertToParamMap({}), data: opts.data ?? {} } } }]
   }).compileComponents();
   const http = TestBed.inject(HttpTestingController);

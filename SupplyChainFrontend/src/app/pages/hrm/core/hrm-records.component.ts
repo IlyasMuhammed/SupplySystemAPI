@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -11,6 +11,8 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { Observable, Subject, debounceTime, of, switchMap } from 'rxjs';
 
 import { saveDownload } from '../../../services/import.service';
+import { LabelPipe, Labels, TextPipe } from '../../../layout/labels/labels';
+import type { LabelKey } from '../../../layout/labels/labels.en';
 import { FLOW } from '../../../shared/flow';
 import { AuthService } from '../../service/auth.service';
 import { HrmApi, Page, Params, rowsOf } from './hrm.api';
@@ -101,6 +103,8 @@ export interface RecordsConfig {
   /** A standing warning the page must say plainly. */
   notice?: string;
   listPath: string;
+  /** What a status reads as here. */
+  words?: Record<string, string>;
   listParams?: Params;
   /** The list is POSTed to `path` (filters as the body) whenever one of these filters is filled, so the value stays out of the URL. */
   bodySearch?: { path: string; keys: string[] };
@@ -155,7 +159,7 @@ export interface RecordsConfig {
 @Component({
   selector: 'hrm-records',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ButtonModule, ConfirmDialogModule, InputTextModule, SelectModule, ToastModule, HrmDialogComponent, HrmFormComponent, HrmPdfViewerComponent, ...FLOW],
+  imports: [CommonModule, FormsModule, RouterModule, ButtonModule, ConfirmDialogModule, InputTextModule, SelectModule, ToastModule, HrmDialogComponent, HrmFormComponent, HrmPdfViewerComponent, LabelPipe, TextPipe, ...FLOW],
   providers: [MessageService, ConfirmationService, HrmLookups],
   styleUrls: ['../../finance/gl/gl.scss', './hrm.scss'],
   templateUrl: './hrm-records.component.html'
@@ -209,6 +213,9 @@ export class HrmRecordsComponent implements OnInit {
   busyRow: string | null = null;
 
   readonly hrmLabel = hrmLabel;
+  private readonly labels = inject(Labels);
+  private readonly say = (t: string, values?: Record<string, string | number>) => this.labels.text(t, values);
+  readonly crumbs = computed(() => this.cfg.crumbs.map(c => this.labels.text(c)));
   readonly utc = utcInstant;
   readonly hrmTone = hrmTone;
 
@@ -235,7 +242,7 @@ export class HrmRecordsComponent implements OnInit {
   canRemove(r: any): boolean { return !!this.cfg.remove && this.can(this.cfg.remove.perm) && (!this.cfg.remove.when || this.cfg.remove.when(r)); }
   hasRowActions(): boolean { return !!(this.cfg.actions?.length || this.cfg.form?.editPerm || this.cfg.active || this.cfg.remove); }
 
-  optionsOf(f: Filter): Opt[] { return f.lookup ? (this.lookups.options[f.lookup] ?? []) : (f.options ?? []); }
+  optionsOf(f: Filter): Opt[] { return f.lookup ? (this.lookups.options[f.lookup] ?? []) : this.labels.choices(f.options ?? []); }
 
   // ── List ───────────────────────────────────────────────────────────────
 
@@ -258,7 +265,7 @@ export class HrmRecordsComponent implements OnInit {
         this.totalPages = Array.isArray(res) ? 1 : (p?.totalPages ?? 1);
         if (!this.cfg.tilesFrom) this.tiles = this.cfg.tiles && this.rows.length ? this.cfg.tiles(this.rows) : [];
       },
-      error: err => { this.loading = false; this.rows = []; this.total = 0; this.loadError = hrmError(err, `${this.cfg.title} could not be loaded.`); }
+      error: err => { this.loading = false; this.rows = []; this.total = 0; this.loadError = hrmError(err, this.labels.get('hr.noLoad', { what: this.say(this.cfg.title) })); }
     });
   }
 
@@ -274,6 +281,9 @@ export class HrmRecordsComponent implements OnInit {
     if (f.type === 'search') this.search$.next(); else { this.page = 1; this.load(); }
   }
 
+  get filtered(): boolean { return !!this.chip || Object.values(this.q).some(v => v !== null && v !== undefined && v !== ''); }
+  clearFilters(): void { this.q = {}; this.chip = null; this.page = 1; this.load(); }
+
   setChip(v: string | null): void { this.chip = v; this.page = 1; this.load(); }
   go(delta: number): void { this.page = Math.min(Math.max(1, this.page + delta), this.totalPages); this.load(); }
 
@@ -283,21 +293,25 @@ export class HrmRecordsComponent implements OnInit {
 
   text(c: Column, r: any): string {
     const v = this.cell(c, r);
-    if ((v === null || v === undefined || v === '') && c.masked?.(r)) return 'Hidden';
+    if ((v === null || v === undefined || v === '') && c.masked?.(r)) return this.labels.get('hr.hidden');
     if (v === null || v === undefined || v === '') return '—';
     switch (c.kind) {
       case 'money': return money(v as number);
       case 'num': return Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
-      case 'bool': return v ? 'Yes' : 'No';
-      case 'pill': return hrmLabel(String(v));
+      case 'bool': return v ? this.labels.get('hr.yes') : this.labels.get('hr.no');
+      case 'pill': return this.cfg.words?.[String(v)] ? this.say(this.cfg.words[String(v)]) : hrmLabel(String(v));
       default: return String(v);
     }
   }
 
+  isHidden(c: Column, r: any): boolean { const v = this.cell(c, r); return (v === null || v === undefined || v === '') && !!c.masked?.(r); }
   isNum(c: Column): boolean { return c.kind === 'money' || c.kind === 'num'; }
   isOff(r: any): boolean { return r?.isActive === false; }
 
   // ── New / edit ─────────────────────────────────────────────────────────
+
+  /** "New branch", "Edit branch": the words around what this page lists. */
+  titleOf(key: LabelKey): string { return this.labels.get(key, { what: this.say(this.cfg.form!.noun).toLowerCase() }); }
 
   openNew(): void {
     const f = this.cfg.form!;
@@ -313,7 +327,7 @@ export class HrmRecordsComponent implements OnInit {
       this.busyRow = r.uuid;
       this.api.get<any>(f.load(r)).subscribe({
         next: full => { this.busyRow = null; this.formRow = full; this.formValues = this.valuesFrom(full); this.openForm(); },
-        error: err => { this.busyRow = null; this.toastError(hrmError(err, 'The record could not be opened.')); }
+        error: err => { this.busyRow = null; this.toastError(hrmError(err, this.labels.get('hr.noOpen'))); }
       });
       return;
     }
@@ -333,7 +347,7 @@ export class HrmRecordsComponent implements OnInit {
 
   saveForm(): void {
     const f = this.cfg.form!;
-    this.formError = formProblem(f.fields, this.formValues) ?? '';
+    this.formError = formProblem(f.fields, this.formValues, this.say) ?? '';
     if (this.formError) return;
     const clean = cleanBody(f.fields, this.formValues);
     const body = f.toBody ? f.toBody(clean, this.formRow, this.lookups) : clean;
@@ -347,10 +361,10 @@ export class HrmRecordsComponent implements OnInit {
         this.formBusy = false;
         this.formOpen = false;
         this.lookups.reset();
-        this.toastOk(`${f.noun} saved.`);
+        this.toastOk(this.labels.get('hr.saved', { what: this.say(f.noun) }));
         this.load();
       },
-      error: err => { this.formBusy = false; this.formError = hrmError(err, `The ${f.noun.toLowerCase()} could not be saved.`); }
+      error: err => { this.formBusy = false; this.formError = hrmError(err, this.labels.get('hr.noSave', { what: this.say(f.noun) })); }
     });
   }
 
@@ -360,19 +374,19 @@ export class HrmRecordsComponent implements OnInit {
     const on = !r.isActive;
     const path = this.cfg.active!.path ?? (x => `${this.cfg.listPath}/${x.uuid}/active`);
     const go = () => this.api.patch(path(r), { isActive: on }).subscribe({
-      next: () => { this.lookups.reset(); this.toastOk(on ? 'Activated.' : 'Deactivated.'); this.load(); },
-      error: err => this.toastError(hrmError(err, 'The change was refused.'))
+      next: () => { this.lookups.reset(); this.toastOk(on ? this.labels.get('hr.back') : this.labels.get('hr.stopped')); this.load(); },
+      error: err => this.toastError(hrmError(err, this.labels.get('hr.noChange')))
     });
     if (on) { go(); return; }
-    this.ask('Deactivate', `Deactivate ${r.name ?? r.code ?? 'this record'}? It stays in history but can no longer be chosen.`, 'pi pi-ban', go);
+    this.ask(this.labels.get('hr.stop'), this.labels.get('hr.stopText', { name: r.name ?? r.code ?? this.labels.get('hr.thisOne') }), 'pi pi-ban', go);
   }
 
   removeRow(r: any): void {
     const del = this.cfg.remove!;
-    const msg = del.confirm?.(r) ?? 'Delete this record? This cannot be undone.';
-    this.ask('Delete', msg, 'pi pi-trash', () => this.api.delete((del.path ?? (x => `${this.cfg.listPath}/${x.uuid}`))(r)).subscribe({
-      next: () => { this.toastOk('Deleted.'); this.load(); },
-      error: err => this.toastError(hrmError(err, 'It could not be deleted.'))
+    const msg = del.confirm?.(r) ?? this.labels.get('hr.deleteText');
+    this.ask(this.labels.get('hr.delete'), msg, 'pi pi-trash', () => this.api.delete((del.path ?? (x => `${this.cfg.listPath}/${x.uuid}`))(r)).subscribe({
+      next: () => { this.toastOk(this.labels.get('hr.deleted')); this.load(); },
+      error: err => this.toastError(hrmError(err, this.labels.get('hr.noDelete')))
     }));
   }
 
@@ -403,7 +417,7 @@ export class HrmRecordsComponent implements OnInit {
       next: res => { this.afterAction(a, res); },
       error: err => {
         this.promptBusy = false; this.busyRow = null;
-        const msg = hrmError(err, `${a.label} was refused.`);
+        const msg = hrmError(err, this.labels.get('hr.noChange'));
         if (inDialog) this.promptError = msg; else this.toastError(msg);
       }
     });
@@ -412,7 +426,7 @@ export class HrmRecordsComponent implements OnInit {
   private afterAction(a: RowAction | Command, res: any): void {
     markFilesSaved(this.promptValues);
     this.promptBusy = false; this.busyRow = null; this.promptOpen = false;
-    this.toastOk(typeof a.done === 'function' ? a.done(res) : (a.done ?? 'Done.'));
+    this.toastOk(typeof a.done === 'function' ? a.done(res) : (a.done ?? this.labels.get('hr.doneText')));
     this.load();
   }
 
@@ -427,7 +441,7 @@ export class HrmRecordsComponent implements OnInit {
   submitPrompt(): void {
     const a = this.prompt!;
     const fields = a.fields ?? [];
-    this.promptError = formProblem(fields, this.promptValues) ?? '';
+    this.promptError = formProblem(fields, this.promptValues, this.say) ?? '';
     if (this.promptError) return;
     const clean = cleanBody(fields, this.promptValues);
     if (this.promptRow) { this.sendRow(a as RowAction, this.promptRow, clean, true); return; }
@@ -467,7 +481,7 @@ export class HrmRecordsComponent implements OnInit {
       this.busyRow = r.uuid;
       this.api.get<any>(v.load(r)).subscribe({
         next: full => { this.busyRow = null; this.viewRow = full; this.viewOpen = true; },
-        error: err => { this.busyRow = null; this.toastError(hrmError(err, 'The record could not be opened.')); }
+        error: err => { this.busyRow = null; this.toastError(hrmError(err, this.labels.get('hr.noOpen'))); }
       });
       return;
     }
@@ -477,17 +491,17 @@ export class HrmRecordsComponent implements OnInit {
 
   kvText(v: unknown): string {
     if (v === null || v === undefined || v === '') return '—';
-    if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+    if (typeof v === 'boolean') return v ? this.labels.get('hr.yes') : this.labels.get('hr.no');
     return String(v);
   }
 
   // ── Plumbing ───────────────────────────────────────────────────────────
 
   private ask(header: string, message: string, icon: string, accept: () => void): void {
-    this.confirmer.confirm({ key: 'hrm-rec', header, message, icon, acceptLabel: header, rejectLabel: 'Cancel', rejectButtonStyleClass: 'p-button-text', accept });
+    this.confirmer.confirm({ key: 'hrm-rec', header, message, icon, acceptLabel: header, rejectLabel: this.labels.get('hr.cancel'), rejectButtonStyleClass: 'p-button-text', accept });
   }
 
-  private toastOk(detail: string): void { this.messages.add({ severity: 'success', summary: 'Done', detail, life: 3500 }); }
-  private toastError(detail: string): void { this.messages.add({ severity: 'error', summary: 'Not done', detail, life: 8000 }); }
+  private toastOk(detail: string): void { this.messages.add({ severity: 'success', summary: this.labels.get('hr.done'), detail, life: 3500 }); }
+  private toastError(detail: string): void { this.messages.add({ severity: 'error', summary: this.labels.get('hr.notDone'), detail, life: 8000 }); }
 }
 

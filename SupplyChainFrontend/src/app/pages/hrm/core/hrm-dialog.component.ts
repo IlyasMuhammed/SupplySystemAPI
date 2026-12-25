@@ -4,6 +4,8 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { PrimeTemplate } from 'primeng/api';
 
+import { LabelPipe, TextPipe } from '../../../layout/labels/labels';
+
 /**
  * A49 — every HRM dialog. `styleClass="sdlg"` zeroes the dialog's padding and expects the full inner markup: sdlg-header with
  * an icon, sdlg-body, sdlg-footer with sdlg-footer-btns. Having it in one place means no HRM screen can leave it out.
@@ -11,7 +13,7 @@ import { PrimeTemplate } from 'primeng/api';
 @Component({
   selector: 'hrm-dialog',
   standalone: true,
-  imports: [CommonModule, ButtonModule, DialogModule, PrimeTemplate],
+  imports: [CommonModule, ButtonModule, DialogModule, PrimeTemplate, LabelPipe, TextPipe],
   template: `
 <p-dialog [visible]="visible" (visibleChange)="visibleChange.emit($event)" [modal]="true" [draggable]="false" [resizable]="false"
           [style]="{ width: width, maxWidth: '96vw' }" styleClass="sdlg">
@@ -31,8 +33,8 @@ import { PrimeTemplate } from 'primeng/api';
   <ng-template pTemplate="footer">
     <div class="sdlg-footer">
       <div class="sdlg-footer-btns">
-        <p-button [label]="saveLabel ? 'Cancel' : 'Close'" [text]="true" severity="secondary" (onClick)="visibleChange.emit(false)" data-testid="dlg-cancel"></p-button>
-        <p-button *ngIf="saveLabel" [label]="saveLabel" [icon]="saveIcon" [severity]="danger ? 'danger' : undefined" [disabled]="busy || saveDisabled" [loading]="busy"
+        <p-button [label]="(saveLabel ? 'hr.cancel' : 'hr.close') | label" [text]="true" severity="secondary" (onClick)="visibleChange.emit(false)" data-testid="dlg-cancel"></p-button>
+        <p-button *ngIf="saveLabel" [label]="saveLabel | say" [icon]="saveIcon" [severity]="danger ? 'danger' : undefined" [disabled]="busy || saveDisabled" [loading]="busy"
                   (onClick)="save.emit()" data-testid="dlg-save"></p-button>
       </div>
     </div>
@@ -48,7 +50,7 @@ export class HrmDialogComponent {
   @Input() icon = 'pi-pencil';
   @Input() tone: 'blue' | 'green' | 'red' | 'amber' | 'purple' | 'teal' = 'blue';
   @Input() width = '34rem';
-  @Input() saveLabel?: string | null = 'Save';
+  @Input() saveLabel?: string | null = 'hr.save';
   @Input() saveIcon = 'pi pi-check';
   @Input() danger = false;
   @Input() busy = false;
