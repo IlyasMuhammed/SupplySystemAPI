@@ -16,7 +16,8 @@ import {
 } from '../../../../services/ar-ap.service';
 import { AuthService } from '../../../service/auth.service';
 import { FLOW, flowStagesFrom } from '../../../../shared/flow';
-import { arApError, money, reasonProblem, runTone, today } from '../ar-ap.shared';
+import { Say, arApError, money, reasonProblem, runTone, today } from '../ar-ap.shared';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
 /** REV-10 — DunningService.StuckAfter. */
 export const STUCK_AFTER_MS = 15 * 60 * 1000;
@@ -30,70 +31,69 @@ export const STUCK_AFTER_MS = 15 * 60 * 1000;
 @Component({
   selector: 'app-dunning-runs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, TextareaModule, ToastModule, ...FLOW],
+  imports: [LabelPipe, CommonModule, FormsModule, RouterModule, ButtonModule, ConfirmDialogModule, DialogModule, InputTextModule, TextareaModule, ToastModule, ...FLOW],
   providers: [MessageService, ConfirmationService],
   styleUrls: ['../../gl/gl.scss', '../ar-ap.scss'],
   template: `
 <p-toast></p-toast>
 <p-confirmDialog key="dun" [style]="{ width: '30rem', maxWidth: '96vw' }"></p-confirmDialog>
-<sf-page [crumbs]="['Finance', 'Receivables', 'Dunning runs', run?.runNumber]">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button *ngIf="canExecute && (!run || run.status !== 'Draft')" label="Preview run" icon="pi pi-eye" [disabled]="busy" [loading]="previewing" (onClick)="preview()" data-testid="preview"></p-button>
-    <p-button *ngIf="canExecute && run?.status === 'Draft'" label="Execute run" icon="pi pi-send" [disabled]="busy || !pendingCount" [loading]="executing"
-              (onClick)="confirmExecute()" data-testid="execute"></p-button>
-    <p-button *ngIf="run" label="Close" icon="pi pi-times" [text]="true" (onClick)="run = null" data-testid="close-run"></p-button>
-    <p-button *ngIf="canExecute && stuck" label="Resume run" icon="pi pi-replay" [disabled]="busy" [loading]="executing" (onClick)="confirmExecute()" data-testid="resume"></p-button>
-    <ng-container *ngIf="canExecute && (run?.status === 'Draft' || stuck)">
-      <span class="sf-sep"></span>
-      <p-button label="Cancel run" icon="pi pi-ban" severity="danger" [text]="true" [disabled]="busy" (onClick)="confirmCancel()" data-testid="cancel-run"></p-button>
-    </ng-container>
-    <span class="sf-end"><a class="p-button p-button-text" [routerLink]="proceduresRoute"><i class="pi pi-cog"></i>&nbsp;Procedures</a></span>
-  </div>
-  <div class="sf-body">
-    <div class="sf-lr-head"><div><h1>Dunning runs</h1><div class="sf-sub">Remind overdue customers, level by level — one run per day</div></div></div>
+<sf-page [crumbs]="[('group.money' | label), ('remind.title' | label), run?.runNumber]">
+  <div class="sf-body sx sx2">
+    <div class="sf-lr-head"><div><h1>{{ 'remind.title' | label }}</h1>
+      <div class="sf-sub">{{ 'remind.subtitle' | label }}</div></div><div class="sx-act">
+      <p-button *ngIf="canExecute && (!run || run.status !== 'Draft')" [label]="'remind.see' | label" icon="pi pi-eye" [disabled]="busy" [loading]="previewing" (onClick)="preview()" data-testid="preview"></p-button>
+      <p-button *ngIf="canExecute && run?.status === 'Draft'" [label]="'remind.send' | label" icon="pi pi-send" [disabled]="busy || !pendingCount" [loading]="executing"
+      (onClick)="confirmExecute()" data-testid="execute"></p-button>
+      <p-button *ngIf="run" [label]="'money.close' | label" icon="pi pi-times" [text]="true" (onClick)="run = null" data-testid="close-run"></p-button>
+      <p-button *ngIf="canExecute && stuck" [label]="'remind.rest' | label" icon="pi pi-replay" [disabled]="busy" [loading]="executing" (onClick)="confirmExecute()" data-testid="resume"></p-button>
+      <ng-container *ngIf="canExecute && (run?.status === 'Draft' || stuck)">
+      <p-button [label]="'remind.dont' | label" icon="pi pi-ban" severity="danger" [text]="true" [disabled]="busy" (onClick)="confirmCancel()" data-testid="cancel-run"></p-button>
+      </ng-container>
+      <a class="p-button p-button-text" [routerLink]="proceduresRoute"><i class="pi pi-cog"></i>&nbsp;{{ 'remind.rules' | label }}</a>
+    </div></div>
     <div class="gl-note er" *ngIf="error" data-testid="error"><i class="pi pi-exclamation-triangle"></i><div>{{ error }}</div></div>
 
     <section class="sf-card" *ngIf="canExecute && !run">
-      <div class="sf-fields"><div class="sf-fld"><label for="dr-asof">As of</label>
+      <div class="sf-fields"><div class="sf-fld"><label for="dr-asof">{{ 'remind.lateOn' | label }}</label>
         <input pInputText id="dr-asof" type="date" [(ngModel)]="asOfDate" data-testid="as-of" /></div></div>
     </section>
 
     <ng-container *ngIf="run as r">
       <header class="sf-hdr sf-compact">
-        <div class="sf-t"><div><div class="sf-kicker">Dunning run<ng-container *ngIf="r.asOfDate"> · as of {{ r.asOfDate | date:'dd MMM yyyy' }}</ng-container></div>
-          <h1><span class="sf-mono">{{ r.runNumber || (r.runDate | date:'dd MMM yyyy') }}</span> <span class="sf-pill" [ngClass]="tone(r.status)" data-testid="run-status">{{ r.status }}</span></h1></div></div>
+        <div class="sf-t"><div><div class="sf-kicker">{{ 'money.reminders' | label }}<ng-container *ngIf="r.asOfDate"> · {{ 'remind.asOf' | label: { date: (r.asOfDate | date:'dd MMM yyyy')! } }}</ng-container></div>
+          <h1><span class="sf-mono">{{ r.runNumber || (r.runDate | date:'dd MMM yyyy') }}</span> <span class="sf-pill" [ngClass]="tone(r.status)" data-testid="run-status">{{ stateName(r.status) }}</span></h1></div></div>
         <sf-stages [stages]="stages"></sf-stages>
       </header>
       <div class="sf-grid sf-tiles" data-testid="run-totals">
-        <div class="sf-tile"><span class="l">Customers</span><span class="v">{{ r.totalCustomers }}</span></div>
-        <div class="sf-tile"><span class="l">Overdue</span><span class="v">{{ amount(r.totalAmount) }}</span></div>
-        <div class="sf-tile"><span class="l">Sent</span><span class="v">{{ r.itemsSent }}</span><span class="s">{{ r.itemsSkipped }} skipped<ng-container *ngIf="r.itemsFailed"> · {{ r.itemsFailed }} failed</ng-container></span></div>
-        <div class="sf-tile" *ngIf="r.autoResetCount"><span class="l">Reset to level 0</span><span class="v">{{ r.autoResetCount }}</span><span class="s">paid up since the last notice</span></div>
+        <div class="sf-tile"><span class="l">{{ 'money.customers' | label }}</span><span class="v">{{ r.totalCustomers }}</span></div>
+        <div class="sf-tile"><span class="l">{{ 'remind.amount' | label }}</span><span class="v">{{ amount(r.totalAmount) }}</span></div>
+        <div class="sf-tile"><span class="l">{{ 'remind.sent' | label }}</span><span class="v">{{ r.itemsSent }}</span><span class="s">{{ 'remind.leftOut' | label: { n: r.itemsSkipped } }}<ng-container *ngIf="r.itemsFailed"> · {{ 'money.failedN' | label: { n: r.itemsFailed } }}</ng-container></span></div>
+        <div class="sf-tile" *ngIf="r.autoResetCount"><span class="l">{{ 'remind.again' | label }}</span><span class="v">{{ r.autoResetCount }}</span><span class="s">{{ 'remind.paidSince' | label }}</span></div>
       </div>
       <div class="gl-note wn" *ngIf="stuck" data-testid="stuck-note"><i class="pi pi-exclamation-triangle"></i>
-        <div>This run has been processing since {{ r.executedAt | date:'dd MMM yyyy, HH:mm' }} — its request probably stopped. Resume sends the notices still pending; cancel skips them.</div></div>
+        <div>{{ 'remind.stuck' | label: { date: (r.executedAt | date:'dd MMM yyyy, HH:mm')! } }}</div></div>
       <div class="gl-note" *ngIf="r.status === 'Draft'" data-testid="draft-note"><i class="pi pi-info-circle"></i>
-        <div>Nothing is sent yet. Executing emails each customer at the level shown, raises any level charge and places the holds the procedure asks for.</div></div>
+        <div>{{ 'remind.notYet' | label }}</div></div>
       <section class="sf-card p0">
         <div class="gl-scroll">
           <table class="aa-table" style="min-width:52rem" data-testid="run-items">
-            <thead><tr><th>Customer</th><th>Level</th><th class="gl-num">Overdue</th><th class="gl-num">Documents</th><th>Oldest due</th><th>Action</th><th class="gl-num">Charge</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>{{ 'list.customer' | label }}</th><th>{{ 'money.reminder' | label }}</th><th class="gl-num">{{ 'remind.amount' | label }}</th><th class="gl-num">{{ 'money.invoices' | label }}</th><th>{{ 'remind.oldest' | label }}</th><th>{{ 'list.how' | label }}</th><th class="gl-num">{{ 'money.extraCharge' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr></thead>
             <tbody>
               <tr *ngFor="let i of r.items" [attr.data-testid]="'item-' + i.uuid">
                 <td><a *ngIf="canCredit; else nm" [routerLink]="[creditRoute, i.customerUuid]">{{ i.customerName }}</a><ng-template #nm>{{ i.customerName }}</ng-template>
                   <div class="sf-mu sf-sm" *ngIf="i.currencySummary || i.procedureCode">{{ i.procedureCode || '' }}<ng-container *ngIf="i.currencySummary"> · {{ i.currencySummary }}</ng-container></div></td>
-                <td>{{ i.previousLevel }} → <b>{{ i.dunningLevel }}</b></td>
+                <td><b>{{ ordinal(i.dunningLevel) }}</b><span class="sf-mu sf-sm" *ngIf="i.previousLevel"> {{ 'remind.after' | label: { name: ordinal(i.previousLevel) } }}</span></td>
                 <td class="gl-num">{{ amount(i.overdueAmount) }}</td>
                 <td class="gl-num">{{ i.openItemCount }}</td>
                 <td>{{ i.oldestDueDate ? (i.oldestDueDate | date:'dd MMM yyyy') : '' }}</td>
-                <td>{{ i.actionType }}<span class="sf-mu sf-sm" *ngIf="i.sentTo"> · {{ i.sentTo }}</span></td>
+                <td>{{ labels.word('reminderHow', i.actionType) }}<span class="sf-mu sf-sm" *ngIf="i.sentTo"> · {{ i.sentTo }}</span></td>
                 <td class="gl-num">{{ i.chargeAmount ? amount(i.chargeAmount) : '' }}<span class="sf-mu sf-sm" *ngIf="i.chargeDocumentNumber"> · {{ i.chargeDocumentNumber }}</span></td>
-                <td><span class="sf-pill" [ngClass]="tone(i.status)">{{ i.status }}</span><span class="sf-mu sf-sm" *ngIf="i.skipReason"> {{ i.skipReason }}</span>
+                <td><span class="sf-pill" [ngClass]="tone(i.status)">{{ stateName(i.status) }}</span><span class="sf-mu sf-sm" *ngIf="i.skipReason"> {{ i.skipReason }}</span>
                   <span class="aa-bad sf-sm" *ngIf="i.failureReason"> {{ i.failureReason }}</span></td>
-                <td><p-button *ngIf="canExecute && r.status === 'Draft' && i.status === 'Pending'" label="Skip" [text]="true" size="small" [disabled]="busy"
+                <td><p-button *ngIf="canExecute && r.status === 'Draft' && i.status === 'Pending'" [label]="'remind.leave' | label" [text]="true" size="small" [disabled]="busy"
                               (onClick)="openSkip(i)" [attr.data-testid]="'skip-' + i.uuid"></p-button></td>
               </tr>
-              <tr *ngIf="!r.items.length"><td colspan="9" class="sf-empty" data-testid="no-items">No customer is due a notice on this date.</td></tr>
+              <tr *ngIf="!r.items.length"><td colspan="9" class="sf-empty" data-testid="no-items">{{ 'remind.nobody' | label }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -101,39 +101,42 @@ export const STUCK_AFTER_MS = 15 * 60 * 1000;
     </ng-container>
 
     <section class="sf-card p0" data-testid="history">
-      <div class="sf-ch sf-pad"><h2>History <span class="sf-count">{{ runs.length }}</span></h2></div>
+      <div class="sf-ch sf-pad"><h2>{{ 'remind.before' | label }} <span class="sf-count">{{ runs.length }}</span></h2></div>
       <div class="gl-scroll">
         <table class="aa-table" style="min-width:44rem">
-          <thead><tr><th>Run</th><th>Date</th><th>Status</th><th class="gl-num">Customers</th><th class="gl-num">Overdue</th><th class="gl-num">Sent</th><th>By</th></tr></thead>
+          <thead><tr><th>{{ 'ledger.number' | label }}</th><th>{{ 'invoices.date' | label }}</th><th>{{ 'list.status' | label }}</th><th class="gl-num">{{ 'money.customers' | label }}</th><th class="gl-num">{{ 'remind.amount' | label }}</th><th class="gl-num">{{ 'remind.sent' | label }}</th><th>{{ 'money.by' | label }}</th></tr></thead>
           <tbody>
             <tr *ngFor="let h of runs" class="aa-click" (click)="openRun(h)" [attr.data-testid]="'run-' + h.uuid">
               <td class="sf-mono">{{ h.runNumber || '—' }}</td><td>{{ h.runDate | date:'dd MMM yyyy' }}</td>
-              <td><span class="sf-pill" [ngClass]="tone(h.status)">{{ h.status }}</span></td>
+              <td><span class="sf-pill" [ngClass]="tone(h.status)">{{ stateName(h.status) }}</span></td>
               <td class="gl-num">{{ h.totalCustomers }}</td><td class="gl-num">{{ amount(h.totalAmount) }}</td><td class="gl-num">{{ h.itemsSent }}</td>
               <td>{{ h.executedByName || '' }}</td>
             </tr>
-            <tr *ngIf="!runs.length"><td colspan="7" class="sf-empty" data-testid="history-empty">No dunning run yet.</td></tr>
+            <tr *ngIf="!runs.length"><td colspan="7" class="sf-empty" data-testid="history-empty">{{ 'remind.none' | label }}</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="aa-actions sf-pad" *ngIf="runsTotal > runs.length"><p-button label="Show more" [text]="true" size="small" (onClick)="loadHistory(runsPage + 1)" data-testid="more"></p-button></div>
+      <div class="aa-actions sf-pad" *ngIf="runsTotal > runs.length"><p-button [label]="'remind.more' | label" [text]="true" size="small" (onClick)="loadHistory(runsPage + 1)" data-testid="more"></p-button></div>
     </section>
   </div>
 </sf-page>
 
-<p-dialog [visible]="skipping !== null" (visibleChange)="$event ? null : skipping = null" [modal]="true" header="Skip customer" [style]="{ width: '28rem', maxWidth: '96vw' }" styleClass="sdlg">
+<p-dialog [visible]="skipping !== null" (visibleChange)="$event ? null : skipping = null" [modal]="true" [header]="'remind.leaveTitle' | label" [style]="{ width: '28rem', maxWidth: '96vw' }" styleClass="sdlg">
   <div class="aa-dlg-body">
-    <div class="sf-mu" *ngIf="skipping">{{ skipping.customerName }} · level {{ skipping.dunningLevel }} · {{ amount(skipping.overdueAmount) }}</div>
-    <div class="sf-fld"><label for="dr-reason" class="sf-req">Reason</label><textarea pTextarea id="dr-reason" rows="3" [(ngModel)]="reason" maxlength="200" data-testid="reason"></textarea></div>
+    <div class="sf-mu" *ngIf="skipping">{{ 'remind.leaveText' | label: { name: skipping.customerName, n: skipping.dunningLevel, amount: amount(skipping.overdueAmount) } }}</div>
+    <div class="sf-fld"><label for="dr-reason" class="sf-req">{{ 'list.reason' | label }}</label><textarea pTextarea id="dr-reason" rows="3" [(ngModel)]="reason" maxlength="200" data-testid="reason"></textarea></div>
     <div class="gl-note er" *ngIf="dialogError" data-testid="dialog-error"><i class="pi pi-exclamation-triangle"></i><div>{{ dialogError }}</div></div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Back" [text]="true" severity="secondary" (onClick)="skipping = null"></p-button>
-    <p-button label="Skip" [disabled]="busy" [loading]="busy" (onClick)="skip()" data-testid="confirm-skip"></p-button>
+    <p-button [label]="'money.back' | label" [text]="true" severity="secondary" (onClick)="skipping = null"></p-button>
+    <p-button [label]="'remind.leave' | label" [disabled]="busy" [loading]="busy" (onClick)="skip()" data-testid="confirm-skip"></p-button>
   </ng-template>
 </p-dialog>`
 })
 export class DunningRunsComponent implements OnInit {
+  readonly labels = inject(Labels);
+  /** Messages in the reader's language. */
+  private readonly say: Say = (key, values) => this.labels.get(key, values);
   private readonly api = inject(ArApService);
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmationService);
@@ -168,10 +171,13 @@ export class DunningRunsComponent implements OnInit {
 
   get pendingCount(): number { return (this.run?.items ?? []).filter(i => i.status === 'Pending').length; }
 
+  stateName(s: string): string { return this.labels.word('reminderState', s); }
+  ordinal(n: number): string { return this.labels.word('remindOrder', String(n)); }
+
   get stages() {
     const s = this.run?.status;
     const idx = s === 'Draft' ? 0 : s === 'Processing' ? 1 : s === 'Completed' ? 3 : 1;
-    return flowStagesFrom(['Preview', 'Execute', 'Results'], idx, { failed: s === 'Cancelled' });
+    return flowStagesFrom([this.labels.get('remind.look'), this.labels.get('remind.doSend'), this.labels.get('remind.done')], idx, { failed: s === 'Cancelled' });
   }
 
   ngOnInit(): void { this.loadHistory(); }
@@ -191,12 +197,12 @@ export class DunningRunsComponent implements OnInit {
   skip(): void {
     const i = this.skipping;
     if (!i || !this.run) return;
-    this.dialogError = reasonProblem(this.reason) ?? '';
+    this.dialogError = reasonProblem(this.reason, undefined, this.say) ?? '';
     if (this.dialogError) return;
     this.acting = true;
     this.api.skipDunningItem(this.run.uuid, i.uuid, this.reason.trim()).subscribe({
       next: r => { this.acting = false; this.skipping = null; this.run = r; },
-      error: err => { this.acting = false; this.dialogError = arApError(err, 'The customer could not be skipped.'); }
+      error: err => { this.acting = false; this.dialogError = arApError(err, this.labels.get('money.notDone')); }
     });
   }
 
@@ -204,25 +210,25 @@ export class DunningRunsComponent implements OnInit {
     const r = this.run;
     if (!r) return;
     this.confirm.confirm({
-      key: 'dun', header: 'Cancel dunning run', icon: 'pi pi-ban', acceptLabel: 'Cancel run', rejectLabel: 'Back', acceptButtonStyleClass: 'p-button-danger',
-      message: `Cancel ${r.runNumber || 'this draft run'}? Nothing was sent; a new run can be previewed for the same day.`,
+      key: 'dun', header: this.labels.get('remind.dontTitle'), icon: 'pi pi-ban', acceptLabel: this.labels.get('remind.dont'), rejectLabel: this.labels.get('money.back'), acceptButtonStyleClass: 'p-button-danger',
+      message: this.labels.get('remind.dontText'),
       accept: () => {
         this.acting = true;
         this.api.cancelDunningRun(r.uuid).subscribe({
           next: x => { this.acting = false; this.run = x; this.loadHistory(); },
-          error: err => { this.acting = false; this.error = arApError(err, 'The dunning run could not be cancelled.'); }
+          error: err => { this.acting = false; this.error = arApError(err, this.labels.get('money.notDone')); }
         });
       }
     });
   }
 
   preview(): void {
-    if (!this.asOfDate) { this.error = 'Choose the date.'; return; }
+    if (!this.asOfDate) { this.error = this.labels.get('remind.needDate'); return; }
     this.previewing = true;
     this.error = '';
     this.api.previewDunningRun(this.asOfDate).subscribe({
       next: r => { this.previewing = false; this.run = r; this.loadHistory(); },
-      error: err => { this.previewing = false; this.error = arApError(err, 'The dunning run could not be previewed.'); }
+      error: err => { this.previewing = false; this.error = arApError(err, this.labels.get('money.notDone')); }
     });
   }
 
@@ -230,8 +236,8 @@ export class DunningRunsComponent implements OnInit {
     const r = this.run;
     if (!r) return;
     this.confirm.confirm({
-      key: 'dun', header: 'Execute dunning run', icon: 'pi pi-send', acceptLabel: 'Execute', rejectLabel: 'Cancel',
-      message: `Send ${this.pendingCount} notice${this.pendingCount === 1 ? '' : 's'} for ${money(r.totalAmount)} overdue? Charges and holds are applied as the procedure says. This cannot be undone.`,
+      key: 'dun', header: this.labels.get('remind.sendTitle'), icon: 'pi pi-send', acceptLabel: this.labels.get('remind.send'), rejectLabel: this.labels.get('common.cancel'),
+      message: this.labels.get(this.pendingCount === 1 ? 'remind.sendOne' : 'remind.sendMany', { n: this.pendingCount, amount: money(r.totalAmount) }),
       accept: () => this.execute()
     });
   }
@@ -244,10 +250,10 @@ export class DunningRunsComponent implements OnInit {
       next: r => {
         this.executing = false;
         this.run = r;
-        this.messages.add({ severity: 'success', summary: 'Done', detail: `${r.itemsSent} sent, ${r.itemsSkipped} skipped${r.itemsFailed ? ', ' + r.itemsFailed + ' failed' : ''}.`, life: 4000 });
+        this.messages.add({ severity: 'success', summary: this.labels.get('remind.done'), detail: this.labels.get('remind.result', { sent: r.itemsSent, left: r.itemsSkipped, failed: r.itemsFailed }), life: 4000 });
         this.loadHistory();
       },
-      error: err => { this.executing = false; this.error = arApError(err, 'The dunning run could not be executed.'); }
+      error: err => { this.executing = false; this.error = arApError(err, this.labels.get('money.notDone')); }
     });
   }
 
@@ -255,7 +261,7 @@ export class DunningRunsComponent implements OnInit {
     this.error = '';
     this.api.getDunningRun(h.uuid).subscribe({
       next: r => this.run = r,
-      error: err => this.error = arApError(err, 'The dunning run could not be loaded.')
+      error: err => this.error = arApError(err, this.labels.get('list.failed'))
     });
   }
 

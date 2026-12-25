@@ -37,8 +37,8 @@ describe('DunningRunsComponent (A48 task 580)', () => {
     m.c.preview();
     m.fixture.detectChanges();
     expect(m.api.previewDunningRun).toHaveBeenCalledWith('2026-10-25');
-    expect(m.text('run-status')).toBe('Draft');
-    expect(m.text('item-i1')).toContain('1 → 2');
+    expect(m.text('run-status')).toBe('Not sent yet');
+    expect(m.text('item-i1')).toContain('2nd after 1st');
     expect(m.text('item-i1')).toContain('STANDARD');
     expect(m.text('item-i2')).toContain('USD 7.00');
     expect(m.q('draft-note')).not.toBeNull();
@@ -46,7 +46,7 @@ describe('DunningRunsComponent (A48 task 580)', () => {
     m.fixture.detectChanges();
     expect(m.confirm).toHaveBeenCalled();
     expect(m.api.executeDunningRun).toHaveBeenCalledWith('r1');
-    expect(m.text('run-status')).toBe('Completed');
+    expect(m.text('run-status')).toBe('Sent');
     expect(m.text('item-i1')).toContain('Sent');
   });
 
@@ -55,7 +55,7 @@ describe('DunningRunsComponent (A48 task 580)', () => {
     m.c.preview();
     m.c.openSkip(m.c.run!.items[0]);
     m.c.skip();
-    expect(m.c.dialogError).toBe('A reason is required.');
+    expect(m.c.dialogError).toBe('Write the reason.');
     m.c.reason = 'Disputed';
     m.c.skip();
     expect(m.api.skipDunningItem).toHaveBeenCalledWith('r1', 'i1', 'Disputed');
