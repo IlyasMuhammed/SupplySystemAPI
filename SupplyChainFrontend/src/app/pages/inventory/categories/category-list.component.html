@@ -1,19 +1,9 @@
 <p-toast></p-toast>
 <p-confirmDialog [style]="{width:'460px'}"></p-confirmDialog>
 
-<sf-page [crumbs]="['Inventory', 'Categories']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Add Category" icon="pi pi-plus" (onClick)="openAddCategory()"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div>
-        <h1>Product categories <span class="sf-count">{{ categories.length }}</span></h1>
-        <div class="sf-sub">Manage product categories and sub-categories.</div>
-      </div>
-    </div>
-
+<sf-page [crumbs]="[('group.items' | label), ('cats.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'cats.title' | label }} <span class="sf-count">{{ categories.length }}</span></h1><div class="sf-sub">{{ 'cats.subtitle' | label }}</div></div><div class="sx-act"><p-button [label]="'cats.new' | label" icon="pi pi-plus" (onClick)="openAddCategory()"></p-button></div></div>
   <!-- Categories Table -->
   <div class="sf-card p0">
   <p-table
@@ -24,50 +14,13 @@
     [rowExpandMode]="'multiple'"
     styleClass="p-datatable-sm">
 
-    <ng-template pTemplate="header">
-      <tr>
-        <th style="width:3rem;"></th>
-        <th>Name</th>
-        <th style="width:130px;">Code</th>
-        <th>Description</th>
-        <th style="width:90px;text-align:center;">Status</th>
-        <th style="width:80px;text-align:center;">Sub-cats</th>
-        <th style="width:200px;text-align:center;">Actions</th>
-      </tr>
-    </ng-template>
-
-    <ng-template pTemplate="body" let-cat let-expanded="expanded">
-      <tr>
-        <td>
-          <button type="button" class="sf-ib"
-            [pRowToggler]="cat"
-            pTooltip="View sub-categories" tooltipPosition="top">
-            <i [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"></i>
-          </button>
-        </td>
-        <td><strong>{{ cat.name }}</strong></td>
-        <td><span class="sf-mono">{{ cat.code }}</span></td>
-        <td>{{ cat.description || '—' }}</td>
-        <td style="text-align:center;">
-          <p-tag [value]="cat.isActive ? 'Active' : 'Inactive'"
-                 [severity]="cat.isActive ? 'success' : 'secondary'"></p-tag>
-        </td>
-        <td style="text-align:center;">{{ cat.subCategories?.length ?? 0 }}</td>
-        <td style="text-align:center;">
-          <div style="display:flex;justify-content:center;gap:0.25rem;">
-            <p-button icon="pi pi-plus" severity="secondary" [text]="true" [rounded]="true" size="small"
-                      (onClick)="openAddSubCategory(cat)" pTooltip="Add Sub-Category" tooltipPosition="top"></p-button>
-            <p-button icon="pi pi-sliders-h" severity="help" [text]="true" [rounded]="true" size="small"
-                      [routerLink]="['/portal/pages/inventory/categories', cat.id, 'attributes']"
-                      pTooltip="Configure Attributes" tooltipPosition="top"></p-button>
-            <p-button icon="pi pi-pencil" severity="info" [text]="true" [rounded]="true" size="small"
-                      (onClick)="openEditCategory(cat)" pTooltip="Edit Category" tooltipPosition="top"></p-button>
-            <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" size="small"
-                      (onClick)="confirmDeleteCategory(cat)" pTooltip="Delete Category" tooltipPosition="top"></p-button>
-          </div>
-        </td>
-      </tr>
-    </ng-template>
+    <ng-template pTemplate="header"><tr><th style="width:3rem"></th><th>{{ 'stock.category' | label }}</th><th>{{ 'list.about' | label }}</th><th class="text-right">{{ 'cats.subs' | label }}</th><th>{{ 'list.code' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr></ng-template>
+    <ng-template pTemplate="body" let-cat let-expanded="expanded"><tr>
+      <td><button type="button" class="sf-ib" [pRowToggler]="cat" [attr.aria-label]="'cats.subsOf' | label: { name: cat.name }"><i [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"></i></button></td>
+      <td><strong>{{ cat.name }}</strong></td><td>{{ cat.description || '—' }}</td><td class="text-right">{{ cat.subCategories?.length ?? 0 }}</td><td><span class="sf-mono">{{ cat.code }}</span></td>
+      <td><span class="sf-pill" [class.ok]="cat.isActive">{{ (cat.isActive ? 'status.ACTIVE' : 'status.INACTIVE') | label }}</span></td>
+      <td class="text-right"><button type="button" class="sx-link" (click)="openAddSubCategory(cat)">{{ 'cats.addSub' | label }}</button> <a class="sx-link" [routerLink]="['/portal/pages/inventory/categories', cat.id, 'attributes']">{{ 'cats.details' | label }}</a> <button type="button" class="sx-link" (click)="openEditCategory(cat)">{{ 'list.edit' | label }}</button> <button type="button" class="sx-link sx-red" (click)="confirmDeleteCategory(cat)">{{ 'list.delete' | label }}</button></td>
+    </tr></ng-template>
 
     <!-- PrimeNG 19 names the row-expansion template "expandedrow"; "rowexpansion" is silently ignored. -->
     <ng-template pTemplate="expandedrow" let-cat>
@@ -77,9 +30,9 @@
             <div class="sf-ch" style="margin-bottom:0.6rem;">
               <span class="sf-mu sf-sm" style="font-weight:600;">
                 <i class="pi pi-list" style="margin-right:0.3rem;"></i>
-                Sub-categories of <strong>{{ cat.name }}</strong> ({{ cat.subCategories?.length ?? 0 }})
+                {{ 'cats.subsOf' | label: { name: cat.name } }} ({{ cat.subCategories?.length ?? 0 }})
               </span>
-              <p-button label="Add Sub-Category" icon="pi pi-plus" size="small" severity="secondary"
+              <p-button [label]="'cats.addSub' | label" icon="pi pi-plus" size="small" severity="secondary"
                         [outlined]="true" (onClick)="openAddSubCategory(cat)"></p-button>
             </div>
 
@@ -87,11 +40,11 @@
               <p-table [value]="cat.subCategories" styleClass="p-datatable-sm" [showGridlines]="false">
                 <ng-template pTemplate="header">
                   <tr>
-                    <th>Name</th>
-                    <th style="width:120px;">Code</th>
-                    <th>Description</th>
-                    <th style="width:90px;text-align:center;">Status</th>
-                    <th style="width:110px;text-align:center;">Actions</th>
+                    <th>{{ 'list.name' | label }}</th>
+                    <th style="width:120px;">{{ 'list.code' | label }}</th>
+                    <th>{{ 'list.about' | label }}</th>
+                    <th style="width:90px;text-align:center;">{{ 'list.status' | label }}</th>
+                    <th style="width:140px"></th>
                   </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-sub>
@@ -100,15 +53,13 @@
                     <td><code>{{ sub.code }}</code></td>
                     <td>{{ sub.description || '—' }}</td>
                     <td style="text-align:center;">
-                      <p-tag [value]="sub.isActive ? 'Active' : 'Inactive'"
+                      <p-tag [value]="(sub.isActive ? 'status.ACTIVE' : 'status.INACTIVE') | label"
                              [severity]="sub.isActive ? 'success' : 'secondary'"></p-tag>
                     </td>
                     <td style="text-align:center;">
                       <div style="display:flex;justify-content:center;gap:0.25rem;">
-                        <p-button icon="pi pi-pencil" severity="info" [text]="true" [rounded]="true" size="small"
-                                  (onClick)="openEditSubCategory(cat, sub)" pTooltip="Edit" tooltipPosition="top"></p-button>
-                        <p-button icon="pi pi-trash" severity="danger" [text]="true" [rounded]="true" size="small"
-                                  (onClick)="confirmDeleteSubCategory(cat, sub)" pTooltip="Delete" tooltipPosition="top"></p-button>
+                        <button type="button" class="sx-link" (click)="openEditSubCategory(cat, sub)">{{ 'list.edit' | label }}</button>
+                        <button type="button" class="sx-link sx-red" (click)="confirmDeleteSubCategory(cat, sub)">{{ 'list.delete' | label }}</button>
                       </div>
                     </td>
                   </tr>
@@ -117,8 +68,8 @@
             </ng-container>
             <ng-template #noSubs>
               <p class="sf-mu sf-sm" style="margin:0.25rem 0;font-style:italic;">
-                No sub-categories yet.
-                <a href="javascript:void(0)" (click)="openAddSubCategory(cat)">Add one</a>
+                {{ 'cats.noSubs' | label }}
+                <a href="javascript:void(0)" (click)="openAddSubCategory(cat)">{{ 'cats.addOne' | label }}</a>
               </p>
             </ng-template>
           </div>
@@ -129,7 +80,7 @@
     <ng-template pTemplate="emptymessage">
       <tr>
         <td colspan="7" class="sf-empty">
-          No categories found. <a href="javascript:void(0)" (click)="openAddCategory()">Add the first one.</a>
+          {{ 'cats.empty' | label }} <a href="javascript:void(0)" (click)="openAddCategory()">{{ 'cats.addFirst' | label }}</a>
         </td>
       </tr>
     </ng-template>
@@ -145,50 +96,50 @@
       <div class="sdlg-header">
         <div class="sdlg-header-icon sdlg-icon-blue"><i class="pi pi-tags"></i></div>
         <div class="sdlg-header-text">
-          <div class="sdlg-title">Add Category</div>
-          <div class="sdlg-subtitle">Create a new top-level product category</div>
+          <div class="sdlg-title">{{ 'cats.new' | label }}</div>
+          <div class="sdlg-subtitle">{{ 'cats.newHint' | label }}</div>
         </div>
       </div>
     </ng-template>
     <div class="sdlg-body">
       <form [formGroup]="categoryForm">
         <div class="sdlg-field" *ngIf="standardOptions.length" data-testid="standard-field">
-          <label>Use a standard category <span class="sdlg-optional">optional</span></label>
+          <label>{{ 'cats.standard' | label }} <span class="sdlg-optional">{{ 'list.optional' | label }}</span></label>
           <p-dropdown [options]="standardOptions" optionLabel="label" optionValue="value" [ngModel]="standardId"
                       [ngModelOptions]="{standalone: true}" (ngModelChange)="pickStandard($event)" [showClear]="true"
-                      placeholder="Start from a category of your industry" appendTo="body" styleClass="w-full"
+                      [placeholder]="'cats.standardPick' | label" appendTo="body" styleClass="w-full"
                       data-testid="standard-select"></p-dropdown>
-          <span class="sdlg-hint">Picking one fills in the name and code, and keeps your products matched to the shared catalog.</span>
+          <span class="sdlg-hint">{{ 'cats.standardHint' | label }}</span>
         </div>
         <div class="sdlg-field">
-          <label>Name <span class="sdlg-required">*</span></label>
-          <input pInputText formControlName="name" placeholder="e.g. Office Supplies" maxlength="100" class="w-full"
+          <label>{{ 'list.name' | label }} <span class="sdlg-required">*</span></label>
+          <input pInputText formControlName="name" [placeholder]="'cats.nameExample' | label" maxlength="100" class="w-full"
                  (blur)="checkDuplicateCategoryName()"
                  [ngClass]="{'ng-invalid ng-dirty': duplicateCategoryName}" />
-          <span class="sdlg-error" *ngIf="categoryForm.get('name')?.invalid && categoryForm.get('name')?.touched">Name is required.</span>
-          <p-message *ngIf="duplicateCategoryName" severity="warn" text="A category with this name already exists." styleClass="w-full"></p-message>
+          <span class="sdlg-error" *ngIf="categoryForm.get('name')?.invalid && categoryForm.get('name')?.touched">{{ 'list.needName' | label }}</span>
+          <p-message *ngIf="duplicateCategoryName" severity="warn" [text]="'cats.sameName' | label" styleClass="w-full"></p-message>
         </div>
         <div class="sdlg-field">
-          <label>Code <span class="sdlg-required">*</span> <span class="sdlg-optional">short unique identifier</span></label>
-          <input pInputText formControlName="code" placeholder="e.g. OFFICE" maxlength="20"
+          <label>{{ 'list.code' | label }} <span class="sdlg-required">*</span> <span class="sdlg-optional">{{ 'list.codeHint' | label }}</span></label>
+          <input pInputText formControlName="code" [placeholder]="'cats.codeExample' | label" maxlength="20"
                  style="text-transform:uppercase;" class="w-full"
                  (blur)="checkDuplicateCategoryCode()"
                  [ngClass]="{'ng-invalid ng-dirty': duplicateCategoryCode}" />
-          <span class="sdlg-error" *ngIf="categoryForm.get('code')?.invalid && categoryForm.get('code')?.touched">Code is required.</span>
-          <p-message *ngIf="duplicateCategoryCode" severity="warn" text="A category with this code already exists." styleClass="w-full"></p-message>
+          <span class="sdlg-error" *ngIf="categoryForm.get('code')?.invalid && categoryForm.get('code')?.touched">{{ 'list.needCode' | label }}</span>
+          <p-message *ngIf="duplicateCategoryCode" severity="warn" [text]="'cats.sameCode' | label" styleClass="w-full"></p-message>
         </div>
         <div class="sdlg-field">
-          <label>Description <span class="sdlg-optional">(optional)</span></label>
+          <label>{{ 'list.about' | label }} <span class="sdlg-optional">{{ 'list.optional' | label }}</span></label>
           <textarea pTextarea formControlName="description" rows="3" maxlength="500"
-                    placeholder="Brief description of this category…" class="w-full"></textarea>
+                    [placeholder]="'cats.aboutHint' | label" class="w-full"></textarea>
         </div>
       </form>
     </div>
     <ng-template pTemplate="footer">
       <div class="sdlg-footer">
         <div class="sdlg-footer-btns">
-          <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showCreateCategoryDialog = false"></p-button>
-          <p-button label="Create Category" icon="pi pi-check" [loading]="isSavingCategory" (onClick)="saveCategory()"></p-button>
+          <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true" (onClick)="showCreateCategoryDialog = false"></p-button>
+          <p-button [label]="'cats.create' | label" icon="pi pi-check" [loading]="isSavingCategory" (onClick)="saveCategory()"></p-button>
         </div>
       </div>
     </ng-template>
@@ -201,7 +152,7 @@
       <div class="sdlg-header">
         <div class="sdlg-header-icon sdlg-icon-teal"><i class="pi pi-pencil"></i></div>
         <div class="sdlg-header-text">
-          <div class="sdlg-title">Edit Category</div>
+          <div class="sdlg-title">{{ 'cats.edit' | label }}</div>
           <div class="sdlg-subtitle" *ngIf="editingCategory">{{ editingCategory.name }}</div>
         </div>
       </div>
@@ -209,32 +160,32 @@
     <div class="sdlg-body">
       <form [formGroup]="editCategoryForm">
         <div class="sdlg-field">
-          <label>Code</label>
+          <label>{{ 'list.code' | label }}</label>
           <input pInputText [value]="editingCategory?.code ?? ''" [readonly]="true"
                  class="w-full sdlg-readonly-input" style="text-transform:uppercase;" />
-          <span class="sdlg-hint">Code cannot be changed after creation.</span>
+          <span class="sdlg-hint">{{ 'list.codeFixed' | label }}</span>
         </div>
         <div class="sdlg-field">
-          <label>Name <span class="sdlg-required">*</span></label>
+          <label>{{ 'list.name' | label }} <span class="sdlg-required">*</span></label>
           <input pInputText formControlName="name" maxlength="100" class="w-full" />
-          <span class="sdlg-error" *ngIf="editCategoryForm.get('name')?.invalid && editCategoryForm.get('name')?.touched">Name is required.</span>
+          <span class="sdlg-error" *ngIf="editCategoryForm.get('name')?.invalid && editCategoryForm.get('name')?.touched">{{ 'list.needName' | label }}</span>
         </div>
         <div class="sdlg-field">
-          <label>Description <span class="sdlg-optional">(optional)</span></label>
+          <label>{{ 'list.about' | label }} <span class="sdlg-optional">{{ 'list.optional' | label }}</span></label>
           <textarea pTextarea formControlName="description" rows="3" maxlength="500" class="w-full"></textarea>
         </div>
         <div class="sdlg-toggle-row">
           <p-checkbox formControlName="isActive" [binary]="true" inputId="editCatActive"></p-checkbox>
-          <label for="editCatActive" class="sdlg-toggle-label">Active</label>
-          <span class="sdlg-toggle-hint">Inactive categories are hidden from product pickers</span>
+          <label for="editCatActive" class="sdlg-toggle-label">{{ 'list.active' | label }}</label>
+          <span class="sdlg-toggle-hint">{{ 'cats.inactiveHint' | label }}</span>
         </div>
       </form>
     </div>
     <ng-template pTemplate="footer">
       <div class="sdlg-footer">
         <div class="sdlg-footer-btns">
-          <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showEditCategoryDialog = false"></p-button>
-          <p-button label="Save Changes" icon="pi pi-check" [loading]="isUpdatingCategory" (onClick)="saveEditCategory()"></p-button>
+          <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true" (onClick)="showEditCategoryDialog = false"></p-button>
+          <p-button [label]="'list.save' | label" icon="pi pi-check" [loading]="isUpdatingCategory" (onClick)="saveEditCategory()"></p-button>
         </div>
       </div>
     </ng-template>
@@ -248,36 +199,36 @@
       <div class="sdlg-header">
         <div class="sdlg-header-icon sdlg-icon-amber"><i class="pi pi-ban"></i></div>
         <div class="sdlg-header-text">
-          <div class="sdlg-title">Cannot Delete Category</div>
-          <div class="sdlg-subtitle" *ngIf="deactivatingCategory">{{ deactivatingCategory.name }} is still referenced</div>
+          <div class="sdlg-title">{{ 'cats.cannotDelete' | label }}</div>
+          <div class="sdlg-subtitle" *ngIf="deactivatingCategory">{{ 'cats.stillUsed' | label: { name: deactivatingCategory.name } }}</div>
         </div>
       </div>
     </ng-template>
     <div class="sdlg-body" *ngIf="deactivatingCategory && deleteConflict">
       <div class="sdlg-warn-banner">
         <i class="pi pi-exclamation-triangle"></i>
-        <span><strong>{{ deactivatingCategory.name }}</strong> cannot be permanently deleted because it is still in use.</span>
+        <span>{{ 'cats.stillUsed' | label: { name: deactivatingCategory.name } }}</span>
       </div>
       <ul class="sdlg-conflict-list">
         <li *ngIf="deleteConflict.referencedProductCount > 0">
           <i class="pi pi-box"></i>
-          Referenced by <strong>{{ deleteConflict.referencedProductCount }}</strong> product{{ deleteConflict.referencedProductCount !== 1 ? 's' : '' }}
+          {{ 'cats.usedItems' | label: { n: deleteConflict.referencedProductCount } }}
         </li>
         <li *ngIf="deleteConflict.referencedSubCategoryCount > 0">
           <i class="pi pi-list"></i>
-          Has <strong>{{ deleteConflict.referencedSubCategoryCount }}</strong> sub-categor{{ deleteConflict.referencedSubCategoryCount !== 1 ? 'ies' : 'y' }}
+          {{ 'cats.usedSubs' | label: { n: deleteConflict.referencedSubCategoryCount } }}
         </li>
       </ul>
       <div class="sdlg-info-banner">
         <i class="pi pi-info-circle"></i>
-        <span>You can <strong>deactivate</strong> it instead — it will be hidden from product pickers and reports without removing any data.</span>
+        <span>{{ 'cats.insteadText' | label }}</span>
       </div>
     </div>
     <ng-template pTemplate="footer">
       <div class="sdlg-footer">
         <div class="sdlg-footer-btns">
-          <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showDeactivateDialog = false"></p-button>
-          <p-button label="Deactivate Instead" icon="pi pi-ban" severity="warn"
+          <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true" (onClick)="showDeactivateDialog = false"></p-button>
+          <p-button [label]="'cats.instead' | label" icon="pi pi-ban" severity="warn"
                     [loading]="isDeactivating" (onClick)="deactivateCategory()"></p-button>
         </div>
       </div>
@@ -291,8 +242,8 @@
       <div class="sdlg-header">
         <div class="sdlg-header-icon sdlg-icon-purple"><i class="pi pi-list"></i></div>
         <div class="sdlg-header-text">
-          <div class="sdlg-title">Add Sub-Category</div>
-          <div class="sdlg-subtitle" *ngIf="selectedCategory">Under &ldquo;{{ selectedCategory.name }}&rdquo;</div>
+          <div class="sdlg-title">{{ 'cats.addSub' | label }}</div>
+          <div class="sdlg-subtitle" *ngIf="selectedCategory">{{ 'cats.under' | label: { name: selectedCategory.name } }}</div>
         </div>
       </div>
     </ng-template>
@@ -303,10 +254,10 @@
       <div class="sdlg-parent-context" *ngIf="selectedCategory">
         <div class="spc-icon"><i class="pi pi-tags"></i></div>
         <div class="spc-text">
-          <div class="spc-label">Parent Category</div>
+          <div class="spc-label">{{ 'cats.inside' | label }}</div>
           <div class="spc-name">{{ selectedCategory.name }} <code style="font-size:.75rem;color:var(--sms-text-faint);margin-left:.3rem;">{{ selectedCategory.code }}</code></div>
         </div>
-        <span class="spc-badge">{{ selectedCategory!.subCategories.length }} existing</span>
+        <span class="spc-badge">{{ 'cats.existing' | label: { n: selectedCategory!.subCategories.length } }}</span>
       </div>
 
       <ng-container *ngIf="selectedCategory?.subCategories?.length">
@@ -319,33 +270,33 @@
         </div>
       </ng-container>
       <div class="sdlg-subcats-empty" *ngIf="!selectedCategory?.subCategories?.length">
-        No sub-categories yet — be the first to add one.
+        {{ 'cats.noSubs' | label }}
       </div>
 
-      <div class="sdlg-section-sep"><i class="pi pi-plus-circle"></i><span>New Sub-Category</span></div>
+      <div class="sdlg-section-sep"><i class="pi pi-plus-circle"></i><span>{{ 'cats.newSub' | label }}</span></div>
 
       <form [formGroup]="subCategoryForm">
         <div class="sdlg-field">
-          <label>Name <span class="sdlg-required">*</span></label>
-          <input pInputText formControlName="name" placeholder="e.g. Stationery" maxlength="100" class="w-full"
+          <label>{{ 'list.name' | label }} <span class="sdlg-required">*</span></label>
+          <input pInputText formControlName="name" [placeholder]="'cats.subNameExample' | label" maxlength="100" class="w-full"
                  (blur)="checkDuplicateSubCategoryName()"
                  [ngClass]="{'ng-invalid ng-dirty': duplicateSubCategoryName}" />
-          <span class="sdlg-error" *ngIf="subCategoryForm.get('name')?.invalid && subCategoryForm.get('name')?.touched">Name is required.</span>
-          <p-message *ngIf="duplicateSubCategoryName" severity="warn" text="A sub-category with this name already exists." styleClass="w-full"></p-message>
+          <span class="sdlg-error" *ngIf="subCategoryForm.get('name')?.invalid && subCategoryForm.get('name')?.touched">{{ 'list.needName' | label }}</span>
+          <p-message *ngIf="duplicateSubCategoryName" severity="warn" [text]="'cats.subSameName' | label" styleClass="w-full"></p-message>
         </div>
         <div class="sdlg-field">
-          <label>Code <span class="sdlg-required">*</span></label>
-          <input pInputText formControlName="code" placeholder="e.g. STAT" maxlength="20"
+          <label>{{ 'list.code' | label }} <span class="sdlg-required">*</span></label>
+          <input pInputText formControlName="code" [placeholder]="'cats.subCodeExample' | label" maxlength="20"
                  style="text-transform:uppercase;" class="w-full"
                  (blur)="checkDuplicateSubCategoryCode()"
                  [ngClass]="{'ng-invalid ng-dirty': duplicateSubCategoryCode}" />
-          <span class="sdlg-error" *ngIf="subCategoryForm.get('code')?.invalid && subCategoryForm.get('code')?.touched">Code is required.</span>
-          <p-message *ngIf="duplicateSubCategoryCode" severity="warn" text="A sub-category with this code already exists." styleClass="w-full"></p-message>
+          <span class="sdlg-error" *ngIf="subCategoryForm.get('code')?.invalid && subCategoryForm.get('code')?.touched">{{ 'list.needCode' | label }}</span>
+          <p-message *ngIf="duplicateSubCategoryCode" severity="warn" [text]="'cats.subSameCode' | label" styleClass="w-full"></p-message>
         </div>
         <div class="sdlg-field">
-          <label>Description <span class="sdlg-optional">(optional)</span></label>
+          <label>{{ 'list.about' | label }} <span class="sdlg-optional">{{ 'list.optional' | label }}</span></label>
           <textarea pTextarea formControlName="description" rows="2" maxlength="500"
-                    placeholder="Brief description…" class="w-full"></textarea>
+                    [placeholder]="'cats.aboutHint' | label" class="w-full"></textarea>
         </div>
       </form>
     </div>
@@ -353,8 +304,8 @@
     <ng-template pTemplate="footer">
       <div class="sdlg-footer">
         <div class="sdlg-footer-btns">
-          <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showSubCategoryDialog = false"></p-button>
-          <p-button label="Add Sub-Category" icon="pi pi-plus" [loading]="isSavingSubCategory" (onClick)="saveSubCategory()"></p-button>
+          <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true" (onClick)="showSubCategoryDialog = false"></p-button>
+          <p-button [label]="'cats.addSub' | label" icon="pi pi-plus" [loading]="isSavingSubCategory" (onClick)="saveSubCategory()"></p-button>
         </div>
       </div>
     </ng-template>
@@ -367,7 +318,7 @@
       <div class="sdlg-header">
         <div class="sdlg-header-icon sdlg-icon-teal"><i class="pi pi-pencil"></i></div>
         <div class="sdlg-header-text">
-          <div class="sdlg-title">Edit Sub-Category</div>
+          <div class="sdlg-title">{{ 'cats.editSub' | label }}</div>
           <div class="sdlg-subtitle" *ngIf="editingSubCategory">{{ editingSubCategory.name }}</div>
         </div>
       </div>
@@ -375,40 +326,40 @@
     <div class="sdlg-body">
       <form [formGroup]="editSubCategoryForm">
         <div class="sdlg-field">
-          <label>Code</label>
+          <label>{{ 'list.code' | label }}</label>
           <input pInputText [value]="editingSubCategory?.code ?? ''" [readonly]="true"
                  class="w-full sdlg-readonly-input" style="text-transform:uppercase;" />
-          <span class="sdlg-hint">Code cannot be changed after creation.</span>
+          <span class="sdlg-hint">{{ 'list.codeFixed' | label }}</span>
         </div>
         <div class="sdlg-field">
-          <label>Name <span class="sdlg-required">*</span></label>
+          <label>{{ 'list.name' | label }} <span class="sdlg-required">*</span></label>
           <input pInputText formControlName="name" maxlength="100" class="w-full" />
-          <span class="sdlg-error" *ngIf="editSubCategoryForm.get('name')?.invalid && editSubCategoryForm.get('name')?.touched">Name is required.</span>
+          <span class="sdlg-error" *ngIf="editSubCategoryForm.get('name')?.invalid && editSubCategoryForm.get('name')?.touched">{{ 'list.needName' | label }}</span>
         </div>
         <div class="sdlg-field">
-          <label>Parent Category <span class="sdlg-required">*</span></label>
+          <label>{{ 'cats.inside' | label }} <span class="sdlg-required">*</span></label>
           <p-dropdown formControlName="categoryId" [options]="categoryDropdownOptions"
                       optionLabel="label" optionValue="value"
-                      placeholder="Select parent category" styleClass="w-full" appendTo="body"></p-dropdown>
-          <span class="sdlg-hint">Changing the parent re-assigns this sub-category without affecting products.</span>
-          <span class="sdlg-error" *ngIf="editSubCategoryForm.get('categoryId')?.invalid && editSubCategoryForm.get('categoryId')?.touched">Parent category is required.</span>
+                      [placeholder]="'cats.pickParent' | label" styleClass="w-full" appendTo="body"></p-dropdown>
+          <span class="sdlg-hint">{{ 'cats.moveHint' | label }}</span>
+          <span class="sdlg-error" *ngIf="editSubCategoryForm.get('categoryId')?.invalid && editSubCategoryForm.get('categoryId')?.touched">{{ 'cats.needParent' | label }}</span>
         </div>
         <div class="sdlg-field">
-          <label>Description <span class="sdlg-optional">(optional)</span></label>
+          <label>{{ 'list.about' | label }} <span class="sdlg-optional">{{ 'list.optional' | label }}</span></label>
           <textarea pTextarea formControlName="description" rows="3" maxlength="500" class="w-full"></textarea>
         </div>
         <div class="sdlg-toggle-row">
           <p-checkbox formControlName="isActive" [binary]="true" inputId="editSubCatActive"></p-checkbox>
-          <label for="editSubCatActive" class="sdlg-toggle-label">Active</label>
-          <span class="sdlg-toggle-hint">Inactive sub-categories are hidden from product pickers</span>
+          <label for="editSubCatActive" class="sdlg-toggle-label">{{ 'list.active' | label }}</label>
+          <span class="sdlg-toggle-hint">{{ 'cats.subInactiveHint' | label }}</span>
         </div>
       </form>
     </div>
     <ng-template pTemplate="footer">
       <div class="sdlg-footer">
         <div class="sdlg-footer-btns">
-          <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showEditSubCategoryDialog = false"></p-button>
-          <p-button label="Save Changes" icon="pi pi-check" [loading]="isUpdatingSubCategory" (onClick)="saveEditSubCategory()"></p-button>
+          <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true" (onClick)="showEditSubCategoryDialog = false"></p-button>
+          <p-button [label]="'list.save' | label" icon="pi pi-check" [loading]="isUpdatingSubCategory" (onClick)="saveEditSubCategory()"></p-button>
         </div>
       </div>
     </ng-template>
@@ -422,26 +373,26 @@
       <div class="sdlg-header">
         <div class="sdlg-header-icon sdlg-icon-amber"><i class="pi pi-ban"></i></div>
         <div class="sdlg-header-text">
-          <div class="sdlg-title">Cannot Delete Sub-Category</div>
-          <div class="sdlg-subtitle" *ngIf="deactivatingSubCategory">{{ deactivatingSubCategory.name }} is still in use</div>
+          <div class="sdlg-title">{{ 'cats.cannotDeleteSub' | label }}</div>
+          <div class="sdlg-subtitle" *ngIf="deactivatingSubCategory">{{ 'cats.stillUsed' | label: { name: deactivatingSubCategory.name } }}</div>
         </div>
       </div>
     </ng-template>
     <div class="sdlg-body" *ngIf="deactivatingSubCategory && deleteSubConflict">
       <div class="sdlg-warn-banner">
         <i class="pi pi-exclamation-triangle"></i>
-        <span><strong>{{ deactivatingSubCategory.name }}</strong> is referenced by <strong>{{ deleteSubConflict.referencedProductCount }}</strong> product{{ deleteSubConflict.referencedProductCount !== 1 ? 's' : '' }} and cannot be permanently deleted.</span>
+        <span>{{ 'cats.usedItems' | label: { n: deleteSubConflict.referencedProductCount } }}</span>
       </div>
       <div class="sdlg-info-banner">
         <i class="pi pi-info-circle"></i>
-        <span>You can <strong>deactivate</strong> it instead — it will be hidden from product pickers without removing any data.</span>
+        <span>{{ 'cats.insteadText' | label }}</span>
       </div>
     </div>
     <ng-template pTemplate="footer">
       <div class="sdlg-footer">
         <div class="sdlg-footer-btns">
-          <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="showDeactivateSubDialog = false"></p-button>
-          <p-button label="Deactivate Instead" icon="pi pi-ban" severity="warn"
+          <p-button [label]="'common.cancel' | label" severity="secondary" [text]="true" (onClick)="showDeactivateSubDialog = false"></p-button>
+          <p-button [label]="'cats.instead' | label" icon="pi pi-ban" severity="warn"
                     [loading]="isDeactivatingSub" (onClick)="deactivateSubCategory()"></p-button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -25,6 +25,7 @@ import {
 } from '../../../services/inventory.service';
 import { ProductCatalogService, inTreeOrder } from '../../../services/product-catalog.service';
 import { FLOW } from '../../../shared/flow';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
 
 @Component({
   selector: 'app-category-list',
@@ -34,13 +35,14 @@ import { FLOW } from '../../../shared/flow';
     ButtonModule, InputTextModule, TextareaModule, DialogModule,
     TableModule, TagModule, ToastModule, TooltipModule, DividerModule,
     ConfirmDialogModule, MessageModule, CheckboxModule, DropdownModule,
-    ...FLOW
+    LabelPipe, ...FLOW
   ],
   templateUrl: './category-list.component.html',
   styleUrls: ['./category-list.component.scss'],
   providers: [MessageService, ConfirmationService]
 })
 export class CategoryListComponent implements OnInit {
+  private readonly labels = inject(Labels);
   categories: CategoryModel[] = [];
   isLoading = false;
 
@@ -135,7 +137,7 @@ export class CategoryListComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load categories.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -175,11 +177,11 @@ export class CategoryListComponent implements OnInit {
     this.checkDuplicateCategoryName();
     this.checkDuplicateCategoryCode();
     if (this.duplicateCategoryName) {
-      this.messageService.add({ severity: 'warn', summary: 'Duplicate', detail: 'A category with this name already exists.' });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('cats.twice'), detail: this.labels.get('cats.sameName') });
       return;
     }
     if (this.duplicateCategoryCode) {
-      this.messageService.add({ severity: 'warn', summary: 'Duplicate', detail: 'A category with this code already exists.' });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('cats.twice'), detail: this.labels.get('cats.sameCode') });
       return;
     }
     this.isSavingCategory = true;
@@ -194,15 +196,15 @@ export class CategoryListComponent implements OnInit {
         this.isSavingCategory = false;
         if (res.success) {
           this.showCreateCategoryDialog = false;
-          this.messageService.add({ severity: 'success', summary: 'Created', detail: 'Category created.' });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('list.savedText', { name: v.name }) });
           this.load();
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to create category.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notSaved') });
         }
       },
       error: (err) => {
         this.isSavingCategory = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to create category.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('list.notSaved') });
       }
     });
   }
@@ -232,16 +234,16 @@ export class CategoryListComponent implements OnInit {
         this.isUpdatingCategory = false;
         if (res.success) {
           this.showEditCategoryDialog = false;
-          this.messageService.add({ severity: 'success', summary: 'Updated', detail: 'Category updated.' });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('list.savedText', { name: v.name }) });
           this.load();
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to update category.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notSaved') });
         }
       },
       error: (err) => {
         this.isUpdatingCategory = false;
-        const msg = err?.error?.message ?? 'Failed to update category.';
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: msg });
+        const msg = err?.error?.message ?? this.labels.get('list.notSaved');
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: msg });
       }
     });
   }
@@ -250,21 +252,21 @@ export class CategoryListComponent implements OnInit {
 
   confirmDeleteCategory(cat: CategoryModel): void {
     this.confirmationService.confirm({
-      message: `Delete category <strong>${cat.name}</strong>? This action is permanent.`,
-      header: 'Delete Category',
+      message: this.labels.get('cats.deleteText', { name: `<strong>${cat.name}</strong>` }),
+      header: this.labels.get('cats.deleteTitle'),
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Delete',
+      acceptLabel: this.labels.get('list.delete'),
       acceptButtonStyleClass: 'p-button-danger',
-      rejectLabel: 'Cancel',
+      rejectLabel: this.labels.get('common.cancel'),
       rejectButtonStyleClass: 'p-button-text',
       accept: () => {
         this.inventoryService.deleteCategory(cat.id).subscribe({
           next: (res) => {
             if (res.success) {
-              this.messageService.add({ severity: 'success', summary: 'Deleted', detail: `Category "${cat.name}" deleted.` });
+              this.messageService.add({ severity: 'success', summary: this.labels.get('list.deleted'), detail: this.labels.get('list.deletedText', { name: cat.name }) });
               this.load();
             } else {
-              this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to delete category.' });
+              this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notDeleted') });
             }
           },
           error: (err) => {
@@ -273,7 +275,7 @@ export class CategoryListComponent implements OnInit {
               this.deleteConflict = err.error?.result ?? { referencedProductCount: 0, referencedSubCategoryCount: 0 };
               this.showDeactivateDialog = true;
             } else {
-              this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to delete category.' });
+              this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('list.notDeleted') });
             }
           }
         });
@@ -289,15 +291,15 @@ export class CategoryListComponent implements OnInit {
         this.isDeactivating = false;
         if (res.success) {
           this.showDeactivateDialog = false;
-          this.messageService.add({ severity: 'success', summary: 'Deactivated', detail: `Category "${this.deactivatingCategory!.name}" has been deactivated.` });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.done'), detail: this.labels.get('list.nowInactive', { name: this.deactivatingCategory!.name }) });
           this.load();
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to deactivate category.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notInactive') });
         }
       },
       error: (err) => {
         this.isDeactivating = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to deactivate category.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('list.notInactive') });
       }
     });
   }
@@ -317,11 +319,11 @@ export class CategoryListComponent implements OnInit {
     this.checkDuplicateSubCategoryName();
     this.checkDuplicateSubCategoryCode();
     if (this.duplicateSubCategoryName) {
-      this.messageService.add({ severity: 'warn', summary: 'Duplicate', detail: 'A sub-category with this name already exists under this category.' });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('cats.twice'), detail: this.labels.get('cats.subSameName') });
       return;
     }
     if (this.duplicateSubCategoryCode) {
-      this.messageService.add({ severity: 'warn', summary: 'Duplicate', detail: 'A sub-category with this code already exists under this category.' });
+      this.messageService.add({ severity: 'warn', summary: this.labels.get('cats.twice'), detail: this.labels.get('cats.subSameCode') });
       return;
     }
     this.isSavingSubCategory = true;
@@ -335,15 +337,15 @@ export class CategoryListComponent implements OnInit {
         this.isSavingSubCategory = false;
         if (res.success) {
           this.showSubCategoryDialog = false;
-          this.messageService.add({ severity: 'success', summary: 'Created', detail: `Sub-category added to "${this.selectedCategory!.name}".` });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('list.savedText', { name: v.name }) });
           this.load();
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to create sub-category.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notSaved') });
         }
       },
       error: (err) => {
         this.isSavingSubCategory = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to create sub-category.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('list.notSaved') });
       }
     });
   }
@@ -378,16 +380,16 @@ export class CategoryListComponent implements OnInit {
         this.isUpdatingSubCategory = false;
         if (res.success) {
           this.showEditSubCategoryDialog = false;
-          this.messageService.add({ severity: 'success', summary: 'Updated', detail: 'Sub-category updated.' });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('list.savedText', { name: v.name }) });
           this.load();
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to update sub-category.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notSaved') });
         }
       },
       error: (err) => {
         this.isUpdatingSubCategory = false;
-        const msg = err?.error?.message ?? 'Failed to update sub-category.';
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: msg });
+        const msg = err?.error?.message ?? this.labels.get('list.notSaved');
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: msg });
       }
     });
   }
@@ -396,21 +398,21 @@ export class CategoryListComponent implements OnInit {
 
   confirmDeleteSubCategory(cat: CategoryModel, sub: SubCategoryModel): void {
     this.confirmationService.confirm({
-      message: `Delete sub-category <strong>${sub.name}</strong>? This action is permanent.`,
-      header: 'Delete Sub-Category',
+      message: this.labels.get('cats.deleteText', { name: `<strong>${sub.name}</strong>` }),
+      header: this.labels.get('cats.deleteSubTitle'),
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Delete',
+      acceptLabel: this.labels.get('list.delete'),
       acceptButtonStyleClass: 'p-button-danger',
-      rejectLabel: 'Cancel',
+      rejectLabel: this.labels.get('common.cancel'),
       rejectButtonStyleClass: 'p-button-text',
       accept: () => {
         this.inventoryService.deleteSubCategory(sub.id).subscribe({
           next: (res) => {
             if (res.success) {
-              this.messageService.add({ severity: 'success', summary: 'Deleted', detail: `Sub-category "${sub.name}" deleted.` });
+              this.messageService.add({ severity: 'success', summary: this.labels.get('list.deleted'), detail: this.labels.get('list.deletedText', { name: sub.name }) });
               this.load();
             } else {
-              this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to delete sub-category.' });
+              this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notDeleted') });
             }
           },
           error: (err) => {
@@ -419,7 +421,7 @@ export class CategoryListComponent implements OnInit {
               this.deleteSubConflict = err.error?.result ?? { referencedProductCount: 0 };
               this.showDeactivateSubDialog = true;
             } else {
-              this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to delete sub-category.' });
+              this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('list.notDeleted') });
             }
           }
         });
@@ -435,15 +437,15 @@ export class CategoryListComponent implements OnInit {
         this.isDeactivatingSub = false;
         if (res.success) {
           this.showDeactivateSubDialog = false;
-          this.messageService.add({ severity: 'success', summary: 'Deactivated', detail: `Sub-category "${this.deactivatingSubCategory!.name}" has been deactivated.` });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.done'), detail: this.labels.get('list.nowInactive', { name: this.deactivatingSubCategory!.name }) });
           this.load();
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to deactivate.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notInactive') });
         }
       },
       error: (err) => {
         this.isDeactivatingSub = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to deactivate.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('list.notInactive') });
       }
     });
   }
