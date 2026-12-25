@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -25,6 +25,7 @@ import {
 } from '../../../../services/inventory.service';
 import { CountriesService, CountryModel } from '../../../../services/countries.service';
 import { CitiesService, CityModel } from '../../../../services/cities.service';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
 
 @Component({
   selector: 'app-warehouse-list',
@@ -34,15 +35,17 @@ import { CitiesService, CityModel } from '../../../../services/cities.service';
     ButtonModule, CardModule, TagModule, ToastModule,
     DialogModule, InputTextModule, TooltipModule, DividerModule,
     ConfirmDialogModule, CheckboxModule, DropdownModule, TableModule,
-    ...FLOW
+    LabelPipe, ...FLOW
   ],
   templateUrl: './warehouse-list.component.html',
   styleUrls: ['./warehouse-list.component.scss'],
   providers: [MessageService, ConfirmationService]
 })
 export class WarehouseListComponent implements OnInit {
+  private readonly labels = inject(Labels);
   warehouses: WarehouseModel[] = [];
   isLoading = true;
+  more = false;
 
   countryOptions:     { label: string; value: string }[] = [];
   createCityOptions:  { label: string; value: string }[] = [];
@@ -219,11 +222,11 @@ export class WarehouseListComponent implements OnInit {
       next: (res) => {
         this.isLoading = false;
         this.warehouses = res.success ? (res.result ?? []) : [];
-        if (!res.success) this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed to load warehouses.' });
+        if (!res.success) this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('places.failed') });
       },
       error: (err) => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to load warehouses.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('places.failed') });
       }
     });
   }
@@ -278,15 +281,15 @@ export class WarehouseListComponent implements OnInit {
         this.isCreating = false;
         this.showCreateDialog = false;
         if (res.success) {
-          this.messageService.add({ severity: 'success', summary: 'Created', detail: `Warehouse "${payload.name}" created.` });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('list.savedText', { name: payload.name }) });
           this.loadWarehouses();
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message });
         }
       },
       error: (err) => {
         this.isCreating = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to create warehouse.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('list.notSaved') });
       }
     });
   }
@@ -372,40 +375,40 @@ export class WarehouseListComponent implements OnInit {
       next: (res) => {
         this.isSaving = false;
         if (res.success) {
-          this.messageService.add({ severity: 'success', summary: 'Updated', detail: 'Warehouse updated successfully.' });
+          this.messageService.add({ severity: 'success', summary: this.labels.get('list.saved'), detail: this.labels.get('list.savedText', { name: payload.name ?? '' }) });
           this.showEditDialog = false;
           this.loadWarehouses();
         } else {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Update failed.' });
+          this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notSaved') });
         }
       },
       error: (err) => {
         this.isSaving = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Update failed.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('list.notSaved') });
       }
     });
   }
 
   confirmDelete(wh: WarehouseModel) {
     this.confirmationService.confirm({
-      message: `Deactivate warehouse "${wh.name}"? Its stock records will be preserved.`,
-      header: 'Deactivate Warehouse',
+      message: this.labels.get('places.inactiveText', { name: wh.name }),
+      header: this.labels.get('places.inactiveTitle'),
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Deactivate',
+      acceptLabel: this.labels.get('list.makeInactive'),
       acceptButtonStyleClass: 'p-button-danger',
-      rejectLabel: 'Cancel',
+      rejectLabel: this.labels.get('common.cancel'),
       rejectButtonStyleClass: 'p-button-text',
       accept: () => {
         this.inventoryService.deleteWarehouse(wh.id).subscribe({
           next: (res) => {
             if (res.success) {
-              this.messageService.add({ severity: 'success', summary: 'Deactivated', detail: `${wh.name} has been deactivated.` });
+              this.messageService.add({ severity: 'success', summary: this.labels.get('list.done'), detail: this.labels.get('list.nowInactive', { name: wh.name }) });
               this.loadWarehouses();
             } else {
-              this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Failed.' });
+              this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notInactive') });
             }
           },
-          error: (err) => this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed.' })
+          error: (err) => this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err.error?.message || this.labels.get('list.notInactive') })
         });
       }
     });

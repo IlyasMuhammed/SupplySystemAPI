@@ -1,97 +1,32 @@
 <p-toast></p-toast>
 
-<sf-page [crumbs]="['Inventory', 'Warehouses']">
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Add Warehouse" icon="pi pi-plus" (onClick)="openCreateDialog()"></p-button>
-  </div>
-
-  <div class="sf-body">
-  <div class="sf-lr-head">
-    <div>
-      <h1>Warehouses <span class="sf-count">{{ warehouses.length }}</span></h1>
-      <div class="sf-sub">Manage storage locations and view stock levels</div>
-    </div>
-  </div>
-
-  <!-- ── Stat Cards ───────────────────────────────────────────────────────── -->
-  <div class="sf-grid sf-tiles" *ngIf="!isLoading">
-    <div class="sf-tile">
-      <span class="l">Total Warehouses</span>
-      <span class="v">{{ warehouses.length }}</span>
-    </div>
-    <div class="sf-tile">
-      <span class="l">Active</span>
-      <span class="v ok">{{ activeCount }}</span>
-    </div>
-    <div class="sf-tile">
-      <span class="l">Inactive</span>
-      <span class="v">{{ warehouses.length - activeCount }}</span>
-    </div>
-  </div>
-
+<sf-page [crumbs]="[('group.items' | label), ('places.title' | label)]">
+  <div class="sf-body sx">
+    <div class="sf-lr-head"><div><h1>{{ 'places.title' | label }} <span class="sf-count">{{ warehouses.length }}</span></h1><div class="sf-sub">{{ 'places.subtitle' | label: { active: activeCount, inactive: warehouses.length - activeCount } }}</div></div><div class="sx-act"><p-button [label]="'places.new' | label" icon="pi pi-plus" (onClick)="openCreateDialog()"></p-button></div></div>
   <!-- ── Loading ──────────────────────────────────────────────────────────── -->
   <div *ngIf="isLoading" class="sf-card sf-empty">
     <i class="pi pi-spin pi-spinner" style="font-size:2rem;color:var(--sms-primary-text)"></i>
-    <p style="margin-top:.75rem">Loading warehouses…</p>
+    <p style="margin-top:.75rem">{{ 'places.loading' | label }}</p>
   </div>
 
   <!-- ── Empty State ──────────────────────────────────────────────────────── -->
   <div *ngIf="!isLoading && warehouses.length === 0" class="sf-card sf-empty empty-state">
     <i class="pi pi-building"></i>
-    <p class="empty-title">No warehouses found</p>
-    <p class="empty-sub">Add your first warehouse to start tracking inventory.</p>
-    <p-button label="Add Warehouse" icon="pi pi-plus" styleClass="mt-3"
+    <p class="empty-title">{{ 'places.none' | label }}</p>
+    <p class="empty-sub">{{ 'places.noneHint' | label }}</p>
+    <p-button [label]="'places.new' | label" icon="pi pi-plus" styleClass="mt-3"
               (onClick)="openCreateDialog()"></p-button>
   </div>
 
   <!-- ── Warehouse table ───────────────────────────────────────────────────── -->
   <div *ngIf="!isLoading && warehouses.length > 0" class="sf-card p0">
     <p-table [value]="warehouses" styleClass="p-datatable-sm" [tableStyle]="{'min-width':'56rem'}">
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Warehouse</th>
-          <th>Code</th>
-          <th>Location</th>
-          <th>Contact</th>
-          <th>Created</th>
-          <th>Status</th>
-          <th class="text-right" style="width:13rem"></th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-wh>
-        <tr [class.warehouse-row--inactive]="!wh.isActive">
-          <td>
-            <a *ngIf="wh.isActive; else plainName" href="javascript:void(0)" (click)="viewWarehouse(wh.id)"><strong>{{ wh.name }}</strong></a>
-            <ng-template #plainName><strong>{{ wh.name }}</strong></ng-template>
-            <div class="sf-mu sf-sm" *ngIf="wh.address">{{ wh.address }}</div>
-          </td>
-          <td><span class="sf-mono">{{ wh.code }}</span></td>
-          <td>{{ getLocation(wh) }}</td>
-          <td>
-            <span *ngIf="wh.contactName">{{ wh.contactName }}</span>
-            <div class="sf-mu sf-sm" *ngIf="wh.contactPhone">{{ wh.contactPhone }}</div>
-            <span *ngIf="!wh.contactName && !wh.contactPhone" class="sf-mu">—</span>
-          </td>
-          <td>{{ wh.createdDate | date:'dd MMM yyyy' }}</td>
-          <td>
-            <p-tag [value]="wh.isActive ? 'Active' : 'Inactive'"
-                   [severity]="wh.isActive ? 'success' : 'secondary'"></p-tag>
-          </td>
-          <td class="text-right" style="white-space:nowrap">
-            <p-button label="View Stock" icon="pi pi-chart-bar" [text]="true" size="small"
-                      [disabled]="!wh.isActive" (onClick)="viewWarehouse(wh.id)"
-                      [pTooltip]="!wh.isActive ? 'Warehouse is inactive' : ''"
-                      tooltipPosition="top"></p-button>
-            <p-button icon="pi pi-pencil" severity="secondary" [text]="true" size="small"
-                      pTooltip="Edit" tooltipPosition="top"
-                      (onClick)="openEditDialog(wh)"></p-button>
-            <p-button icon="pi pi-ban" severity="danger" [text]="true" size="small"
-                      [pTooltip]="wh.isActive ? 'Deactivate' : 'Already inactive'"
-                      tooltipPosition="top" [disabled]="!wh.isActive"
-                      (onClick)="confirmDelete(wh)"></p-button>
-          </td>
-        </tr>
-      </ng-template>
+      <ng-template pTemplate="header"><tr><th>{{ 'places.place' | label }}</th><th>{{ 'places.address' | label }}</th><th>{{ 'places.city' | label }}</th><th>{{ 'places.person' | label }}</th><th>{{ 'places.phone' | label }}</th><th>{{ 'list.code' | label }}</th><th>{{ 'places.added' | label }}</th><th>{{ 'list.status' | label }}</th><th></th></tr></ng-template>
+      <ng-template pTemplate="body" let-wh><tr [class.warehouse-row--inactive]="!wh.isActive">
+        <td><a *ngIf="wh.isActive; else plainName" href="javascript:void(0)" (click)="viewWarehouse(wh.id)"><strong>{{ wh.name }}</strong></a><ng-template #plainName><strong>{{ wh.name }}</strong></ng-template></td><td>{{ wh.address || '—' }}</td><td>{{ getLocation(wh) }}</td><td>{{ wh.contactName || '—' }}</td><td>{{ wh.contactPhone || '—' }}</td>
+        <td><span class="sf-mono">{{ wh.code }}</span></td><td>{{ wh.createdDate | date:'dd MMM yyyy' }}</td><td><span class="sf-pill" [class.ok]="wh.isActive">{{ (wh.isActive ? 'status.ACTIVE' : 'status.INACTIVE') | label }}</span></td>
+        <td class="text-right"><button *ngIf="wh.isActive" type="button" class="sx-link sx-red" (click)="confirmDelete(wh)">{{ 'list.makeInactive' | label }}</button> <button type="button" class="sx-link" (click)="openEditDialog(wh)">{{ 'list.edit' | label }}</button> <button *ngIf="wh.isActive" type="button" class="sx-link" (click)="viewWarehouse(wh.id)">{{ 'places.seeStock' | label }}</button></td>
+      </tr></ng-template>
     </p-table>
   </div>
   </div>
@@ -103,7 +38,7 @@
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 
 <!-- ── Create Warehouse Dialog ──────────────────────────────────────────── -->
-<p-dialog header="Add New Warehouse" [(visible)]="showCreateDialog" [modal]="true"
+<p-dialog header="New warehouse" [(visible)]="showCreateDialog" [modal]="true"
           [draggable]="false" [resizable]="false" [style]="{'width': '600px'}"
           [contentStyle]="{'padding': '1.5rem'}">
 
@@ -111,19 +46,19 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
       <div class="field">
-        <label class="field-label">Warehouse Code <span class="req">*</span></label>
+        <label class="field-label">Code <span class="req">*</span></label>
         <input pInputText formControlName="code" class="w-full" placeholder="e.g. WH-01"
                [class.ng-invalid]="cf['code'].invalid && cf['code'].touched"
-               style="text-transform:uppercase" />
+                />
         <small class="text-red-500" *ngIf="cf['code'].invalid && cf['code'].touched">
           Code is required (max 20 chars).
         </small>
       </div>
 
       <div class="field">
-        <label class="field-label">Warehouse Name <span class="req">*</span></label>
+        <label class="field-label">Name <span class="req">*</span></label>
         <input pInputText formControlName="name" class="w-full"
-               placeholder="e.g. Main Distribution Center"
+               placeholder="e.g. Main shop"
                [class.ng-invalid]="cf['name'].invalid && cf['name'].touched" />
         <small class="text-red-500" *ngIf="cf['name'].invalid && cf['name'].touched">
           Name is required (min 2 characters).
@@ -132,7 +67,7 @@
 
       <div class="field md:col-span-2">
         <label class="field-label">Address</label>
-        <input pInputText formControlName="address" class="w-full" placeholder="Street address" />
+        <input pInputText formControlName="address" class="w-full" placeholder="Street and area" />
       </div>
 
       <div class="field">
@@ -154,17 +89,18 @@
       </div>
 
       <div class="field">
-        <label class="field-label">Contact Name</label>
-        <input pInputText formControlName="contactName" class="w-full" placeholder="Manager name" />
+        <label class="field-label">Person in charge</label>
+        <input pInputText formControlName="contactName" class="w-full" placeholder="Name" />
       </div>
 
       <div class="field">
-        <label class="field-label">Contact Phone</label>
+        <label class="field-label">Phone</label>
         <input pInputText formControlName="contactPhone" class="w-full"
                placeholder="+92 300 0000000" />
       </div>
 
-      <div class="field md:col-span-2 location-section">
+      <button type="button" class="sx-link2 md:col-span-2" (click)="more = !more"><i class="pi" [ngClass]="more ? 'pi-chevron-down' : 'pi-chevron-right'"></i> {{ more ? 'Hide the map location' : 'Add the map location (optional)' }}</button>
+      <div class="field md:col-span-2 location-section" *ngIf="more">
         <div class="location-section-header">
           <span><i class="pi pi-map-marker"></i> Location (optional)</span>
           <button type="button" class="map-picker-btn" (click)="openMapPicker('create')">
@@ -199,7 +135,7 @@
     <div class="dialog-footer">
       <p-button label="Cancel" severity="secondary" [text]="true"
                 (onClick)="showCreateDialog = false"></p-button>
-      <p-button label="Create Warehouse" icon="pi pi-check" [loading]="isCreating"
+      <p-button label="Save warehouse" icon="pi pi-check" [loading]="isCreating"
                 (onClick)="saveWarehouse()"></p-button>
     </div>
   </ng-template>
