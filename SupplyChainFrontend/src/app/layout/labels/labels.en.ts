@@ -2562,7 +2562,33 @@ export const EN = {
     'perf.deliveries': 'Deliveries',
     'perf.refused': 'Deliveries refused',
     'perf.empty': 'No supplier has delivered in these days.',
-    'perf.how': 'Came on time: received by the day on the order. Good on arrival: how much of what came you accepted.'
+    'perf.how': 'Came on time: received by the day on the order. Good on arrival: how much of what came you accepted.',
+
+    // ── Waiting for Approval ──
+    'wait.sub': 'Everything that waits for someone to say yes. The oldest is first.',
+    'wait.what': 'What',
+    'wait.number': 'Number',
+    'wait.about': 'About',
+    'wait.for': 'Waiting for',
+    'wait.made': 'Made on',
+    'wait.waiting': 'Waiting',
+    'wait.empty': 'Nothing is waiting. All done.',
+    'waitKind.Purchase Requisition': 'Purchase request',
+    'waitKind.Purchase Order': 'Purchase order',
+    'waitKind.Goods Receipt': 'Receipt',
+    'waitKind.Invoice': 'Supplier invoice',
+    'waitPart.Demand': 'Buying',
+    'waitPart.Warehouse': 'Receiving',
+    'waitPart.Finance': 'Money',
+    'waitFor.SUBMITTED': 'A yes to buy',
+    'waitFor.DRAFT': 'A yes to order',
+    'waitFor.PENDING_QC': 'A quality check',
+    'waitFor.PENDING_FINANCE': 'A check of the money',
+    'waitFor.PENDING_APPROVAL': 'A yes to receive',
+    'waitFor.Awaiting Approval (Variance)': 'A yes: the amount differs',
+    'waitFor.Awaiting Approval (Matched)': 'A yes: all matches',
+    'waitFor.Awaiting Approval (Pending)': 'A yes to pay',
+    'wait.part': 'Part of the work'
 } as const;
 
 /** Every label there is. A menu link or group with no label of its own shows its generic name (menu-features, industry-layouts). */

@@ -2576,7 +2576,33 @@ export const UR: LabelSet = {
     'perf.deliveries': 'ڈیلیوریاں',
     'perf.refused': 'لینے سے انکار',
     'perf.empty': 'ان دنوں میں کسی سپلائر نے کچھ نہیں پہنچایا۔',
-    'perf.how': 'وقت پر آیا: آرڈر پر لکھی تاریخ تک ملا۔ پہنچنے پر ٹھیک: جو آیا اس میں سے کتنا آپ نے قبول کیا۔'
+    'perf.how': 'وقت پر آیا: آرڈر پر لکھی تاریخ تک ملا۔ پہنچنے پر ٹھیک: جو آیا اس میں سے کتنا آپ نے قبول کیا۔',
+
+    // ── Waiting for Approval ──
+    'wait.sub': 'ہر وہ چیز جو کسی کی منظوری کی منتظر ہے۔ سب سے پرانی پہلے۔',
+    'wait.what': 'کیا',
+    'wait.number': 'نمبر',
+    'wait.about': 'تفصیل',
+    'wait.for': 'کس کا انتظار',
+    'wait.made': 'بنایا گیا',
+    'wait.waiting': 'انتظار',
+    'wait.empty': 'کچھ بھی منتظر نہیں۔ سب مکمل۔',
+    'waitKind.Purchase Requisition': 'خریداری کی درخواست',
+    'waitKind.Purchase Order': 'خریداری کا آرڈر',
+    'waitKind.Goods Receipt': 'مال کی رسید',
+    'waitKind.Invoice': 'سپلائر کی انوائس',
+    'waitPart.Demand': 'خریداری',
+    'waitPart.Warehouse': 'وصولی',
+    'waitPart.Finance': 'رقم',
+    'waitFor.SUBMITTED': 'خریدنے کی منظوری',
+    'waitFor.DRAFT': 'آرڈر کی منظوری',
+    'waitFor.PENDING_QC': 'معیار کی جانچ',
+    'waitFor.PENDING_FINANCE': 'رقم کی جانچ',
+    'waitFor.PENDING_APPROVAL': 'وصول کرنے کی منظوری',
+    'waitFor.Awaiting Approval (Variance)': 'منظوری: رقم میں فرق ہے',
+    'waitFor.Awaiting Approval (Matched)': 'منظوری: سب ٹھیک ہے',
+    'waitFor.Awaiting Approval (Pending)': 'ادائیگی کی منظوری',
+    'wait.part': 'کام کا حصہ'
 };
 
 /** Urdu, where an industry says it differently. */

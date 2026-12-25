@@ -1,49 +1,20 @@
 <p-toast />
-<sf-page [crumbs]="['Reports', 'Approval backlog']">
-  <!-- Command bar -->
-  <div sfCmd class="sf-cmd" role="toolbar" aria-label="Commands">
-    <p-button label="Refresh" icon="pi pi-refresh" [text]="true"
-              (onClick)="load()" [loading]="isLoading"></p-button>
-    <p-button label="Download PDF" icon="pi pi-file-pdf" [text]="true"
-              (onClick)="downloadPdf()" [disabled]="!items.length"></p-button>
-  </div>
-
-  <div class="sf-body">
-    <div class="sf-lr-head">
-      <div>
-        <h1>Approval backlog (all) <span class="sf-count">{{ items.length }}</span></h1>
-        <div class="sf-sub">Track items awaiting approval across all modules</div>
-      </div>
-    </div>
-
-    <!-- Table -->
-    <div class="sf-card p0">
-      <p-table [value]="items" [loading]="isLoading" [paginator]="true" [rows]="20"
-               responsiveLayout="scroll" styleClass="p-datatable-sm p-datatable-striped">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Module</th>
-            <th>Type</th>
-            <th>Reference</th>
-            <th>Status</th>
-            <th>Created Date</th>
-            <th>Description</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td><p-tag [value]="row.module" severity="info" /></td>
-            <td>{{ row.entityType }}</td>
-            <td class="sf-mono font-semibold">{{ row.entityNumber }}</td>
-            <td><p-tag [value]="row.status" severity="warn" /></td>
+<sf-page [crumbs]="[('group.reports' | label), ('menu.waitingApproval' | label)]">
+  <div class="sf-body sx sx2 rp">
+    <div class="sf-lr-head"><div><h1>{{ 'menu.waitingApproval' | label }} <span class="sf-count">{{ items.length }}</span></h1><div class="sf-sub">{{ 'wait.sub' | label }}</div></div><div class="sx-act"><p-button [label]="'rep.refresh' | label" icon="pi pi-refresh" [text]="true" (onClick)="load()" [loading]="isLoading"></p-button><p-button [label]="'rep.pdf' | label" icon="pi pi-download" [outlined]="true" severity="secondary" (onClick)="downloadPdf()" [disabled]="!items.length"></p-button></div></div>
+    <div class="sf-card sx-bar"><div class="sf-filters"><button *ngFor="let k of kinds" type="button" class="sf-chip" [class.on]="kind === k.type" (click)="pick(k.type)" [attr.data-testid]="'kind-' + k.type">{{ k.type ? labels.word('waitKind', k.type) : ('rep.all' | label) }} <b>{{ k.count }}</b></button></div></div>
+    <div class="sf-card p0"><p-table [value]="shown" [loading]="isLoading" [paginator]="shown.length > 20" [rows]="20" responsiveLayout="scroll">
+        <ng-template pTemplate="header"><tr><th>{{ 'wait.what' | label }}</th><th>{{ 'wait.number' | label }}</th><th>{{ 'wait.about' | label }}</th><th>{{ 'wait.for' | label }}</th><th>{{ 'wait.made' | label }}</th><th class="text-right">{{ 'wait.waiting' | label }}</th><th class="text-right"></th></tr></ng-template>
+        <ng-template pTemplate="body" let-row><tr>
+            <td><strong>{{ labels.word('waitKind', row.entityType) }}</strong><small class="rp-sub">{{ labels.word('waitPart', row.module) }}</small></td>
+            <td><a class="sf-mono" [routerLink]="link(row)">{{ row.entityNumber }}</a></td>
+            <td>{{ row.description || '–' }}</td>
+            <td><span class="sf-pill wn">{{ labels.word('waitFor', row.status) }}</span></td>
             <td>{{ row.createdDate | date:'dd MMM yyyy' }}</td>
-            <td class="sf-mu">{{ row.description || '–' }}</td>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr><td colspan="6" class="sf-empty">No pending approvals — all clear!</td></tr>
-        </ng-template>
-      </p-table>
-    </div>
+            <td class="text-right sf-num" [class.sx-red]="days(row) >= 5" data-testid="days">{{ (days(row) === 0 ? 'rep.today' : days(row) === 1 ? 'rep.oneDay' : 'rep.nDays') | label: { n: days(row) } }}</td>
+            <td class="text-right sf-num"><a class="sx-link" [routerLink]="link(row)" data-testid="open">{{ 'rep.open' | label }}</a></td>
+          </tr></ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="sf-empty">{{ 'wait.empty' | label }}</td></tr></ng-template>
+      </p-table></div>
   </div>
 </sf-page>
