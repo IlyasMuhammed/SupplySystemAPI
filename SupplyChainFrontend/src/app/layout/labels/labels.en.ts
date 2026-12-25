@@ -855,6 +855,14 @@ export const EN = {
     'cats.deleteText': '{name} will be deleted for good.',
     'cats.twice': 'Already there',
 
+    // ── Sub-categories ──
+    'subs.subtitle': 'Smaller groups inside a category, such as syrups inside pain relief',
+    'subs.search': 'Name or code (F2)',
+    'subs.sub': 'Sub-category',
+    'subs.empty': 'No sub-categories found.',
+    'subs.newHint': 'Choose the category it goes into, then name it',
+    'subs.create': 'Save sub-category',
+
     'audit.title': 'Check before stock',
     'audit.on': 'Goods wait for an audit and approval before they enter stock',
     'audit.off': 'Goods enter stock as soon as they are received',
