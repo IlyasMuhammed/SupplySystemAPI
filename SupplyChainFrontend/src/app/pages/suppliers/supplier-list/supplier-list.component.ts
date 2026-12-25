@@ -1,17 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { ToolbarModule } from 'primeng/toolbar';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputIconModule } from 'primeng/inputicon';
 import { IconFieldModule } from 'primeng/iconfield';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
-import { DropdownModule } from 'primeng/dropdown';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import {
@@ -22,22 +18,26 @@ import {
 import { FLOW } from '../../../shared/flow';
 
 import { DemoBadgeComponent } from '../../../shared/components/demo-badge/demo-badge.component';
+import type { LabelKey } from '../../../layout/labels/labels.en';
+import { LabelPipe, Labels } from '../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../shared/directives/search-key.directive';
 
 @Component({
   selector: 'app-supplier-list',
   standalone: true,
   imports: [
     CommonModule, RouterModule, FormsModule,
-    TableModule, ButtonModule, ToolbarModule,
+    TableModule, ButtonModule, 
     InputTextModule, InputIconModule, IconFieldModule,
-    TagModule, TooltipModule, ToastModule, DropdownModule,
-    ConfirmDialogModule, DemoBadgeComponent, ...FLOW
+    ToastModule, 
+    ConfirmDialogModule, DemoBadgeComponent, LabelPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './supplier-list.component.html',
   styleUrls: ['./supplier-list.component.scss'],
   providers: [MessageService, ConfirmationService]
 })
 export class SupplierListComponent implements OnInit {
+  private readonly labels = inject(Labels);
   suppliers: SupplierListItemModel[] = [];
   totalRecords = 0;
   currentPage = 1;
@@ -50,15 +50,7 @@ export class SupplierListComponent implements OnInit {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-  statusOptions = [
-    { label: 'All Statuses', value: '' },
-    { label: 'Pending',     value: 'PENDING' },
-    { label: 'Active',      value: 'ACTIVE' },
-    { label: 'Inactive',    value: 'INACTIVE' },
-    { label: 'Rejected',    value: 'REJECTED' },
-    { label: 'Blacklisted', value: 'BLACKLISTED' },
-    { label: 'Suspended',   value: 'SUSPENDED' }
-  ];
+  readonly statusOptions = ['', 'PENDING', 'ACTIVE', 'INACTIVE', 'REJECTED', 'BLACKLISTED', 'SUSPENDED'];
 
   constructor(
     private supplierService: SupplierService,
@@ -73,6 +65,9 @@ export class SupplierListComponent implements OnInit {
   get pendingSuppliersCount(): number {
     return this.suppliers.filter(s => s.status === 'PENDING').length;
   }
+
+
+  statusKey(code: string): LabelKey { return `supplierStatus.${code}` as LabelKey; }
 
   ngOnInit() {
     this.loadSuppliers();
@@ -101,7 +96,7 @@ export class SupplierListComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load suppliers' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -139,38 +134,27 @@ export class SupplierListComponent implements OnInit {
 
   confirmDelete(supplier: SupplierListItemModel) {
     this.confirmationService.confirm({
-      message: `Delete supplier "${supplier.supplierName}"? This cannot be undone.`,
-      header: 'Confirm Delete',
+      message: this.labels.get('list.deleteFor', { name: supplier.supplierName }),
+      header: this.labels.get('suppliers.deleteTitle'),
       icon: 'pi pi-exclamation-triangle',
+      acceptLabel: this.labels.get('list.delete'), rejectLabel: this.labels.get('common.cancel'),
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-text',
       accept: () => {
         this.supplierService.deleteSupplier(supplier.uuid).subscribe({
           next: (res) => {
             if (res.success) {
-              this.messageService.add({ severity: 'success', summary: 'Deleted', detail: 'Supplier deleted.' });
+              this.messageService.add({ severity: 'success', summary: this.labels.get('list.deleted'), detail: this.labels.get('list.deletedText', { name: supplier.supplierName }) });
               this.loadSuppliers();
             } else {
-              this.messageService.add({ severity: 'error', summary: 'Error', detail: res.message || 'Delete failed.' });
+              this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: res.message || this.labels.get('list.notDeleted') });
             }
           },
           error: (err) => {
-            this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'Delete failed.' });
+            this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message || this.labels.get('list.notDeleted') });
           }
         });
       }
     });
-  }
-
-  getStatusSeverity(status: string | undefined): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
-    switch (status) {
-      case 'ACTIVE':      return 'success';
-      case 'PENDING':     return 'warn';
-      case 'REJECTED':    return 'danger';
-      case 'BLACKLISTED': return 'danger';
-      case 'SUSPENDED':   return 'secondary';
-      case 'INACTIVE':    return 'secondary';
-      default:            return 'info';
-    }
   }
 }

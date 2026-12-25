@@ -1126,6 +1126,21 @@ export const EN = {
     'grnStatus.REJECTED': 'Rejected',
     'grns.deleteTitle': 'Delete this receipt?',
 
+    // ── Suppliers ──
+    'suppliers.title': 'Suppliers',
+    'suppliers.subtitle': 'Who you buy from. {active} active and {waiting} waiting for approval on this page.',
+    'suppliers.new': 'New supplier',
+    'suppliers.search': 'Name, code or email (F2)',
+    'suppliers.empty': 'No suppliers found.',
+    'suppliers.addFirst': 'Add the first supplier.',
+    'supplierStatus.PENDING': 'Waiting',
+    'supplierStatus.ACTIVE': 'Active',
+    'supplierStatus.INACTIVE': 'Inactive',
+    'supplierStatus.REJECTED': 'Rejected',
+    'supplierStatus.BLACKLISTED': 'Do not use',
+    'supplierStatus.SUSPENDED': 'On hold',
+    'suppliers.deleteTitle': 'Delete this supplier?',
+
     'audit.title': 'Check before stock',
     'audit.on': 'Goods wait for an audit and approval before they enter stock',
     'audit.off': 'Goods enter stock as soon as they are received',

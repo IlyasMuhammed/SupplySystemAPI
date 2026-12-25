@@ -1140,6 +1140,21 @@ export const UR: LabelSet = {
     'grnStatus.REJECTED': 'مسترد',
     'grns.deleteTitle': 'یہ رسید حذف کریں؟',
 
+    // ── Suppliers ──
+    'suppliers.title': 'سپلائر',
+    'suppliers.subtitle': 'جن سے آپ خریدتے ہیں۔ اس صفحے پر {active} فعال، {waiting} منظوری کے انتظار میں۔',
+    'suppliers.new': 'نیا سپلائر',
+    'suppliers.search': 'نام، کوڈ یا ای میل (F2)',
+    'suppliers.empty': 'کوئی سپلائر نہیں ملا۔',
+    'suppliers.addFirst': 'پہلا سپلائر شامل کریں۔',
+    'supplierStatus.PENDING': 'انتظار',
+    'supplierStatus.ACTIVE': 'فعال',
+    'supplierStatus.INACTIVE': 'غیر فعال',
+    'supplierStatus.REJECTED': 'مسترد',
+    'supplierStatus.BLACKLISTED': 'استعمال نہ کریں',
+    'supplierStatus.SUSPENDED': 'روکا ہوا',
+    'suppliers.deleteTitle': 'یہ سپلائر حذف کریں؟',
+
     'audit.title': 'اسٹاک سے پہلے جانچ',
     'audit.on': 'مال اسٹاک میں جانے سے پہلے جانچ اور منظوری کا انتظار کرتا ہے',
     'audit.off': 'مال وصول ہوتے ہی اسٹاک میں چلا جاتا ہے',
