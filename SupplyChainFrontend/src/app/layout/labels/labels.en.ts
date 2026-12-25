@@ -1498,6 +1498,13 @@ export const EN = {
     'payIn.savedLater': '{amount} kept for later',
     'payIn.saved': 'The payment is saved.',
 
+    // ── Customer payments ──
+    'paysIn.title': 'Customer payments',
+    'paysIn.subtitle': 'Money customers paid you, and which part is not used on an invoice yet',
+    'paysIn.search': 'Payment, cheque or customer (F2)',
+    'paysIn.ref': 'Cheque or reference',
+    'paysIn.empty': 'No customer payments found.',
+
     'audit.title': 'Check before stock',
     'audit.on': 'Goods wait for an audit and approval before they enter stock',
     'audit.off': 'Goods enter stock as soon as they are received',

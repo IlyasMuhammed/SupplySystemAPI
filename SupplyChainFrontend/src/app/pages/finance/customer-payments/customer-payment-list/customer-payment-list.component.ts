@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -7,22 +7,20 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputIconModule } from 'primeng/inputicon';
 import { IconFieldModule } from 'primeng/iconfield';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
 import { CalendarModule } from 'primeng/calendar';
-import { CheckboxModule } from 'primeng/checkbox';
 import { MessageService } from 'primeng/api';
 
 import {
   CustomerPaymentService, CustomerPaymentListItemModel, CustomerPaymentFilter, CUSTOMER_PAYMENT_METHODS
 } from '../../../../services/customer-payment.service';
 import { AuthService } from '../../../service/auth.service';
-import { formatCode } from '../../../../shared/format-code';
 import { toDateOnly } from '../../../../shared/date-only';
-import { PAYMENT_STATUS_OPTIONS, PAYMENT_STATUS_SEVERITY, Severity } from '../../receivables/receivables.shared';
+import { PAYMENT_STATUS_SEVERITY } from '../../receivables/receivables.shared';
 import { FLOW } from '../../../../shared/flow';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 @Component({
   selector: 'app-customer-payment-list',
@@ -30,14 +28,15 @@ import { FLOW } from '../../../../shared/flow';
   imports: [
     CommonModule, RouterModule, FormsModule,
     TableModule, ButtonModule, InputTextModule, InputIconModule, IconFieldModule,
-    TagModule, TooltipModule, ToastModule, DropdownModule, CalendarModule, CheckboxModule,
-    ...FLOW
+    ToastModule, DropdownModule, CalendarModule, 
+    LabelPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './customer-payment-list.component.html',
   styleUrls: ['./customer-payment-list.component.scss'],
   providers: [MessageService]
 })
 export class CustomerPaymentListComponent implements OnDestroy {
+  readonly labels = inject(Labels);
   payments: CustomerPaymentListItemModel[] = [];
   totalRecords = 0;
   currentPage  = 1;
@@ -51,8 +50,9 @@ export class CustomerPaymentListComponent implements OnDestroy {
   dateFrom: Date | null = null;
   dateTo: Date | null = null;
 
-  statusOptions = PAYMENT_STATUS_OPTIONS;
-  methodOptions = [{ label: 'All Methods', value: '' }, ...CUSTOMER_PAYMENT_METHODS.map(m => ({ label: m.label, value: m.value }))];
+  readonly statusOptions = ['', ...Object.keys(PAYMENT_STATUS_SEVERITY)];
+  private readonly ways = computed(() => this.labels.options('payWay', CUSTOMER_PAYMENT_METHODS.map(m => m.value), 'payWay.any'));
+  get methodOptions() { return this.ways(); }
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -99,7 +99,7 @@ export class CustomerPaymentListComponent implements OnDestroy {
         this.payments = [];
         this.totalRecords = 0;
         this.messageService.add({
-          severity: 'error', summary: 'Error', detail: err?.error?.message ?? 'Failed to load customer payments.'
+          severity: 'error', summary: this.labels.get('list.error'), detail: err?.error?.message ?? this.labels.get('list.failed')
         });
       }
     });
@@ -129,14 +129,11 @@ export class CustomerPaymentListComponent implements OnDestroy {
     this.load();
   }
 
-  getStatusSeverity(status: string): Severity {
-    return PAYMENT_STATUS_SEVERITY[status] ?? 'secondary';
-  }
+
 
   /** The cheque number or bank reference: whichever identifies the receipt on the customer's side. */
   reference(p: CustomerPaymentListItemModel): string {
     return p.chequeNumber || p.bankReference || '—';
   }
 
-  formatStatus(code?: string | null): string { return formatCode(code); }
 }

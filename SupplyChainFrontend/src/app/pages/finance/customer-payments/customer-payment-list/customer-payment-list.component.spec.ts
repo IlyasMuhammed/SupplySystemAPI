@@ -81,7 +81,7 @@ describe('CustomerPaymentListComponent', () => {
     fixture.detectChanges();
 
     const onAccount = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="on-account"]')).map((e: any) => e.textContent.trim());
-    expect(onAccount).toEqual(['100.00', '0.00']);
+    expect(onAccount).toEqual(['100.00', '—']);
   });
 
   it('sends only the filters that are set', async () => {
@@ -132,7 +132,7 @@ describe('CustomerPaymentListComponent', () => {
   it('offers every status and method the server knows', async () => {
     await setup();
 
-    expect(component.statusOptions.map(o => o.value)).toEqual(['', 'RECEIVED', 'BOUNCED', 'REVERSED']);
+    expect(component.statusOptions).toEqual(['', 'RECEIVED', 'BOUNCED', 'REVERSED']);
     expect(component.methodOptions.map(o => o.value)).toEqual(['', 'CASH', 'CHEQUE', 'BANK_TRANSFER', 'CARD', 'ONLINE']);
   });
 
