@@ -1093,6 +1093,19 @@ export const EN = {
     'list.remove': 'Remove',
     'list.deleteFor': '{name} will be deleted for good.',
 
+    // ── Purchase orders ──
+    'pos.title': 'Purchase orders',
+    'pos.subtitle': 'What you ordered from suppliers. On this page: {draft} draft, {approved} approved, total {total}.',
+    'pos.new': 'New purchase order',
+    'pos.search': 'Order number or supplier (F2)',
+    'pos.order': 'Order',
+    'pos.name': 'Title',
+    'pos.orderedOn': 'Ordered on',
+    'pos.deliveryBy': 'Delivery by',
+    'pos.inYours': '{amount} in your currency',
+    'pos.empty': 'No purchase orders found.',
+    'pos.addFirst': 'Make one.',
+
     'audit.title': 'Check before stock',
     'audit.on': 'Goods wait for an audit and approval before they enter stock',
     'audit.off': 'Goods enter stock as soon as they are received',

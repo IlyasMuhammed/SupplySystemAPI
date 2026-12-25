@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -7,16 +7,17 @@ import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputIconModule } from 'primeng/inputicon';
 import { IconFieldModule } from 'primeng/iconfield';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
-import { DropdownModule } from 'primeng/dropdown';
 import { MessageService } from 'primeng/api';
 import { TableLazyLoadEvent } from 'primeng/table';
 import { DemandService, PoListItemModel, PoListFilter } from '../../../../services/demand.service';
+import { daysUntil } from '../../../../shared/date-only';
 import { FLOW } from '../../../../shared/flow';
 
 import { DemoBadgeComponent } from '../../../../shared/components/demo-badge/demo-badge.component';
+import { LabelPipe, Labels } from '../../../../layout/labels/labels';
+import { StatusPipe } from '../../../../layout/labels/status.pipe';
+import { SearchKeyDirective } from '../../../../shared/directives/search-key.directive';
 
 @Component({
   selector: 'app-po-list',
@@ -24,15 +25,16 @@ import { DemoBadgeComponent } from '../../../../shared/components/demo-badge/dem
   imports: [
     CommonModule, RouterModule, FormsModule,
     TableModule, ButtonModule, InputTextModule,
-    InputIconModule, IconFieldModule, TagModule,
-    TooltipModule, ToastModule, DropdownModule,
-    DemoBadgeComponent, ...FLOW
+    InputIconModule, IconFieldModule, 
+    ToastModule, 
+    DemoBadgeComponent, LabelPipe, StatusPipe, SearchKeyDirective, ...FLOW
   ],
   templateUrl: './po-list.component.html',
   styleUrls: ['./po-list.component.scss'],
   providers: [MessageService]
 })
 export class PoListComponent implements OnInit {
+  private readonly labels = inject(Labels);
   pos: PoListItemModel[] = [];
   totalRecords = 0;
   currentPage  = 1;
@@ -44,19 +46,18 @@ export class PoListComponent implements OnInit {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-  statusOptions = [
-    { label: 'All Statuses', value: '' },
-    { label: 'Draft',        value: 'DRAFT' },
-    { label: 'Approved',     value: 'APPROVED' },
-    { label: 'Closed',       value: 'CLOSED' },
-    { label: 'Cancelled',    value: 'CANCELLED' }
-  ];
+  readonly statusOptions = ['', 'DRAFT', 'APPROVED', 'CLOSED', 'CANCELLED'];
 
   constructor(private demandService: DemandService, private messageService: MessageService) {}
 
   get draftCount(): number    { return this.pos.filter(p => p.status === 'DRAFT').length; }
   get approvedCount(): number { return this.pos.filter(p => p.status === 'APPROVED').length; }
   get totalValue(): number    { return this.pos.reduce((s, p) => s + p.totalAmount, 0); }
+
+  /** Days past the delivery date of an order still open. */
+  lateDays(po: PoListItemModel): number {
+    return po.status === 'APPROVED' && po.deliveryDate ? Math.max(0, -daysUntil(po.deliveryDate)) : 0;
+  }
 
   ngOnInit() { this.load(); }
 
@@ -76,7 +77,7 @@ export class PoListComponent implements OnInit {
       },
       error: () => {
         this.isLoading = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load purchase orders.' });
+        this.messageService.add({ severity: 'error', summary: this.labels.get('list.error'), detail: this.labels.get('list.failed') });
       }
     });
   }
@@ -95,14 +96,4 @@ export class PoListComponent implements OnInit {
   }
 
   resetFilters() { this.searchText = ''; this.selectedStatus = ''; this.currentPage = 1; this.load(); }
-
-  getStatusSeverity(s: string): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
-    switch (s) {
-      case 'APPROVED':  return 'success';
-      case 'CLOSED':    return 'info';
-      case 'DRAFT':     return 'secondary';
-      case 'CANCELLED': return 'danger';
-      default:          return 'secondary';
-    }
-  }
 }

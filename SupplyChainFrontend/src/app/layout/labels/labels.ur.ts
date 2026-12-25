@@ -1107,6 +1107,19 @@ export const UR: LabelSet = {
     'list.remove': 'ہٹائیں',
     'list.deleteFor': '{name} ہمیشہ کے لیے حذف ہو جائے گا۔',
 
+    // ── Purchase orders ──
+    'pos.title': 'پرچیز آرڈر',
+    'pos.subtitle': 'سپلائرز سے کیا منگوایا۔ اس صفحے پر: ڈرافٹ {draft}، منظور {approved}، کل {total}۔',
+    'pos.new': 'نیا پرچیز آرڈر',
+    'pos.search': 'آرڈر نمبر یا سپلائر (F2)',
+    'pos.order': 'آرڈر',
+    'pos.name': 'عنوان',
+    'pos.orderedOn': 'کب منگوایا',
+    'pos.deliveryBy': 'کب تک پہنچے',
+    'pos.inYours': 'آپ کی کرنسی میں {amount}',
+    'pos.empty': 'کوئی پرچیز آرڈر نہیں ملا۔',
+    'pos.addFirst': 'ایک بنائیں۔',
+
     'audit.title': 'اسٹاک سے پہلے جانچ',
     'audit.on': 'مال اسٹاک میں جانے سے پہلے جانچ اور منظوری کا انتظار کرتا ہے',
     'audit.off': 'مال وصول ہوتے ہی اسٹاک میں چلا جاتا ہے',
