@@ -13,8 +13,8 @@ describe('DunningProceduresComponent (A48 tasks 577–579)', () => {
   it('lists procedures default first, the first expanded with its levels (578)', async () => {
     const m = await setup(['AR_VIEW']);
     expect(m.c.procedures.map(p => p.code)).toEqual(['STANDARD', 'GENTLE']);
-    expect(m.text('proc-STANDARD')).toContain('Block sales: Level 4');
-    expect(m.text('proc-GENTLE')).toContain('Block sales: Never');
+    expect(m.text('proc-STANDARD')).toContain('Sales stop at reminder 4');
+    expect(m.text('proc-GENTLE')).toContain('Sales never stop');
     expect(m.q('levels-STANDARD')).not.toBeNull();
     expect(m.q('levels-GENTLE')).toBeNull();
     m.q('toggle-GENTLE')!.click();
@@ -34,7 +34,7 @@ describe('DunningProceduresComponent (A48 tasks 577–579)', () => {
     expect(m.c.draft!.levels.map(l => l.levelNumber)).toEqual([1, 2]);
     expect(m.c.draft!.blockSalesAtLevel).toBeNull();
     m.c.save();
-    expect(m.c.formError).toBe('Enter the procedure code.');
+    expect(m.c.formError).toBe('Enter the code.');
     m.c.draft!.code = 'firm';
     m.c.draft!.name = 'Firm';
     m.c.save();
